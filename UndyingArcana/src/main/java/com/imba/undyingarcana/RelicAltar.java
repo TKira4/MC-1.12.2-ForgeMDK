@@ -75,6 +75,9 @@ public class RelicAltar extends Block {
 
     /** Combine: keep = slot of the relic kept, a / b = slots of the two consumed (same quality, below Legendary). */
     public static void combine(net.minecraft.entity.player.EntityPlayerMP p, int keep, int a, int b) {
+        if (!Stats.on(p.world) || !UABlock.near(p, ModItems.RELIC_ALTAR, 8)) {
+            return;
+        }
         ItemStack k = at(p, keep), x = at(p, a), y = at(p, b);
         if (keep == a || keep == b || a == b || !Relics.isRelic(k) || !Relics.isRelic(x) || !Relics.isRelic(y)
                 || !Gear.rolled(k) || !Gear.rolled(x) || !Gear.rolled(y)) {
@@ -108,6 +111,9 @@ public class RelicAltar extends Block {
 
     /** Reroll: the relic in slot becomes another relic of the same kind; quality, jewels and enchant stay. */
     public static void reroll(net.minecraft.entity.player.EntityPlayerMP p, int slot) {
+        if (!Stats.on(p.world) || !UABlock.near(p, ModItems.RELIC_ALTAR, 8)) {
+            return;
+        }
         ItemStack s = at(p, slot);
         int def = Relics.defOf(s);
         if (def < 0 || !Gear.rolled(s)) {

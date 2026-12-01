@@ -1,0 +1,18 @@
+{
+  "type": "forge:ore_shaped",
+  "group": "undyingarcana:guns",
+  "pattern": [
+    "BBB",
+    "BFR",
+    "PBP"
+  ],
+  "key": {
+    "B": { "type": "forge:ore_dict", "ore": "blockIron" },
+    "F": { "item": "minecraft:flint_and_steel", "data": 32767 },
+    "R": { "item": "minecraft:redstone" },
+    "P": { "type": "forge:ore_dict", "ore": "plankWood" }
+  },
+  "result": {
+    "item": "undyingarcana:gun_cannon"
+  }
+}

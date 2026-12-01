@@ -49,6 +49,9 @@ import net.minecraft.world.storage.loot.LootTableList;
 public class EntityUAZombie extends EntityMob {
     private static final DataParameter<Byte> TYPE = EntityDataManager.createKey(EntityUAZombie.class, DataSerializers.BYTE);
     private static final DataParameter<Byte> AFFIX = EntityDataManager.createKey(EntityUAZombie.class, DataSerializers.BYTE);
+    private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityUAZombie.class, DataSerializers.BYTE);
+    private static final DataParameter<Integer> ANIM_START = EntityDataManager.createKey(EntityUAZombie.class, DataSerializers.VARINT);
+    private static final DataParameter<Byte> ANIM_DUR = EntityDataManager.createKey(EntityUAZombie.class, DataSerializers.BYTE);
 
     public static final int SHIELDED = 1, SWIFT = 2, VAMPIRIC = 4, SPLITTER = 8, BOMBER = 16, WARDED = 32;
     public static final String[] AFFIX_NAMES = {"Shielded", "Swift", "Vampiric", "Splitter", "Bomber", "Warded"};
@@ -80,6 +83,30 @@ public class EntityUAZombie extends EntityMob {
         super.entityInit();
         dataManager.register(TYPE, (byte) 0);
         dataManager.register(AFFIX, (byte) 0);
+        dataManager.register(ANIM_STATE, (byte) 0);
+        dataManager.register(ANIM_START, 0);
+        dataManager.register(ANIM_DUR, (byte) 10);
+    }
+
+    public void playAnim(int state, int durationTicks) {
+        if (world.isRemote) {
+            return;
+        }
+        dataManager.set(ANIM_STATE, (byte) state);
+        dataManager.set(ANIM_START, ticksExisted);
+        dataManager.set(ANIM_DUR, (byte) Math.max(1, Math.min(120, durationTicks)));
+    }
+
+    public int animState() {
+        return dataManager.get(ANIM_STATE);
+    }
+
+    public int animStart() {
+        return dataManager.get(ANIM_START);
+    }
+
+    public int animDur() {
+        return Math.max(1, dataManager.get(ANIM_DUR));
     }
 
     public ZType type() {
@@ -201,10 +228,17 @@ public class EntityUAZombie extends EntityMob {
 
     @Override
     public void onLivingUpdate() {
+        if (!world.isRemote && animState() != EntityLSBoss.ANIM_IDLE && ticksExisted - animStart() >= animDur()) {
+            dataManager.set(ANIM_STATE, (byte) EntityLSBoss.ANIM_IDLE);
+        }
         if (!world.isRemote && ticksExisted % 10 == 0) {
             EntityPlayer p = world.getClosestPlayerToEntity(this, -1.0D);
             nearSq = p == null ? Double.MAX_VALUE : getDistanceSq(p);
             if (ticksExisted % 20 == 0) {
+                double moved = (posX - lastX) * (posX - lastX) + (posZ - lastZ) * (posZ - lastZ);
+                stuck = getAttackTarget() != null && moved < 0.04D ? stuck + 1 : 0;
+                lastX = posX;
+                lastZ = posZ;
                 directorRules();
             }
         }
@@ -212,11 +246,14 @@ public class EntityUAZombie extends EntityMob {
     }
 
     private void directorRules() {
-        if (!night && !bloodMoon || isNoDespawnRequired()) {
+        if (isNoDespawnRequired()) {
             return;
         }
-        if (nearSq > 96 * 96) {
+        if (nearSq > 96 * 96 && (night || bloodMoon || (isElite() && getHealth() >= getMaxHealth()))) {
             setDead();
+            return;
+        }
+        if (!night && !bloodMoon) {
             return;
         }
         long t = world.getWorldTime() % 24000L;
@@ -230,7 +267,7 @@ public class EntityUAZombie extends EntityMob {
 
     @Override
     protected boolean canDespawn() {
-        return !isElite() || night || bloodMoon;
+        return !isElite() || night || bloodMoon || getHealth() >= getMaxHealth();
     }
 
     public void investigate(BlockPos pos, int ticks) {
@@ -244,12 +281,6 @@ public class EntityUAZombie extends EntityMob {
         super.updateAITasks();
         scale();
         long now = world.getTotalWorldTime();
-        if (ticksExisted % 20 == 0) {
-            double moved = (posX - lastX) * (posX - lastX) + (posZ - lastZ) * (posZ - lastZ);
-            stuck = getAttackTarget() != null && moved < 0.04D ? stuck + 1 : 0;
-            lastX = posX;
-            lastZ = posZ;
-        }
         if (has(SHIELDED) && !shieldRefilled && getHealth() < getMaxHealth() * 0.5F) {
             shieldRefilled = true;
             setAbsorptionAmount(getMaxHealth() * 0.3F);
@@ -257,6 +288,7 @@ public class EntityUAZombie extends EntityMob {
         }
         EntityLivingBase target = getAttackTarget();
         if (target == null || !target.isEntityAlive()) {
+            fuseEnd = -1;
             return;
         }
         double d2 = getDistanceSq(target);
@@ -302,6 +334,8 @@ public class EntityUAZombie extends EntityMob {
                     fuseEnd = now + 20;
                     Fx.sound(world, posX, posY, posZ, "minecraft:entity.creeper.primed", 1.2F, 0.6F);
                     Fx.at(world, Fx.GATHER, Fx.POISON, posX, posY + height * 0.5, posZ, 1.5);
+                } else if (fuseEnd > 0 && d2 > 6.0 * 6.0) {
+                    fuseEnd = -1;
                 } else if (fuseEnd > 0 && now >= fuseEnd) {
                     burst(true);
                     setDead();
@@ -325,29 +359,34 @@ public class EntityUAZombie extends EntityMob {
         Fx.at(world, Fx.DEBRIS, Fx.EARTH, posX, posY + 0.1, posZ, 2.0);
         Fx.sound(world, posX, posY, posZ, "minecraft:entity.generic.explode", 1.0F, 0.6F);
         Fx.shake(world, posX, posY, posZ, 12.0, 0.8F, 8);
-        for (EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(4.0D, 1.5D, 4.0D))) {
-            if (e == this || e instanceof EntityUAZombie) {
-                continue;
+        CombatActive.runRawHit(() -> {
+            for (EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(4.0D, 1.5D, 4.0D))) {
+                if (e == this || e instanceof EntityUAZombie) {
+                    continue;
+                }
+                if (e.attackEntityFrom(DamageSource.causeMobDamage(this), dmg)) {
+                    Vec3d v = new Vec3d(e.posX - posX, 0, e.posZ - posZ).normalize();
+                    if (e instanceof EntityPlayerMP) {
+                        SkillShapes.launch((EntityPlayerMP) e, v.x * 0.9, 0.6, v.z * 0.9);
+                    } else {
+                        e.addVelocity(v.x * 0.9, 0.6, v.z * 0.9);
+                    }
+                }
             }
-            e.attackEntityFrom(DamageSource.causeMobDamage(this), dmg);
-            Vec3d v = new Vec3d(e.posX - posX, 0, e.posZ - posZ).normalize();
-            if (e instanceof EntityPlayerMP) {
-                SkillShapes.launch((EntityPlayerMP) e, v.x * 0.9, 0.6, v.z * 0.9);
-            } else {
-                e.addVelocity(v.x * 0.9, 0.6, v.z * 0.9);
-            }
-        }
+        });
     }
 
     /** Poison cloud (and a blast when it was a fuse, not a death). */
     private void burst(boolean blast) {
         if (blast) {
             float dmg = 4.0F + 0.5F * week;
-            for (EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(3.0D))) {
-                if (e != this && !(e instanceof EntityUAZombie)) {
-                    e.attackEntityFrom(DamageSource.causeMobDamage(this), dmg);
+            CombatActive.runRawHit(() -> {
+                for (EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(3.0D))) {
+                    if (e != this && !(e instanceof EntityUAZombie)) {
+                        e.attackEntityFrom(DamageSource.causeMobDamage(this), dmg);
+                    }
                 }
-            }
+            });
         }
         EntityAreaEffectCloud c = new EntityAreaEffectCloud(world, posX, posY, posZ);
         c.setRadius(3.5F);
@@ -504,6 +543,8 @@ public class EntityUAZombie extends EntityMob {
         tag.setBoolean("UANight", night);
         tag.setBoolean("UABloodMoon", bloodMoon);
         tag.setBoolean("UAScaled", scaled);
+        tag.setBoolean("UAShieldRef", shieldRefilled);
+        tag.setInteger("UAXp", experienceValue);
         tag.setInteger("UAWeek", week);
         if (owner != null) {
             tag.setUniqueId("UAOwner", owner);
@@ -519,9 +560,11 @@ public class EntityUAZombie extends EntityMob {
         night = tag.getBoolean("UANight");
         bloodMoon = tag.getBoolean("UABloodMoon");
         scaled = tag.getBoolean("UAScaled") || tag.hasKey("UAType") && !tag.hasKey("UAScaled");
+        shieldRefilled = tag.getBoolean("UAShieldRef");
         week = tag.getInteger("UAWeek");
         owner = tag.hasUniqueId("UAOwner") ? tag.getUniqueId("UAOwner") : null;
         ZType tt = type();
+        experienceValue = tag.hasKey("UAXp") ? tag.getInteger("UAXp") : tt.xp * (isElite() ? 3 : 1);
         setSize(tt.width, tt.height);
     }
 
@@ -578,13 +621,16 @@ public class EntityUAZombie extends EntityMob {
                     || !z.world.getGameRules().getBoolean(ZombieDirector.RULE_GRIEF)) {
                 return false;
             }
-            Vec3d dir = new Vec3d(t.posX - z.posX, 0, t.posZ - z.posZ).normalize();
-            BlockPos front = new BlockPos(z.posX + dir.x * (z.width * 0.5 + 0.6), z.posY, z.posZ + dir.z * (z.width * 0.5 + 0.6));
-            int h = MathHelper.ceil(z.height);
-            for (int dy = 0; dy < Math.min(3, h); dy++) {
-                if (breakable(front.up(dy))) {
-                    pos = front.up(dy);
-                    return true;
+            Vec3d raw = new Vec3d(t.posX - z.posX, 0, t.posZ - z.posZ);
+            if (raw.lengthSquared() > 0.04) {
+                Vec3d dir = raw.normalize();
+                BlockPos front = new BlockPos(z.posX + dir.x * (z.width * 0.5 + 0.6), z.posY, z.posZ + dir.z * (z.width * 0.5 + 0.6));
+                int h = MathHelper.ceil(z.height);
+                for (int dy = 0; dy < Math.min(3, h); dy++) {
+                    if (breakable(front.up(dy))) {
+                        pos = front.up(dy);
+                        return true;
+                    }
                 }
             }
             if (t.posY > z.posY + 1.5 && breakable(new BlockPos(z.posX, z.posY + z.height + 0.5, z.posZ))) {
@@ -596,7 +642,8 @@ public class EntityUAZombie extends EntityMob {
 
         private boolean breakable(BlockPos p) {
             IBlockState s = z.world.getBlockState(p);
-            if (s.getBlock().isAir(s, z.world, p) || s.getBlock() instanceof BlockContainer || s.getMaterial().isLiquid()) {
+            if (s.getBlock().isAir(s, z.world, p) || s.getBlock() instanceof BlockContainer || s.getBlock().hasTileEntity(s)
+                    || s.getBlock() instanceof net.minecraft.block.BlockBed || s.getMaterial().isLiquid()) {
                 return false;
             }
             float hard = s.getBlockHardness(z.world, p);
@@ -605,7 +652,7 @@ public class EntityUAZombie extends EntityMob {
             }
             Material m = s.getMaterial();
             boolean soft = m == Material.WOOD || m == Material.GLASS || m == Material.LEAVES || m == Material.CLOTH
-                    || m == Material.GROUND || m == Material.GRASS || m == Material.SAND || m == Material.PLANTS
+                    || m == Material.GROUND || m == Material.GRASS || m == Material.SAND
                     || m == Material.GOURD || m == Material.ICE || m == Material.PACKED_ICE || m == Material.SNOW || m == Material.CRAFTED_SNOW;
             if (soft && hard <= 3.0F) {
                 return true;

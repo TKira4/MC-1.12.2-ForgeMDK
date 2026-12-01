@@ -45,6 +45,7 @@ public class FxClient {
     }
 
     private static final List<Job> JOBS = new ArrayList<>();
+    private static World lastWorld;
 
     // ------------------------------------------------------------------ palettes
     private static final float[][][] PAL = {
@@ -281,9 +282,13 @@ public class FxClient {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.world == null) {
+        if (mc.world == null || mc.world != lastWorld) {
             JOBS.clear();
-            return;
+            shakeLeft = 0;
+            lastWorld = mc.world;
+            if (mc.world == null) {
+                return;
+            }
         }
         if (mc.isGamePaused()) {
             return;
@@ -367,7 +372,7 @@ public class FxClient {
         run(age -> {
             if (age == 0 || age == 2) {
                 double sign = age == 0 ? 1 : -1;
-                int c = n(18 * s);
+                int c = Math.max(2, n(18 * s));
                 for (int i = 0; i < c; i++) {
                     double t = (double) i / (c - 1) * 2 - 1;
                     double px = x + rx * t * s, pz = z + rz * t * s, py = y + sign * t * s;
@@ -680,7 +685,7 @@ public class FxClient {
                 return true;
             }
             double cx = x + fx * speed * age, cz = z + fz * speed * age;
-            int c = n(10 + width * 5);
+            int c = Math.max(2, n(10 + width * 5));
             for (int i = 0; i < c; i++) {
                 double t = (double) i / (c - 1) * 2 - 1;
                 double back = -t * t * width * 0.35;

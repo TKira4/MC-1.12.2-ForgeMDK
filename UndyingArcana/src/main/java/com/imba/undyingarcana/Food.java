@@ -161,6 +161,9 @@ public final class Food {
         if ((g & (1 << VEG | 1 << FRUIT)) == 0 && (g & 1 << SWEET) != 0) {
             l = 10 * DAY;
         }
+        if (s.hasTagCompound() && s.getTagCompound().getBoolean(SALT)) {
+            l *= 3;
+        }
         return l;
     }
 
@@ -341,10 +344,38 @@ public final class Food {
         }
     }
 
+    /** Add nutrition directly to a group (used by drinks/cake/milk for Sweet nutrition). */
+    public static void addGroup(EntityPlayer p, int g, float amount) {
+        if (!Survival.on(p.world) || g < 0 || g >= GROUP.length) {
+            return;
+        }
+        NBTTagCompound d = data(p);
+        d.setFloat("n" + g, Math.min(100F, d.getFloat("n" + g) + amount));
+    }
+
+    @SubscribeEvent
+    public static void onRightClickCake(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        EntityPlayer p = e.getEntityPlayer();
+        if (!p.world.isRemote && Survival.on(p.world) && p.canEat(false)
+                && p.world.getBlockState(e.getPos()).getBlock() == net.minecraft.init.Blocks.CAKE) {
+            addGroup(p, SWEET, 12F);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onUseItemFinish(net.minecraftforge.event.entity.living.LivingEntityUseItemEvent.Finish e) {
+        if (!e.getEntityLiving().world.isRemote && e.getEntityLiving() instanceof EntityPlayer
+                && e.getItem().getItem() == Items.MILK_BUCKET) {
+            addGroup((EntityPlayer) e.getEntityLiving(), SWEET, 15F);
+        }
+    }
+
     @SubscribeEvent
     public static void onBreakSpeed(BreakSpeed e) {
         EntityPlayer p = e.getEntityPlayer();
-        if (Survival.on(p.world) && p.getEntityData().hasKey(TAG) && group(p, GRAIN) >= 60) {
+        boolean boost = p.world.isRemote ? UndyingArcana.proxy.hasGrainBoost()
+                : (Survival.on(p.world) && p.getEntityData().hasKey(TAG) && group(p, GRAIN) >= 60);
+        if (boost) {
             e.setNewSpeed(e.getNewSpeed() * 1.12F);
         }
     }
@@ -354,13 +385,18 @@ public final class Food {
         e.player.getEntityData().removeTag(TAG);
     }
 
-    /** Salt: give the bucket back when it is taken out of the furnace. */
+    /** Salt: give 1 bucket back per 2 salt taken out of the furnace (1 water bucket smelts to 2 salt). */
     @SubscribeEvent
     public static void onSmelted(PlayerEvent.ItemSmeltedEvent e) {
         if (!e.player.world.isRemote && e.smelting.getItem() == SALT_ITEM) {
-            ItemStack b = new ItemStack(Items.BUCKET, e.smelting.getCount());
-            if (!e.player.inventory.addItemStackToInventory(b)) {
-                e.player.dropItem(b, false);
+            int buckets = Math.max(1, e.smelting.getCount() / 2);
+            while (buckets > 0) {
+                int give = Math.min(16, buckets);
+                ItemStack b = new ItemStack(Items.BUCKET, give);
+                if (!e.player.inventory.addItemStackToInventory(b)) {
+                    e.player.dropItem(b, false);
+                }
+                buckets -= give;
             }
         }
     }
@@ -415,14 +451,15 @@ public final class Food {
                 if (s.getItem() == SALT_ITEM) {
                     salt++;
                 } else if (life(s) > 0 && !(s.hasTagCompound() && s.getTagCompound().getBoolean(SALT))
-                        && (food.isEmpty() || ItemStack.areItemsEqual(food, s) && ItemStack.areItemStackTagsEqual(food, s))) {
+                        && (food.isEmpty() || (food.getMaxStackSize() > 1 && ItemStack.areItemsEqual(food, s)
+                                && ItemStack.areItemStackTagsEqual(food, s)))) {
                     food = s;
                     count[0]++;
                 } else {
                     return ItemStack.EMPTY;
                 }
             }
-            return salt == 1 ? food : ItemStack.EMPTY;
+            return salt == 1 && count[0] <= Math.max(1, food.getMaxStackSize()) ? food : ItemStack.EMPTY;
         }
 
         @Override
@@ -440,13 +477,16 @@ public final class Food {
             ItemStack out = f.copy();
             out.setCount(n[0]);
             NBTTagCompound t = out.hasTagCompound() ? out.getTagCompound() : new NBTTagCompound();
+            long baseLife = life(f);
             t.setBoolean(SALT, true);
-            long life = life(out) * 3;
+            long life = baseLife * 3;
             if (t.hasKey(BB)) {
-                long now = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance() == null ? 0
-                        : net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance().getEntityWorld().getTotalWorldTime();
-                long left = Math.max(0, t.getLong(BB) - now);
-                t.setLong(BB, now + left * 3);
+                net.minecraft.server.MinecraftServer srv = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+                if (srv != null && srv.worlds.length > 0 && srv.worlds[0] != null) {
+                    long now = srv.worlds[0].getTotalWorldTime();
+                    long left = Math.max(0, t.getLong(BB) - now);
+                    t.setLong(BB, now + left * 3);
+                }
                 t.setLong(LIFE, life);
             } else {
                 t.setLong(LIFE, life);

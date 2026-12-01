@@ -44,8 +44,57 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public final class ZombieDirector {
     public static final String RULE_ON = "uaDirector", RULE_BM = "uaBloodMoon", RULE_BM_EVERY = "uaBloodMoonEvery", RULE_GRIEF = "uaZombieGrief";
     public static final int CAP_PLAYER = 60, CAP_WORLD = 250;
-    private static boolean bloodMoonActive;
-    private static long forcedBloodMoonDay = -1;
+    private static boolean suppressNextReward;
+
+    /** Per-world persistent state for Blood Moon and Boss Night (prevents cross-world leaks & restart dupes). */
+    public static class StateData extends net.minecraft.world.storage.WorldSavedData {
+        public static final String KEY = "ua_director_state";
+        public boolean bloodMoonActive;
+        public long forcedBloodMoonDay = -1;
+        public long warlordDay = -1;
+        public long bossWarnedDay = -1;
+        public long bossRisenDay = -1;
+
+        public StateData() {
+            super(KEY);
+        }
+
+        public StateData(String name) {
+            super(name);
+        }
+
+        @Override
+        public void readFromNBT(net.minecraft.nbt.NBTTagCompound nbt) {
+            bloodMoonActive = nbt.getBoolean("bm");
+            forcedBloodMoonDay = nbt.hasKey("fbm") ? nbt.getLong("fbm") : -1;
+            warlordDay = nbt.hasKey("wld") ? nbt.getLong("wld") : -1;
+            bossWarnedDay = nbt.hasKey("bwd") ? nbt.getLong("bwd") : -1;
+            bossRisenDay = nbt.hasKey("brd") ? nbt.getLong("brd") : -1;
+        }
+
+        @Override
+        public net.minecraft.nbt.NBTTagCompound writeToNBT(net.minecraft.nbt.NBTTagCompound nbt) {
+            nbt.setBoolean("bm", bloodMoonActive);
+            nbt.setLong("fbm", forcedBloodMoonDay);
+            nbt.setLong("wld", warlordDay);
+            nbt.setLong("bwd", bossWarnedDay);
+            nbt.setLong("brd", bossRisenDay);
+            return nbt;
+        }
+    }
+
+    public static StateData state(World w) {
+        net.minecraft.world.storage.MapStorage store = w.getMapStorage();
+        if (store == null) {
+            return new StateData();
+        }
+        StateData d = (StateData) store.getOrLoadData(StateData.class, StateData.KEY);
+        if (d == null) {
+            d = new StateData();
+            store.setData(StateData.KEY, d);
+        }
+        return d;
+    }
 
     private ZombieDirector() {
     }
@@ -78,16 +127,17 @@ public final class ZombieDirector {
         return t >= 13000L && t < 23000L;
     }
 
-    public static boolean isBloodMoon(World w) {
-        if (!isNight(w)) {
-            return false;
-        }
+    public static boolean isBloodMoonDay(World w) {
         long day = w.getWorldTime() / 24000L;
-        if (day == forcedBloodMoonDay) {
+        if (day == state(w).forcedBloodMoonDay) {
             return true;
         }
         int every = Math.max(2, w.getGameRules().getInt(RULE_BM_EVERY));
         return w.getGameRules().getBoolean(RULE_BM) && day % every == every - 1;
+    }
+
+    public static boolean isBloodMoon(World w) {
+        return isNight(w) && isBloodMoonDay(w);
     }
 
     // ------------------------------------------------------------------ tick
@@ -98,19 +148,23 @@ public final class ZombieDirector {
             return;
         }
         WorldServer w = (WorldServer) e.world;
+        StateData st = state(w);
         boolean bm = isBloodMoon(w);
-        if (bm != bloodMoonActive) {
-            bloodMoonActive = bm;
+        if (bm != st.bloodMoonActive) {
+            st.bloodMoonActive = bm;
+            st.markDirty();
             announce(w, bm);
         }
-        if (!w.getGameRules().getBoolean(RULE_ON) && forcedBloodMoonDay < 0) {
+        if (!w.getGameRules().getBoolean(RULE_ON) && st.forcedBloodMoonDay < 0) {
             return;
         }
-        // Blood Moon midnight: a Zombie Warlord comes for a random survivor (replaces the old threats script)
+        // Blood Moon midnight: a Zombie Warlord comes for a random survivor
         long day = w.getWorldTime() / 24000L, tod = w.getWorldTime() % 24000L;
-        if (bm && tod >= 18000L && tod < 18400L && warlordDay != day) {
-            warlordDay = day;
-            spawnWarlord(w, day);
+        if (bm && tod >= 18000L && tod < 18400L && st.warlordDay != day) {
+            if (spawnWarlord(w, day)) {
+                st.warlordDay = day;
+                st.markDirty();
+            }
         }
         List<EntityUAZombie> all = w.getEntities(EntityUAZombie.class, z -> z != null && z.isEntityAlive());
         if (all.size() >= CAP_WORLD) {
@@ -120,7 +174,7 @@ public final class ZombieDirector {
         long week = EntityUAZombie.week(w);
         int budget = CAP_WORLD - all.size();
         for (EntityPlayer p : w.playerEntities) {
-            if (p.isSpectator() || !p.isEntityAlive() || budget <= 0) {
+            if (p.isCreative() || p.isSpectator() || !p.isEntityAlive() || budget <= 0) {
                 continue;
             }
             int near = 0;
@@ -151,11 +205,18 @@ public final class ZombieDirector {
             }
         }
         if (!rising) {
-            forcedBloodMoonDay = -1;
-            Stats.bloodMoonSurvived(w);
-            for (EntityPlayer p : w.playerEntities) {
-                if (p.isEntityAlive()) {
-                    Quests.bloodMoonSurvived(p);
+            StateData st = state(w);
+            st.forcedBloodMoonDay = -1;
+            st.markDirty();
+            boolean skip = suppressNextReward;
+            suppressNextReward = false;
+            if (!skip) {
+                Stats.bloodMoonSurvived(w);
+                for (EntityPlayer p : w.playerEntities) {
+                    if (p.isEntityAlive()) {
+                        Quests.bloodMoonSurvived(p);
+                        SkillServer.score(p, "za_lb_bm", 1);
+                    }
                 }
             }
         }
@@ -164,29 +225,35 @@ public final class ZombieDirector {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.player instanceof EntityPlayerMP && !e.player.world.isRemote) {
-            SkillNet.NET.sendTo(new SkillNet.MsgMoon(bloodMoonActive), (EntityPlayerMP) e.player);
+            boolean bm = e.player.world.provider.getDimension() == 0 && state(e.player.world).bloodMoonActive;
+            SkillNet.NET.sendTo(new SkillNet.MsgMoon(bm), (EntityPlayerMP) e.player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.player instanceof EntityPlayerMP && !e.player.world.isRemote) {
+            boolean bm = e.toDim == 0 && state(e.player.world).bloodMoonActive;
+            SkillNet.NET.sendTo(new SkillNet.MsgMoon(bm), (EntityPlayerMP) e.player);
         }
     }
 
     // ------------------------------------------------------------------ spawning
-    /** Spawns up to n zombies near one point 24-44 blocks from the player. Returns how many spawned. */
-    private static long warlordDay = -1;
-
     /** Tier 1 for Blood Moons 1-3, 2 for 4-6, 3 for 7-9, 4 after that. */
     static int warlordTier(World w, long day) {
         int every = Math.max(2, w.getGameRules().getInt(RULE_BM_EVERY));
         return (int) Math.min(4, 1 + (day / every) / 3);
     }
 
-    static void spawnWarlord(WorldServer w, long day) {
+    static boolean spawnWarlord(WorldServer w, long day) {
         List<EntityPlayer> alive = new ArrayList<>();
         for (EntityPlayer p : w.playerEntities) {
-            if (p.isEntityAlive() && !p.isSpectator()) {
+            if (p.isEntityAlive() && !p.isCreative() && !p.isSpectator()) {
                 alive.add(p);
             }
         }
         if (alive.isEmpty()) {
-            return;
+            return false;
         }
         EntityPlayer p = alive.get(w.rand.nextInt(alive.size()));
         int tier = warlordTier(w, day);
@@ -211,19 +278,21 @@ public final class ZombieDirector {
             }
             Fx.at(w, Fx.PILLAR, Fx.BLOOD, wl.posX, wl.posY, wl.posZ, 2.5);
             Fx.sound(w, wl.posX, wl.posY, wl.posZ, "minecraft:entity.wither.spawn", 1.0F, 0.6F);
-            return;
+            return true;
         }
+        return false;
     }
 
     static int spawnGroup(WorldServer w, EntityPlayer p, int n, boolean night, boolean bm, long week) {
-        boolean surface = w.canSeeSky(new BlockPos(p.posX, p.posY + 1, p.posZ)) || p.posY >= w.getHeight((int) p.posX, (int) p.posZ) - 6;
+        int px = MathHelper.floor(p.posX), py = MathHelper.floor(p.posY), pz = MathHelper.floor(p.posZ);
+        boolean surface = w.canSeeSky(new BlockPos(px, py + 1, pz)) || py >= w.getHeight(px, pz) - 6;
         for (int tries = 0; tries < 6; tries++) {
             double a = w.rand.nextDouble() * Math.PI * 2, d = 24 + w.rand.nextDouble() * 20;
             int x = MathHelper.floor(p.posX + Math.cos(a) * d), z = MathHelper.floor(p.posZ + Math.sin(a) * d);
             if (!w.isBlockLoaded(new BlockPos(x, 64, z))) {
                 continue;
             }
-            BlockPos base = surface ? w.getTopSolidOrLiquidBlock(new BlockPos(x, 0, z)) : findCaveFloor(w, x, (int) p.posY, z);
+            BlockPos base = surface ? w.getTopSolidOrLiquidBlock(new BlockPos(x, 0, z)) : findCaveFloor(w, x, py, z);
             if (base == null || !open(w, base, 2, night, bm)) {
                 continue;
             }
@@ -241,7 +310,7 @@ public final class ZombieDirector {
                 if (i > 0 && (!open(w, pos, 2, night, bm))) {
                     continue;
                 }
-                if (t.height > 2.5F && !w.isAirBlock(pos.up(2))) {
+                if (t.height > 2.5F && (!w.isAirBlock(pos.up(2)) || !w.isAirBlock(pos.up(3)))) {
                     t = ZType.WALKER;
                 }
                 if (spawn(w, t, pos, eliteAffixes(w, week), night, bm, p) != null) {
@@ -377,7 +446,8 @@ public final class ZombieDirector {
         Entity direct = s.getImmediateSource();
         if (z.type() == ZType.ARMORED && direct != null && direct != s.getTrueSource() && !Signatures.ignoresShields(s.getTrueSource())
                 && (s.isProjectile() || direct instanceof EntityThrowable || direct instanceof EntitySkillBolt)) {
-            Vec3d look = z.getLookVec();
+            Vec3d look3 = z.getLookVec();
+            Vec3d look = new Vec3d(look3.x, 0, look3.z).normalize();
             Vec3d to = new Vec3d(direct.posX - z.posX, 0, direct.posZ - z.posZ).normalize();
             if (look.x * to.x + look.z * to.z > 0.35) {
                 amount *= 0.4F;
@@ -436,17 +506,23 @@ public final class ZombieDirector {
                     notifyCommandListener(sender, this, "Spawned " + count + " " + t.display());
                     return;
                 }
-                case "bloodmoon":
+                case "bloodmoon": {
+                    WorldServer ow = server.getWorld(0);
+                    StateData st = state(ow);
                     if (args.length > 1 && "start".equalsIgnoreCase(args[1])) {
-                        w.setWorldTime(w.getWorldTime() - w.getWorldTime() % 24000L + 13000L);
-                        forcedBloodMoonDay = w.getWorldTime() / 24000L;
+                        ow.setWorldTime(ow.getWorldTime() - ow.getWorldTime() % 24000L + 13000L);
+                        st.forcedBloodMoonDay = ow.getWorldTime() / 24000L;
+                        st.markDirty();
                         notifyCommandListener(sender, this, "Blood Moon started");
                     } else {
-                        forcedBloodMoonDay = -1;
-                        w.setWorldTime(w.getWorldTime() - w.getWorldTime() % 24000L + 24000L);
+                        suppressNextReward = true;
+                        st.forcedBloodMoonDay = -1;
+                        st.markDirty();
+                        ow.setWorldTime(ow.getWorldTime() - ow.getWorldTime() % 24000L + 24000L);
                         notifyCommandListener(sender, this, "Blood Moon stopped (skipped to morning)");
                     }
                     return;
+                }
                 case "info": {
                     List<EntityUAZombie> all = w.getEntities(EntityUAZombie.class, z -> z != null && z.isEntityAlive());
                     int[] by = new int[ZType.values().length];

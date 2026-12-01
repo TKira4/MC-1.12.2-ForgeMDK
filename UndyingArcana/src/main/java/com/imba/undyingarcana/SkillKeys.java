@@ -115,7 +115,9 @@ public class SkillKeys {
             boolean now = i == active;
             if (now != DOWN[i]) {
                 DOWN[i] = now;
-                SkillNet.NET.sendToServer(new SkillNet.MsgKey(i, now));
+                if (mc.player != null && mc.getConnection() != null) {
+                    SkillNet.NET.sendToServer(new SkillNet.MsgKey(i, now));
+                }
             }
             // swallow vanilla press counters so nothing else reacts
             if (KEYS[i] != null) {

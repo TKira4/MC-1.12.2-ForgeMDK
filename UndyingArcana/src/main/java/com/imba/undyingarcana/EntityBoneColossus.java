@@ -24,6 +24,11 @@ public class EntityBoneColossus extends EntityLSBoss {
     }
 
     @Override
+    public net.minecraft.entity.EnumCreatureAttribute getCreatureAttribute() {
+        return net.minecraft.entity.EnumCreatureAttribute.UNDEAD;
+    }
+
+    @Override
     protected String bossId() {
         return "bone_colossus";
     }
@@ -64,10 +69,7 @@ public class EntityBoneColossus extends EntityLSBoss {
                 EntityTippedArrow arrow = new EntityTippedArrow(world, this);
                 arrow.setPosition(arrow.posX, posY + 3.5D, arrow.posZ);
                 double vx = Math.cos(a) * flat, vy = dy + flat * 0.12D, vz = Math.sin(a) * flat;
-                double vl = Math.max(0.01D, Math.sqrt(vx * vx + vy * vy + vz * vz));
-                arrow.motionX = vx / vl * 1.8D;
-                arrow.motionY = vy / vl * 1.8D;
-                arrow.motionZ = vz / vl * 1.8D;
+                arrow.shoot(vx, vy, vz, 1.8F, 0.0F);
                 arrow.setDamage(dmg(0.25F));
                 arrow.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
                 world.spawnEntity(arrow);
@@ -75,14 +77,16 @@ public class EntityBoneColossus extends EntityLSBoss {
             sound(SoundEvents.ENTITY_SKELETON_SHOOT, 1.5F, 0.5F);
         }
         if (age % 160 == 80 && !playersNear(5.0D).isEmpty()) {
-            ring(EnumParticleTypes.EXPLOSION_NORMAL, 3.0D, 0.2D, 16);
-            ring(EnumParticleTypes.CLOUD, 5.0D, 0.2D, 24);
-            sound(SoundEvents.ENTITY_GENERIC_EXPLODE, 1.2F, 0.5F);
-            for (EntityPlayer p : playersNear(5.5D)) {
-                p.attackEntityFrom(DamageSource.causeMobDamage(this), dmg(0.6F));
-                p.motionY = 0.9D;
-                p.velocityChanged = true;
-            }
+            telegraph(20, Fx.EARTH, posX, posY, posZ, 5.5, () -> {
+                ring(EnumParticleTypes.EXPLOSION_NORMAL, 3.0D, 0.2D, 16);
+                ring(EnumParticleTypes.CLOUD, 5.0D, 0.2D, 24);
+                sound(SoundEvents.ENTITY_GENERIC_EXPLODE, 1.2F, 0.5F);
+                for (EntityPlayer p : playersNear(5.5D)) {
+                    p.attackEntityFrom(DamageSource.causeMobDamage(this), dmg(0.6F));
+                    p.motionY = 0.9D;
+                    p.velocityChanged = true;
+                }
+            });
         }
         if (age % 400 == 200) {
             shieldUntil = age + 80;
@@ -91,5 +95,17 @@ public class EntityBoneColossus extends EntityLSBoss {
             sound(SoundEvents.ITEM_SHIELD_BLOCK, 2.0F, 0.5F);
             announce("The Bone Colossus raises its bone shield!", TextFormatting.GRAY);
         }
+    }
+
+    @Override
+    public void writeEntityToNBT(net.minecraft.nbt.NBTTagCompound tag) {
+        super.writeEntityToNBT(tag);
+        tag.setInteger("LsShield", shieldUntil);
+    }
+
+    @Override
+    public void readEntityFromNBT(net.minecraft.nbt.NBTTagCompound tag) {
+        super.readEntityFromNBT(tag);
+        shieldUntil = tag.hasKey("LsShield") ? tag.getInteger("LsShield") : -1;
     }
 }

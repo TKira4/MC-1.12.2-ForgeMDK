@@ -168,6 +168,7 @@ public class RenderSkillBolt extends Render<EntitySkillBolt> {
         GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         GlStateManager.disableBlend();
         GlStateManager.enableTexture2D();
+        GlStateManager.resetColor();
     }
 
     @Override

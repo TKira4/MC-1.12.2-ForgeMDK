@@ -71,8 +71,11 @@ public class GuiWeave extends GuiScreen {
 
     public static void receive(NBTTagCompound t) {
         data = t;
-        if (Minecraft.getMinecraft().currentScreen instanceof GuiWeave) {
-            ((GuiWeave) Minecraft.getMinecraft().currentScreen).reloadClean();
+        net.minecraft.client.gui.GuiScreen cur = Minecraft.getMinecraft().currentScreen;
+        if (cur instanceof GuiWeave) {
+            ((GuiWeave) cur).reloadClean();
+        } else if (cur instanceof GuiBlocks) {
+            ((GuiBlocks) cur).reloadClean();
         }
     }
 
@@ -355,7 +358,9 @@ public class GuiWeave extends GuiScreen {
             for (int i = 0; i < TEMPLATE.length; i++) {
                 if (UiKit.in(mx, my, tx + 4, ty + 18 + i * 14, 132, 13)) {
                     snapshot();
-                    edit[slot] = SpellGraph.template(i);
+                    SpellBlocks.Tree bt = SpellBlocks.template(i);
+                    SpellBlocks.fitElements(bt, PowerHud.elements());
+                    edit[slot] = SpellBlocks.compile(bt, TEMPLATE[i]);
                     g = edit[slot];
                     name.setText(g.name);
                     sel = -1;
@@ -374,9 +379,13 @@ public class GuiWeave extends GuiScreen {
                 if (t >= open()) {
                     say("\u00a77Spell " + (t + 1) + " opens at " + Magic.SPELL_MAGIC[t] + " Magic.", 0xFFFFFF);
                 } else if (pageMode) {
-                    edit[t] = g;
+                    SpellGraph bp = g;
+                    edit[slot] = savedGraph(slot);
+                    dirty[slot] = false;
+                    edit[t] = bp;
                     dirty[t] = true;
                     slot = t;
+                    g = bp;
                 } else {
                     slot = t;
                     g = edit[t];
@@ -548,13 +557,17 @@ public class GuiWeave extends GuiScreen {
         int rows = listRows();
         listScroll = Math.min(listScroll, Math.max(0, l.size() - rows));
         for (int r = 0; r < rows && r + listScroll < l.size(); r++) {
-            if (UiKit.in(mx, my, px, py + 16 + r * 12, RIGHT, 11)) {
-                if (g.nodes.size() >= SpellGraph.maxNodes(magic())) {
-                    say("\u00a7cNode limit " + SpellGraph.maxNodes(magic()) + " (one more every " + MAGIC_PER_NODE + " Magic).", 0xFFFFFF);
+            if (button == 0 && UiKit.in(mx, my, px, py + 16 + r * 12, RIGHT, 11)) {
+                Def d = l.get(r + listScroll);
+                if (g.nodes.size() >= MAX_NODES) {
+                    say("\u00a7cMax " + MAX_NODES + " nodes (values included).", 0xFFFFFF);
+                    return true;
+                }
+                if (d.cat != VALUE && d.id != SEQUENCE && g.used() >= SpellGraph.maxNodes(magic())) {
+                    say("\u00a7cBlock limit " + SpellGraph.maxNodes(magic()) + " (one more every " + MAGIC_PER_NODE + " Magic).", 0xFFFFFF);
                     return true;
                 }
                 snapshot();
-                Def d = l.get(r + listScroll);
                 int nx = Math.round(camX + cw() / 2F / zoom - 40 + (g.nodes.size() % 5) * 8);
                 int ny = Math.round(camY + ch() / 2F / zoom - 20 + (g.nodes.size() % 5) * 8);
                 g.add(d.id, nx, ny);
@@ -565,12 +578,15 @@ public class GuiWeave extends GuiScreen {
             }
         }
         // inspector
-        if (sel >= 0 && sel < g.nodes.size()) {
+        if (button == 0 && sel >= 0 && sel < g.nodes.size()) {
             Node n = g.nodes.get(sel);
             Def d = n.def();
             int iy = inspectorY() + 30;
             for (int i = 0; i < d.params.length; i++) {
                 int y = iy + i * 13;
+                if (y > height - BOTTOM - 16) {
+                    break;
+                }
                 int step = isShiftKeyDown() ? 5 : 1;
                 Param pa = d.params[i];
                 if (UiKit.in(mx, my, px + RIGHT - 30, y, 12, 11)) {
@@ -597,10 +613,10 @@ public class GuiWeave extends GuiScreen {
     }
 
     // ------------------------------------------------------------------ bottom bar
-    private static final String[] BTN = {"Save", "Revert", "Templates", "Print blueprint", "Blocks", "Close"};
+    private static final String[] BTN = {"Save", "Revert", "Templates", "Copy", "Paste", "Print", "Blocks", "Close"};
 
     private int btnW() {
-        return Math.max(48, Math.min(84, (width - 170) / BTN.length - 4));
+        return Math.max(40, Math.min(72, (width - 170) / BTN.length - 4));
     }
 
     private int btnX(int i) {
@@ -645,18 +661,43 @@ public class GuiWeave extends GuiScreen {
                 case 2:
                     templates = true;
                     break;
-                case 4:
-                    if (g.blocks == null) {
-                        say("\u00a77Edited as nodes: there is no block view (Templates start a new block spell).", 0xFFFFFF);
+                case 3: {
+                    String code = g.toCode();
+                    if (code.isEmpty()) {
+                        say("\u00a7cCould not encode spell.", 0xFFFFFF);
                     } else {
-                        mc.displayGuiScreen(GuiBlocks.from(slot, g, dirty[slot]));
+                        setClipboardString(code);
+                        say("\u00a7aCopied UA2: spell code to clipboard!", 0xFFFFFF);
                     }
                     break;
-                case 3:
+                }
+                case 4: {
+                    SpellGraph imp = SpellGraph.fromCode(getClipboardString());
+                    if (imp == null) {
+                        say("\u00a7cClipboard does not hold a valid UA2: spell code.", 0xFFFFFF);
+                    } else {
+                        snapshot();
+                        edit[slot] = imp;
+                        g = edit[slot];
+                        name.setText(g.name);
+                        sel = -1;
+                        dirty[slot] = true;
+                        say("\u00a7aImported \u00a7f" + g.name + "\u00a7a — press Save to keep.", 0xFFFFFF);
+                    }
+                    break;
+                }
+                case 5:
                     if (dirty[slot]) {
                         say("\u00a7eSave the spell first, then print its blueprint (needs 1 paper).", 0xFFFFFF);
                     } else {
                         SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, slot, ""));
+                    }
+                    break;
+                case 6:
+                    if (g.blocks == null) {
+                        say("\u00a77Edited as nodes: there is no block view (Templates start a new block spell).", 0xFFFFFF);
+                    } else {
+                        mc.displayGuiScreen(GuiBlocks.from(slot, g, dirty[slot]));
                     }
                     break;
                 default:
@@ -692,7 +733,7 @@ public class GuiWeave extends GuiScreen {
         }
         int cost = Math.max(1, Math.round(g.cost() * (1F - 0.05F * (lv - 1))));
         String[] roman = {"I", "II", "III", "IV", "V"};
-        String info = "Nodes " + (g.nodes.size() > max ? "\u00a7c" : "\u00a7f") + g.nodes.size() + "\u00a77/" + max + "   Mana \u00a7b" + cost
+        String info = "Blocks " + (g.used() > max ? "\u00a7c" : "\u00a7f") + g.used() + "\u00a77/" + max + "   Mana \u00a7b" + cost
                 + "\u00a77   Cooldown \u00a7f" + String.format("%.1f", g.cooldown() / 20F) + "s\u00a77   Mastery \u00a76" + roman[lv - 1]
                 + (lv < 5 ? "\u00a78 (" + mxn + "/" + Magic.MASTERY[lv] + ")" : "");
         fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", info, width - 16), 8, 23, 0xB0A890);
@@ -936,7 +977,7 @@ public class GuiWeave extends GuiScreen {
     private void scissor(int x, int y, int w, int h) {
         int sf = new ScaledResolution(mc).getScaleFactor();
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(x * sf, mc.displayHeight - (y + h) * sf, w * sf, h * sf);
+        GL11.glScissor(Math.max(0, x * sf), Math.max(0, mc.displayHeight - (y + h) * sf), Math.max(0, w * sf), Math.max(0, h * sf));
     }
 
     private static int darker(int rgb) {

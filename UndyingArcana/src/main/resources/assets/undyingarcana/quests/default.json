@@ -201,11 +201,195 @@
      "count": 50
     }
    ],
-   "xp": 0,
+   "xp": 800,
    "items": [
-    "undyingarcana:soul_coin*5",
+    "undyingarcana:soul_coin*100",
     "undyingarcana:relic_shard*10",
     "minecraft:diamond*5"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_survival",
+   "tab": "story",
+   "title": "Water & Warmth",
+   "story": "Boil water or brew hearty stews in a Cooking Pot over a Campfire. Keep a Waterskin full and eat varied foods to stay strong.",
+   "icon": "undyingarcana:cooking_pot",
+   "requires": [],
+   "goals": [
+    {
+     "type": "craft",
+     "target": "undyingarcana:cooking_pot",
+     "count": 1
+    }
+   ],
+   "xp": 50,
+   "items": [
+    "undyingarcana:waterskin*1",
+    "undyingarcana:salt*8",
+    "undyingarcana:soul_coin*6"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_exchange",
+   "tab": "story",
+   "title": "The Soul Exchange",
+   "story": "Build a Soul Exchange to spend Soul Coins on gems, relics, scrolls, and daily Black Market bargains.",
+   "icon": "undyingarcana:soul_exchange",
+   "requires": [
+    "story_first_night"
+   ],
+   "goals": [
+    {
+     "type": "craft",
+     "target": "undyingarcana:soul_exchange",
+     "count": 1
+    }
+   ],
+   "xp": 80,
+   "items": [
+    "undyingarcana:soul_coin*25",
+    "undyingarcana:mana_potion*2"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_jeweler",
+   "tab": "story",
+   "title": "Cutting & Socketing",
+   "story": "Cut uncut gems with reagents at a Jeweler's Bench, then socket them into Rare or higher gear.",
+   "icon": "undyingarcana:jeweler_bench",
+   "requires": [
+    "story_exchange"
+   ],
+   "goals": [
+    {
+     "type": "craft",
+     "target": "undyingarcana:jeweler_bench",
+     "count": 1
+    }
+   ],
+   "xp": 100,
+   "items": [
+    "undyingarcana:gem_ruby*2",
+    "undyingarcana:soul_coin*15"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_grimoire",
+   "tab": "story",
+   "title": "Weaving Arcana",
+   "story": "Buy or craft a Grimoire (G) to unlock elements and weave custom spells. Attune spells to wands or catalysts.",
+   "icon": "undyingarcana:grimoire",
+   "requires": [
+    "story_exchange"
+   ],
+   "goals": [
+    {
+     "type": "item",
+     "target": "undyingarcana:grimoire",
+     "count": 1
+    }
+   ],
+   "xp": 120,
+   "items": [
+    "undyingarcana:mana_potion*4",
+    "undyingarcana:soul_coin*20"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_altar",
+   "tab": "story",
+   "title": "The Relic Altar",
+   "story": "Craft a Relic Altar to fuse or reroll Relics, forge Legendary weapons from Blueprints, and craft Mythic Armor.",
+   "icon": "undyingarcana:relic_altar",
+   "requires": [
+    "story_build"
+   ],
+   "goals": [
+    {
+     "type": "craft",
+     "target": "undyingarcana:relic_altar",
+     "count": 1
+    }
+   ],
+   "xp": 200,
+   "items": [
+    "undyingarcana:relic_shard*6",
+    "undyingarcana:soul_coin*30"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_level60",
+   "tab": "story",
+   "title": "Awakened",
+   "story": "Level 60 unlocks Awakening in the Stats screen (K). Activate your Awakened burst (V) when the tide turns.",
+   "icon": "minecraft:nether_star",
+   "requires": [
+    "story_level50"
+   ],
+   "goals": [
+    {
+     "type": "level",
+     "target": "",
+     "count": 60
+    }
+   ],
+   "xp": 1000,
+   "items": [
+    "undyingarcana:soul_coin*120",
+    "undyingarcana:mythic_core*1"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_undying_king",
+   "tab": "story",
+   "title": "Crown of the Undying",
+   "story": "Forge the Sigil of the Undying King with Mythic Cores and a Nether Star, then end the sovereign of the dead.",
+   "icon": "undyingarcana:sigil_undying_king",
+   "requires": [
+    "story_level60"
+   ],
+   "goals": [
+    {
+     "type": "kill",
+     "target": "boss:undying_king",
+     "count": 1
+    }
+   ],
+   "xp": 2500,
+   "items": [
+    "undyingarcana:soul_coin*300",
+    "undyingarcana:mythic_core*3",
+    "undyingarcana:relic_shard*20"
+   ],
+   "repeat": ""
+  },
+  {
+   "id": "story_level100",
+   "tab": "story",
+   "title": "Arcane Sovereign",
+   "story": "You have reached the pinnacle of power. Even the Blood Moon trembles at your footsteps.",
+   "icon": "undyingarcana:mythic_core",
+   "requires": [
+    "story_undying_king"
+   ],
+   "goals": [
+    {
+     "type": "level",
+     "target": "",
+     "count": 100
+    }
+   ],
+   "xp": 5000,
+   "items": [
+    "undyingarcana:soul_coin*500",
+    "undyingarcana:mythic_core*4"
    ],
    "repeat": ""
   },
@@ -213,7 +397,7 @@
    "id": "trial_1",
    "tab": "trials",
    "title": "Awakening Trial I",
-   "story": "Prove your build. Awakenings arrive in a later update; finishing this now keeps your place.",
+   "story": "Prove your build. Reach Level 60 to unlock Awakening in the Stats screen (K) and claim your build's Awakened power.",
    "icon": "minecraft:enchanted_book",
    "requires": [
     "story_build"
@@ -251,7 +435,7 @@
    "id": "trial_2",
    "tab": "trials",
    "title": "Awakening Trial II",
-   "story": "The second awakening asks for more than strength.",
+   "story": "Push your Awakening to the limit. Face the strongest horrors of the world and endure the Red Nights.",
    "icon": "minecraft:nether_star",
    "requires": [
     "trial_1"
@@ -392,7 +576,7 @@
    "xp": 120,
    "items": [
     "undyingarcana:soul_coin*12",
-    "minecraft:lapis_lazuli*16"
+    "minecraft:dye@4*16"
    ],
    "repeat": ""
   },
@@ -422,7 +606,7 @@
    "id": "m_legend",
    "tab": "mastery",
    "title": "Legend Forged",
-   "story": "Bring a blueprint and a Mythic Core to the Relic Altar.",
+   "story": "Bring a blueprint, 8 Relic Shards and 4 Diamonds to the Relic Altar.",
    "icon": "undyingarcana:relic_altar",
    "requires": [],
    "goals": [
@@ -805,7 +989,7 @@
      "type": "biome",
      "target": "ocean",
      "count": 1,
-     "text": "Visit a ocean biome"
+     "text": "Visit an ocean biome"
     }
    ],
    "xp": 40,
@@ -847,7 +1031,7 @@
      "type": "biome",
      "target": "sky",
      "count": 1,
-     "text": "Visit a End biome"
+     "text": "Visit an End biome"
     }
    ],
    "xp": 300,

@@ -178,7 +178,7 @@ public final class SkillShapes {
         return true;
     }
 
-    private static void mark(Entity e, String prefix, String value, boolean unused) {
+    public static void mark(Entity e, String prefix, String value, boolean unused) {
         List<String> old = new ArrayList<>();
         for (String tg : e.getTags()) {
             if (tg.startsWith(prefix)) {
@@ -189,6 +189,31 @@ public final class SkillShapes {
             e.removeTag(tg);
         }
         e.addTag(prefix + value);
+    }
+
+    /** True if the entity has an unexpired timestamp mark with this prefix; removes it if consume is true (or expired). */
+    public static boolean checkMark(Entity e, String prefix, long now, boolean consume) {
+        String found = null;
+        for (String tg : e.getTags()) {
+            if (tg.startsWith(prefix)) {
+                found = tg;
+                break;
+            }
+        }
+        if (found == null) {
+            return false;
+        }
+        long until = 0;
+        try {
+            until = Long.parseLong(found.substring(prefix.length()));
+        } catch (NumberFormatException ignored) {
+            until = Long.MAX_VALUE;
+        }
+        boolean ok = now <= until;
+        if (consume || !ok) {
+            e.removeTag(found);
+        }
+        return ok;
     }
 
     /** Hits every target within a horizontal radius of (x, y, z). Returns the number hit. */
@@ -335,6 +360,44 @@ public final class SkillShapes {
             p.connection.setPlayerLocation(p.posX + dx * go, p.posY, p.posZ + dz * go, p.rotationYaw, p.rotationPitch);
         }
         return go;
+    }
+
+    /** Teleports the player to (tx, ty, tz) only if there is 2-block headroom and not over lava/void; tries ty+1 as fallback. */
+    public static boolean safeTeleport(EntityPlayerMP p, double tx, double ty, double tz, float yaw, float pitch) {
+        if (p.isDead) {
+            return false;
+        }
+        World w = p.world;
+        double[] ys = {ty, ty + 1.0};
+        for (double y : ys) {
+            if (y < 1 || !passable(w, tx, y + 0.1, tz) || !passable(w, tx, y + 1.1, tz)) {
+                continue;
+            }
+            BlockPos below = new BlockPos(tx, y - 0.5, tz);
+            if (w.getBlockState(below).getMaterial() == Material.LAVA) {
+                continue;
+            }
+            // Avoid blinking straight off an island into the void
+            boolean floor = false;
+            for (int d = 1; d <= 5; d++) {
+                IBlockState bs = w.getBlockState(new BlockPos(tx, y - d, tz));
+                if (bs.getMaterial() == Material.LAVA) {
+                    floor = false;
+                    break;
+                }
+                if (bs.getMaterial().blocksMovement()) {
+                    floor = true;
+                    break;
+                }
+            }
+            if (!floor && !p.capabilities.allowFlying) {
+                continue;
+            }
+            p.connection.setPlayerLocation(tx, y, tz, yaw, pitch);
+            p.fallDistance = 0;
+            return true;
+        }
+        return false;
     }
 
     /** Pushes the player (real movement, the client sees it as a dash). */

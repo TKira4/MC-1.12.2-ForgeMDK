@@ -23,7 +23,7 @@ public class GuiJeweler extends GuiScreen {
     private static final String[] REAGENT_TEXT = {"+Power", "+Defense", "+Agility", "+Attack Size", "+Attack Speed", "+Intensity",
             "+Armor Pierce", "+Spell Pierce", "Raises grade"};
     private final UiKit.Anim a = new UiKit.Anim();
-    private int x0, y0, gem, mode; // mode 0 = Cut, 1 = Fuse
+    private int x0, y0, gem, mode, jewelScroll, fuseScroll; // mode 0 = Cut, 1 = Fuse
     private static final String[] MODES = {"Cut", "Fuse"};
     private final int[] r = new int[9];
 
@@ -132,9 +132,10 @@ public class GuiJeweler extends GuiScreen {
         }
         if (mode == 1) {
             List<int[]> rows = fuseRows();
-            for (int i = 0; i < rows.size() && i < FUSE_ROWS; i++) {
-                if (UiKit.in(mx, my, x0 + 132, fuseY(i) + 4, 52, 14) && canFuse(rows.get(i))) {
-                    SkillNet.NET.sendToServer(new SkillNet.MsgBench(3, rows.get(i)[0], new int[9]));
+            int fs = Math.max(0, Math.min(fuseScroll, Math.max(0, rows.size() - FUSE_ROWS)));
+            for (int i = 0; i + fs < rows.size() && i < FUSE_ROWS; i++) {
+                if (UiKit.in(mx, my, x0 + 132, fuseY(i) + 4, 52, 14) && canFuse(rows.get(i + fs))) {
+                    SkillNet.NET.sendToServer(new SkillNet.MsgBench(3, rows.get(i + fs)[0], new int[9]));
                     UiKit.click();
                     return;
                 }
@@ -178,14 +179,34 @@ public class GuiJeweler extends GuiScreen {
             }
             if (js.tagCount() < Gear.sockets(held)) {
                 List<Integer> slots = jewelSlots();
-                for (int i = 0; i < slots.size() && i < 5; i++) {
-                    if (UiKit.in(mx, my, x0 + W - 58, y0 + 132 + i * 18, 48, 14) && canInsert(slots.get(i))) {
-                        SkillNet.NET.sendToServer(new SkillNet.MsgBench(1, slots.get(i), new int[9]));
+                int jsc = Math.max(0, Math.min(jewelScroll, Math.max(0, slots.size() - 5)));
+                for (int i = 0; i + jsc < slots.size() && i < 5; i++) {
+                    int sIdx = slots.get(i + jsc);
+                    if (UiKit.in(mx, my, x0 + W - 58, y0 + 132 + i * 18, 48, 14) && canInsert(sIdx)) {
+                        SkillNet.NET.sendToServer(new SkillNet.MsgBench(1, sIdx, new int[9]));
                         UiKit.click();
                         return;
                     }
                 }
             }
+        }
+    }
+
+    @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int d = org.lwjgl.input.Mouse.getEventDWheel();
+        if (d == 0) {
+            return;
+        }
+        int mx = org.lwjgl.input.Mouse.getEventX() * width / mc.displayWidth;
+        int step = d > 0 ? -1 : 1;
+        if (mx >= rightX()) {
+            int max = Math.max(0, jewelSlots().size() - 5);
+            jewelScroll = Math.max(0, Math.min(max, jewelScroll + step));
+        } else if (mode == 1) {
+            int max = Math.max(0, fuseRows().size() - FUSE_ROWS);
+            fuseScroll = Math.max(0, Math.min(max, fuseScroll + step));
         }
     }
 
@@ -329,14 +350,23 @@ public class GuiJeweler extends GuiScreen {
             // jewels in the inventory
             fontRenderer.drawStringWithShadow("\u00a7lYOUR JEWELS", rx + 6, y0 + 120, UiKit.GOLD_TEXT);
             List<Integer> slots = jewelSlots();
+            int maxJ = Math.max(0, slots.size() - 5);
+            if (jewelScroll > maxJ) {
+                jewelScroll = maxJ;
+            }
+            if (maxJ > 0) {
+                String jsTxt = (jewelScroll + 1) + "-" + Math.min(slots.size(), jewelScroll + 5) + "/" + slots.size();
+                fontRenderer.drawString(jsTxt, x0 + W - 14 - fontRenderer.getStringWidth(jsTxt), y0 + 120, UiKit.FAINT);
+            }
             boolean free = js.tagCount() < Gear.sockets(held);
-            for (int i = 0; i < slots.size() && i < 5; i++) {
+            for (int i = 0; i + jewelScroll < slots.size() && i < 5; i++) {
+                int sIdx = slots.get(i + jewelScroll);
                 int y = y0 + 132 + i * 18;
-                ItemStack s = mc.player.inventory.getStackInSlot(slots.get(i));
+                ItemStack s = mc.player.inventory.getStackInSlot(sIdx);
                 UiKit.item(itemRender, s, rx + 4, y - 1);
                 fontRenderer.drawString(UiKit.fit(fontRenderer, "", Jewelry.jewelLine(Jewelry.jewelData(s)), rw - 82), rx + 22, y + 3, 0xD6CCB4);
                 boolean ih = UiKit.in(mx, my, x0 + W - 58, y, 48, 14);
-                UiKit.button(fontRenderer, x0 + W - 58, y, 48, 14, "In " + insertFee(slots.get(i)), free && canInsert(slots.get(i)),
+                UiKit.button(fontRenderer, x0 + W - 58, y, 48, 14, "In " + insertFee(sIdx), free && canInsert(sIdx),
                         a.to("in" + i, ih ? 1 : 0, 20), 0x7FC83A);
             }
             if (slots.isEmpty()) {
@@ -355,8 +385,12 @@ public class GuiJeweler extends GuiScreen {
 
     private void drawFuse(int mx, int my) {
         List<int[]> rows = fuseRows();
-        for (int i = 0; i < rows.size() && i < FUSE_ROWS; i++) {
-            int[] row = rows.get(i);
+        int maxF = Math.max(0, rows.size() - FUSE_ROWS);
+        if (fuseScroll > maxF) {
+            fuseScroll = maxF;
+        }
+        for (int i = 0; i + fuseScroll < rows.size() && i < FUSE_ROWS; i++) {
+            int[] row = rows.get(i + fuseScroll);
             int y = fuseY(i);
             boolean ok = row[3] >= 3;
             UiKit.rect(x0 + 12, y, x0 + 188, y + 23, i % 2 == 0 ? 0x40000000 : 0x20000000);
@@ -376,7 +410,7 @@ public class GuiJeweler extends GuiScreen {
         fontRenderer.drawString("Needs 3 of one gem and grade.", x0 + 14, hy, UiKit.FAINT);
         fontRenderer.drawString("Best secondary stats are kept.", x0 + 14, hy + 10, UiKit.FAINT);
         if (rows.size() > FUSE_ROWS) {
-            fontRenderer.drawString("+" + (rows.size() - FUSE_ROWS) + " more groups", x0 + 14, hy + 20, UiKit.FAINT);
+            fontRenderer.drawString("Scroll: " + (fuseScroll + 1) + "-" + Math.min(rows.size(), fuseScroll + FUSE_ROWS) + " of " + rows.size(), x0 + 14, hy + 20, UiKit.FAINT);
         }
     }
 
@@ -385,11 +419,13 @@ public class GuiJeweler extends GuiScreen {
         List<String> tip = new ArrayList<>();
         if (mode == 1) {
             List<int[]> rows = fuseRows();
-            for (int i = 0; i < rows.size() && i < FUSE_ROWS; i++) {
+            int fs = Math.max(0, Math.min(fuseScroll, Math.max(0, rows.size() - FUSE_ROWS)));
+            for (int i = 0; i + fs < rows.size() && i < FUSE_ROWS; i++) {
+                int[] row = rows.get(i + fs);
                 if (UiKit.in(mx, my, x0 + 12, fuseY(i), 118, 23)) {
-                    java.util.List<Integer> set = Bench.fuseSet(mc.player, rows.get(i)[0]);
+                    java.util.List<Integer> set = Bench.fuseSet(mc.player, row[0]);
                     if (set == null) {
-                        tip.add("\u00a77Collect " + (3 - rows.get(i)[3]) + " more to fuse.");
+                        tip.add("\u00a77Collect " + (3 - row[3]) + " more to fuse.");
                         return tip;
                     }
                     tip.add("\u00a77Fuses into (Perfect's random -3 not shown):");
@@ -461,9 +497,10 @@ public class GuiJeweler extends GuiScreen {
             return tip;
         }
         List<Integer> slots = jewelSlots();
-        for (int i = 0; i < slots.size() && i < 5; i++) {
+        int jsc = Math.max(0, Math.min(jewelScroll, Math.max(0, slots.size() - 5)));
+        for (int i = 0; i + jsc < slots.size() && i < 5; i++) {
             if (UiKit.in(mx, my, rx + 4, y0 + 131 + i * 18, x0 + W - 62 - rx - 4, 16)) {
-                return getItemToolTip(mc.player.inventory.getStackInSlot(slots.get(i)));
+                return getItemToolTip(mc.player.inventory.getStackInSlot(slots.get(i + jsc)));
             }
         }
         return null;

@@ -215,10 +215,20 @@ public final class Stats {
         }
         NBTTagCompound d = data(p);
         if (op == 2) {
+            int spent = 0;
+            for (int i = 0; i < Builds.COUNT; i++) {
+                spent += d.getInteger("s" + i);
+            }
+            if (spent <= 0) {
+                p.sendMessage(new TextComponentString("\u00a77You have no stat points to refund."));
+                return;
+            }
             ItemStack scroll = findScroll(p);
             if (level(p) >= Builds.BUILD_LEVEL) {
                 if (!scroll.isEmpty()) {
-                    scroll.shrink(1);
+                    if (!p.capabilities.isCreativeMode) {
+                        scroll.shrink(1);
+                    }
                 } else if (!p.capabilities.isCreativeMode && !Coins.spend(p, respecCost(level(p)))) {
                     p.sendMessage(new TextComponentString("\u00a7cRespec needs a Scroll of Rebirth or " + respecCost(level(p)) + " Soul Coins."));
                     return;
@@ -232,8 +242,10 @@ public final class Stats {
         } else if (stat >= 0 && stat < Builds.COUNT) {
             int n = Math.max(1, Math.min(10, amount));
             if (op == 0) {
-                n = Math.min(n, unspent(p));
-                d.setInteger("s" + stat, d.getInteger("s" + stat) + n);
+                n = Math.max(0, Math.min(n, unspent(p)));
+                if (n > 0) {
+                    d.setInteger("s" + stat, d.getInteger("s" + stat) + n);
+                }
             } else if (op == 1 && level(p) < Builds.BUILD_LEVEL) {
                 d.setInteger("s" + stat, Math.max(0, d.getInteger("s" + stat) - n));
             }
@@ -336,11 +348,16 @@ public final class Stats {
             return; // the player is on a team of someone else's; leave it alone
         }
         ScorePlayerTeam t = sb.getTeam(name);
+        String prefix = Builds.COLOR[b] + "[" + Builds.NAME[b] + "] ";
+        if (prefix.length() > 16) {
+            prefix = Builds.COLOR[b] + "[" + Builds.NAME[b].substring(0, Math.min(Builds.NAME[b].length(), 11)) + "] ";
+        }
         if (t == null) {
             t = sb.createTeam(name);
-            t.setPrefix(Builds.COLOR[b] + "[" + Builds.NAME[b] + "] \u00a7r");
+            t.setPrefix(prefix);
             t.setColor(teamColor(b));
-            t.setAllowFriendlyFire(false);
+        } else if (t.getPrefix().length() > 16) {
+            t.setPrefix(prefix);
         }
         sb.addPlayerToTeam(p.getName(), name);
     }
@@ -369,8 +386,15 @@ public final class Stats {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.player instanceof EntityPlayerMP) {
-            apply((EntityPlayerMP) e.player);
-            sync((EntityPlayerMP) e.player);
+            EntityPlayerMP p = (EntityPlayerMP) e.player;
+            apply(p);
+            sync(p);
+            NBTTagCompound d = data(p);
+            if (!d.getBoolean("guide_tip")) {
+                d.setBoolean("guide_tip", true);
+                p.sendMessage(new TextComponentString(
+                        "\u00a76[Undying Arcana] \u00a77Press \u00a7eU\u00a77 for Quests & the full \u00a7bGuide\u00a77, \u00a7eK\u00a77 for Stats, \u00a7eLeft Alt\u00a77 to Parry, \u00a7eDouble-Tap WASD\u00a77 to Dodge!"));
+            }
         }
     }
 
@@ -381,6 +405,11 @@ public final class Stats {
             e.player.setHealth(e.player.getMaxHealth());
             sync((EntityPlayerMP) e.player);
         }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
+        DIRTY.remove(e.player.getUniqueID());
     }
 
     @SubscribeEvent
@@ -409,7 +438,8 @@ public final class Stats {
             return;
         }
         Entity src = e.getSource().getTrueSource();
-        if (!(src instanceof EntityPlayerMP)) {
+        EntityPlayerMP killer = src instanceof EntityPlayerMP ? (EntityPlayerMP) src : PackSystems.lastHitPlayer(dead);
+        if (killer == null) {
             return;
         }
         int xp;
@@ -427,7 +457,6 @@ public final class Stats {
             return;
         }
         xp = xp * Math.max(0, dead.world.getGameRules().getInt(RULE_XP)) / 100;
-        EntityPlayerMP killer = (EntityPlayerMP) src;
         addXp(killer, xp);
         for (EntityPlayer other : dead.world.playerEntities) {
             if (other != killer && other.getDistanceSq(dead) < 32 * 32 && other.isEntityAlive()) {
@@ -561,7 +590,11 @@ public final class Stats {
                     d.setInteger("xp", 0);
                     break;
                 case "reset":
-                    p.getEntityData().getCompoundTag("PlayerPersisted").removeTag("ua_stats");
+                    d.setInteger("lvl", 1);
+                    d.setInteger("xp", 0);
+                    for (int i = 0; i < Builds.COUNT; i++) {
+                        d.setInteger("s" + i, 0);
+                    }
                     break;
                 default:
                     throw new WrongUsageException(getUsage(sender));

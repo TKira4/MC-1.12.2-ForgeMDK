@@ -25,9 +25,13 @@ public final class BossNight {
     public static final String RULE = "uaBossNight";
     public static final int EVERY_DAYS = 10;
     private static final String[] BOSSES = {"frost_lich", "plague_mother", "bone_colossus", "thunder_warden"};
-    private static long warnedDay = -1, risenDay = -1;
 
     private BossNight() {
+    }
+
+    public static boolean isBossDay(World w) {
+        long day = w.getWorldTime() / 24000L;
+        return day > 0 && day % EVERY_DAYS == 0 && on(w) && !ZombieDirector.isBloodMoonDay(w);
     }
 
     private static boolean on(World w) {
@@ -41,21 +45,23 @@ public final class BossNight {
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent e) {
         World w = e.world;
-        if (e.phase != TickEvent.Phase.END || w.isRemote || w.provider.getDimension() != 0 || w.getTotalWorldTime() % 20 != 0) {
+        if (e.phase != TickEvent.Phase.END || w.isRemote || w.provider.getDimension() != 0 || w.getTotalWorldTime() % 20 != 0
+                || w.getDifficulty() == net.minecraft.world.EnumDifficulty.PEACEFUL) {
             return;
         }
         long time = w.getWorldTime(), day = time / 24000, tod = time % 24000;
-        if (day == 0 || day % EVERY_DAYS != 0 || !on(w) || ZombieDirector.isBloodMoon(w)) {
+        if (!isBossDay(w)) {
             return;
         }
-        if (tod >= 6000 && tod < 6100 && warnedDay != day) {
-            warnedDay = day;
+        ZombieDirector.StateData st = ZombieDirector.state(w);
+        if (tod >= 6000 && tod < 6100 && st.bossWarnedDay != day) {
+            st.bossWarnedDay = day;
+            st.markDirty();
             for (EntityPlayer p : w.playerEntities) {
                 p.sendMessage(new TextComponentString(TextFormatting.DARK_PURPLE + "The ground trembles... something old will rise at dusk. (Boss Night)"));
             }
         }
-        if (tod >= 12600 && tod < 12700 && risenDay != day) {
-            risenDay = day;
+        if (tod >= 12600 && tod < 12700 && st.bossRisenDay != day) {
             List<EntityPlayer> ps = new ArrayList<>();
             for (EntityPlayer p : w.playerEntities) {
                 if (!p.isCreative() && !p.isSpectator() && p.isEntityAlive()) {
@@ -66,10 +72,23 @@ public final class BossNight {
                 return;
             }
             EntityPlayer p = ps.get(w.rand.nextInt(ps.size()));
+            BlockPos at = null;
+            for (int tries = 0; tries < 10 && at == null; tries++) {
+                double a = w.rand.nextDouble() * Math.PI * 2;
+                BlockPos cand = w.getTopSolidOrLiquidBlock(new BlockPos(p.posX + Math.cos(a) * 40, 0, p.posZ + Math.sin(a) * 40));
+                if (!w.getBlockState(cand.down()).getMaterial().isLiquid()
+                        && w.isAirBlock(cand) && w.isAirBlock(cand.up()) && w.isAirBlock(cand.up(2)) && w.isAirBlock(cand.up(3))) {
+                    at = cand;
+                }
+            }
+            if (at == null) {
+                return;
+            }
+            st.bossRisenDay = day;
+            st.markDirty();
             String id = BOSSES[w.rand.nextInt(BOSSES.length)];
-            double a = w.rand.nextDouble() * Math.PI * 2;
-            BlockPos at = w.getTopSolidOrLiquidBlock(new BlockPos(p.posX + Math.cos(a) * 40, 0, p.posZ + Math.sin(a) * 40));
             EntityLSBoss b = BossSigil.create(w, id);
+            b.markSummoned();
             b.setLocationAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, w.rand.nextFloat() * 360F, 0F);
             b.onInitialSpawn(w.getDifficultyForLocation(at), null);
             w.spawnEntity(b);

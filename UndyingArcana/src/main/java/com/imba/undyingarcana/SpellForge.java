@@ -261,7 +261,7 @@ public final class SpellForge {
                 double nd = 64;
                 for (EntityLivingBase o : SkillShapes.around(bb.world, t.posX, t.posY, t.posZ, 8)) {
                     double q = o.getDistanceSq(t);
-                    if (o != t && q < nd) {
+                    if (o != t && !bb.hit.contains(o.getEntityId()) && q < nd) {
                         nd = q;
                         next = o;
                     }
@@ -404,7 +404,7 @@ public final class SpellForge {
                 repeat(4, 3, 12, k -> {
                     double a = SkillMoves.RNG.nextDouble() * Math.PI * 2, rr = Math.sqrt(SkillMoves.RNG.nextDouble()) * r;
                     Vec3d top = at.addVector(Math.cos(a) * rr, 9, Math.sin(a) * rr);
-                    bolt(s, top, new Vec3d(0, -1, 0), 0.3F * c.size, 1.3, d, false);
+                    bolt(s, top, new Vec3d(0, -1, 0), 0.3F * c.size, 1.3 * c.speed, d, false);
                 });
                 break;
             }
@@ -469,7 +469,9 @@ public final class SpellForge {
                 int amp = Math.min(3, 1 + s.sp.pw / 4);
                 Vec3d at = feet(s);
                 Fx.send(c.w, Fx.M_DOME, c.el, at.x, at.y, at.z, 0, 0, 0, 2.5 * c.size, 0, 16, -1);
-                for (EntityPlayer o : c.w.getEntitiesWithinAABB(EntityPlayer.class, p.getEntityBoundingBox().grow(4 * c.size, 3, 4 * c.size))) {
+                net.minecraft.util.math.AxisAlignedBB shieldBox = new net.minecraft.util.math.AxisAlignedBB(
+                        at.x - 4 * c.size, at.y - 1, at.z - 4 * c.size, at.x + 4 * c.size, at.y + 4, at.z + 4 * c.size);
+                for (EntityPlayer o : c.w.getEntitiesWithinAABB(EntityPlayer.class, shieldBox)) {
                     o.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, 160, amp, false, true));
                     Fx.on(o, Fx.HEAL, c.el, 1.2, 0, 8);
                 }
@@ -483,8 +485,13 @@ public final class SpellForge {
                 spirit.pierce = 999;
                 spirit.onHit = (bb, t) -> { };
                 spirit.onEnd = (bb, at) -> Fx.at(bb.world, Fx.FLASH, c.el, at.x, at.y, at.z, 1.0);
+                final double phase = (c.w.rand.nextDouble()) * Math.PI * 2.0;
                 spirit.onTick = bb -> {
-                    double a = bb.ticksExisted * 0.08;
+                    if (p.isDead || p.world != bb.world) {
+                        bb.finish();
+                        return;
+                    }
+                    double a = phase + bb.ticksExisted * 0.08;
                     Vec3d want = new Vec3d(p.posX + Math.cos(a) * 1.6, p.posY + 2.2, p.posZ + Math.sin(a) * 1.6);
                     bb.motionX = (want.x - bb.posX) * 0.5;
                     bb.motionY = (want.y - bb.posY) * 0.5;

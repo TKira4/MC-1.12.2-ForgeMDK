@@ -37,6 +37,14 @@ public final class DamageMeter {
     static String current;
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Long> INSPECT_CD = new HashMap<>();
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        UUID id = e.player.getUniqueID();
+        SESSIONS.remove(id);
+        INSPECT_CD.remove(id);
+    }
 
     private static final class Session {
         final long start;
@@ -123,12 +131,23 @@ public final class DamageMeter {
 
     /** "/dps inspect": what makes the mob under the crosshair tanky (armor, toughness, effects, mod tags, our statuses). */
     private static void inspect(EntityPlayerMP p) {
+        boolean isOp = p.canUseCommand(2, "dps");
+        long now = p.world.getTotalWorldTime();
+        Long last = INSPECT_CD.get(p.getUniqueID());
+        if (!isOp && last != null && now - last < 60) {
+            p.sendStatusMessage(new TextComponentString("\u00a77[Inspect] Wait a moment before inspecting again."), true);
+            return;
+        }
+        INSPECT_CD.put(p.getUniqueID(), now);
         net.minecraft.util.math.Vec3d eye = p.getPositionEyes(1.0F), look = p.getLookVec();
         net.minecraft.util.math.Vec3d end = eye.add(look.scale(32));
         net.minecraft.entity.EntityLivingBase best = null;
         double bd = 33;
         for (Entity e : p.world.getEntitiesWithinAABBExcludingEntity(p, p.getEntityBoundingBox().expand(look.x * 32, look.y * 32, look.z * 32).grow(1))) {
             if (!(e instanceof net.minecraft.entity.EntityLivingBase)) {
+                continue;
+            }
+            if (e instanceof net.minecraft.entity.player.EntityPlayer && !isOp) {
                 continue;
             }
             net.minecraft.util.math.RayTraceResult r = e.getEntityBoundingBox().grow(0.3).calculateIntercept(eye, end);
@@ -141,7 +160,6 @@ public final class DamageMeter {
             p.sendMessage(new TextComponentString("\u00a77[Inspect] Look at a mob within 32 blocks."));
             return;
         }
-        long now = p.world.getTotalWorldTime();
         net.minecraft.entity.EntityLivingBase t = best;
         StringBuilder fx = new StringBuilder();
         for (net.minecraft.potion.PotionEffect pe : t.getActivePotionEffects()) {
@@ -174,7 +192,9 @@ public final class DamageMeter {
         }
         for (String l : lines) {
             p.sendMessage(new TextComponentString(l));
-            LOG.info(l.replaceAll("\u00a7.", ""));
+            if (isOp) {
+                LOG.info(l.replaceAll("\u00a7.", ""));
+            }
         }
     }
 

@@ -8,8 +8,11 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 /** Boss models: biped base + extra parts. GENERATED from boss_design.py - texture offsets match the 128x64 boss textures. */
 @SideOnly(Side.CLIENT)
 public class ModelLSBoss extends ModelBiped {
+    private final String boss;
+
     public ModelLSBoss(String boss) {
         super(0.0F, 0.0F, 128, 64);
+        this.boss = boss;
         bipedHeadwear.showModel = false;
         if ("infernal_brute".equals(boss)) {
             ModelRenderer r1 = new ModelRenderer(this, 64, 0);
@@ -655,6 +658,232 @@ public class ModelLSBoss extends ModelBiped {
             r12.rotateAngleY = 0.0F;
             r12.rotateAngleZ = 0.0F;
             bipedBody.addChild(r12);
+        }
+    }
+
+    private static float clamp01(float v) {
+        return v < 0.0F ? 0.0F : (v > 1.0F ? 1.0F : v);
+    }
+
+    private static float easeOut(float t) {
+        float u = 1.0F - clamp01(t);
+        return 1.0F - u * u * u;
+    }
+
+    private static float easeInOut(float t) {
+        t = clamp01(t);
+        return t < 0.5F ? 2.0F * t * t : 1.0F - (float) Math.pow(-2.0F * t + 2.0F, 2) * 0.5F;
+    }
+
+    private static float lerp(float a, float b, float t) {
+        return a + (b - a) * clamp01(t);
+    }
+
+    @Override
+    public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
+            float headPitch, float scaleFactor, net.minecraft.entity.Entity e) {
+        super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor, e);
+        // Reset axes & joint offsets ModelBiped does not clear every frame
+        bipedBody.rotateAngleX = 0.0F;
+        bipedBody.rotateAngleY = 0.0F;
+        bipedBody.rotateAngleZ = 0.0F;
+        bipedHead.rotateAngleZ = 0.0F;
+        bipedHead.rotationPointY = 0.0F;
+        bipedRightArm.rotateAngleY = 0.0F;
+        bipedLeftArm.rotateAngleY = 0.0F;
+        bipedRightArm.rotationPointZ = 0.0F;
+        bipedLeftArm.rotationPointZ = 0.0F;
+        bipedRightLeg.rotationPointY = 12.0F;
+        bipedLeftLeg.rotationPointY = 12.0F;
+        bipedRightLeg.rotationPointZ = 0.0F;
+        bipedLeftLeg.rotationPointZ = 0.0F;
+
+        float breathe = net.minecraft.util.math.MathHelper.sin(ageInTicks * 0.08F);
+        float sway = net.minecraft.util.math.MathHelper.cos(ageInTicks * 0.055F);
+        float walk = net.minecraft.util.math.MathHelper.cos(limbSwing * 0.6662F) * limbSwingAmount;
+
+        // ---- 1) Signature idle & combat silhouette per Boss
+        boolean twoHandHeavy = false;
+        boolean skyCaster = false;
+        if ("infernal_brute".equals(boss)) {
+            twoHandHeavy = true;
+            bipedBody.rotateAngleX = 0.14F + breathe * 0.03F;
+            bipedRightArm.rotateAngleX = -0.35F + walk * 0.55F + breathe * 0.05F;
+            bipedLeftArm.rotateAngleX = -0.35F - walk * 0.55F + breathe * 0.05F;
+            bipedRightArm.rotateAngleZ = 0.24F + breathe * 0.04F;
+            bipedLeftArm.rotateAngleZ = -0.24F - breathe * 0.04F;
+        } else if ("frost_lich".equals(boss)) {
+            skyCaster = true;
+            bipedBody.rotateAngleX = 0.06F + breathe * 0.03F;
+            bipedRightArm.rotateAngleX = -0.90F + breathe * 0.08F;
+            bipedRightArm.rotateAngleZ = 0.12F + sway * 0.05F;
+            bipedLeftArm.rotateAngleX = -0.68F - breathe * 0.08F;
+            bipedLeftArm.rotateAngleZ = -0.18F - sway * 0.05F;
+            // Hovering trailed legs
+            bipedRightLeg.rotateAngleX = 0.28F + breathe * 0.08F;
+            bipedLeftLeg.rotateAngleX = 0.22F - breathe * 0.08F;
+        } else if ("void_stalker".equals(boss)) {
+            bipedBody.rotateAngleX = 0.26F + breathe * 0.04F;
+            bipedHead.rotateAngleZ = sway * 0.10F + (net.minecraft.util.math.MathHelper.sin(ageInTicks * 0.43F) > 0.92F ? 0.22F : 0.0F);
+            bipedRightArm.rotateAngleX = -0.65F + walk * 0.6F;
+            bipedLeftArm.rotateAngleX = -0.65F - walk * 0.6F;
+            bipedRightArm.rotateAngleZ = 0.28F;
+            bipedLeftArm.rotateAngleZ = -0.28F;
+        } else if ("plague_mother".equals(boss)) {
+            twoHandHeavy = true;
+            bipedBody.rotateAngleX = 0.18F;
+            bipedBody.rotateAngleZ = sway * 0.08F;
+            bipedRightArm.rotateAngleX = -1.10F + walk * 0.35F + breathe * 0.06F;
+            bipedLeftArm.rotateAngleX = -1.05F - walk * 0.35F - breathe * 0.06F;
+            bipedRightArm.rotateAngleZ = 0.18F;
+            bipedLeftArm.rotateAngleZ = -0.18F;
+        } else if ("bone_colossus".equals(boss)) {
+            twoHandHeavy = true;
+            bipedBody.rotateAngleX = 0.08F;
+            bipedBody.rotateAngleZ = walk * 0.07F;
+            bipedRightArm.rotateAngleX = -0.25F + walk * 0.45F;
+            bipedLeftArm.rotateAngleX = -0.25F - walk * 0.45F;
+            bipedRightArm.rotateAngleZ = 0.20F;
+            bipedLeftArm.rotateAngleZ = -0.20F;
+        } else if ("thunder_warden".equals(boss)) {
+            skyCaster = true;
+            bipedBody.rotateAngleX = -0.04F;
+            bipedRightArm.rotateAngleX = -0.50F + walk * 0.4F;
+            bipedRightArm.rotateAngleZ = 0.20F + net.minecraft.util.math.MathHelper.sin(ageInTicks * 0.55F) * 0.03F;
+            bipedLeftArm.rotateAngleX = -0.25F - walk * 0.4F;
+            bipedLeftArm.rotateAngleZ = -0.16F;
+        } else if ("undying_king".equals(boss)) {
+            // Regal dark-lord duelist stance
+            bipedBody.rotateAngleX = 0.04F + breathe * 0.02F;
+            bipedRightArm.rotateAngleX = -0.72F + walk * 0.35F + breathe * 0.04F;
+            bipedRightArm.rotateAngleY = -0.22F;
+            bipedRightArm.rotateAngleZ = 0.14F;
+            bipedLeftArm.rotateAngleX = 0.14F - walk * 0.35F;
+            bipedLeftArm.rotateAngleZ = -0.18F - breathe * 0.03F;
+        } else if ("zombie_warlord".equals(boss)) {
+            bipedBody.rotateAngleX = 0.15F;
+            bipedRightArm.rotateAngleX = -0.95F + walk * 0.4F + breathe * 0.04F;
+            bipedRightArm.rotateAngleZ = 0.14F;
+            bipedLeftArm.rotateAngleX = -0.55F - walk * 0.4F;
+            bipedLeftArm.rotateAngleZ = -0.16F;
+        }
+
+        // ---- 2) Read synced animation state (EntityLSBoss or EntityZombieWarlord)
+        int state = EntityLSBoss.ANIM_IDLE;
+        int start = 0;
+        int dur = 10;
+        if (e instanceof EntityLSBoss) {
+            EntityLSBoss b = (EntityLSBoss) e;
+            state = b.animState();
+            start = b.animStart();
+            dur = b.animDur();
+        } else if (e instanceof EntityZombieWarlord) {
+            EntityZombieWarlord w = (EntityZombieWarlord) e;
+            state = w.animState();
+            start = w.animStart();
+            dur = w.animDur();
+        }
+        if (state == EntityLSBoss.ANIM_IDLE) {
+            return;
+        }
+        float t = clamp01((ageInTicks - start) / (float) Math.max(1, dur));
+
+        if (state == EntityLSBoss.ANIM_WINDUP) {
+            // Crisp overhead windup -> clear visual cue to press Parry!
+            float p = easeOut(Math.min(1.0F, t * 1.35F));
+            bipedBody.rotateAngleY = -0.52F * p;
+            bipedBody.rotateAngleX -= 0.24F * p;
+            bipedHead.rotateAngleY *= (1.0F - 0.35F * p);
+            if (twoHandHeavy) {
+                bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, -2.90F, p);
+                bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, -2.80F, p);
+                bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, 0.38F, p);
+                bipedLeftArm.rotateAngleZ = lerp(bipedLeftArm.rotateAngleZ, -0.38F, p);
+            } else {
+                bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, -3.00F, p);
+                bipedRightArm.rotateAngleY = lerp(bipedRightArm.rotateAngleY, 0.35F, p);
+                bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, 0.48F, p);
+                bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, -1.05F, p);
+                bipedLeftArm.rotateAngleY = lerp(bipedLeftArm.rotateAngleY, 0.55F, p);
+            }
+        } else if (state == EntityLSBoss.ANIM_CLEAVE) {
+            // Explosive downward slash + torso whip + smooth recovery
+            float slash = easeOut(Math.min(1.0F, t * 2.4F));
+            float rec = t > 0.45F ? easeInOut((t - 0.45F) / 0.55F) : 0.0F;
+            float w = 1.0F - rec;
+            bipedBody.rotateAngleY = lerp(-0.52F, 0.68F, slash) * w;
+            bipedBody.rotateAngleX += 0.34F * slash * w;
+            if (twoHandHeavy) {
+                float armX = lerp(-2.90F, 0.45F, slash);
+                bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, armX, w);
+                bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, armX, w);
+                bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, 0.12F, w);
+                bipedLeftArm.rotateAngleZ = lerp(bipedLeftArm.rotateAngleZ, -0.12F, w);
+            } else {
+                float armX = lerp(-3.00F, 0.55F, slash);
+                bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, armX, w);
+                bipedRightArm.rotateAngleY = lerp(bipedRightArm.rotateAngleY, -0.65F, slash * w);
+                bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, -0.25F, slash * w);
+                bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, 0.35F, slash * w);
+            }
+        } else if (state == EntityLSBoss.ANIM_CHANNEL) {
+            // Dramatic AoE telegraph charge (~1.0s)
+            float p = easeOut(Math.min(1.0F, t * 2.4F));
+            float vib = net.minecraft.util.math.MathHelper.sin(ageInTicks * 1.4F) * 0.07F * p;
+            bipedBody.rotateAngleX = lerp(bipedBody.rotateAngleX, -0.26F, p);
+            bipedHead.rotateAngleX = lerp(bipedHead.rotateAngleX, -0.45F, p);
+            if (skyCaster) {
+                bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, -3.05F + vib, p);
+                bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, 0.18F, p);
+                bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, -1.65F, p);
+                bipedLeftArm.rotateAngleZ = lerp(bipedLeftArm.rotateAngleZ, -0.95F - vib, p);
+            } else {
+                bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, -2.45F + vib, p);
+                bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, -2.45F + vib, p);
+                bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, 0.85F + vib, p);
+                bipedLeftArm.rotateAngleZ = lerp(bipedLeftArm.rotateAngleZ, -0.85F - vib, p);
+            }
+        } else if (state == EntityLSBoss.ANIM_SLAM) {
+            // Violent AoE ground slam / energy release
+            float slam = easeOut(Math.min(1.0F, t * 2.5F));
+            float rec = t > 0.45F ? easeInOut((t - 0.45F) / 0.55F) : 0.0F;
+            float w = 1.0F - rec;
+            bipedBody.rotateAngleX = lerp(bipedBody.rotateAngleX, 0.50F * slam, w);
+            bipedHead.rotateAngleX = lerp(bipedHead.rotateAngleX, 0.35F * slam, w);
+            float armX = lerp(-2.45F, 0.35F, slam);
+            bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, armX, w);
+            bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, armX, w);
+            bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, 0.40F, w);
+            bipedLeftArm.rotateAngleZ = lerp(bipedLeftArm.rotateAngleZ, -0.40F, w);
+        } else if (state == EntityLSBoss.ANIM_STUNNED) {
+            // Posture Broken: hunched forward, dizzy drooping head, limp dangling arms
+            float in = easeOut(Math.min(1.0F, t * 6.0F));
+            float out = t > 0.85F ? (1.0F - t) / 0.15F : 1.0F;
+            float w = in * out;
+            float dizzy = net.minecraft.util.math.MathHelper.sin(ageInTicks * 0.35F);
+            bipedBody.rotateAngleX = lerp(bipedBody.rotateAngleX, 0.58F, w);
+            bipedHead.rotateAngleX = lerp(bipedHead.rotateAngleX, 0.70F, w);
+            bipedHead.rotateAngleY = dizzy * 0.38F * w;
+            bipedHead.rotateAngleZ = net.minecraft.util.math.MathHelper.cos(ageInTicks * 0.25F) * 0.22F * w;
+            bipedRightArm.rotateAngleX = lerp(bipedRightArm.rotateAngleX, -0.25F + dizzy * 0.12F, w);
+            bipedLeftArm.rotateAngleX = lerp(bipedLeftArm.rotateAngleX, -0.25F - dizzy * 0.12F, w);
+            bipedRightArm.rotateAngleZ = lerp(bipedRightArm.rotateAngleZ, 0.30F, w);
+            bipedLeftArm.rotateAngleZ = lerp(bipedLeftArm.rotateAngleZ, -0.30F, w);
+        }
+
+        // ---- 3) Keep shoulders & hips physically locked to torso twist / lean
+        if (bipedBody.rotateAngleY != 0.0F) {
+            float s = net.minecraft.util.math.MathHelper.sin(bipedBody.rotateAngleY);
+            bipedRightArm.rotationPointZ = s * 5.0F;
+            bipedLeftArm.rotationPointZ = -s * 5.0F;
+        }
+        if (bipedBody.rotateAngleX > 0.20F) {
+            float lean = Math.min(1.0F, (bipedBody.rotateAngleX - 0.20F) / 0.45F);
+            bipedRightLeg.rotationPointZ = 4.2F * lean;
+            bipedLeftLeg.rotationPointZ = 4.2F * lean;
+            bipedRightLeg.rotationPointY = 12.0F - 2.2F * lean;
+            bipedLeftLeg.rotationPointY = 12.0F - 2.2F * lean;
+            bipedHead.rotationPointY = 1.2F * lean;
         }
     }
 }

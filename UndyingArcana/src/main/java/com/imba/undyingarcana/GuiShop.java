@@ -66,11 +66,14 @@ public class GuiShop extends GuiScreen {
         setFilter(0);
     }
 
+    private boolean restockSent;
+
     /** New Black Market / services state from the server. */
     public void econ(String json) {
         try {
             econ = new Gson().fromJson(json, Econ.State.class);
             econAt = System.currentTimeMillis();
+            restockSent = false;
             market.clear();
             if (econ != null && econ.market != null) {
                 for (Econ.MarketOffer o : econ.market) {
@@ -358,7 +361,12 @@ public class GuiShop extends GuiScreen {
 
     private List<String> drawMarket(int mx, int my, int coins) {
         List<String> tip = null;
-        long left = Math.max(0, econ.restock - (System.currentTimeMillis() - econAt) / 50) / 20;
+        long leftTicks = econ.restock - (System.currentTimeMillis() - econAt) / 50;
+        if (leftTicks <= 0 && !restockSent) {
+            restockSent = true;
+            SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(4, 0, 0));
+        }
+        long left = Math.max(0, leftTicks) / 20;
         String t = String.format("%d:%02d", left / 60, left % 60);
         fontRenderer.drawStringWithShadow(t, x0 + W - 12 - fontRenderer.getStringWidth(t), y0 + 30, 0xC878FF);
         if (UiKit.in(mx, my, x0 + W - 12 - fontRenderer.getStringWidth(t), y0 + 28, fontRenderer.getStringWidth(t), 12)) {

@@ -68,35 +68,47 @@ public class EntityVoidStalker extends EntityLSBoss {
     }
 
     @Override
+    public void onLivingUpdate() {
+        super.onLivingUpdate();
+        if (!world.isRemote && clone && ticksExisted > 300) {
+            particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 40, 0.5D, 0.5D);
+            setDead();
+        }
+    }
+
+    @Override
     protected void abilities(EntityLivingBase target) {
         if (clone) {
-            if (age > 300) {
-                particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 40, 0.5D, 0.5D);
-                setDead();
-            }
             return;
         }
         if (age % 120 == 60) {
             double lx = -Math.sin(Math.toRadians(target.rotationYaw));
             double lz = Math.cos(Math.toRadians(target.rotationYaw));
-            double x = target.posX - lx * 2.0D, z = target.posZ - lz * 2.0D;
-            particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 50, 0.5D, 0.5D);
-            if (world.isAirBlock(new BlockPos(x, target.posY, z)) && world.isAirBlock(new BlockPos(x, target.posY + 1.0D, z))) {
-                setPositionAndUpdate(x, target.posY, z);
-            }
-            particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 50, 0.5D, 0.5D);
-            sound(SoundEvents.ENTITY_ENDERMEN_TELEPORT, 1.5F, 0.6F);
-            if (getDistanceSq(target) < 16.0D) {
-                attackEntityAsMob(target);
+            final double x = target.posX - lx * 2.0D, y = target.posY, z = target.posZ - lz * 2.0D;
+            BlockPos bp = new BlockPos(x, y, z);
+            boolean ok = world.isAirBlock(bp) && world.isAirBlock(bp.up()) && world.isAirBlock(bp.up(2))
+                    && world.getBlockState(bp.down()).getMaterial().blocksMovement();
+            if (ok) {
+                telegraph(16, Fx.SHADOW, x, y, z, 2.2, () -> {
+                    particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 50, 0.5D, 0.5D);
+                    setPositionAndUpdate(x, y, z);
+                    particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 50, 0.5D, 0.5D);
+                    sound(SoundEvents.ENTITY_ENDERMEN_TELEPORT, 1.5F, 0.6F);
+                    if (target.isEntityAlive() && getDistanceSq(target) < 16.0D) {
+                        attackEntityAsMob(target);
+                    }
+                });
             }
         }
         if (age % 300 == 150) {
-            ring(EnumParticleTypes.DRAGON_BREATH, 4.0D, 0.3D, 24);
-            ring(EnumParticleTypes.DRAGON_BREATH, 8.0D, 0.3D, 36);
-            sound(SoundEvents.ENTITY_SHULKER_SHOOT, 1.5F, 0.5F);
-            for (EntityPlayer p : playersNear(8.0D)) {
-                p.addPotionEffect(new PotionEffect(MobEffects.LEVITATION, 40, 1));
-            }
+            telegraph(20, Fx.SORCERY, posX, posY, posZ, 8.0, () -> {
+                ring(EnumParticleTypes.DRAGON_BREATH, 4.0D, 0.3D, 24);
+                ring(EnumParticleTypes.DRAGON_BREATH, 8.0D, 0.3D, 36);
+                sound(SoundEvents.ENTITY_SHULKER_SHOOT, 1.5F, 0.5F);
+                for (EntityPlayer p : playersNear(8.0D)) {
+                    p.addPotionEffect(new PotionEffect(MobEffects.LEVITATION, 40, 1));
+                }
+            });
         }
         float hp = getHealth() / getMaxHealth();
         if ((clonesMade == 0 && hp < 0.66F) || (clonesMade == 1 && hp < 0.33F)) {

@@ -23,6 +23,11 @@ public class EntityPlagueMother extends EntityLSBoss {
     }
 
     @Override
+    public net.minecraft.entity.EnumCreatureAttribute getCreatureAttribute() {
+        return net.minecraft.entity.EnumCreatureAttribute.UNDEAD;
+    }
+
+    @Override
     protected String bossId() {
         return "plague_mother";
     }
@@ -76,8 +81,11 @@ public class EntityPlagueMother extends EntityLSBoss {
             sound(SoundEvents.ENTITY_SLIME_SQUISH, 1.5F, 0.5F);
         }
         if (age % 200 == 60) {
-            cloud(target.posX, target.posY, target.posZ, 3.5F, 120);
-            sound(SoundEvents.ENTITY_SPLASH_POTION_BREAK, 1.2F, 0.6F);
+            final double tx = target.posX, ty = target.posY, tz = target.posZ;
+            telegraph(20, Fx.POISON, tx, ty, tz, 3.5, () -> {
+                cloud(tx, ty, tz, 3.5F, 120);
+                sound(SoundEvents.ENTITY_SPLASH_POTION_BREAK, 1.2F, 0.6F);
+            });
         }
     }
 

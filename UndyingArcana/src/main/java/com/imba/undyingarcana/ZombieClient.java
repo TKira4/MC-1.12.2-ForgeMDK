@@ -13,10 +13,22 @@ public class ZombieClient {
     private float mix;
 
     @SubscribeEvent
-    public void onFog(EntityViewRenderEvent.FogColors e) {
+    public void onTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent e) {
+        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) {
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
-        boolean on = bloodMoon && mc.world != null && mc.world.provider.getDimension() == 0;
-        mix += ((on ? 1.0F : 0.0F) - mix) * 0.02F;
+        if (mc.world == null) {
+            bloodMoon = false;
+            mix = 0.0F;
+            return;
+        }
+        boolean on = bloodMoon && mc.world.provider.getDimension() == 0;
+        mix += ((on ? 1.0F : 0.0F) - mix) * 0.06F;
+    }
+
+    @SubscribeEvent
+    public void onFog(EntityViewRenderEvent.FogColors e) {
         if (mix < 0.01F) {
             return;
         }

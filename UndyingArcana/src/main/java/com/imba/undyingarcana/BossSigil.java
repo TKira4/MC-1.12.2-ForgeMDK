@@ -82,20 +82,36 @@ public class BossSigil extends GlintItem {
         if (world.isRemote) {
             return new ActionResult<>(EnumActionResult.SUCCESS, stack);
         }
+        if (world.getDifficulty() == net.minecraft.world.EnumDifficulty.PEACEFUL) {
+            player.sendStatusMessage(new TextComponentString(TextFormatting.GRAY + "Bosses cannot be summoned on Peaceful difficulty."), true);
+            return new ActionResult<>(EnumActionResult.FAIL, stack);
+        }
         String problem = regionProblem(world, player);
         if (!problem.isEmpty()) {
             player.sendStatusMessage(new TextComponentString(TextFormatting.GRAY + problem), true);
             return new ActionResult<>(EnumActionResult.FAIL, stack);
         }
         EntityLSBoss e = create(world);
+        e.markSummoned();
         double lx = -Math.sin(Math.toRadians(player.rotationYaw));
         double lz = Math.cos(Math.toRadians(player.rotationYaw));
-        double x = player.posX + lx * 6.0D, z = player.posZ + lz * 6.0D;
-        BlockPos at = new BlockPos(x, player.posY, z);
-        int tries = 0;
-        while (!world.isAirBlock(at) && tries++ < 6) {
-            at = at.up();
+        BlockPos at = null;
+        for (int dist = 6; dist >= 2 && at == null; dist -= 2) {
+            double x = player.posX + lx * dist, z = player.posZ + lz * dist;
+            for (int dy = 0; dy <= 5; dy++) {
+                BlockPos cand = new BlockPos(x, player.posY + dy, z);
+                if (world.isAirBlock(cand) && world.isAirBlock(cand.up()) && world.isAirBlock(cand.up(2)) && world.isAirBlock(cand.up(3))
+                        && !world.getBlockState(cand.down()).getMaterial().isLiquid()) {
+                    at = cand;
+                    break;
+                }
+            }
         }
+        if (at == null) {
+            player.sendStatusMessage(new TextComponentString(TextFormatting.GRAY + "Not enough open space ahead to summon the boss (needs 4 blocks of headroom)."), true);
+            return new ActionResult<>(EnumActionResult.FAIL, stack);
+        }
+        double x = at.getX() + 0.5D, z = at.getZ() + 0.5D;
         e.setLocationAndAngles(x, at.getY(), z, player.rotationYaw + 180F, 0F);
         e.onInitialSpawn(world.getDifficultyForLocation(at), null);
         world.spawnEntity(e);

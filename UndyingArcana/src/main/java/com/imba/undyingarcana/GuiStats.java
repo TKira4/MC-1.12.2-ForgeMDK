@@ -139,6 +139,11 @@ public class GuiStats extends GuiScreen {
         if (d == null || button != 0 || a.openT(0.28F) < 1) {
             return;
         }
+        if (UiKit.in(mx, my, x0 + 82, y0 + 6, 52, 14)) {
+            UiKit.click();
+            mc.displayGuiScreen(new GuiJournal(GuiJournal.GUIDE_TAB));
+            return;
+        }
         int n = isShiftKeyDown() ? 5 : 1;
         for (int i = 0; i < Builds.COUNT; i++) {
             int y = rowY(i) + 4;
@@ -207,11 +212,14 @@ public class GuiStats extends GuiScreen {
         UiKit.beginOpen(a, x0 + W / 2, y0 + H / 2);
         UiKit.panel(x0, y0, W, H);
         UiKit.header(fontRenderer, x0, y0, W, "CHARACTER");
+        GlStateManager.enableBlend();
+        boolean gh = UiKit.in(mx, my, x0 + 82, y0 + 6, 52, 14);
+        UiKit.button(fontRenderer, x0 + 82, y0 + 6, 52, 14, "Guide (U)", true, a.to("guidebtn", gh ? 1 : 0, 20), 0x66CCFF);
         String coins = mc.player == null ? "0" : String.valueOf(Coins.count(mc.player));
         int cw = fontRenderer.getStringWidth(coins);
         UiKit.item(itemRender, new ItemStack(ModItems.SOUL_COIN), x0 + W - 30 - cw, y0 + 4);
         fontRenderer.drawStringWithShadow(coins, x0 + W - 12 - cw, y0 + 9, UiKit.GOLD);
-        String hint = "Shift-click = 5  |  K closes";
+        String hint = "Shift=5  |  K closes";
         fontRenderer.drawString(hint, x0 + W - 38 - cw - fontRenderer.getStringWidth(hint), y0 + 9, UiKit.FAINT);
         if (d == null) {
             UiKit.endOpen();

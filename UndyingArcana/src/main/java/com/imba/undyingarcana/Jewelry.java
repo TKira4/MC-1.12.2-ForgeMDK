@@ -284,9 +284,10 @@ public final class Jewelry {
             if (hand != EnumHand.MAIN_HAND) {
                 return new ActionResult<>(EnumActionResult.PASS, scroll);
             }
-            if (!Gear.isGear(gear) || !Gear.rolled(gear) || (!reforge && Gear.enchant(gear) == null)) {
+            boolean legend = gear.getItem().getRegistryName() != null && gear.getItem().getRegistryName().getResourcePath().startsWith("legend_");
+            if (!Gear.isGear(gear) || !Gear.rolled(gear) || (reforge && (Relics.isRelic(gear) || legend)) || (!reforge && Gear.enchant(gear) == null)) {
                 if (!w.isRemote) {
-                    p.sendMessage(new TextComponentString(reforge ? "\u00a7cHold a weapon or armor piece in your off hand."
+                    p.sendMessage(new TextComponentString(reforge ? "\u00a7cHold a non-legendary weapon or armor piece in your off hand (use Relic Forge for relics)."
                             : "\u00a7cHold an enchanted weapon or armor piece in your off hand."));
                 }
                 return new ActionResult<>(EnumActionResult.FAIL, scroll);

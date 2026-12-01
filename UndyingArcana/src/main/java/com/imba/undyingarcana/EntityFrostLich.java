@@ -27,6 +27,11 @@ public class EntityFrostLich extends EntityLSBoss implements IRangedAttackMob {
     }
 
     @Override
+    public net.minecraft.entity.EnumCreatureAttribute getCreatureAttribute() {
+        return net.minecraft.entity.EnumCreatureAttribute.UNDEAD;
+    }
+
+    @Override
     protected String bossId() {
         return "frost_lich";
     }
@@ -54,14 +59,12 @@ public class EntityFrostLich extends EntityLSBoss implements IRangedAttackMob {
     @Override
     public void attackEntityWithRangedAttack(EntityLivingBase target, float distanceFactor) {
         double sx = posX, sy = posY + 2.4D, sz = posZ;
-        double tx = target.posX, ty = target.posY + target.height * 0.5D, tz = target.posZ;
-        for (int i = 1; i <= 12; i++) {
-            double f = i / 12.0D;
-            particles(EnumParticleTypes.SNOW_SHOVEL, sx + (tx - sx) * f, sy + (ty - sy) * f, sz + (tz - sz) * f, 3, 0.05D, 0.01D);
-        }
+        double dx = target.posX - sx, dy = target.posY + target.height * 0.5D - sy, dz = target.posZ - sz;
+        EntityAcidSpit bolt = EntityAcidSpit.frost(world, this, dmg(0.8F));
+        bolt.setPosition(sx, sy, sz);
+        bolt.shoot(dx, dy, dz, 1.35F, 1.0F);
+        world.spawnEntity(bolt);
         sound(SoundEvents.ENTITY_SNOWBALL_THROW, 1.0F, 1.5F);
-        target.attackEntityFrom(DamageSource.causeIndirectMagicDamage(this, this), dmg(0.8F));
-        target.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 60, 1));
     }
 
     @Override
@@ -71,23 +74,34 @@ public class EntityFrostLich extends EntityLSBoss implements IRangedAttackMob {
     @Override
     protected void abilities(EntityLivingBase target) {
         if (age % 240 == 120) {
-            target.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 6));
-            target.addPotionEffect(new PotionEffect(MobEffects.MINING_FATIGUE, 40, 2));
-            particles(EnumParticleTypes.SNOW_SHOVEL, target.posX, target.posY + 1.0D, target.posZ, 60, 0.6D, 0.02D);
-            particles(EnumParticleTypes.CLOUD, target.posX, target.posY + 0.2D, target.posZ, 20, 0.6D, 0.01D);
-            world.playSound(null, target.posX, target.posY, target.posZ, SoundEvents.BLOCK_GLASS_BREAK, net.minecraft.util.SoundCategory.HOSTILE, 1.0F, 0.6F);
+            final double tx = target.posX, ty = target.posY, tz = target.posZ;
+            telegraph(20, Fx.ICE, tx, ty, tz, 2.6, () -> {
+                for (EntityPlayer p : world.getEntitiesWithinAABB(EntityPlayer.class,
+                        new net.minecraft.util.math.AxisAlignedBB(tx - 2.6, ty - 1.5, tz - 2.6, tx + 2.6, ty + 3.0, tz + 2.6))) {
+                    if (p.isEntityAlive() && !p.isCreative() && !p.isSpectator()) {
+                        p.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 6));
+                        p.addPotionEffect(new PotionEffect(MobEffects.MINING_FATIGUE, 40, 2));
+                    }
+                }
+                particles(EnumParticleTypes.SNOW_SHOVEL, tx, ty + 1.0D, tz, 60, 0.6D, 0.02D);
+                particles(EnumParticleTypes.CLOUD, tx, ty + 0.2D, tz, 20, 0.6D, 0.01D);
+                world.playSound(null, tx, ty, tz, SoundEvents.BLOCK_GLASS_BREAK, net.minecraft.util.SoundCategory.HOSTILE, 1.0F, 0.6F);
+            });
         }
         if (age % 100 == 0 && !playersNear(4.0D).isEmpty()) {
-            ring(EnumParticleTypes.SNOW_SHOVEL, 2.5D, 0.5D, 18);
-            ring(EnumParticleTypes.SNOW_SHOVEL, 4.5D, 0.3D, 26);
-            sound(SoundEvents.BLOCK_GLASS_BREAK, 1.5F, 0.5F);
-            for (EntityPlayer p : playersNear(5.0D)) {
-                p.attackEntityFrom(DamageSource.causeIndirectMagicDamage(this, this), dmg(0.5F));
-                p.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 80, 2));
-                double dx = p.posX - posX, dz = p.posZ - posZ;
-                double len = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
-                p.knockBack(this, 1.4F, -dx / len, -dz / len);
-            }
+            telegraph(18, Fx.ICE, posX, posY, posZ, 5.0, () -> {
+                ring(EnumParticleTypes.SNOW_SHOVEL, 2.5D, 0.5D, 18);
+                ring(EnumParticleTypes.SNOW_SHOVEL, 4.5D, 0.3D, 26);
+                sound(SoundEvents.BLOCK_GLASS_BREAK, 1.5F, 0.5F);
+                for (EntityPlayer p : playersNear(5.0D)) {
+                    p.attackEntityFrom(DamageSource.causeIndirectMagicDamage(this, this), dmg(0.5F));
+                    p.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 80, 2));
+                    double dx = p.posX - posX, dz = p.posZ - posZ;
+                    double len = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
+                    p.knockBack(this, 1.4F, -dx / len, -dz / len);
+                    p.velocityChanged = true;
+                }
+            });
         }
         if (age % 400 == 300 && countNear(EntityStray.class, 24.0D) < 6) {
             for (int i = 0; i < 3; i++) {

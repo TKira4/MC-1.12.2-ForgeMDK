@@ -38,6 +38,7 @@ public final class SkillCtx {
     public int hits;
     public int punch;                 // bow Punch level (extra knockback on skill arrows)
     public boolean flame;
+    public boolean breaker;           // Grimoire spell: Breaker rune (allows terrain destruction)
     public int fusion = -1;           // Grimoire spell: fused element (SpellArts.FUSION), or -1
     public long lastDing;             // world tick of the last arrow hit ding (one per tick)             // bow Flame: skill arrows set enemies on fire
     public long now;

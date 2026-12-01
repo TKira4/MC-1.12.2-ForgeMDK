@@ -294,17 +294,14 @@ public final class SpellArts {
             p.sendStatusMessage(new TextComponentString("\u00a77You have not learned " + ART[Math.max(0, art)] + " (Arcane Scroll)."), true);
             return false;
         }
+        int el = ART_EL[art];
         Magic.Spell s = new Magic.Spell();
         s.shape = 0;
         s.which = 0;
-        final SkillCtx c = Magic.prepare(p, slot, s);
+        final SkillCtx c = Magic.prepareEl(p, slot, s, el, -1);
         if (c == null) {
             return false;
         }
-        int el = ART_EL[art];
-        c.element = Magic.ELEMENT[el];
-        c.status = Magic.ELEMENT[el];
-        c.el = Magic.ELEMENT_FX[el];
         c.name = ART[art];
         c.dmgMult *= mult * (1F + 0.3F * (rank - 1));
         final float R = 1F + 0.15F * (rank - 1);
@@ -322,8 +319,7 @@ public final class SpellArts {
                 break;
             }
             case 1: { // Phoenix Dash
-                Vec3d look = p.getLookVec();
-                SkillShapes.blink(p, look.x, look.z, 10 * R);
+                SkillShapes.blink(p, c.lx, c.lz, 10 * R);
                 Fx.send(c.w, Fx.DASH, c.el, me.x, me.y, me.z, p.posX, p.posY, p.posZ, 0, 0, 6, -1);
                 Vec3d dir = new Vec3d(p.posX - me.x, 0, p.posZ - me.z);
                 double len = Math.max(1, dir.lengthVector());
@@ -429,6 +425,9 @@ public final class SpellArts {
             case 8: { // Earthquake
                 final float d = c.dmg(7, false);
                 repeat(0, 12, 3, k -> {
+                    if (p.isDead || p.world != c.w) {
+                        return;
+                    }
                     double r = 4 + k * 3 * R;
                     Fx.at(c.w, Fx.RING, Fx.EARTH, p.posX, p.posY + 0.1, p.posZ, r);
                     Fx.shake(c.w, p.posX, p.posY, p.posZ, 14, 0.4F, 6);

@@ -106,11 +106,12 @@ public final class SpellBlocks {
         bdef(new BDef(H_EVERY, 0, "every {0} s, {1} times", "Runs again and again after the cast.", NONE,
                 en(1, "0.5", "1", "1.5", "2", "3", "5"), num(1, 10, 3)));
         bdef(new BDef(H_HURT, 0, "when I get hurt", "A ward: runs by itself when you are hit (cooldown and mana of this spell).", NONE));
-        bdef(new BDef(S_SHAPE, 2, "cast {0} of {1} {2} power {3} size {4} speed {5} {6} {7} {9} {8}",
+        bdef(new BDef(S_SHAPE, 2, "cast {0} of {1} {2} power {3} size {4} speed {5} {6} {7} {10} {9} {8}",
                 "Casts a shape. Put blocks in 'on hit' (runs for each enemy hit) or 'on end' (where it lands). 'from' sets where it starts.",
                 new String[]{"on hit", "on end"}, en(0, Magic.SHAPE), el, new Chip(ELEM2, -1, Magic.ELEMENT.length - 1, -1, null),
                 num(0, 10, 5), num(0, 10, 3), num(0, 10, 3), new Chip(ENUM, -1, Magic.RUNE.length - 1, -1, runes),
-                new Chip(ENUM, -1, Magic.RUNE.length - 1, -1, runes), pt, new Chip(PT, -1, PT_NAME.length - 1, -1, PT_NAME)));
+                new Chip(ENUM, -1, Magic.RUNE.length - 1, -1, runes), pt, new Chip(PT, -1, PT_NAME.length - 1, -1, PT_NAME),
+                new Chip(ENUM, -1, Magic.RUNE.length - 1, -1, runes)));
         bdef(new BDef(S_ART, 2, "arcane art {0} at {1}", "One of your learned Arcane Arts.", new String[]{"on hit", "on end"},
                 en(0, SpellArts.ART), pt));
         bdef(new BDef(S_IF, 1, "if {0} {1} {2}", "Runs 'then' when it is true, 'else' when not.", new String[]{"then", "else"},
@@ -366,6 +367,9 @@ public final class SpellBlocks {
                 for (int k = 0; k < 8; k++) {
                     n.p[k] = b.v[k];
                 }
+                if (n.p.length > 8 && b.v.length > 10) {
+                    n.p[8] = b.v[10];
+                }
                 exec(o, prev, i);
                 wirePt(o, b.v[8], i, 2, c);
                 if (b.v[9] >= 0) {
@@ -389,6 +393,7 @@ public final class SpellBlocks {
                 Ctx hit = c.copy();
                 hit.ent.put(1, i * 16 + 2);
                 hit.pt.put(2, -2); // computed from the target entity
+                hit.pt.put(3, -2); // hit point -> position of hit entity
                 list(o, b.sec.get(0), i * 16 + 1, hit, depth + 1);
                 Ctx end = c.copy();
                 end.pt.put(4, i * 16 + 4);
@@ -432,7 +437,7 @@ public final class SpellBlocks {
                 wirePt(o, b.v[0], i, 1, c);
                 Ctx in = c.copy();
                 in.ent.put(2, i * 16 + 2);
-                in.pt.put(5, i * 16 + 2);
+                in.pt.remove(5); // let ptSrc wrap the FOR_EACH entity pin in POS_OF
                 list(o, b.sec.get(0), i * 16, in, depth + 1);
                 return i * 16 + 1;
             }
@@ -511,8 +516,10 @@ public final class SpellBlocks {
             return c.ent.get(e);
         }
         if (e == 0) {
-            int n = o.value(CASTER);
-            return n * 16;
+            if (o.caster < 0) {
+                o.caster = o.value(CASTER);
+            }
+            return o.caster * 16;
         }
         if (e == 5 || e == 6) {
             int n = o.value(NEAREST);
@@ -536,8 +543,10 @@ public final class SpellBlocks {
         }
         switch (p) {
             case 0: {
-                int n = o.value(AIM);
-                return n * 16;
+                if (o.aim < 0) {
+                    o.aim = o.value(AIM);
+                }
+                return o.aim * 16;
             }
             case 1: {
                 int me = entSrc(o, 0, c), pos = o.value(POS_OF);
@@ -545,10 +554,11 @@ public final class SpellBlocks {
                 return pos * 16;
             }
             case 2:
+            case 3:
             case 5:
             case 6:
             case 7: {
-                int e = entSrc(o, p == 2 ? 1 : p == 5 ? 2 : p == 6 ? 3 : 4, c);
+                int e = entSrc(o, (p == 2 || p == 3) ? 1 : p == 5 ? 2 : p == 6 ? 3 : 4, c);
                 if (e < 0) {
                     return -1;
                 }
@@ -759,7 +769,7 @@ public final class SpellBlocks {
 
     // ------------------------------------------------------------------ templates and conversion
     public static final String[] TEMPLATE = {"Fire Bolt", "Storm Lance", "Frost Trap Field", "Healing Nova", "Shadow Step",
-            "Meteor Rain", "Thorn Ward", "Plasma Burst", "Shatterflame"};
+            "Meteor Rain", "Thorn Ward", "Plasma Burst", "Shatterflame", "Parry Ward Burst", "Steam Reaction", "Seeking Cluster"};
 
     private static Blk shape(int shape, int el, int pw, int sz, int sp) {
         Blk b = new Blk(S_SHAPE);
@@ -882,6 +892,36 @@ public final class SpellBlocks {
                 h.body().add(fb);
                 break;
             }
+            case 9: {
+                // Parry Ward Burst: fires for FREE on Perfect Parry (or when hurt) - pulls foes & lifesteals
+                Blk h = hat(t, H_HURT, 10);
+                Blk nova = shape(3, 1, 5, 5, 3);
+                nova.v[6] = 6; // Lifesteal
+                nova.v[7] = 7; // Pull
+                h.body().add(nova);
+                break;
+            }
+            case 10: {
+                // Steam Reaction: Fire Bolt -> Ice Blast on hit (instant 1-cast Steam reaction!)
+                Blk h = hat(t, H_CAST, 10);
+                h.v[0] = 1;
+                Blk fire = shape(0, 0, 5, 3, 5);
+                Blk ice = shape(1, 1, 5, 4, 3);
+                ice.v[8] = 2;
+                fire.sec.get(0).add(ice);
+                h.body().add(fire);
+                break;
+            }
+            case 11: {
+                // Seeking Cluster: Homing + Cluster Barrage (charge 2 rings for fireworks)
+                Blk h = hat(t, H_CAST, 10);
+                h.v[0] = 2;
+                Blk bar = shape(4, 2, 5, 3, 4);
+                bar.v[6] = 1;  // Homing
+                bar.v[7] = 10; // Cluster
+                h.body().add(bar);
+                break;
+            }
             case 6:
             default: {
                 Blk h = hat(t, H_HURT, 10);
@@ -923,6 +963,9 @@ public final class SpellBlocks {
                         b.v[k] = kind == ELEM ? first : -1;
                     }
                 }
+            }
+            if (b.type == S_SHAPE && b.v[2] >= 0 && b.v[2] == b.v[1]) {
+                b.v[2] = -1;
             }
             for (List<Blk> s : b.sec) {
                 fit(s, el, first);

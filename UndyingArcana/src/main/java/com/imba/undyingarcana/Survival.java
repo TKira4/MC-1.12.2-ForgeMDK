@@ -321,7 +321,13 @@ public final class Survival {
             return;
         }
         EntityPlayerMP p = (EntityPlayerMP) e.player;
-        if (!on(p.world) || p.isDead) {
+        if (p.isDead) {
+            return;
+        }
+        if (!on(p.world)) {
+            if (p.ticksExisted % 40 == 0) {
+                sync(p, true);
+            }
             return;
         }
         NBTTagCompound d = data(p);

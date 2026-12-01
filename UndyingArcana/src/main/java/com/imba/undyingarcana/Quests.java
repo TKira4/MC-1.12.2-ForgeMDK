@@ -190,19 +190,45 @@ public final class Quests {
 
     // ------------------------------------------------------------------ progress from events
     @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
+        DIRTY.remove(e.player.getUniqueID());
+    }
+
+    @SubscribeEvent
     public static void onKill(LivingDeathEvent e) {
         EntityLivingBase dead = e.getEntityLiving();
-        Entity src = e.getSource().getTrueSource();
-        if (dead.world.isRemote || !(src instanceof EntityPlayerMP) || dead instanceof EntityPlayer || !on(dead.world)) {
+        if (dead.world.isRemote || dead instanceof EntityPlayer || !on(dead.world)) {
             return;
         }
-        EntityPlayerMP p = (EntityPlayerMP) src;
-        String with = weaponKind(p);
-        for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
-            for (int i = 0; i < q.goals.size(); i++) {
-                QuestDefs.Goal g = q.goals.get(i);
-                if ("kill".equals(g.type) && (g.with.isEmpty() || g.with.equals(with)) && matches(g.target, dead) && active(p, q)) {
-                    bump(p, q, i, 1, false);
+        Entity src = e.getSource().getTrueSource();
+        EntityPlayerMP killer = src instanceof EntityPlayerMP ? (EntityPlayerMP) src : PackSystems.lastHitPlayer(dead);
+        boolean sharedBoss = dead instanceof EntityLSBoss || dead.getTags().contains("ua_warlord") || dead.getTags().contains("ua_miniboss");
+        List<EntityPlayerMP> credit = new ArrayList<>();
+        if (killer != null && killer.world == dead.world) {
+            credit.add(killer);
+        }
+        if (sharedBoss) {
+            for (EntityPlayer o : dead.world.playerEntities) {
+                if (o instanceof EntityPlayerMP && !o.isDead && !o.isSpectator() && o.getDistanceSq(dead) <= 48 * 48 && !credit.contains(o)) {
+                    credit.add((EntityPlayerMP) o);
+                }
+            }
+        }
+        for (EntityPlayerMP p : credit) {
+            String with = weaponKind(p);
+            // snapshot active quests first so 1 kill cannot unlock and simultaneously advance a chained quest
+            List<QuestDefs.Quest> act = new ArrayList<>();
+            for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
+                if (active(p, q)) {
+                    act.add(q);
+                }
+            }
+            for (QuestDefs.Quest q : act) {
+                for (int i = 0; i < q.goals.size(); i++) {
+                    QuestDefs.Goal g = q.goals.get(i);
+                    if ("kill".equals(g.type) && (g.with.isEmpty() || g.with.equals(with)) && matches(g.target, dead)) {
+                        bump(p, q, i, 1, false);
+                    }
                 }
             }
         }
@@ -289,7 +315,16 @@ public final class Quests {
             return;
         }
         String biome = String.valueOf(p.world.getBiome(p.getPosition()).getRegistryName()).toLowerCase();
+        NBTTagCompound allQ = pp(p).getCompoundTag("ua_q");
+        long day = today(p);
         for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
+            if ("daily".equals(q.repeat) && allQ.hasKey(q.id)) {
+                NBTTagCompound qe = allQ.getCompoundTag(q.id);
+                if (qe.getBoolean("c") && qe.getLong("day") < day) {
+                    entry(p, q); // reset expired daily quest
+                    DIRTY.add(p.getUniqueID());
+                }
+            }
             boolean checked = false;
             for (int i = 0; i < q.goals.size(); i++) {
                 QuestDefs.Goal g = q.goals.get(i);
@@ -311,8 +346,8 @@ public final class Quests {
                     continue;
                 }
                 if (!checked) {
-                    if (!active(p, q)) {
-                        break;
+                    if (!active(p, q) || complete(p, q)) {
+                        break; // keep completed/unclaimed quests (and /uaquest complete) intact
                     }
                     checked = true;
                 }
@@ -391,6 +426,17 @@ public final class Quests {
     }
 
     private static void claim(EntityPlayerMP p, QuestDefs.Quest q) {
+        List<ItemStack> parsed = new ArrayList<>();
+        for (String spec : q.items) {
+            try {
+                ItemStack s = parseStack(spec);
+                if (!s.isEmpty()) {
+                    parsed.add(s);
+                }
+            } catch (RuntimeException ex) {
+                LOG.warn("Bad quest reward '{}' in quest {}", spec, q.id);
+            }
+        }
         NBTTagCompound e = entry(p, q);
         e.setBoolean("c", true);
         e.setLong("day", today(p));
@@ -402,11 +448,7 @@ public final class Quests {
             }
         }
         NBTTagList pouch = pp(p).getTagList("ua_pouch", 10);
-        for (String spec : q.items) {
-            ItemStack s = parseStack(spec);
-            if (s.isEmpty()) {
-                continue;
-            }
+        for (ItemStack s : parsed) {
             if (s.getItem() == ModItems.SOUL_COIN && Stats.on(p.world)) {
                 Coins.add(p, s.getCount()); // coins are a balance now
                 continue;

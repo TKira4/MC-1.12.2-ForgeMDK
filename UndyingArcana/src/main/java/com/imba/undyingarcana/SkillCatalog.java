@@ -104,7 +104,7 @@ public final class SkillCatalog {
 
     public static Info identify(String id) {
         if (id.startsWith("undyingarcana:legend_")) {
-            String k = id.substring(17);
+            String k = id.substring("undyingarcana:legend_".length());
             String t = legendType(k);
             return t.isEmpty() ? null : new Info(id, t, "legend", k);
         }
@@ -113,7 +113,7 @@ public final class SkillCatalog {
             return new Info(id, Armory.MOVE[arm[0]], Armory.TIER[arm[1]], "");
         }
         if (id.startsWith("undyingarcana:gun_")) {
-            String g = id.substring(14);
+            String g = id.substring("undyingarcana:gun_".length());
             for (String t : GUNS) {
                 if (t.equals(g)) {
                     return new Info(id, t, "iron", "");

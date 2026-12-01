@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "group": "undyingarcana:boss_sigils",
+  "pattern": [
+    "MGM",
+    "SNS",
+    "SMS"
+  ],
+  "key": {
+    "M": { "item": "undyingarcana:mythic_core" },
+    "G": { "item": "minecraft:gold_block" },
+    "S": { "item": "undyingarcana:relic_shard" },
+    "N": { "item": "minecraft:nether_star" }
+  },
+  "result": {
+    "item": "undyingarcana:sigil_undying_king"
+  }
+}

@@ -68,7 +68,9 @@ public class SurvivalClient {
     }
 
     private static boolean active(Minecraft mc) {
-        return on && mc.player != null && !mc.player.capabilities.isCreativeMode && !mc.player.isSpectator();
+        return on && mc.player != null && mc.world != null
+                && mc.world.getDifficulty() != net.minecraft.world.EnumDifficulty.PEACEFUL
+                && !mc.player.capabilities.isCreativeMode && !mc.player.isSpectator();
     }
 
     // ------------------------------------------------------------------ input
@@ -87,8 +89,11 @@ public class SurvivalClient {
         }
         double reach = mc.playerController.getBlockReachDistance();
         if (Survival.waterAt(mc.player, reach) >= 0) {
-            // a solid block in front of the water wins (placing, using a chest...)
+            // a solid block in front of the water (or any targeted block while eyes are underwater) wins
             if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK) {
+                if (mc.player.isInsideOfMaterial(net.minecraft.block.material.Material.WATER)) {
+                    return;
+                }
                 double block = mc.objectMouseOver.hitVec.distanceTo(mc.player.getPositionEyes(1F));
                 net.minecraft.util.math.Vec3d eye = mc.player.getPositionEyes(1F);
                 RayTraceResult wr = mc.world.rayTraceBlocks(eye, eye.add(mc.player.getLook(1F).scale(reach)), true, false, false);

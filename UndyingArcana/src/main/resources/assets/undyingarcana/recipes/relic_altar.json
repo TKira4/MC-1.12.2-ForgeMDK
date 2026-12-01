@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SDS",
+    "OEO",
+    "OOO"
+  ],
+  "key": {
+    "S": { "item": "undyingarcana:relic_shard" },
+    "D": { "item": "minecraft:diamond" },
+    "O": { "item": "minecraft:obsidian" },
+    "E": { "item": "minecraft:enchanting_table" }
+  },
+  "result": {
+    "item": "undyingarcana:relic_altar"
+  }
+}

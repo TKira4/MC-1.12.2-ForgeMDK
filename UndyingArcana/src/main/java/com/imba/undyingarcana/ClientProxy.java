@@ -20,9 +20,11 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new GuiJournal.Client());
         MinecraftForge.EVENT_BUS.register(new GearTooltips());
         PowerHud.registerKey();
+        CombatClient.registerKey();
         SpellKeys.register();
         MinecraftForge.EVENT_BUS.register(new SpellKeys());
         MinecraftForge.EVENT_BUS.register(new PowerHud());
+        MinecraftForge.EVENT_BUS.register(new CombatClient());
         MinecraftForge.EVENT_BUS.register(new SurvivalClient());
         SurvivalClient.init();
         RelicClient.init();
@@ -30,6 +32,7 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new CatalystClient());
         PairRender.init();
         MinecraftForge.EVENT_BUS.register(new MartialAnim());
+        MinecraftForge.EVENT_BUS.register(new PackSystems.ClientTooltips());
         DebugToggles.init();
     }
 
@@ -116,5 +119,11 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void boltTrail(Entity bolt, int element, float size, int kind) {
         FxClient.boltTrail(bolt, element, size, kind);
+    }
+
+    @Override
+    public boolean hasGrainBoost() {
+        return SurvivalClient.on && SurvivalClient.nutrition != null
+                && SurvivalClient.nutrition.length > Food.GRAIN && SurvivalClient.nutrition[Food.GRAIN] >= 60;
     }
 }

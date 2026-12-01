@@ -49,16 +49,17 @@ public final class Magic {
     private static final float[] BASE_DMG = {7, 9, 3.5F, 8, 3.5F, 3, 4, 10, 3, 6, 7, 0, 4, 3.5F};
     /** Runes (up to 3 per spell, 1 + Magic / 40 slots). */
     public static final String[] RUNE = {"Pierce", "Homing", "Split", "Bounce", "Echo", "Linger", "Lifesteal", "Pull", "Knockback",
-            "Delay", "Cluster"};
+            "Delay", "Cluster", "Breaker"};
     public static final String[] RUNE_DESC = {"Bolts pass through 3 more enemies.", "Bolts curve towards enemies.",
             "Bolts split into 3 when they land.", "Bolts jump to 2 more enemies.", "The spell casts again 1s later at half damage.",
             "Impacts leave a burning field for 3s.", "Heal 15% of the damage dealt.", "Hits pull enemies to the impact.",
-            "Hits throw enemies back.", "Impacts go off 1s later, 30% stronger.", "Impacts burst into 4 small explosions."};
+            "Hits throw enemies back.", "Impacts go off 1s later, 30% stronger.", "Impacts burst into 4 small explosions.",
+            "Explosions break soft terrain (no tile entities or obsidian)."};
     public static final int SPELLS = 6, MAX_RUNES = 3, MAGIC_PER_RUNE = 40;
     /** Magic points needed to open each spell slot of the Grimoire. */
     public static final int[] SPELL_MAGIC = {0, 10, 25, 45, 70, 100};
-    /** One more element slot per MAGIC_PER_ELEMENT Magic points (1 at 0, all 8 at 140). */
-    public static final int POINTS = 15, MAX_POINT = 10, MAGIC_PER_ELEMENT = 20, MAX_ELEMENTS = 8, CHANGE_COST = 200;
+    /** One more element slot per MAGIC_PER_ELEMENT Magic points (1 at 0, all 8 at 140). Swapping elements is free! */
+    public static final int POINTS = 15, MAX_POINT = 10, MAGIC_PER_ELEMENT = 20, MAX_ELEMENTS = 8, CHANGE_COST = 0;
     public static Item GRIMOIRE, PAGE;
     private static final SkillCatalog.Info INFO = new SkillCatalog.Info(UndyingArcana.MODID + ":grimoire", "wand_grimoire", "legend", "");
 
@@ -243,14 +244,28 @@ public final class Magic {
         return !s.isEmpty() && s.getItem() == GRIMOIRE;
     }
 
-    /** A Grimoire anywhere in the inventory (hotbar, bag, off hand) lets the player cast. */
+    /** True if the player holds a Grimoire OR has bound one to their soul (reading/holding a Grimoire binds it permanently). */
     public static boolean hasGrimoire(EntityPlayer p) {
-        for (ItemStack s : p.inventory.mainInventory) {
-            if (isGrimoire(s)) {
-                return true;
+        if (p == null) {
+            return false;
+        }
+        NBTTagCompound m = mg(p);
+        if (m.getBoolean("bound")) {
+            return true;
+        }
+        boolean found = isGrimoire(p.getHeldItemOffhand());
+        if (!found) {
+            for (ItemStack s : p.inventory.mainInventory) {
+                if (isGrimoire(s)) {
+                    found = true;
+                    break;
+                }
             }
         }
-        return isGrimoire(p.getHeldItemOffhand());
+        if (found && !p.world.isRemote) {
+            m.setBoolean("bound", true);
+        }
+        return found;
     }
 
     public static int baseCost(int shape) {
@@ -348,14 +363,21 @@ public final class Magic {
         // Ascension halves the cooldown through Power.cooldownMult (no more near-zero cooldowns)
         int cd = (int) Math.round(g.cooldown() * Gear.cooldownMult(p) * Power.cooldownMult(p) * (Relics.has(p, Relics.WHISPER_EARRING) ? 0.9 : 1.0));
         m.setLong("cd" + slot, now + cd);
-        m.setInteger("mx" + slot, m.getInteger("mx" + slot) + 1);
         Power.sync(p, true);
         return true;
     }
 
+    /** Awards 1 mastery cast when a spell actually hits an enemy (prevents air-spam farming). */
+    static void addMastery(EntityPlayer p, int slot) {
+        if (slot >= 0 && slot < SPELLS) {
+            NBTTagCompound m = mg(p);
+            m.setInteger("mx" + slot, m.getInteger("mx" + slot) + 1);
+        }
+    }
+
     /** Saves a graph into a slot after checking it. */
     public static void saveGraph(EntityPlayerMP p, int slot, NBTTagCompound tag) {
-        if (!Stats.on(p.world) || slot < 0 || slot >= SPELLS) {
+        if (!Stats.on(p.world) || slot < 0 || slot >= SPELLS || p.isDead || p.isSpectator() || !hasGrimoire(p) || tag == null) {
             return;
         }
         if (slot >= spellSlots(p)) {
@@ -367,6 +389,9 @@ public final class Magic {
         for (SpellGraph.Node n : g.nodes) {
             if (bad == null && n.type == SpellGraph.ART && SpellArts.rank(p, n.p[0]) <= 0) {
                 bad = "You have not learned " + SpellArts.ART[n.p[0]] + " (Arcane Scroll).";
+            }
+            if (bad == null && n.type == SpellGraph.SHAPE && n.p[2] >= 0 && n.p[1] == n.p[2]) {
+                bad = "Second element must differ from the first.";
             }
             int[] els = n.type == SpellGraph.SHAPE ? new int[]{n.p[1], n.p[2]}
                     : n.type == SpellGraph.STATUSA || n.type == SpellGraph.ZONE ? new int[]{n.p[0]} : new int[0];
@@ -440,11 +465,14 @@ public final class Magic {
 
     /** op 2: learn element s into slot a (replacing costs coins); op 3: save spell (a = slot, s = design). */
     public static void act(EntityPlayerMP p, int op, int a, String s) {
-        if (!Stats.on(p.world)) {
+        if (!Stats.on(p.world) || p.isDead || p.isSpectator()) {
             return;
         }
         NBTTagCompound m = mg(p);
         if (op == 2) {
+            if (!hasGrimoire(p)) {
+                return;
+            }
             int el;
             try {
                 el = Integer.parseInt(s.trim());
@@ -468,7 +496,7 @@ public final class Magic {
             if (!m.hasKey(key)) {
                 m.setInteger(key, -1);
             }
-            if (m.getInteger(key) >= 0 && m.getInteger(key) != el && !p.capabilities.isCreativeMode) {
+            if (m.getInteger(key) >= 0 && m.getInteger(key) != el && CHANGE_COST > 0 && !p.capabilities.isCreativeMode) {
                 if (!Coins.spend(p, CHANGE_COST)) {
                     p.sendMessage(new TextComponentString("\u00a7cChanging an element costs " + CHANGE_COST + " Soul Coins."));
                     return;
@@ -479,6 +507,9 @@ public final class Magic {
             Fx.at(p.world, Fx.TIERUP, ELEMENT_FX[el], p.posX, p.posY + 1, p.posZ, 1.2);
             Fx.sound(p, "minecraft:block.enchantment_table.use", 1.0F, 1.2F);
         } else if (op == 3) {
+            if (!hasGrimoire(p)) {
+                return;
+            }
             Spell sp = Spell.decode(s);
             if (a < 0 || a >= SPELLS || !sp.valid() || sp.trig == a) {
                 return;
@@ -510,8 +541,17 @@ public final class Magic {
             return;
         } else if (op == 7) {
             Catalyst.basicBolt(p);
+        } else if (op == 8) {
+            if (hasGrimoire(p)) {
+                Power.sync(p, true);
+                sendWeave(p);
+                SkillNet.NET.sendTo(new SkillNet.MsgOpen(2, ""), p);
+            }
+            return;
         } else if (op == 6) {
-            writePage(p, a);
+            if (hasGrimoire(p)) {
+                writePage(p, a);
+            }
             return;
         }
         p.inventoryContainer.detectAndSendChanges();
@@ -531,19 +571,37 @@ public final class Magic {
         }
     }
 
+    /** Reduces every active spell cooldown by deltaTicks (Arcane Parry reward). */
+    public static void reduceCooldowns(EntityPlayer p, int deltaTicks) {
+        NBTTagCompound m = magicData(p);
+        long now = p.world.getTotalWorldTime();
+        for (int i = 0; i < SPELLS; i++) {
+            long cd = m.getLong("cd" + i);
+            if (cd > now) {
+                m.setLong("cd" + i, Math.max(now, cd - deltaTicks));
+            }
+        }
+    }
+
     /** Ticks of holding the key per magic ring. */
     public static final int RING_TICKS = 12;
 
     /** Casts a slot; charge = ticks the key was held. Every full ring (RING_TICKS) up to the spell's max rings
      *  adds +25% power, +10% size and +15% mana. */
     public static void cast(EntityPlayerMP p, int slot, int charge) {
-        if (!Stats.on(p.world) || slot < 0 || slot >= SPELLS) {
+        if (!Stats.on(p.world) || slot < 0 || slot >= SPELLS || p.isDead || p.isSpectator() || !hasGrimoire(p)) {
             return;
         }
+        NBTTagCompound m = mg(p);
+        long now = p.world.getTotalWorldTime();
+        long sinceLast = Math.max(0L, now - m.getLong("last_cast"));
+        int clampedCharge = Math.max(0, (int) Math.min(charge, sinceLast));
         SpellGraph g = graph(p, slot);
-        int rings = Math.max(0, Math.min(Relics.maxRings(p, g.maxRings()), charge / Relics.ringTicks(p)));
+        int baseRings = Math.max(0, Math.min(Relics.maxRings(p, g.maxRings()), clampedCharge / Relics.ringTicks(p)));
+        int bonusRing = CombatActive.consumeBonusRing(p);
+        int rings = baseRings + bonusRing;
         float f = rings / 5F;
-        float costMul = (1F + 0.15F * rings) * (g.maxRings() == 0 && Catalyst.heldKind(p) == Catalyst.WAND ? 0.8F : 1F);
+        float costMul = (1F + 0.15F * baseRings) * (g.maxRings() == 0 && Catalyst.heldKind(p) == Catalyst.WAND ? 0.8F : 1F);
         String bad = g.check(Catalyst.blockMagic(p), runeSlots(p));
         if (bad != null) {
             p.sendStatusMessage(new TextComponentString("\u00a7c" + bad), true);
@@ -552,6 +610,7 @@ public final class Magic {
         if (!payFor(p, slot, g, false, costMul)) {
             return;
         }
+        m.setLong("last_cast", now);
         SpellGraph.Node main = g.mainShape();
         int el = main != null && slotOf(p, main.p[1]) >= 0 ? main.p[1] : element(p, 0);
         // magic circle at the feet, element sound, element cast effect
@@ -565,6 +624,27 @@ public final class Magic {
         }
         SpellVM.cast(p, slot, g, masteryMult(p, slot) * (1F + Catalyst.perRing(p) * rings), null, null, null, rings);
         SkillServer.scoreSet(p, "za_t_wand", 1);
+    }
+
+    /** Skill context for a specific element id without requiring it to be learned (for bound Legend Wand basic bolts). */
+    static SkillCtx prepareRawEl(EntityPlayerMP p, int slot, Spell sp, int el) {
+        if (el < 0 || el >= ELEMENT.length) {
+            return null;
+        }
+        SkillCtx c = new SkillCtx(p, INFO, Math.min(2, slot));
+        c.name = ELEMENT_NAME[el] + " " + SHAPE[sp.shape];
+        c.element = ELEMENT[el];
+        c.status = ELEMENT[el];
+        c.el = ELEMENT_FX[el];
+        c.magic = true;
+        c.tierDmg = 1.0F;
+        c.level = Builds.skillLevel(Stats.stats(p)[Builds.MAG]);
+        c.lvlK = 0.25F;
+        c.dmgMult *= 1.0F + 0.012F * Stats.stats(p)[Builds.MAG];
+        c.dmgMult *= Relics.elementMult(p, el);
+        c.dmgMult *= Catalyst.spellMult(p, el);
+        c.size *= Catalyst.sizeMult(p);
+        return c;
     }
 
     /** Skill context of a spell (element, Magic scaling, size / speed); null without an element. */
@@ -659,10 +739,10 @@ public final class Magic {
         @Override
         @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
         public void addInformation(ItemStack s, World w, java.util.List<String> tip, net.minecraft.client.util.ITooltipFlag flag) {
-            tip.add("\u00a7dYour own spells: learn elements, design up to 6 spells.");
-            tip.add("\u00a77Keep it in your inventory: hold V + 1-6 to cast");
-            tip.add("\u00a77Right-click: open the Grimoire");
-            tip.add("\u00a78Spells cost mana; Magic points raise damage.");
+            tip.add("\u00a7dSoulbound Spellbook: learn elements (free swaps), weave up to 6 spells.");
+            tip.add("\u00a77Right-click or press Shift+V anywhere once bound to open.");
+            tip.add("\u00a77Cast with V + 1-6, or Right-Click any Catalyst (V + Scroll to switch).");
+            tip.add("\u00a78Tip: 'When Hurt' spells also fire for FREE when you Perfect Parry!");
         }
     }
 

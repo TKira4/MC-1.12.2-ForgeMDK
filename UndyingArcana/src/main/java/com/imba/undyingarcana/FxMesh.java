@@ -30,6 +30,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public class FxMesh {
     private static final List<Mesh> MESHES = new ArrayList<>();
+    private static net.minecraft.world.World lastWorld;
     private static final Random RNG = new Random();
     private static final Vec3d UP = new Vec3d(0, 1, 0);
     private static float[] flashCol = {1, 1, 1};
@@ -957,9 +958,14 @@ public class FxMesh {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.world == null) {
+        if (mc.world == null || mc.world != lastWorld) {
             MESHES.clear();
-            return;
+            flashLeft = 0;
+            vigLeft = 0;
+            lastWorld = mc.world;
+            if (mc.world == null) {
+                return;
+            }
         }
         if (mc.isGamePaused()) {
             return;
@@ -1068,6 +1074,7 @@ public class FxMesh {
         if (wasLightmap) {
             mc.entityRenderer.enableLightmap();
         }
+        GlStateManager.resetColor();
         GlStateManager.popMatrix();
     }
 

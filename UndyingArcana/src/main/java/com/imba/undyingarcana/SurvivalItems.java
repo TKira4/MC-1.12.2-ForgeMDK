@@ -121,7 +121,9 @@ public final class SurvivalItems {
         public ActionResult<ItemStack> onItemRightClick(World w, EntityPlayer p, EnumHand hand) {
             ItemStack s = p.getHeldItem(hand);
             RayTraceResult r = rayTrace(w, p, true);
-            if (r != null && r.typeOfHit == RayTraceResult.Type.BLOCK && w.getBlockState(r.getBlockPos()).getMaterial() == Material.WATER
+            // Refill when empty, dirty, or sneaking (never accidentally overwrite clean water when trying to drink)
+            boolean canRefill = sips(s) == 0 || !clean(s) || p.isSneaking();
+            if (canRefill && r != null && r.typeOfHit == RayTraceResult.Type.BLOCK && w.getBlockState(r.getBlockPos()).getMaterial() == Material.WATER
                     && sips(s) < cap) {
                 if (!w.isRemote) {
                     int q = Survival.waterAt(p, 5.0);
@@ -231,6 +233,12 @@ public final class SurvivalItems {
                 Survival.drink(p, st[0], st[1], Survival.CLEAN);
                 if (st[2] > 0) {
                     p.getFoodStats().addStats((int) st[2], st[3]);
+                }
+                if (kind == 1 || kind == 2) {
+                    Food.addGroup(p, Food.FRUIT, 12F);
+                    Food.addGroup(p, Food.SWEET, 10F);
+                } else if (kind == 3) {
+                    Food.addGroup(p, Food.SWEET, 20F);
                 }
                 if (st[4] > 0) {
                     Survival.warm(p, (int) st[4]);
@@ -409,7 +417,7 @@ public final class SurvivalItems {
         reg(event, new ShapelessOreRecipe(g, new ItemStack(DRINKS[4]), pure, Items.SNOWBALL, Items.SNOWBALL), "chilled_water");
         reg(event, new Purify(), "purify");
         reg(event, new Lining(), "lining");
-        GameRegistry.addSmelting(new ItemStack(Items.POTIONITEM, 1, 0), new ItemStack(DRINKS[0]), 0.1F);
+        // NOTE: vanilla FurnaceRecipes ignores NBT on POTIONITEM (smelting any potion into water); purify via water bottle + charcoal instead.
     }
 
     private static void reg(RegistryEvent.Register<IRecipe> event, IRecipe r, String name) {

@@ -170,6 +170,7 @@ public final class MartialAnim {
     }
 
     private static final Map<Integer, St> STATE = new HashMap<>();
+    private static net.minecraft.world.World lastWorld;
     private static final float GUARD_TICKS = 100, FADE = 10;
 
     private static float age(Entity e, float partial) {
@@ -179,7 +180,13 @@ public final class MartialAnim {
     public static void receive(SkillNet.MsgPose m) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null) {
+            STATE.clear();
+            lastWorld = null;
             return;
+        }
+        if (mc.world != lastWorld) {
+            STATE.clear();
+            lastWorld = mc.world;
         }
         Entity e = mc.world.getEntityByID(m.entity);
         if (!(e instanceof EntityPlayer)) {

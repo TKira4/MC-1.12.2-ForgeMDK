@@ -179,13 +179,13 @@ public final class SpellGraph {
         def(new Def(OFFSET, VALUE, "Offset", "Moves a point up and forward (your facing).", a("point", P), a("point", P),
                 new Param("up", -8, 16, 6), new Param("forward", -8, 8, 0)));
         // actions
-        def(new Def(SHAPE, ACTION, "Cast Shape", "Casts one of the 13 shapes. 'on hit' runs for every enemy it hits.",
+        def(new Def(SHAPE, ACTION, "Cast Shape", "Casts one of the 14 shapes. 'on hit' runs for every enemy it hits.",
                 a("do", X, "from", P, "toward", P, "target", E),
                 a("then", X, "on hit", X, "hit", E, "hit at", P, "on end", X, "end at", P),
                 new Param("shape", 0, Magic.SHAPE.length - 1, 0, Magic.SHAPE, 0), new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0),
                 new Param("2nd element", -1, Magic.ELEMENT.length - 1, -1, el2, -1), new Param("power", 0, 10, 5),
                 new Param("size", 0, 10, 3), new Param("speed", 0, 10, 3), new Param("rune", -1, Magic.RUNE.length - 1, -1, runes, -1),
-                new Param("rune 2", -1, Magic.RUNE.length - 1, -1, runes, -1)));
+                new Param("rune 2", -1, Magic.RUNE.length - 1, -1, runes, -1), new Param("rune 3", -1, Magic.RUNE.length - 1, -1, runes, -1)));
         def(new Def(STATUSA, ACTION, "Apply Status", "Puts an element status on an entity.", a("do", X, "target", E), a("then", X),
                 new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0)));
         def(new Def(DAMAGE, ACTION, "Damage", "Magic damage (grows with Magic).", a("do", X, "target", E), a("then", X),
@@ -302,6 +302,9 @@ public final class SpellGraph {
     /** Reads a graph; unknown node types and bad links are dropped / cleared. */
     public static SpellGraph fromNBT(NBTTagCompound t) {
         SpellGraph g = new SpellGraph();
+        if (t == null) {
+            return g;
+        }
         g.name = t.getString("name");
         if (g.name.length() > 24) {
             g.name = g.name.substring(0, 24);
@@ -325,8 +328,11 @@ public final class SpellGraph {
             }
             g.nodes.add(n);
         }
-        if (t.hasKey("blk")) {
-            g.blocks = t.getCompoundTag("blk");
+        if (t.hasKey("blk", 10)) {
+            NBTTagCompound blk = t.getCompoundTag("blk");
+            if (blk.toString().length() <= 16000) {
+                g.blocks = blk.copy();
+            }
         }
         // drop links that do not match pin types
         for (Node n : g.nodes) {
@@ -402,17 +408,25 @@ public final class SpellGraph {
             return "Too many nodes (" + MAX_NODES + " at most, values included).";
         }
         boolean event = false;
+        int seqCount = 0;
         for (Node n : nodes) {
             if (n.def().cat == EVENT) {
                 event = true;
             }
+            if (n.type == SEQUENCE && ++seqCount > 12) {
+                return "Too many Sequence nodes (12 at most).";
+            }
             if (n.type == SHAPE) {
-                int runes = (n.p[6] >= 0 ? 1 : 0) + (n.p[7] >= 0 ? 1 : 0);
+                int r0 = n.p[6], r1 = n.p[7], r2 = n.p.length > 8 ? n.p[8] : -1;
+                int runes = (r0 >= 0 ? 1 : 0) + (r1 >= 0 ? 1 : 0) + (r2 >= 0 ? 1 : 0);
                 if (runes > runeSlots) {
                     return "Rune slots: " + runeSlots + " (one more every " + Magic.MAGIC_PER_RUNE + " Magic).";
                 }
-                if (n.p[6] >= 0 && n.p[6] == n.p[7]) {
+                if ((r0 >= 0 && (r0 == r1 || r0 == r2)) || (r1 >= 0 && r1 == r2)) {
                     return "The same rune twice on one shape.";
+                }
+                if (n.p[2] >= 0 && n.p[1] == n.p[2]) {
+                    return "Second element must differ from the first.";
                 }
             }
         }
@@ -420,12 +434,12 @@ public final class SpellGraph {
             return "Add an event node (On Cast...).";
         }
         if (cyclic()) {
-            return "The white wires make a loop: use Repeat instead.";
+            return "Wires cannot form a loop: use Repeat instead.";
         }
         return null;
     }
 
-    /** True when exec wires form a cycle (a spell must always end). */
+    /** True when exec or value wires form a cycle (a spell must always terminate). */
     public boolean cyclic() {
         int n = nodes.size();
         int[] state = new int[n];
@@ -442,7 +456,7 @@ public final class SpellGraph {
         for (int j = 0; j < nodes.size(); j++) {
             Node m = nodes.get(j);
             for (int k = 0; k < m.link.length; k++) {
-                if (m.def().in[k] == X && m.link[k] >= 0 && m.link[k] / 16 == i) {
+                if (m.link[k] >= 0 && m.link[k] / 16 == i) {
                     if (state[j] == 1 || state[j] == 0 && dfs(j, state)) {
                         return true;
                     }
@@ -480,6 +494,7 @@ public final class SpellGraph {
         s.sp = n.p[5];
         s.rune[0] = n.p[6];
         s.rune[1] = n.p[7];
+        s.rune[2] = n.p.length > 8 ? n.p[8] : -1;
         return s;
     }
 
@@ -507,9 +522,11 @@ public final class SpellGraph {
             case ZONE:
                 return 3 * n.p[1] + 2 * n.p[2];
             case CAST_SPELL:
-                return 4;
+                return 12;
             case ART:
                 return SpellArts.ART_COST[Math.max(0, Math.min(SpellArts.ART.length - 1, n.p[0]))];
+            case RESTORE:
+                return n.p[0];
             default:
                 return 0;
         }
@@ -525,16 +542,21 @@ public final class SpellGraph {
                 if (n.type == ON_KILL || n.type == ON_HURT) {
                     mul = 0.5F;
                 }
-                total += walk(i, mul, 0, new java.util.HashSet<>());
+                total += walk(i, mul, 0, new java.util.HashMap<>());
             }
         }
         return Math.max(1, Math.round(total));
     }
 
-    private float walk(int i, float mul, int depth, java.util.Set<Integer> seen) {
-        if (depth > 40 || !seen.add(i * 1000 + depth)) {
+    private float walk(int i, float mul, int depth, java.util.Map<Integer, Float> billed) {
+        if (depth > MAX_NODES) {
             return 0;
         }
+        float prev = billed.getOrDefault(i, 0F);
+        if (prev >= mul * 8F) {
+            return 0; // safety guard against exponential DAG fanout
+        }
+        billed.put(i, prev + mul);
         Node n = nodes.get(i);
         float c = actionCost(n) * mul;
         Def d = n.def();
@@ -547,13 +569,13 @@ public final class SpellGraph {
                 m *= n.p[0];
             } else if (n.type == FOR_EACH && op == 0) {
                 m *= 1F + 0.5F * (n.p[1] - 1);
-            } else if ((n.type == SHAPE || n.type == ART) && (op == 1 || op == 4)) {
+            } else if ((n.type == SHAPE && (op == 1 || op == 4)) || (n.type == ART && (op == 1 || op == 3))) {
                 m *= 0.8F; // runs only when it hits / lands
             } else if (n.type == IF || n.type == CHANCE) {
                 m *= 0.7F; // only one branch runs
             }
             for (int j : next(i, op)) {
-                c += walk(j, m, depth + 1, seen);
+                c += walk(j, m, depth + 1, billed);
             }
         }
         return c;

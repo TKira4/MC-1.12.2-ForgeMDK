@@ -190,9 +190,9 @@ public final class GunLogic {
             SkillServer.msg(p, "\u00a7cOnly a ranger can wield this legend.");
             return;
         }
-        int lv = Math.max(1, p.getEntityData().getInteger("za_lv_arc"));
+        int lv = Stats.skillLevel(p, in);
         if (lv < needLevel(gun.type) && gun.legend.isEmpty()) {
-            SkillServer.msg(p, "\u00a7cNeeds Archery " + needLevel(gun.type) + " \u00a77(you have " + lv + ")");
+            SkillServer.msg(p, "\u00a7cNeeds " + (Stats.on(p.world) ? "Weapons/Agility " : "Archery ") + needLevel(gun.type) + " \u00a77(you have " + lv + ")");
             return;
         }
         NBTTagCompound t = tag(st);
@@ -225,7 +225,7 @@ public final class GunLogic {
 
     /** One trigger pull. Normal shots use the Quick-slot scaling with the per-hit level bonus. */
     static void fire(EntityPlayerMP p, SkillCatalog.Info in, String type) {
-        SkillCtx c = SkillServer.prepare(p, in, 0);
+        SkillCtx c = SkillServer.previewPrepare(p, in, 0);
         float dmg = c.dmg(baseDamage(type), true);
         Vec3d look = p.getLookVec();
         Vec3d muzzle = new Vec3d(p.posX + look.x * 0.9, p.posY + p.getEyeHeight() - 0.15 + look.y * 0.9, p.posZ + look.z * 0.9);

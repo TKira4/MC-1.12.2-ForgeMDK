@@ -41,7 +41,7 @@ public class EntitySkillBolt extends Entity {
     public java.util.function.Consumer<EntitySkillBolt> onTick;
     /** Flies through blocks (returning and orbiting weapons). */
     public boolean ghost;
-    private final Set<Integer> hit = new HashSet<>();
+    final Set<Integer> hit = new HashSet<>();
 
     public EntitySkillBolt(World w) {
         super(w);
@@ -114,19 +114,38 @@ public class EntitySkillBolt extends Entity {
         }
         float s = dataManager.get(SIZE);
         AxisAlignedBB box = getEntityBoundingBox().expand(motionX, motionY, motionZ).grow(s + 0.5);
+        java.util.List<Object[]> hits = new java.util.ArrayList<>();
         for (Entity e : world.getEntitiesWithinAABBExcludingEntity(this, box)) {
             if (!SkillShapes.isTarget(e) || hit.contains(e.getEntityId())) {
                 continue;
             }
             AxisAlignedBB eb = e.getEntityBoundingBox().grow(s * 0.5 + 0.2);
-            if (eb.contains(from) || eb.calculateIntercept(from, to) != null) {
-                hit.add(e.getEntityId());
-                SkillMoves.boltHit(this, (EntityLivingBase) e);
-                if (pierce-- <= 0) {
-                    SkillMoves.boltEnd(this, new Vec3d(e.posX, e.posY + e.height * 0.5, e.posZ));
-                    retire();
-                    return;
+            Vec3d hitPos = null;
+            if (eb.contains(from)) {
+                hitPos = from;
+            } else {
+                RayTraceResult r = eb.calculateIntercept(from, to);
+                if (r != null) {
+                    hitPos = r.hitVec;
                 }
+            }
+            if (hitPos != null) {
+                hits.add(new Object[]{e, hitPos, from.squareDistanceTo(hitPos)});
+            }
+        }
+        if (hits.size() > 1) {
+            hits.sort((a, b) -> Double.compare((Double) a[2], (Double) b[2]));
+        }
+        for (Object[] h : hits) {
+            Entity e = (Entity) h[0];
+            Vec3d hp = (Vec3d) h[1];
+            hit.add(e.getEntityId());
+            setPosition(hp.x, hp.y, hp.z);
+            SkillMoves.boltHit(this, (EntityLivingBase) e);
+            if (pierce-- <= 0) {
+                SkillMoves.boltEnd(this, new Vec3d(e.posX, e.posY + e.height * 0.5, e.posZ));
+                retire();
+                return;
             }
         }
         if (block != null) {

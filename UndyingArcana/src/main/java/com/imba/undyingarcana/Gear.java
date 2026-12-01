@@ -381,9 +381,24 @@ public final class Gear {
 
     // ------------------------------------------------------------------ events
     @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        CACHE.remove(e.player.getUniqueID());
+        EFFECT_CACHE.remove(e.player.getUniqueID());
+        MOMENTUM.remove(e.player.getUniqueID());
+    }
+
+    @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         EntityPlayer p = e.player;
-        if (e.phase != TickEvent.Phase.END || p.world.isRemote || p.ticksExisted % 20 != 3 || !(p instanceof EntityPlayerMP) || !Stats.on(p.world)) {
+        if (e.phase != TickEvent.Phase.END || p.world.isRemote || p.ticksExisted % 20 != 3 || !(p instanceof EntityPlayerMP)) {
+            return;
+        }
+        if (!Stats.on(p.world)) {
+            p.getEntityData().setFloat("ua_apen_gear", 0F);
+            p.getEntityData().setFloat("ua_spen_gear", 0F);
+            Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED), SPEED_ID, "UA gear speed", 0, 1);
+            Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH), HEALTH_ID, "UA gear health", 0, 0);
+            Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH), WRAITH_ID, "UA wraith", 0, 1);
             return;
         }
         int luck = Stats.stats(p)[Builds.LUCK];
@@ -583,31 +598,37 @@ public final class Gear {
         }
         if (en != null && en[0] == 12 && melee) {
             float splash = amount * ENCHANT_VAL[12][en[1] - 1] / 100.0F;
+            String prevMeter = DamageMeter.current;
+            DamageMeter.current = "Cleaving";
             echoing = true;
             try {
                 for (EntityLivingBase o : t.world.getEntitiesWithinAABB(EntityLivingBase.class, t.getEntityBoundingBox().grow(2.5D),
                         x -> x != t && SkillShapes.isTarget(x))) {
                     o.hurtResistantTime = 0;
-                    o.attackEntityFrom(DamageSource.causePlayerDamage(p), splash);
+                    o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p, p), splash);
                 }
             } finally {
                 echoing = false;
+                DamageMeter.current = prevMeter;
             }
             Fx.at(t.world, Fx.SLASH, Fx.FIRE, t.posX, t.posY + 1, t.posZ, 1.0);
         }
-        if (en != null && en[0] == 3 && p.getRNG().nextFloat() < ENCHANT_VAL[3][en[1] - 1] / 100.0F) {
+        if (en != null && en[0] == 3 && p.getServer() != null && p.getRNG().nextFloat() < ENCHANT_VAL[3][en[1] - 1] / 100.0F) {
             final EntityLivingBase target = t;
             final float half = amount * 0.5F;
             final EntityPlayer pp = p;
             p.getServer().addScheduledTask(() -> {
-                if (target.isEntityAlive()) {
+                if (target.isEntityAlive() && !pp.isDead) {
+                    String prevMeter = DamageMeter.current;
+                    DamageMeter.current = "Echo";
                     echoing = true;
                     try {
                         target.hurtResistantTime = 0;
-                        target.attackEntityFrom(DamageSource.causePlayerDamage(pp), half);
+                        target.attackEntityFrom(DamageSource.causeIndirectMagicDamage(pp, pp), half);
                         Fx.at(target.world, Fx.SLASH, Fx.ARCANE, target.posX, target.posY + 1, target.posZ, 0.8);
                     } finally {
                         echoing = false;
+                        DamageMeter.current = prevMeter;
                     }
                 }
             });

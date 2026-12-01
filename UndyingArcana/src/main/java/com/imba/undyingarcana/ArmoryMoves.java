@@ -890,13 +890,14 @@ public final class ArmoryMoves {
             case "twinblades": {
                 final EntityLivingBase t = target(c, R);
                 if (t == null) {
+                    refundMiss(c);
                     break;
                 }
                 double dx = p.posX - t.posX, dz = p.posZ - t.posZ, d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
-                p.setPositionAndUpdate(t.posX + dx / d * 1.4, t.posY, t.posZ + dz / d * 1.4);
+                SkillShapes.safeTeleport(p, t.posX + dx / d * 1.4, t.posY, t.posZ + dz / d * 1.4, p.rotationYaw, p.rotationPitch);
                 effect(p, MobEffects.RESISTANCE, 40, 2);
                 repeat(2, 2, 8, k -> {
-                    if (!t.isDead) {
+                    if (!t.isDead && !p.isDead) {
                         SkillShapes.damage(c, t, per, hit().noFx());
                         Fx.at(c.w, Fx.XSLASH, c.el, t.posX, t.posY + t.height * 0.6, t.posZ, 1.0);
                         snd(c, "minecraft:entity.player.attack.sweep", 0.8F, 1.3F + k * 0.08F);
@@ -907,13 +908,14 @@ public final class ArmoryMoves {
             case "sickles": {
                 final EntityLivingBase t = target(c, R);
                 if (t == null) {
+                    refundMiss(c);
                     break;
                 }
                 Vec3d to = new Vec3d(t.posX - px, 0, t.posZ - pz);
                 double d = Math.max(0.1, to.lengthVector());
                 SkillShapes.launch(p, to.x / d * Math.min(2.2, d / 4), 0.55, to.z / d * Math.min(2.2, d / 4));
                 SkillMoves.onLanding(p, 4, 30, () -> repeat(0, 2, 6, k -> {
-                    if (!t.isDead) {
+                    if (!t.isDead && !p.isDead) {
                         SkillShapes.damage(c, t, per, hit().noFx());
                         bleed(t, 100);
                         Fx.at(c.w, Fx.SLASH, c.el, t.posX, t.posY + t.height * 0.5, t.posZ, 1.4);
@@ -933,10 +935,11 @@ public final class ArmoryMoves {
             case "nunchaku": {
                 final EntityLivingBase t = target(c, R);
                 if (t == null) {
+                    refundMiss(c);
                     break;
                 }
                 repeat(0, 2, 10, k -> {
-                    if (!t.isDead) {
+                    if (!t.isDead && !p.isDead) {
                         SkillShapes.damage(c, t, per, hit().noFx());
                         Fx.at(c.w, Fx.IMPACT, c.el, t.posX, t.posY + t.height * 0.6, t.posZ, 0.6);
                         snd(c, "minecraft:entity.player.attack.knockback", 0.7F, 1.0F + k * 0.08F);
@@ -951,6 +954,7 @@ public final class ArmoryMoves {
             case "cleaver": {
                 final EntityLivingBase t = target(c, R);
                 if (t == null) {
+                    refundMiss(c);
                     break;
                 }
                 float miss = 1.0F - t.getHealth() / Math.max(1.0F, t.getMaxHealth());
@@ -996,11 +1000,15 @@ public final class ArmoryMoves {
             case "fist_brawler": {
                 final EntityLivingBase t = target(c, R);
                 if (t == null) {
+                    refundMiss(c);
                     break;
                 }
                 double dx = p.posX - t.posX, dz = p.posZ - t.posZ, d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
-                p.setPositionAndUpdate(t.posX + dx / d * 1.3, t.posY, t.posZ + dz / d * 1.3);
+                SkillShapes.safeTeleport(p, t.posX + dx / d * 1.3, t.posY, t.posZ + dz / d * 1.3, p.rotationYaw, p.rotationPitch);
                 repeat(2, 3, 6, k -> {
+                    if (p.isDead) {
+                        return;
+                    }
                     Martial.pose(p, k == 5 ? Martial.POSE_HOOK : k % 2 == 0 ? Martial.POSE_JAB_L : Martial.POSE_JAB_R, k == 5 ? 10 : 4);
                     if (!t.isDead) {
                         SkillShapes.damage(c, t, k == 5 ? per * 2 : per, k == 5 ? hit().push(2.2).lift(0.4) : hit().noFx());
@@ -1014,11 +1022,16 @@ public final class ArmoryMoves {
                 Martial.pose(p, Martial.POSE_SKYDROP, 26);
                 SkillShapes.launch(p, p.motionX, 1.15, p.motionZ);
                 snd(c, "minecraft:entity.enderdragon.flap", 0.8F, 1.2F);
-                schedule(16, () -> {
-                    SkillShapes.launch(p, 0, -1.6, 0);
-                    p.fallDistance = 0;
+                schedule(12, () -> {
+                    if (!p.isDead && !p.onGround) {
+                        SkillShapes.launch(p, 0, -1.5, 0);
+                        p.fallDistance = 0;
+                    }
                 });
-                schedule(22, () -> {
+                SkillMoves.onLanding(p, 4, 60, () -> {
+                    if (p.isDead) {
+                        return;
+                    }
                     p.fallDistance = 0;
                     fx(c, Fx.RING, c.el, p.posX, p.posY + 0.1, p.posZ, 0, 0, 0, R, 0, 8);
                     fx(c, Fx.DEBRIS, c.el, p.posX, p.posY, p.posZ, 0, 0, 0, R * 0.4, 0, 8);
@@ -1051,10 +1064,11 @@ public final class ArmoryMoves {
             case "fist_palm": {
                 final EntityLivingBase t = target(c, R);
                 if (t == null) {
+                    refundMiss(c);
                     break;
                 }
                 repeat(0, 3, 12, k -> {
-                    if (!t.isDead) {
+                    if (!t.isDead && !p.isDead) {
                         SkillShapes.damage(c, t, per, k == 11 ? hit().push(2.5) : hit().noFx());
                         p.heal(0.5F);
                         Fx.at(c.w, Fx.IMPACT, c.el, t.posX, t.posY + t.height * 0.6, t.posZ, 0.5);
@@ -1240,6 +1254,14 @@ public final class ArmoryMoves {
         }
     }
 
+    private static void refundMiss(SkillCtx c) {
+        SkillServer.clearCooldown(c.p, c.in, c.slot);
+        if (!c.in.isWand() && Stats.on(c.w)) {
+            Power.addFocus(c.p, Power.focusCost(c.p, SkillServer.focusCost(c.slot, c.tier)));
+        }
+        SkillServer.msg(c.p, "\u00a77No target in range");
+    }
+
     // ------------------------------------------------------------------ events
     /** Nunchaku guard (half damage, part struck back) and Scepter Blessing (+20% damage). */
     @SubscribeEvent
@@ -1253,7 +1275,8 @@ public final class ArmoryMoves {
             float a = e.getAmount();
             e.setAmount(a * 0.5F);
             Entity src = e.getSource().getTrueSource();
-            if (src instanceof EntityLivingBase && src != t && e.getSource().getImmediateSource() == src) {
+            if (src instanceof EntityLivingBase && src != t && e.getSource().getImmediateSource() == src
+                    && !"thorns".equals(e.getSource().getDamageType()) && !e.getSource().isMagicDamage()) {
                 src.attackEntityFrom(net.minecraft.util.DamageSource.causeThornsDamage(t), a * 0.4F);
             }
         }

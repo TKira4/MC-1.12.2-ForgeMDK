@@ -55,11 +55,12 @@ public final class SpellVM {
         long until;
         final Set<Integer> hurt = new HashSet<>();
         final boolean[] called = new boolean[Magic.SPELLS];
+        boolean masteryAwarded;
         Run root;
 
         boolean budget() {
             Run r = root == null ? this : root;
-            return ++r.steps <= MAX_STEPS && !p.isDead;
+            return ++r.steps <= MAX_STEPS && !p.isDead && !p.hasDisconnected();
         }
     }
 
@@ -96,9 +97,19 @@ public final class SpellVM {
         r.aim = aim != null ? aim : SkillShapes.aim(p, 24);
         r.depth = parent == null ? 0 : parent.depth + 1;
         r.root = parent == null ? null : parent.root == null ? parent : parent.root;
-        r.until = p.world.getTotalWorldTime() + KILL_WINDOW;
+        Run root = r.root == null ? r : r.root;
+        if (slot >= 0 && slot < Magic.SPELLS) {
+            root.called[slot] = true;
+        }
         long now = p.world.getTotalWorldTime();
-        ACTIVE.removeIf(o -> now > o.until || o.p.isDead);
+        long extraWindow = 0;
+        for (Node n : g.nodes) {
+            if (n.type == EVERY) {
+                extraWindow = Math.max(extraWindow, (long) n.p[0] * 2L * n.p[1]);
+            }
+        }
+        r.until = now + KILL_WINDOW + extraWindow;
+        ACTIVE.removeIf(o -> now > o.until || o.p.isDead || o.p.hasDisconnected());
         ACTIVE.add(r);
         for (int i = 0; i < g.nodes.size(); i++) {
             Node n = g.nodes.get(i);
@@ -107,7 +118,11 @@ public final class SpellVM {
                 follow(r, f, i, 0);
             } else if (n.type == EVERY) {
                 final int idx = i, every = n.p[0] * 2, times = n.p[1];
-                SkillServer.repeat(every, every, times, k -> follow(r, new Frame().with(idx * 16 + 1, (double) k), idx, 0));
+                SkillServer.repeat(every, every, times, k -> {
+                    if (!p.isDead && !p.hasDisconnected() && p.world == r.p.world) {
+                        follow(r, new Frame().with(idx * 16 + 1, (double) k), idx, 0);
+                    }
+                });
             }
         }
     }
@@ -119,29 +134,63 @@ public final class SpellVM {
             return;
         }
         EntityPlayerMP p = (EntityPlayerMP) e.getEntityLiving();
-        if (!Stats.on(p.world) || !Magic.hasGrimoire(p)) {
+        if (!Stats.on(p.world) || !Magic.hasGrimoire(p) || p.isDead || p.isSpectator()) {
             return;
         }
         Entity src = e.getSource().getTrueSource();
+        long now = p.world.getTotalWorldTime();
+        ACTIVE.removeIf(o -> now > o.until || o.p.isDead || o.p.hasDisconnected());
         for (int slot = 0; slot < Magic.spellSlots(p); slot++) {
             SpellGraph g = Magic.graph(p, slot);
-            int at = -1;
+            List<Integer> hurtNodes = new ArrayList<>();
             for (int i = 0; i < g.nodes.size(); i++) {
                 if (g.nodes.get(i).type == ON_HURT) {
-                    at = i;
+                    hurtNodes.add(i);
                 }
             }
-            if (at < 0 || !Magic.payFor(p, slot, g, true)) {
+            if (hurtNodes.isEmpty() || g.check(Catalyst.blockMagic(p), Magic.runeSlots(p)) != null || !Magic.payFor(p, slot, g, true)) {
                 continue;
             }
-            Run r = new Run();
-            r.p = p;
-            r.g = g;
-            r.slot = slot;
-            r.mult = Magic.masteryMult(p, slot);
-            r.aim = src != null ? new Vec3d(src.posX, src.posY + src.height * 0.5, src.posZ) : SkillShapes.aim(p, 16);
-            r.until = p.world.getTotalWorldTime() + KILL_WINDOW;
-            ACTIVE.add(r);
+            runTrigger(p, slot, g, hurtNodes, src, now);
+        }
+    }
+
+    /** Fires all Grimoire spells containing a When Hurt block for FREE (0 mana, ignores cooldown) when landing a Perfect Parry! */
+    public static boolean onParry(EntityPlayerMP p, Entity src) {
+        if (!Stats.on(p.world) || !Magic.hasGrimoire(p) || p.isDead || p.isSpectator()) {
+            return false;
+        }
+        long now = p.world.getTotalWorldTime();
+        ACTIVE.removeIf(o -> now > o.until || o.p.isDead || o.p.hasDisconnected());
+        boolean fired = false;
+        for (int slot = 0; slot < Magic.spellSlots(p); slot++) {
+            SpellGraph g = Magic.graph(p, slot);
+            List<Integer> hurtNodes = new ArrayList<>();
+            for (int i = 0; i < g.nodes.size(); i++) {
+                if (g.nodes.get(i).type == ON_HURT) {
+                    hurtNodes.add(i);
+                }
+            }
+            if (hurtNodes.isEmpty() || g.check(Catalyst.blockMagic(p), Magic.runeSlots(p)) != null) {
+                continue;
+            }
+            runTrigger(p, slot, g, hurtNodes, src, now);
+            fired = true;
+        }
+        return fired;
+    }
+
+    private static void runTrigger(EntityPlayerMP p, int slot, SpellGraph g, List<Integer> nodes, Entity src, long now) {
+        Run r = new Run();
+        r.p = p;
+        r.g = g;
+        r.slot = slot;
+        r.called[slot] = true;
+        r.mult = Magic.masteryMult(p, slot);
+        r.aim = src != null ? new Vec3d(src.posX, src.posY + src.height * 0.5, src.posZ) : SkillShapes.aim(p, 16);
+        r.until = now + KILL_WINDOW;
+        ACTIVE.add(r);
+        for (int at : nodes) {
             Frame f = new Frame();
             if (src instanceof EntityLivingBase && src != p) {
                 f = f.with(at * 16 + 1, src);
@@ -160,9 +209,9 @@ public final class SpellVM {
         List<Run> fire = new ArrayList<>();
         for (Iterator<Run> it = ACTIVE.iterator(); it.hasNext(); ) {
             Run r = it.next();
-            if (now > r.until || r.p.isDead) {
+            if (now > r.until || r.p.isDead || r.p.hasDisconnected()) {
                 it.remove();
-            } else if (r.hurt.contains(dead.getEntityId())) {
+            } else if (r.p.world == dead.world && r.hurt.contains(dead.getEntityId())) {
                 fire.add(r);
             }
         }
@@ -173,6 +222,18 @@ public final class SpellVM {
                     follow(r, f, i, 0);
                 }
             }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        ACTIVE.removeIf(o -> o.p == e.player || o.p.getUniqueID().equals(e.player.getUniqueID()));
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload e) {
+        if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) {
+            ACTIVE.clear();
         }
     }
 
@@ -240,9 +301,12 @@ public final class SpellVM {
                 if (r.depth < MAX_DEPTH && slot >= 0 && slot < Magic.spellSlots(p) && !root.called[slot]) {
                     root.called[slot] = true;
                     SpellGraph g = Magic.graph(p, slot);
-                    Vec3d from = pos(in(r, f, i, 1), null);
-                    Vec3d to = pos(in(r, f, i, 2), null);
-                    cast(p, slot, g, r.mult, from, to != null ? to : from, r);
+                    if (g.check(Catalyst.blockMagic(p), Magic.runeSlots(p)) == null
+                            && Magic.payFor(p, slot, g, false, 0.5F)) {
+                        Vec3d from = pos(in(r, f, i, 1), null);
+                        Vec3d to = pos(in(r, f, i, 2), null);
+                        cast(p, slot, g, r.mult, from, to != null ? to : from, r);
+                    }
                 }
                 follow(r, f, i, 0);
                 break;
@@ -389,6 +453,7 @@ public final class SpellVM {
         }
         c.dmgMult *= r.mult;
         c.size *= r.size;
+        c.breaker = sp.has(11);
         Vec3d from = pos(in(r, f, i, 1), r.origin);
         EntityLivingBase tgt = ent(in(r, f, i, 3));
         Vec3d to = tgt != null ? center(tgt) : pos(in(r, f, i, 2), null);
@@ -409,6 +474,10 @@ public final class SpellVM {
             @Override
             public void onHit(EntityLivingBase t, Vec3d at) {
                 r.hurt.add(t.getEntityId());
+                if (!r.masteryAwarded) {
+                    r.masteryAwarded = true;
+                    Magic.addMastery(r.p, r.slot);
+                }
                 follow(r, f.with(i * 16 + 2, t).with(i * 16 + 3, at), i, 1);
             }
 
@@ -439,10 +508,11 @@ public final class SpellVM {
         if (l < 0) {
             return null;
         }
-        return value(r, f, l / 16, l % 16, 0);
+        int sz = r.g.nodes.size();
+        return value(r, f, l / 16, l % 16, 0, new boolean[sz], new boolean[sz], new Object[sz]);
     }
 
-    private static Object value(Run r, Frame f, int src, int op, int depth) {
+    private static Object value(Run r, Frame f, int src, int op, int depth, boolean[] visiting, boolean[] done, Object[] memo) {
         if (depth > 24 || src < 0 || src >= r.g.nodes.size()) {
             return null;
         }
@@ -450,6 +520,21 @@ public final class SpellVM {
         if (n.def().cat != VALUE) {
             return f.v.get(src * 16 + op);
         }
+        if (done[src]) {
+            return memo[src];
+        }
+        if (visiting[src] || !r.budget()) {
+            return null;
+        }
+        visiting[src] = true;
+        Object out = evalValue(r, f, src, n, depth, visiting, done, memo);
+        visiting[src] = false;
+        done[src] = true;
+        memo[src] = out;
+        return out;
+    }
+
+    private static Object evalValue(Run r, Frame f, int src, Node n, int depth, boolean[] visiting, boolean[] done, Object[] memo) {
         EntityPlayerMP p = r.p;
         switch (n.type) {
             case CASTER:
@@ -457,12 +542,12 @@ public final class SpellVM {
             case AIM:
                 return SkillShapes.aim(p, n.p[0]);
             case POS_OF: {
-                EntityLivingBase t = ent(arg(r, f, src, 0, depth));
+                EntityLivingBase t = ent(arg(r, f, src, 0, depth, visiting, done, memo));
                 return t == null ? null : center(t);
             }
             case NEAREST: {
-                Vec3d c = pos(arg(r, f, src, 0, depth), center(p));
-                EntityLivingBase skip = ent(arg(r, f, src, 1, depth));
+                Vec3d c = pos(arg(r, f, src, 0, depth, visiting, done, memo), center(p));
+                EntityLivingBase skip = ent(arg(r, f, src, 1, depth, visiting, done, memo));
                 EntityLivingBase best = null;
                 double bd = Double.MAX_VALUE;
                 for (EntityLivingBase t : SkillShapes.around(p.world, c.x, c.y, c.z, n.p[0])) {
@@ -475,19 +560,20 @@ public final class SpellVM {
                 return best;
             }
             case HP: {
-                EntityLivingBase t = ent(arg(r, f, src, 0, depth));
+                EntityLivingBase t = ent(arg(r, f, src, 0, depth, visiting, done, memo));
                 return t == null ? null : (double) (t.getHealth() * 100F / Math.max(1F, t.getMaxHealth()));
             }
             case DIST: {
-                Vec3d a = pos(arg(r, f, src, 0, depth), center(p)), b = pos(arg(r, f, src, 1, depth), center(p));
+                Vec3d a = pos(arg(r, f, src, 0, depth, visiting, done, memo), center(p)),
+                        b = pos(arg(r, f, src, 1, depth, visiting, done, memo), center(p));
                 return a.distanceTo(b);
             }
             case HAS_STATUS: {
-                EntityLivingBase t = ent(arg(r, f, src, 0, depth));
+                EntityLivingBase t = ent(arg(r, f, src, 0, depth, visiting, done, memo));
                 return t != null && SkillStatus.is(t, n.p[0]);
             }
             case COUNT: {
-                Vec3d c = pos(arg(r, f, src, 0, depth), center(p));
+                Vec3d c = pos(arg(r, f, src, 0, depth, visiting, done, memo), center(p));
                 return (double) SkillShapes.around(p.world, c.x, c.y, c.z, n.p[0]).size();
             }
             case MANA:
@@ -495,8 +581,8 @@ public final class SpellVM {
             case NUMBER:
                 return (double) n.p[0];
             case COMPARE: {
-                Double a = num(arg(r, f, src, 0, depth));
-                Double b = num(arg(r, f, src, 1, depth));
+                Double a = num(arg(r, f, src, 0, depth, visiting, done, memo));
+                Double b = num(arg(r, f, src, 1, depth, visiting, done, memo));
                 if (a == null) {
                     return false;
                 }
@@ -510,7 +596,8 @@ public final class SpellVM {
                 }
             }
             case MATHS: {
-                Double a = num(arg(r, f, src, 0, depth)), b = num(arg(r, f, src, 1, depth));
+                Double a = num(arg(r, f, src, 0, depth, visiting, done, memo)),
+                        b = num(arg(r, f, src, 1, depth, visiting, done, memo));
                 double x = a == null ? 0 : a, y = b == null ? 0 : b;
                 switch (n.p[0]) {
                     case 0: return x + y;
@@ -522,7 +609,8 @@ public final class SpellVM {
                 }
             }
             case LOGICS: {
-                boolean a = Boolean.TRUE.equals(arg(r, f, src, 0, depth)), b = Boolean.TRUE.equals(arg(r, f, src, 1, depth));
+                boolean a = Boolean.TRUE.equals(arg(r, f, src, 0, depth, visiting, done, memo)),
+                        b = Boolean.TRUE.equals(arg(r, f, src, 1, depth, visiting, done, memo));
                 return n.p[0] == 0 ? a && b : n.p[0] == 1 ? a || b : !a;
             }
             case RANDOM:
@@ -537,7 +625,7 @@ public final class SpellVM {
                     default: return p.getHealth() < p.getMaxHealth() * 0.5F;
                 }
             case IS_BOSS: {
-                EntityLivingBase t = ent(arg(r, f, src, 0, depth));
+                EntityLivingBase t = ent(arg(r, f, src, 0, depth, visiting, done, memo));
                 return t != null && (!t.isNonBoss() || t instanceof EntityLSBoss);
             }
             case RINGS: {
@@ -545,7 +633,7 @@ public final class SpellVM {
                 return (double) Math.max(r.rings, root.rings);
             }
             case OFFSET: {
-                Vec3d a = pos(arg(r, f, src, 0, depth), center(p));
+                Vec3d a = pos(arg(r, f, src, 0, depth, visiting, done, memo), center(p));
                 Vec3d look = p.getLookVec();
                 Vec3d h = new Vec3d(look.x, 0, look.z);
                 h = h.lengthSquared() < 1e-4 ? new Vec3d(0, 0, 0) : h.normalize();
@@ -556,9 +644,9 @@ public final class SpellVM {
         }
     }
 
-    private static Object arg(Run r, Frame f, int node, int k, int depth) {
+    private static Object arg(Run r, Frame f, int node, int k, int depth, boolean[] visiting, boolean[] done, Object[] memo) {
         int l = r.g.nodes.get(node).link[k];
-        return l < 0 ? null : value(r, f, l / 16, l % 16, depth + 1);
+        return l < 0 ? null : value(r, f, l / 16, l % 16, depth + 1, visiting, done, memo);
     }
 
     static Vec3d center(Entity e) {

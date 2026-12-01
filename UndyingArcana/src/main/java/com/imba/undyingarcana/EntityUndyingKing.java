@@ -64,6 +64,11 @@ public class EntityUndyingKing extends EntityLSBoss {
     }
 
     @Override
+    public net.minecraft.entity.EnumCreatureAttribute getCreatureAttribute() {
+        return net.minecraft.entity.EnumCreatureAttribute.UNDEAD;
+    }
+
+    @Override
     public boolean getCanSpawnHere() {
         return false;
     }
@@ -85,6 +90,7 @@ public class EntityUndyingKing extends EntityLSBoss {
             double dx = p.posX - posX, dz = p.posZ - posZ;
             double len = Math.max(0.1D, Math.sqrt(dx * dx + dz * dz));
             p.knockBack(this, 1.6F, -dx / len, -dz / len);
+            p.velocityChanged = true;
         }
     }
 
@@ -121,13 +127,15 @@ public class EntityUndyingKing extends EntityLSBoss {
         }
         // Phase I+: Fire Nova, skeletons.
         if (age % 200 == 100) {
-            ring(EnumParticleTypes.FLAME, 2.5D, 0.3D, 18);
-            ring(EnumParticleTypes.FLAME, 5.0D, 0.3D, 28);
-            sound(SoundEvents.ENTITY_BLAZE_SHOOT, 1.5F, 0.5F);
-            for (EntityPlayer p : playersNear(6.0D)) {
-                p.attackEntityFrom(DamageSource.causeMobDamage(this).setFireDamage(), dmg(0.6F));
-                p.setFire(4);
-            }
+            telegraph(20, Fx.FIRE, posX, posY, posZ, 6.0, () -> {
+                ring(EnumParticleTypes.FLAME, 2.5D, 0.3D, 18);
+                ring(EnumParticleTypes.FLAME, 5.0D, 0.3D, 28);
+                sound(SoundEvents.ENTITY_BLAZE_SHOOT, 1.5F, 0.5F);
+                for (EntityPlayer p : playersNear(6.0D)) {
+                    p.attackEntityFrom(DamageSource.causeMobDamage(this).setFireDamage(), dmg(0.6F));
+                    p.setFire(4);
+                }
+            });
         }
         if (age % 400 == 200) {
             raise(phase >= 3, 3, target);
@@ -136,40 +144,62 @@ public class EntityUndyingKing extends EntityLSBoss {
             if (age % 160 == 80) {
                 double lx = -Math.sin(Math.toRadians(target.rotationYaw));
                 double lz = Math.cos(Math.toRadians(target.rotationYaw));
-                double x = target.posX - lx * 2.0D, z = target.posZ - lz * 2.0D;
-                particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 50, 0.5D, 0.5D);
-                if (world.isAirBlock(new BlockPos(x, target.posY, z)) && world.isAirBlock(new BlockPos(x, target.posY + 1.0D, z))) {
-                    setPositionAndUpdate(x, target.posY, z);
-                }
-                sound(SoundEvents.ENTITY_ENDERMEN_TELEPORT, 1.5F, 0.6F);
-                if (getDistanceSq(target) < 16.0D) {
-                    attackEntityAsMob(target);
+                final double x = target.posX - lx * 2.0D, y = target.posY, z = target.posZ - lz * 2.0D;
+                BlockPos bp = new BlockPos(x, y, z);
+                boolean ok = world.isAirBlock(bp) && world.isAirBlock(bp.up()) && world.isAirBlock(bp.up(2)) && world.isAirBlock(bp.up(3))
+                        && world.getBlockState(bp.down()).getMaterial().blocksMovement();
+                if (ok) {
+                    telegraph(16, Fx.SHADOW, x, y, z, 2.2, () -> {
+                        particles(EnumParticleTypes.PORTAL, posX, posY + 1.5D, posZ, 50, 0.5D, 0.5D);
+                        setPositionAndUpdate(x, y, z);
+                        sound(SoundEvents.ENTITY_ENDERMEN_TELEPORT, 1.5F, 0.6F);
+                        if (target.isEntityAlive() && getDistanceSq(target) < 16.0D) {
+                            attackEntityAsMob(target);
+                        }
+                    });
                 }
             }
             if (age % 240 == 20) {
-                target.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 6));
-                particles(EnumParticleTypes.SNOW_SHOVEL, target.posX, target.posY + 1.0D, target.posZ, 60, 0.6D, 0.02D);
+                final double tx = target.posX, ty = target.posY, tz = target.posZ;
+                telegraph(20, Fx.ICE, tx, ty, tz, 2.6, () -> {
+                    for (EntityPlayer p : world.getEntitiesWithinAABB(EntityPlayer.class,
+                            new net.minecraft.util.math.AxisAlignedBB(tx - 2.6, ty - 1.5, tz - 2.6, tx + 2.6, ty + 3.0, tz + 2.6))) {
+                        if (p.isEntityAlive() && !p.isCreative() && !p.isSpectator()) {
+                            p.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 6));
+                        }
+                    }
+                    particles(EnumParticleTypes.SNOW_SHOVEL, tx, ty + 1.0D, tz, 60, 0.6D, 0.02D);
+                });
             }
             if (age % 360 == 180) {
-                ring(EnumParticleTypes.DRAGON_BREATH, 6.0D, 0.3D, 30);
-                for (EntityPlayer p : playersNear(8.0D)) {
-                    p.addPotionEffect(new PotionEffect(MobEffects.LEVITATION, 40, 1));
-                }
+                telegraph(20, Fx.SORCERY, posX, posY, posZ, 8.0, () -> {
+                    ring(EnumParticleTypes.DRAGON_BREATH, 6.0D, 0.3D, 30);
+                    for (EntityPlayer p : playersNear(8.0D)) {
+                        p.addPotionEffect(new PotionEffect(MobEffects.LEVITATION, 40, 1));
+                    }
+                });
             }
         }
         if (phase >= 3) {
             if (age % 120 == 0) {
-                world.addWeatherEffect(new EntityLightningBolt(world, target.posX, target.posY, target.posZ, true));
-                target.attackEntityFrom(DamageSource.causeIndirectMagicDamage(this, this), dmg(0.7F));
-                List<EntityPlayer> near = world.getEntitiesWithinAABB(EntityPlayer.class, target.getEntityBoundingBox().grow(8.0D));
-                int n = 0;
-                for (EntityPlayer p : near) {
-                    if (p != target && n < 2 && !p.isCreative() && !p.isSpectator()) {
-                        world.addWeatherEffect(new EntityLightningBolt(world, p.posX, p.posY, p.posZ, true));
-                        p.attackEntityFrom(DamageSource.causeIndirectMagicDamage(this, this), dmg(0.45F));
-                        n++;
+                final double tx = target.posX, ty = target.posY, tz = target.posZ;
+                telegraph(20, Fx.LIGHTNING_E, tx, ty, tz, 3.0, () -> {
+                    List<EntityPlayer> struck = world.getEntitiesWithinAABB(EntityPlayer.class,
+                            new net.minecraft.util.math.AxisAlignedBB(tx - 3.0, ty - 2.0, tz - 3.0, tx + 3.0, ty + 3.0, tz + 3.0));
+                    int n = 0;
+                    for (EntityPlayer p : struck) {
+                        if (p.isEntityAlive() && !p.isCreative() && !p.isSpectator()) {
+                            world.addWeatherEffect(new EntityLightningBolt(world, p.posX, p.posY, p.posZ, true));
+                            p.attackEntityFrom(DamageSource.causeIndirectMagicDamage(this, this), dmg(n == 0 ? 0.7F : 0.45F));
+                            if (++n >= 3) {
+                                break;
+                            }
+                        }
                     }
-                }
+                    if (n == 0) {
+                        world.addWeatherEffect(new EntityLightningBolt(world, tx, ty, tz, true));
+                    }
+                });
             }
             if (age % 120 == 60) {
                 double dx = target.posX - posX, dz = target.posZ - posZ;
@@ -181,10 +211,7 @@ public class EntityUndyingKing extends EntityLSBoss {
                     EntityTippedArrow arrow = new EntityTippedArrow(world, this);
                     arrow.setPosition(arrow.posX, posY + 3.0D, arrow.posZ);
                     double vx = Math.cos(a) * flat, vy = dy + flat * 0.12D, vz = Math.sin(a) * flat;
-                double vl = Math.max(0.01D, Math.sqrt(vx * vx + vy * vy + vz * vz));
-                arrow.motionX = vx / vl * 1.8D;
-                arrow.motionY = vy / vl * 1.8D;
-                arrow.motionZ = vz / vl * 1.8D;
+                    arrow.shoot(vx, vy, vz, 1.8F, 0.0F);
                     arrow.setDamage(dmg(0.2F));
                     arrow.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
                     world.spawnEntity(arrow);
@@ -202,7 +229,7 @@ public class EntityUndyingKing extends EntityLSBoss {
         for (int i = 0; i < 3; i++) {
             entityDropItem(new ItemStack(ModItems.MYTHIC_CORE), 1.0F);
         }
-        entityDropItem(new ItemStack(ModItems.RELIC_SHARD, 20 + rand.nextInt(6)), 1.0F);
+        entityDropItem(new ItemStack(ModItems.RELIC_SHARD, 20 + rand.nextInt(6 + looting * 2)), 1.0F);
         for (int i = 0; i < 2 && !ModItems.BLUEPRINTS.isEmpty(); i++) {
             entityDropItem(new ItemStack(ModItems.BLUEPRINTS.get(rand.nextInt(ModItems.BLUEPRINTS.size()))), 1.0F);
         }
@@ -210,18 +237,20 @@ public class EntityUndyingKing extends EntityLSBoss {
             entityDropItem(new ItemStack(ModItems.TOMES.get(rand.nextInt(ModItems.TOMES.size()))), 1.0F);
         }
         entityDropItem(new ItemStack(Items.NETHER_STAR), 1.0F);
-        entityDropItem(new ItemStack(Items.DIAMOND, 8), 1.0F);
+        entityDropItem(new ItemStack(Items.DIAMOND, 8 + rand.nextInt(1 + looting * 2)), 1.0F);
     }
 
     @Override
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setInteger("LsPhase", phase);
+        tag.setInteger("LsInvuln", invulnUntil);
     }
 
     @Override
     public void readEntityFromNBT(NBTTagCompound tag) {
         super.readEntityFromNBT(tag);
         phase = Math.max(1, tag.getInteger("LsPhase"));
+        invulnUntil = tag.hasKey("LsInvuln") ? tag.getInteger("LsInvuln") : -1;
     }
 }

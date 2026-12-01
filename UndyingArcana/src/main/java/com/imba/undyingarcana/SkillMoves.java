@@ -1190,13 +1190,16 @@ public final class SkillMoves {
                 boolean lord = "stormlord".equals(c.legend);
                 double r = lord ? 9 : 7;
                 boolean was = c.magic;
+                boolean wasProj = c.projectile;
                 c.magic = true;
+                c.projectile = false;
                 for (EntityLivingBase t : SkillShapes.around(c.w, px, py, pz, r)) {
                     fx(c, Fx.LIGHTNING, Fx.LIGHTNING_E, t.posX, t.posY + 8, t.posZ, t.posX, t.posY, t.posZ, 1.2, 0, 4);
                     SkillShapes.Hit h = lord ? hit().lift(0.4) : hit().stagger();
                     SkillShapes.damage(c, t, dmg * (lord ? 0.6F : 1.5F), h.noFx());
                 }
                 c.magic = was;
+                c.projectile = wasProj;
                 fx(c, Fx.RING, Fx.LIGHTNING_E, px, py, pz, 0, 0, 0, r, 0, 6);
                 snd(c, "minecraft:entity.lightning.thunder", 0.6F, 1.3F);
                 break;
@@ -1335,14 +1338,14 @@ public final class SkillMoves {
                 for (int i = 0; i < n; i++) {
                     final EntityLivingBase t = list.get(i);
                     schedule(4 + i * 4, () -> {
-                        if (t.isDead) {
+                        if (t.isDead || p.isDead) {
                             return;
                         }
                         Vec3d tl = t.getLookVec();
                         double bx = t.posX - tl.x * 1.3, bz = t.posZ - tl.z * 1.3;
                         float yaw = (float) (Math.atan2(t.posZ - bz, t.posX - bx) * 180 / Math.PI) - 90F;
                         fx(c, Fx.DASH, Fx.SHADOW, p.posX, p.posY, p.posZ, bx, t.posY, bz, 0, 0, 3);
-                        p.connection.setPlayerLocation(bx, t.posY, bz, yaw, 10F);
+                        SkillShapes.safeTeleport(p, bx, t.posY, bz, yaw, 10F);
                         boolean low = t.getHealth() < t.getMaxHealth() * 0.3F;
                         fx(c, Fx.XSLASH, c.el, t.posX, t.posY + t.height * 0.6, t.posZ, -tl.x, 0, -tl.z, 1.4, 0, 4);
                         SkillShapes.damage(c, t, low ? per * 3 : per, hit().noFx());
@@ -1997,7 +2000,7 @@ public final class SkillMoves {
                     double r = R * (i + 1) / 3.0;
                     Fx.send(c.w, Fx.SPIKES, c.el, x, y, z, 0, 0, 0, r, 0, 1, -1);
                     Fx.send(c.w, Fx.RING, c.el, x, y, z, 0, 0, 0, r, 0, 4, -1);
-                    SkillShapes.area(c, x, y, z, r, per, hit().lift(0.8).stagger());
+                    SkillShapes.areaOnce(c, x, y, z, r, per, hit().lift(0.8).stagger(), once);
                     Fx.shake(c.w, x, y, z, 18, 1.4F, 6);
                     Fx.sound(c.w, x, y, z, "minecraft:entity.generic.explode", 0.9F, 0.5F + i * 0.1F);
                 });

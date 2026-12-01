@@ -223,6 +223,7 @@ public final class UiKit {
         }
         t.draw();
         GlStateManager.enableTexture2D();
+        GlStateManager.resetColor();
     }
 
     /** Closed outline made of pixel lines. */

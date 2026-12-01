@@ -25,6 +25,28 @@ public class UABlock extends Block {
         setHarvestLevel("pickaxe", 1);
     }
 
+    /** True when the player is within r blocks of the given block (or in Creative). Used to validate work-block packets. */
+    public static boolean near(EntityPlayer p, Block target, int r) {
+        if (p == null || p.isDead || p.isSpectator()) {
+            return false;
+        }
+        if (p.capabilities.isCreativeMode) {
+            return true;
+        }
+        BlockPos c = p.getPosition();
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    BlockPos bp = c.add(dx, dy, dz);
+                    if (p.world.isBlockLoaded(bp) && p.world.getBlockState(bp).getBlock() == target) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     @Override
     public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side,
                                     float hx, float hy, float hz) {

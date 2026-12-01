@@ -63,41 +63,47 @@ public final class Econ {
         List<MarketOffer> out = new ArrayList<>();
         NBTTagCompound d = Stats.data(p);
         int mask = d.getLong("bm_day") == day ? d.getInteger("bm_bought") : 0;
+        java.util.Set<String> used = new java.util.HashSet<>();
         for (int i = 0; i < 4; i++) {
             MarketOffer o = new MarketOffer();
-            switch ((i + r.nextInt(6)) % 6) {
-                case 0: {
-                    int q = 2 + r.nextInt(3); // Rare..Legendary relic
-                    o.item = "relic:" + Relics.DEFS[r.nextInt(Relics.DEFS.length)].id + ":" + q;
-                    o.rarity = q - 2;
-                    o.price = new int[]{650, 1000, 1600}[q - 2];
+            for (int tries = 0; tries < 12; tries++) {
+                switch ((i + r.nextInt(6)) % 6) {
+                    case 0: {
+                        int q = 2 + r.nextInt(3); // Rare..Legendary relic
+                        o.item = "relic:" + Relics.DEFS[r.nextInt(Relics.DEFS.length)].id + ":" + q;
+                        o.rarity = q - 2;
+                        o.price = new int[]{650, 1000, 1600}[q - 2];
+                        break;
+                    }
+                    case 1:
+                        o.item = "arcane:" + r.nextInt(SpellArts.ART.length);
+                        o.rarity = 1;
+                        o.price = 220; // bargain vs regular Shop (350)
+                        break;
+                    case 2:
+                        o.item = UndyingArcana.MODID + ":gem_" + Gear.GEM[Gear.FIRST_LEGEND_GEM + r.nextInt(Gear.GEM.length - Gear.FIRST_LEGEND_GEM)];
+                        o.rarity = 2;
+                        o.price = 800;
+                        break;
+                    case 3:
+                        o.item = UndyingArcana.MODID + ":sigil_" + ModItems.BOSSES[r.nextInt(ModItems.BOSSES.length - 1)];
+                        o.rarity = 0;
+                        o.price = 400;
+                        break;
+                    case 4:
+                        o.item = "manual:" + (1 + r.nextInt(Martial.ID.length - 1));
+                        o.rarity = 1;
+                        o.price = 180; // bargain vs regular Shop (300)
+                        break;
+                    default:
+                        o.item = UndyingArcana.MODID + ":arm_" + Armory.TYPE[r.nextInt(Armory.TYPE.length)] + "_arcane";
+                        o.rarity = 1;
+                        o.price = 750;
+                        break;
+                }
+                if (used.add(o.item)) {
                     break;
                 }
-                case 1:
-                    o.item = "arcane:" + r.nextInt(SpellArts.ART.length);
-                    o.rarity = 1;
-                    o.price = 900;
-                    break;
-                case 2:
-                    o.item = UndyingArcana.MODID + ":gem_" + Gear.GEM[Gear.FIRST_LEGEND_GEM + r.nextInt(Gear.GEM.length - Gear.FIRST_LEGEND_GEM)];
-                    o.rarity = 2;
-                    o.price = 800;
-                    break;
-                case 3:
-                    o.item = UndyingArcana.MODID + ":sigil_" + ModItems.BOSSES[r.nextInt(ModItems.BOSSES.length - 1)];
-                    o.rarity = 0;
-                    o.price = 400;
-                    break;
-                case 4:
-                    o.item = "manual:" + (1 + r.nextInt(Martial.ID.length - 1));
-                    o.rarity = 1;
-                    o.price = 700;
-                    break;
-                default:
-                    o.item = UndyingArcana.MODID + ":arm_" + Armory.TYPE[r.nextInt(Armory.TYPE.length)] + "_arcane";
-                    o.rarity = 1;
-                    o.price = 750;
-                    break;
             }
             o.owned = (mask & 1 << i) != 0;
             out.add(o);
@@ -170,17 +176,25 @@ public final class Econ {
             return;
         }
         switch (s) {
-            case REPAIR_HELD:
-                p.getHeldItemMainhand().setItemDamage(0);
+            case REPAIR_HELD: {
+                ItemStack held = p.getHeldItemMainhand();
+                if (held.isItemStackDamageable()) {
+                    held.setItemDamage(0);
+                }
                 break;
-            case REPAIR_ALL:
-                p.getHeldItemMainhand().setItemDamage(0);
+            }
+            case REPAIR_ALL: {
+                ItemStack held = p.getHeldItemMainhand();
+                if (held.isItemStackDamageable()) {
+                    held.setItemDamage(0);
+                }
                 for (ItemStack a : p.getArmorInventoryList()) {
                     if (a.isItemStackDamageable()) {
                         a.setItemDamage(0);
                     }
                 }
                 break;
+            }
             case WARD:
                 Stats.data(p).setBoolean("ward", true);
                 p.sendMessage(new TextComponentString("\u00a7bSoul Ward: your next death keeps your hotbar, relics and coins."));
@@ -204,6 +218,9 @@ public final class Econ {
             return;
         }
         EntityPlayerMP p = (EntityPlayerMP) t;
+        if (p.world.getGameRules().getBoolean("keepInventory") || p.capabilities.isCreativeMode) {
+            return;
+        }
         NBTTagCompound d = Stats.data(p);
         if (d.getBoolean("ward")) {
             d.setBoolean("ward", false);
@@ -432,15 +449,21 @@ public final class Econ {
      * (a = kept slot, b = the two other slots packed as low byte | high byte << 8), 6 Relic Forge reroll (a = slot).
      */
     static void act(EntityPlayerMP p, int op, int a, int b) {
-        if (!Stats.on(p.world)) {
+        if (!Stats.on(p.world) || p.isDead || p.isSpectator()) {
             return;
         }
         if (op == 1) {
-            buyMarket(p, a);
+            if (UABlock.near(p, ModItems.EXCHANGE, 8)) {
+                buyMarket(p, a);
+            }
         } else if (op == 2) {
-            service(p, a);
+            if (UABlock.near(p, ModItems.EXCHANGE, 8)) {
+                service(p, a);
+            }
         } else if (op == 3) {
-            donate(p, a, b);
+            if (UABlock.near(p, ModItems.SHRINE, 8)) {
+                donate(p, a, b);
+            }
         } else if (op == 5) {
             RelicAltar.combine(p, a, b & 0xFF, b >> 8 & 0xFF);
             p.inventoryContainer.detectAndSendChanges();

@@ -35,6 +35,7 @@ public class GuiShrine extends GuiScreen {
         try {
             st = new Gson().fromJson(json, Econ.State.class);
             at = System.currentTimeMillis();
+            refreshSent = false;
         } catch (RuntimeException e) {
             st = null;
         }
@@ -64,14 +65,21 @@ public class GuiShrine extends GuiScreen {
         return x0 + 12 + b * 94;
     }
 
+    private boolean refreshSent;
+
+    private long gone() {
+        return (System.currentTimeMillis() - at) / 50;
+    }
+
     @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         super.mouseClicked(mx, my, button);
         if (button != 0 || st == null || a.openT(0.28F) < 1) {
             return;
         }
+        long g = gone();
         for (int b = 0; b < 3; b++) {
-            if (UiKit.in(mx, my, cardX(b), y0 + 32, 88, 112) && st.left[b] <= 0 && b != sel) {
+            if (UiKit.in(mx, my, cardX(b), y0 + 32, 88, 112) && st.left[b] - g <= 0 && b != sel) {
                 sel = b;
                 UiKit.click();
                 return;
@@ -86,7 +94,7 @@ public class GuiShrine extends GuiScreen {
     }
 
     private boolean canGive(int i) {
-        return sel >= 0 && st.left[sel] <= 0 && (Coins.count(mc.player) >= Math.min(AMOUNTS[i], st.goal[sel] - st.prog[sel])
+        return sel >= 0 && st.left[sel] - gone() <= 0 && (Coins.count(mc.player) >= Math.min(AMOUNTS[i], st.goal[sel] - st.prog[sel])
                 || mc.player.capabilities.isCreativeMode);
     }
 
@@ -106,8 +114,12 @@ public class GuiShrine extends GuiScreen {
         List<String> tip = null;
         if (st != null) {
             ItemStack[] icons = {new ItemStack(Items.EXPERIENCE_BOTTLE), new ItemStack(ModItems.SOUL_COIN), new ItemStack(Power.MANA_POTION)};
-            long gone = (System.currentTimeMillis() - at) / 50;
+            long gone = gone();
             for (int b = 0; b < 3; b++) {
+                if (st.left[b] > 0 && st.left[b] - gone <= 0 && !refreshSent) {
+                    refreshSent = true;
+                    SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(4, 0, 0));
+                }
                 int x = cardX(b), y = y0 + 32;
                 boolean active = st.left[b] - gone > 0, h = UiKit.in(mx, my, x, y, 88, 112);
                 UiKit.inset(x, y, 88, 112, 0xEB14100B);

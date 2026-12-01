@@ -284,7 +284,9 @@ public final class Armory {
             }
             int[] at = out.getItem().getRegistryName() == null ? null : parse(out.getItem().getRegistryName().toString());
             if (at != null) {
-                Gear.roll(out, new Random(), 0);
+                if (!Gear.rolled(out)) {
+                    Gear.roll(out, new Random(at[0] * 31L + at[1]), 0);
+                }
                 if (Gear.quality(out) < QUALITY_FLOOR[at[1]]) {
                     Gear.setQuality(out, QUALITY_FLOOR[at[1]]);
                 }

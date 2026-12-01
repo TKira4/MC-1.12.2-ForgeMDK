@@ -53,4 +53,9 @@ public class CommonProxy {
     /** Client-side trail of a skill bolt (called from EntitySkillBolt.onUpdate on the client). */
     public void boltTrail(Entity bolt, int element, float size, int kind) {
     }
+
+    /** Client-side check for Grain >= 60 mining speed bonus (avoids loading SurvivalClient on dedicated servers). */
+    public boolean hasGrainBoost() {
+        return false;
+    }
 }

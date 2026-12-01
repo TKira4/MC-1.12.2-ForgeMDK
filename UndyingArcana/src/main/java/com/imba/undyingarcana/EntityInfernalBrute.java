@@ -57,14 +57,16 @@ public class EntityInfernalBrute extends EntityLSBoss {
     @Override
     protected void abilities(EntityLivingBase target) {
         if (age % 160 == 0) {
-            ring(EnumParticleTypes.FLAME, 2.0D, 0.3D, 16);
-            ring(EnumParticleTypes.FLAME, 4.0D, 0.3D, 24);
-            ring(EnumParticleTypes.LAVA, 6.0D, 0.3D, 20);
-            sound(SoundEvents.ENTITY_BLAZE_SHOOT, 1.5F, 0.5F);
-            for (EntityPlayer p : playersNear(6.0D)) {
-                p.attackEntityFrom(DamageSource.causeMobDamage(this).setFireDamage(), dmg(0.7F));
-                p.setFire(5);
-            }
+            telegraph(20, Fx.FIRE, posX, posY, posZ, 6.0, () -> {
+                ring(EnumParticleTypes.FLAME, 2.0D, 0.3D, 16);
+                ring(EnumParticleTypes.FLAME, 4.0D, 0.3D, 24);
+                ring(EnumParticleTypes.LAVA, 6.0D, 0.3D, 20);
+                sound(SoundEvents.ENTITY_BLAZE_SHOOT, 1.5F, 0.5F);
+                for (EntityPlayer p : playersNear(6.0D)) {
+                    p.attackEntityFrom(DamageSource.causeMobDamage(this).setFireDamage(), dmg(0.7F));
+                    p.setFire(5);
+                }
+            });
         }
         if (age % 100 == 50 && getDistanceSq(target) > 64.0D) {
             sound(SoundEvents.ENTITY_GHAST_SHOOT, 1.0F, 0.6F);

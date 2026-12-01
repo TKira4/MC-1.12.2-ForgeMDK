@@ -26,6 +26,20 @@ public final class SkillStatus {
     private SkillStatus() {
     }
 
+    /** Applies a Magic element status (and triggers any elemental reactions) from Arcane Parry or Off-Hand Catalyst Imbue. */
+    public static void applyElement(net.minecraft.entity.player.EntityPlayerMP p, EntityLivingBase t, int magicEl, float dmg) {
+        if (p == null || t == null || magicEl < 0 || magicEl >= Magic.ELEMENT.length || t.isDead) {
+            return;
+        }
+        SkillCtx c = new SkillCtx(p, new SkillCatalog.Info("undyingarcana:catalyst", "m_orb", "iron", ""), 0);
+        c.name = Magic.ELEMENT_NAME[magicEl] + " Imbue";
+        c.element = Magic.ELEMENT[magicEl];
+        c.status = Magic.ELEMENT[magicEl];
+        c.el = Magic.ELEMENT_FX[magicEl];
+        c.magic = true;
+        afterHit(c, t, Math.max(4.0F, dmg), false);
+    }
+
     /** How long an element status stays on an enemy (ticks). */
     public static final int DUR = 200;
 
@@ -193,7 +207,7 @@ public final class SkillStatus {
                 t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 60, 0, false, false));
                 break;
             case "earth":
-                t.addTag("za_stg_" + ((int) now + DUR));
+                SkillShapes.mark(t, "za_stg_", String.valueOf(now + DUR), true);
                 nd.setLong("za_st_stagger", now + DUR);
                 break;
             case "poison":
@@ -256,6 +270,8 @@ public final class SkillStatus {
         Fx.sound(t, "minecraft:block.fire.extinguish", 1.2F, 0.7F);
         Fx.sound(t, "minecraft:entity.generic.explode", 0.6F, 1.4F);
         float boom = amount * 0.5F + 4.0F;
+        String prev = DamageMeter.current;
+        DamageMeter.current = c.name;
         chaining = true;
         try {
             List<EntityLivingBase> list = SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 3.0);
@@ -267,6 +283,7 @@ public final class SkillStatus {
             }
         } finally {
             chaining = false;
+            DamageMeter.current = prev;
         }
         banner(c, "\u00a7fSteam Burst!");
     }
@@ -277,14 +294,22 @@ public final class SkillStatus {
         Fx.sound(t, "minecraft:entity.lightning.impact", 1.0F, 1.0F);
         Fx.sound(t, "minecraft:entity.generic.explode", 0.8F, 1.1F);
         float boom = amount * 0.6F + 4.0F;
-        for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 3.0)) {
-            o.hurtResistantTime = 0;
-            o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(c.p, c.p), boom);
-            double dx = o.posX - t.posX, dz = o.posZ - t.posZ, dd = Math.max(0.3, Math.sqrt(dx * dx + dz * dz));
-            o.motionX = dx / dd * 0.9;
-            o.motionZ = dz / dd * 0.9;
-            o.motionY = 0.35;
-            o.velocityChanged = true;
+        String prev = DamageMeter.current;
+        DamageMeter.current = c.name;
+        chaining = true;
+        try {
+            for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 3.0)) {
+                o.hurtResistantTime = 0;
+                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(c.p, c.p), boom);
+                double dx = o.posX - t.posX, dz = o.posZ - t.posZ, dd = Math.max(0.3, Math.sqrt(dx * dx + dz * dz));
+                o.motionX = dx / dd * 0.9;
+                o.motionZ = dz / dd * 0.9;
+                o.motionY = 0.35;
+                o.velocityChanged = true;
+            }
+        } finally {
+            chaining = false;
+            DamageMeter.current = prev;
         }
         banner(c, "\u00a7eOverload!");
     }
@@ -324,17 +349,22 @@ public final class SkillStatus {
         Fx.at(c.w, Fx.M_ORB, Fx.SHADOW, t.posX, t.posY + t.height * 0.5, t.posZ, 2.0);
         Fx.at(c.w, Fx.FLASH, Fx.HOLY, t.posX, t.posY + t.height * 0.5, t.posZ, 2.5);
         Fx.sound(t, "minecraft:block.end_portal.spawn", 0.5F, 1.8F);
+        String prev = DamageMeter.current;
+        DamageMeter.current = c.name;
         chaining = true;
         try {
             t.hurtResistantTime = 0;
             t.attackEntityFrom(DamageSource.causeIndirectMagicDamage(c.p, c.p).setDamageBypassesArmor(), amount + 6.0F);
         } finally {
             chaining = false;
+            DamageMeter.current = prev;
         }
         banner(c, "\u00a75Eclipse!");
     }
 
     private static void burst(SkillCtx c, EntityLivingBase t, double r, float dmg, java.util.function.Consumer<EntityLivingBase> extra) {
+        String prev = DamageMeter.current;
+        DamageMeter.current = c.name;
         chaining = true;
         try {
             for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, r)) {
@@ -344,6 +374,7 @@ public final class SkillStatus {
             }
         } finally {
             chaining = false;
+            DamageMeter.current = prev;
         }
     }
 

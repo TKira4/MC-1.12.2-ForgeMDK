@@ -26,6 +26,7 @@ public class PowerHud {
     private static KeyBinding awakenKey;
     private static long receivedAt;
     private float shownMana = -1;
+    private float shownStam = -1;
 
     public static void registerKey() {
         awakenKey = new KeyBinding("key.undyingarcana.awaken", KeyConflictContext.IN_GAME, Keyboard.KEY_G, "key.categories.undyingarcana");
@@ -48,7 +49,7 @@ public class PowerHud {
     }
 
     public static String keyLabel() {
-        return awakenKey == null ? "G" : Keyboard.getKeyName(awakenKey.getKeyCode());
+        return awakenKey == null ? "G" : awakenKey.getDisplayName();
     }
 
     /** Decoded spells from the last sync. */
@@ -80,7 +81,16 @@ public class PowerHud {
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (e.phase != TickEvent.Phase.END || awakenKey == null || mc.player == null) {
+        if (e.phase != TickEvent.Phase.END) {
+            return;
+        }
+        if (mc.world == null) {
+            data = null;
+            shownMana = -1;
+            shownStam = -1;
+            return;
+        }
+        if (awakenKey == null || mc.player == null) {
             return;
         }
         while (awakenKey.isPressed()) {
@@ -127,38 +137,64 @@ public class PowerHud {
         }
         int bw = 82, x = right - bw;
         SkillCatalog.Info held = SkillCatalog.identify(mc.player.getHeldItemMainhand());
-        boolean hasGrim = Magic.hasGrimoire(mc.player);
-        // spell bar: while the spell key is held, or for 2s after a cast press
-        boolean grim = hasGrim && (SpellKeys.held() || SpellKeys.chargeSlot >= 0 || mc.player.ticksExisted - SpellKeys.lastCast < 40);
-        boolean caster = hasGrim || held != null && held.isWand();
+        boolean hasGrim = d.grimoire || Magic.hasGrimoire(mc.player);
+        boolean holdingCat = Catalyst.heldKind(mc.player) != Catalyst.NONE;
+        // spell bar: always shown while holding a Catalyst, while V is held, or for 2s after a cast
+        boolean grim = hasGrim && (holdingCat || SpellKeys.held() || SpellKeys.chargeSlot >= 0
+                || (SpellKeys.lastCast > 0 && SpellKeys.clientTick - SpellKeys.lastCast >= 0 && SpellKeys.clientTick - SpellKeys.lastCast < 40));
+        boolean caster = hasGrim || holdingCat || held != null && held.isWand();
         boolean showMana = caster || d.mana < d.manaMax;
+        boolean showStam = d.staminaMax > 0 && (d.stamina < d.staminaMax || held != null || d.combatFlags != 0 || d.parryCd > 0 || d.dodgeCd > 0);
         if (shownMana < 0) {
             shownMana = d.mana;
         }
         shownMana += (d.mana - shownMana) * 0.25F;
+        if (shownStam < 0) {
+            shownStam = d.stamina;
+        }
+        shownStam += (d.stamina - shownStam) * 0.30F;
         GlStateManager.enableBlend();
+        int stackY = h;
         if (showMana) {
             float f = d.manaMax <= 0 ? 0 : shownMana / d.manaMax;
-            UiKit.rect(x - 1, h - 10, x + bw + 1, h - 3, 0xC0000000);
-            UiKit.rect(x, h - 9, x + Math.round(bw * Math.max(0, Math.min(1, f))), h - 4, 0xFF3A6AF0);
-            UiKit.rect(x, h - 9, x + Math.round(bw * Math.max(0, Math.min(1, f))), h - 8, 0xFF9CC0FF);
+            UiKit.rect(x - 1, stackY - 10, x + bw + 1, stackY - 3, 0xC0000000);
+            UiKit.rect(x, stackY - 9, x + Math.round(bw * Math.max(0, Math.min(1, f))), stackY - 4, 0xFF3A6AF0);
+            UiKit.rect(x, stackY - 9, x + Math.round(bw * Math.max(0, Math.min(1, f))), stackY - 8, 0xFF9CC0FF);
             String ms = "\u00a79Mana \u00a7f" + d.mana + "\u00a77/" + d.manaMax;
-            fr.drawStringWithShadow(ms, right - fr.getStringWidth(ms), h - 19, 0xFFFFFF);
+            fr.drawStringWithShadow(ms, right - fr.getStringWidth(ms), stackY - 19, 0xFFFFFF);
+            stackY -= 21;
+        }
+        if (showStam) {
+            float f = d.staminaMax <= 0 ? 0 : shownStam / d.staminaMax;
+            int barCol = (d.combatFlags & 2) != 0 ? 0xFFFFE268 : (d.combatFlags & 1) != 0 ? 0xFF7CB4E8 : 0xFFE6A028;
+            int hiCol = (d.combatFlags & 2) != 0 ? 0xFFFFFFFF : 0xFFFFDF84;
+            UiKit.rect(x - 1, stackY - 10, x + bw + 1, stackY - 3, 0xC0000000);
+            UiKit.rect(x, stackY - 9, x + Math.round(bw * Math.max(0, Math.min(1, f))), stackY - 4, barCol);
+            UiKit.rect(x, stackY - 9, x + Math.round(bw * Math.max(0, Math.min(1, f))), stackY - 8, hiCol);
+            String ss = "\u00a76Stam \u00a7f" + d.stamina + "\u00a77/" + d.staminaMax;
+            fr.drawStringWithShadow(ss, right - fr.getStringWidth(ss), stackY - 19, 0xFFFFFF);
+            String tag = (d.combatFlags & 2) != 0 ? "\u00a7ePARRY"
+                    : (d.combatFlags & 1) != 0 ? "\u00a7bGUARD"
+                    : d.parryCd > 0 ? "\u00a78P:" + String.format("%.1f", Math.max(0, d.parryCd - secs * 20) / 20F)
+                    : "\u00a77[" + CombatClient.parryLabel() + "]";
+            fr.drawStringWithShadow(tag, x, stackY - 19, 0xFFFFFF);
+            stackY -= 21;
         }
         if (d.canAwaken) {
             String s;
+            int ay = stackY - 11;
             int left = Math.max(0, d.awakeLeft - Math.round(secs * 20));
             if (left > 0) {
                 float pulse = 0.5F + 0.5F * (float) Math.sin(System.currentTimeMillis() / 120.0);
                 s = "\u00a76\u2726 AWAKENED \u00a7f" + (left / 20 + 1) + "s";
                 int tw = fr.getStringWidth(s);
-                UiKit.rect(right - tw - 3, h - 31, right + 1, h - 21, (Math.round(0x50 + 0x50 * pulse) << 24) | 0x3A2A08);
+                UiKit.rect(right - tw - 3, ay - 1, right + 1, ay + 9, (Math.round(0x50 + 0x50 * pulse) << 24) | 0x3A2A08);
             } else {
                 int cd = Math.max(0, d.awakeCd - Math.round(secs * 20));
                 s = cd > 0 ? "\u00a78[" + keyLabel() + "] Awaken \u00a77" + (cd / 1200) + ":" + String.format("%02d", cd / 20 % 60)
                         : "\u00a7e[" + keyLabel() + "] Awaken ready";
             }
-            fr.drawStringWithShadow(s, right - fr.getStringWidth(s), showMana ? h - 30 : h - 19, 0xFFFFFF);
+            fr.drawStringWithShadow(s, right - fr.getStringWidth(s), ay, 0xFFFFFF);
         }
         // ---- left of the mana bar, while the spell key is held: spell icons (one row, two rows on narrow screens)
         if (grim) {
@@ -195,9 +231,14 @@ public class PowerHud {
                     UiKit.rect(bx + 1, by + 1 + Math.round(20 * (1 - f)), bx + 21, by + 21, 0xA0000000);
                 }
                 String k = SpellKeys.label(i);
-                fr.drawStringWithShadow(k, bx + 11 - fr.getStringWidth(k) / 2, by - 9, 0xC8B890);
-                UiKit.rect(bx, by, bx + 22, by + 1, 0xFF000000 | col);
-                UiKit.rect(bx, by + 21, bx + 22, by + 22, ok ? 0xFF000000 | col2 : 0xFFD04040);
+                boolean isSel = i == SpellKeys.activeSlot;
+                fr.drawStringWithShadow(k, bx + 11 - fr.getStringWidth(k) / 2, by - 9, isSel ? 0xFFE868 : 0xC8B890);
+                UiKit.rect(bx, by, bx + 22, by + 1, isSel ? 0xFFFFE260 : 0xFF000000 | col);
+                UiKit.rect(bx, by + 21, bx + 22, by + 22, isSel ? 0xFFFFE260 : (ok ? 0xFF000000 | col2 : 0xFFD04040));
+                if (isSel) {
+                    UiKit.rect(bx, by, bx + 1, by + 22, 0xFFFFE260);
+                    UiKit.rect(bx + 21, by, bx + 22, by + 22, 0xFFFFE260);
+                }
             }
         }
         GlStateManager.color(1, 1, 1, 1);

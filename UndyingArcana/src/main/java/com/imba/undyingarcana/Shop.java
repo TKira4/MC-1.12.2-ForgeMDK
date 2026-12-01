@@ -106,6 +106,9 @@ public final class Shop {
             try (Reader r = Files.newBufferedReader(f.toPath(), StandardCharsets.UTF_8)) {
                 offers = QuestDefs.GSON.fromJson(r, Offers.class);
             }
+            if (offers == null || offers.offers == null) {
+                offers = defaults();
+            }
         } catch (Exception e) {
             LogManager.getLogger("UndyingArcana-Shop").error("Bad shop.json, using defaults: " + e.getMessage());
             offers = defaults();
@@ -140,7 +143,8 @@ public final class Shop {
     }
 
     public static void buy(EntityPlayerMP p, int index, int times) {
-        if (!Stats.on(p.world) || index < 0 || index >= offers.offers.size()) {
+        if (!Stats.on(p.world) || p.isDead || p.isSpectator() || !UABlock.near(p, ModItems.EXCHANGE, 8)
+                || index < 0 || index >= offers.offers.size()) {
             return;
         }
         Offer o = offers.offers.get(index);

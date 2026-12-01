@@ -138,27 +138,47 @@ public final class Catalyst {
         return heldKind(p) == RUNE ? 1 : 0;
     }
 
+    /** Effective element of a catalyst for a player (attuned if still learned, else first learned element). */
+    public static int attuned(ItemStack s, EntityPlayer p) {
+        int el = element(s);
+        if (el >= 0 && Magic.slotOf(p, el) >= 0) {
+            return el;
+        }
+        return Magic.element(p, 0);
+    }
+
     // ------------------------------------------------------------------ attune (sneak + right-click)
     @SubscribeEvent
     public static void onRightClick(PlayerInteractEvent.RightClickItem e) {
-        EntityPlayer p = e.getEntityPlayer();
-        ItemStack s = e.getItemStack();
+        if (tryAttune(e.getEntityPlayer(), e.getItemStack())) {
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (tryAttune(e.getEntityPlayer(), e.getItemStack())) {
+            e.setCanceled(true);
+        }
+    }
+
+    private static boolean tryAttune(EntityPlayer p, ItemStack s) {
         if (!p.isSneaking() || kind(s) == NONE || !Stats.on(p.world)) {
-            return;
+            return false;
         }
         SkillCatalog.Info in = SkillCatalog.identify(s);
         if (in != null && in.type.startsWith("wand_")) {
-            return; // legend wands are bound
+            return false; // legend wands are bound
         }
-        e.setCanceled(true);
         if (p.world.isRemote) {
-            return;
+            return true;
         }
-        // cycle: none -> each learned element -> none
+        // cycle: none -> each learned element in currently open slots -> none
         int cur = element(s);
         int next = -1;
         boolean passed = cur < 0;
-        for (int i = 0; i < Magic.MAX_ELEMENTS; i++) {
+        int open = Magic.slots(p);
+        for (int i = 0; i < Magic.MAX_ELEMENTS && i < open; i++) {
             int el = Magic.element(p, i);
             if (el < 0) {
                 continue;
@@ -178,12 +198,13 @@ public final class Catalyst {
         p.sendStatusMessage(new TextComponentString(next < 0 ? "\u00a77Catalyst attuned to nothing"
                 : "\u00a7dCatalyst attuned to " + Magic.ELEMENT_NAME[next] + " \u00a77(+15% " + Magic.ELEMENT_NAME[next] + " spells)"), true);
         Fx.sound(p, "minecraft:block.enchantment_table.use", 0.6F, 1.5F);
+        return true;
     }
 
     // ------------------------------------------------------------------ left-click bolt
     /** A small free bolt of the attuned element (or the first learned one); 0.5 s between bolts. */
     public static void basicBolt(EntityPlayerMP p) {
-        if (!Stats.on(p.world) || kind(p.getHeldItemMainhand()) == NONE) {
+        if (!Stats.on(p.world) || p.isDead || p.isSpectator() || kind(p.getHeldItemMainhand()) == NONE) {
             return;
         }
         NBTTagCompound d = Stats.data(p);
@@ -192,17 +213,26 @@ public final class Catalyst {
             return;
         }
         d.setLong("cat_bolt", now + 10);
-        int el = element(p.getHeldItemMainhand());
-        if (el < 0 || Magic.slotOf(p, el) < 0) {
+        ItemStack held = p.getHeldItemMainhand();
+        SkillCatalog.Info in = SkillCatalog.identify(held);
+        boolean innateLegend = in != null && in.type.startsWith("wand_");
+        int el = element(held);
+        if (!innateLegend && (el < 0 || Magic.slotOf(p, el) < 0)) {
             el = Magic.element(p, 0);
         }
         if (el < 0) {
-            p.sendStatusMessage(new TextComponentString("\u00a77Learn an element in the Grimoire to fire bolts."), true);
+            p.sendStatusMessage(new TextComponentString("\u00a77Learn an element in the Grimoire (Shift+V) to fire bolts."), true);
             return;
         }
         Magic.Spell sp = new Magic.Spell();
         sp.shape = 0; // Bolt
-        SkillCtx c = Magic.prepareEl(p, 0, sp, el, -1);
+        SkillCtx c;
+        SkillServer.preview = true;
+        try {
+            c = innateLegend ? Magic.prepareRawEl(p, 0, sp, el) : Magic.prepareEl(p, 0, sp, el, -1);
+        } finally {
+            SkillServer.preview = false;
+        }
         if (c == null) {
             return;
         }

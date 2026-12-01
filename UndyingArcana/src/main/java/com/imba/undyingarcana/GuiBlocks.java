@@ -117,6 +117,18 @@ public class GuiBlocks extends GuiScreen {
         return b;
     }
 
+    void reloadClean() {
+        for (int i = 0; i < Magic.SPELLS; i++) {
+            if (!dirty[i]) {
+                loadSlot(i);
+            }
+        }
+        nodesOnly = trees[slot] == null;
+        if (name != null) {
+            name.setText(names[slot]);
+        }
+    }
+
     private void loadSlot(int i) {
         SpellGraph g = GuiWeave.savedGraph(i);
         if (g == null) {
@@ -713,7 +725,7 @@ public class GuiBlocks extends GuiScreen {
         for (int v = c.min; v <= c.max; v++) {
             cw = Math.max(cw, fontRenderer.getStringWidth(optionLabel(c, v)) + 10);
         }
-        int x = Math.min(popX, width - cols * cw - 4);
+        int x = Math.max(2, Math.min(popX, width - cols * cw - 4));
         int y = popY;
         if (y + rows * 11 + 4 > height) {
             y = Math.max(2, height - rows * 11 - 6);
@@ -768,10 +780,16 @@ public class GuiBlocks extends GuiScreen {
                 if (t >= open()) {
                     say("\u00a77Spell " + (t + 1) + " opens at " + Magic.SPELL_MAGIC[t] + " Magic.");
                 } else if (pageMode) {
-                    trees[t] = trees[slot];
-                    names[t] = names[slot];
+                    Tree bp = trees[slot];
+                    String bn = names[slot];
+                    loadSlot(slot);
+                    dirty[slot] = false;
+                    trees[t] = bp;
+                    names[t] = bn;
                     dirty[t] = true;
                     slot = t;
+                    nodesOnly = false;
+                    name.setText(names[slot]);
                 } else {
                     slot = t;
                     nodesOnly = trees[t] == null;
@@ -785,7 +803,7 @@ public class GuiBlocks extends GuiScreen {
         return false;
     }
 
-    private static final String[] BTN = {"Templates", "Print blueprint", "Node mode", "Save", "Revert", "Close"};
+    private static final String[] BTN = {"Templates", "Copy code", "Paste code", "Print blueprint", "Node mode", "Save", "Revert", "Close"};
     private boolean templates;
 
     private int btnY(int i) {
@@ -825,22 +843,51 @@ public class GuiBlocks extends GuiScreen {
                 case 0:
                     templates = true;
                     break;
-                case 1:
+                case 1: {
+                    SpellGraph g = nodesOnly ? GuiWeave.savedGraph(slot) : compiled();
+                    String code = g == null ? "" : g.toCode();
+                    if (code.isEmpty()) {
+                        say("\u00a7cCould not encode spell.");
+                    } else {
+                        setClipboardString(code);
+                        say("\u00a7aCopied spell code (UA2:...) to clipboard!");
+                    }
+                    break;
+                }
+                case 2: {
+                    SpellGraph imp = SpellGraph.fromCode(getClipboardString());
+                    if (imp == null) {
+                        say("\u00a7cClipboard does not hold a valid UA2: spell code.");
+                    } else if (imp.blocks != null) {
+                        snapshot();
+                        trees[slot] = Tree.fromNBT(imp.blocks);
+                        SpellBlocks.fitElements(trees[slot], elements());
+                        names[slot] = imp.name;
+                        name.setText(names[slot]);
+                        nodesOnly = false;
+                        changed();
+                        say("\u00a7aImported \u00a7f" + imp.name + "\u00a7a — press Save to keep.");
+                    } else {
+                        mc.displayGuiScreen(GuiWeave.editing(slot, imp, true));
+                    }
+                    break;
+                }
+                case 3:
                     if (dirty[slot]) {
                         say("\u00a7eSave first, then print the blueprint (1 paper).");
                     } else {
                         SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, slot, ""));
                     }
                     break;
-                case 2: {
+                case 4: {
                     SpellGraph g = nodesOnly ? GuiWeave.savedGraph(slot) : compiled();
                     mc.displayGuiScreen(GuiWeave.editing(slot, g, dirty[slot] && !nodesOnly));
                     break;
                 }
-                case 3:
+                case 5:
                     save();
                     break;
-                case 4:
+                case 6:
                     loadSlot(slot);
                     dirty[slot] = false;
                     name.setText(names[slot]);
@@ -854,6 +901,7 @@ public class GuiBlocks extends GuiScreen {
         if (nodesOnly && UiKit.in(mx, my, px, ct() + 60, RIGHT, 14)) {
             // start this slot over as blocks
             trees[slot] = SpellBlocks.template(0);
+            SpellBlocks.fitElements(trees[slot], elements());
             nodesOnly = false;
             changed();
             UiKit.click();

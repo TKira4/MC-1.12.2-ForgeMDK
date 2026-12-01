@@ -36,6 +36,18 @@ public final class SkillEvents {
     }
 
     @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        COUNTERS.remove(e.player.getUniqueID());
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload e) {
+        if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) {
+            COUNTERS.clear();
+        }
+    }
+
+    @SubscribeEvent
     public static void onAttack(LivingAttackEvent e) {
         if (!(e.getEntityLiving() instanceof EntityPlayerMP) || e.getEntityLiving().world.isRemote) {
             return;

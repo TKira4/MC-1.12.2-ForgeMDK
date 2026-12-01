@@ -158,11 +158,19 @@ public final class SkillServer {
     }
 
     public static void score(EntityPlayer p, String objective, int add) {
-        cmd("scoreboard players add " + p.getName() + " " + objective + " " + add);
+        net.minecraft.scoreboard.Scoreboard sb = p.world.getScoreboard();
+        net.minecraft.scoreboard.ScoreObjective obj = sb.getObjective(objective);
+        if (obj != null) {
+            sb.getOrCreateScore(p.getName(), obj).increaseScore(add);
+        }
     }
 
     public static void scoreSet(EntityPlayer p, String objective, int value) {
-        cmd("scoreboard players set " + p.getName() + " " + objective + " " + value);
+        net.minecraft.scoreboard.Scoreboard sb = p.world.getScoreboard();
+        net.minecraft.scoreboard.ScoreObjective obj = sb.getObjective(objective);
+        if (obj != null) {
+            sb.getOrCreateScore(p.getName(), obj).setScorePoints(value);
+        }
     }
 
     public static void msg(EntityPlayer p, String s) {
@@ -246,6 +254,18 @@ public final class SkillServer {
         c.setInteger(cdKey(in) + "#" + slot + "t", total);
     }
 
+    /** Clears the cooldown of one skill slot on a weapon (e.g. when a single-target Art had no target in range). */
+    public static void clearCooldown(EntityPlayer p, SkillCatalog.Info in, int slot) {
+        NBTTagCompound c = cds(p);
+        String k = cdKey(in) + "#" + slot;
+        c.removeTag(k);
+        c.removeTag(k + "t");
+        State s = STATES.get(p.getUniqueID());
+        if (s != null) {
+            s.hudHash = 0;
+        }
+    }
+
     /** Shortens one skill slot of every weapon (slot -1 = all slots). */
     public static void reduceCooldown(EntityPlayer p, int slot, int ticks) {
         NBTTagCompound c = cds(p);
@@ -259,19 +279,48 @@ public final class SkillServer {
         }
     }
 
-    /** Element of a wand the player carries for Spellblade / Arcane Archer imbues (off hand first, then hotbar). */
+    /** Element of a wand/catalyst the player carries for Spellblade / Arcane Archer / Conjurer imbues (off hand first, then hotbar). */
     private static String imbueElement(EntityPlayer p) {
-        SkillCatalog.Info off = SkillCatalog.identify(p.getHeldItemOffhand());
-        if (off != null && off.isWand()) {
-            return off.wandElement();
+        String e = wandElementOf(p, p.getHeldItemOffhand());
+        if (!e.isEmpty()) {
+            return e;
         }
         for (int i = 0; i < 9; i++) {
-            SkillCatalog.Info h = SkillCatalog.identify(p.inventory.getStackInSlot(i));
-            if (h != null && h.isWand()) {
-                return h.wandElement();
+            e = wandElementOf(p, p.inventory.getStackInSlot(i));
+            if (!e.isEmpty()) {
+                return e;
             }
         }
         return "";
+    }
+
+    static String wandElementOf(EntityPlayer p, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return "";
+        }
+        if (Catalyst.kind(stack) >= 0) {
+            int el = Catalyst.attuned(stack, p);
+            return el >= 0 && el < Magic.ELEMENT.length ? Magic.ELEMENT[el] : "";
+        }
+        SkillCatalog.Info in = SkillCatalog.identify(stack);
+        if (in != null && in.isWand()) {
+            String we = in.wandElement();
+            if (!we.isEmpty()) {
+                return we;
+            }
+            int el = Magic.element(p, 0);
+            return el >= 0 && el < Magic.ELEMENT.length ? Magic.ELEMENT[el] : "";
+        }
+        return "";
+    }
+
+    public static SkillCtx previewPrepare(EntityPlayerMP p, SkillCatalog.Info in, int slot) {
+        preview = true;
+        try {
+            return prepare(p, in, slot);
+        } finally {
+            preview = false;
+        }
     }
 
     private static String capital(String s) {
@@ -466,7 +515,21 @@ public final class SkillServer {
         }
     }
 
+    private static void updateDraw(EntityPlayer p, State s, SkillCatalog.Info held, long now) {
+        if (held != null) {
+            String key = cdKey(held);
+            if (!key.equals(s.drawKey)) {
+                if (!s.drawKey.isEmpty() && Stats.on(p.world)) {
+                    s.drawTotal = drawTicks(held);
+                    s.drawUntil = now + s.drawTotal;
+                }
+                s.drawKey = key;
+            }
+        }
+    }
+
     private static boolean checkReady(EntityPlayerMP p, SkillCatalog.Info in, int slot) {
+        updateDraw(p, state(p), in, p.world.getTotalWorldTime());
         if (!in.legend.isEmpty()) {
             String need = SkillCatalog.legendClass(in.legend);
             if (!Stats.isClass(p, need)) {
@@ -534,9 +597,15 @@ public final class SkillServer {
         }
         long el = p.world.getTotalWorldTime() - s.start;
         int need = s.need;
+        String chargedItem = s.item;
         s.src = 0;
         s.hudHash = 0;
         s.lastSignal = p.world.getTotalWorldTime();
+        SkillCatalog.Info held = Martial.heldInfo(p);
+        if (held == null || !held.id.equals(chargedItem)) {
+            msg(p, "\u00a77Charge cancelled");
+            return;
+        }
         if (el < need) {
             if (el > 4) {
                 msg(p, "\u00a77Charge cancelled");
@@ -557,8 +626,9 @@ public final class SkillServer {
         if (!checkReady(p, in, slot)) {
             return;
         }
-        // Mana (new-world systems): wand skills cost mana
-        if (in.isWand() && Stats.on(p.world) && !Power.spend(p, Power.wandCost(slot, tier))) {
+        // Mana (new-world systems): wand skills cost mana (free when Mage Overcharge is armed)
+        boolean wandFree = in.isWand() && Signatures.nextWandFree(p);
+        if (in.isWand() && Stats.on(p.world) && !wandFree && !Power.spend(p, Power.wandCost(slot, tier))) {
             return;
         }
         // Focus (new-world systems): every other weapon skill costs focus
@@ -629,6 +699,9 @@ public final class SkillServer {
         // report after the instant part of the skill
         final SkillCtx fc = c;
         schedule(2, () -> {
+            if (fc.p.isDead) {
+                return;
+            }
             String col = SkillCatalog.tierColor(fc.in.mat);
             if (Math.max(fc.er, fc.rr) >= 2 || !fc.legend.isEmpty()) {
                 col = "\u00a76";
@@ -667,7 +740,8 @@ public final class SkillServer {
             } else {
                 long el = now - s.start;
                 int tier = el >= s.need * 2L ? 3 : (el >= s.need * 3L / 2 ? 2 : (el >= s.need ? 1 : 0));
-                int elId = Fx.elementOf(SkillCatalog.elementOf(in));
+                int elId = Fx.elementOf(in.isWand() && !wandElementOf(p, p.getHeldItemMainhand()).isEmpty()
+                        ? wandElementOf(p, p.getHeldItemMainhand()) : SkillCatalog.elementOf(in));
                 if (tier > s.tierShown) {
                     s.tierShown = tier;
                     Fx.send(p.world, Fx.TIERUP, elId, p.posX, p.posY, p.posZ, 0, 0, 0, 1, tier, 6, p.getEntityId());
@@ -689,17 +763,7 @@ public final class SkillServer {
         }
         // "ready" ping for Heavy and Art of the weapon in hand
         SkillCatalog.Info held = Martial.heldInfo(p);
-        if (held != null) {
-            // a different weapon type in hand: its skills wait while it is drawn (empty hands keep the last one)
-            String key = cdKey(held);
-            if (!key.equals(s.drawKey)) {
-                if (!s.drawKey.isEmpty() && Stats.on(p.world)) {
-                    s.drawTotal = drawTicks(held);
-                    s.drawUntil = now + s.drawTotal;
-                }
-                s.drawKey = key;
-            }
-        }
+        updateDraw(p, s, held, now);
         String heldId = held == null ? "" : held.id;
         if (!heldId.equals(s.coolItem)) {
             s.coolItem = heldId;
@@ -763,9 +827,9 @@ public final class SkillServer {
                     m.cdLeft[i] = (int) draw;
                     m.cdTotal[i] = s.drawTotal;
                 }
-                m.cost[i] = in.isWand() || !Stats.on(p.world) ? 0 : focusCost(i, 1);
+                m.cost[i] = in.isWand() || !Stats.on(p.world) ? 0 : Power.focusCost(p, focusCost(i, 1));
                 m.unlocked[i] = unlocked(p, in, i);
-                m.need[i] = needLevel(i);
+                m.need[i] = Stats.on(p.world) ? (int) Math.ceil((needLevel(i) - 1) * 100 / 31.0) : needLevel(i);
             }
             if (s.src != 0) {
                 m.chargeEl = (int) (now - s.start);
@@ -790,6 +854,15 @@ public final class SkillServer {
             s.hudHash = hash;
             s.hudSent = now;
             SkillNet.NET.sendTo(m, p);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload e) {
+        if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) {
+            TASKS.clear();
+            PENDING.clear();
+            STATES.clear();
         }
     }
 

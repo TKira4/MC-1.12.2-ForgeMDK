@@ -15,9 +15,53 @@ import net.minecraft.world.World;
  * ZombieDirector at Blood Moon midnight and set up by setup(tier); its drops are in Coins (tag ua_warlord).
  */
 public class EntityZombieWarlord extends EntityZombie {
+    private static final net.minecraft.network.datasync.DataParameter<Byte> ANIM_STATE =
+            net.minecraft.network.datasync.EntityDataManager.createKey(EntityZombieWarlord.class, net.minecraft.network.datasync.DataSerializers.BYTE);
+    private static final net.minecraft.network.datasync.DataParameter<Integer> ANIM_START =
+            net.minecraft.network.datasync.EntityDataManager.createKey(EntityZombieWarlord.class, net.minecraft.network.datasync.DataSerializers.VARINT);
+    private static final net.minecraft.network.datasync.DataParameter<Byte> ANIM_DUR =
+            net.minecraft.network.datasync.EntityDataManager.createKey(EntityZombieWarlord.class, net.minecraft.network.datasync.DataSerializers.BYTE);
+
     public EntityZombieWarlord(World world) {
         super(world);
         setSize(0.8F, 2.6F);
+    }
+
+    @Override
+    protected void entityInit() {
+        super.entityInit();
+        dataManager.register(ANIM_STATE, (byte) 0);
+        dataManager.register(ANIM_START, 0);
+        dataManager.register(ANIM_DUR, (byte) 10);
+    }
+
+    public void playAnim(int state, int durationTicks) {
+        if (world.isRemote) {
+            return;
+        }
+        dataManager.set(ANIM_STATE, (byte) state);
+        dataManager.set(ANIM_START, ticksExisted);
+        dataManager.set(ANIM_DUR, (byte) Math.max(1, Math.min(120, durationTicks)));
+    }
+
+    public int animState() {
+        return dataManager.get(ANIM_STATE);
+    }
+
+    public int animStart() {
+        return dataManager.get(ANIM_START);
+    }
+
+    public int animDur() {
+        return Math.max(1, dataManager.get(ANIM_DUR));
+    }
+
+    @Override
+    public void onLivingUpdate() {
+        super.onLivingUpdate();
+        if (!world.isRemote && animState() != EntityLSBoss.ANIM_IDLE && ticksExisted - animStart() >= animDur()) {
+            dataManager.set(ANIM_STATE, (byte) EntityLSBoss.ANIM_IDLE);
+        }
     }
 
     @Override

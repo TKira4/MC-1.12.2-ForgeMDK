@@ -28,7 +28,9 @@ public class GearTooltips {
             return;
         }
         int q = Gear.quality(s);
-        tip.add(at++, Gear.QUALITY_COLOR[q] + Gear.QUALITY[q] + (Gear.isArmor(s) ? " Armor" : " Weapon"));
+        boolean relic = Relics.isRelic(s);
+        boolean defensive = Gear.isArmor(s) || relic;
+        tip.add(at++, Gear.QUALITY_COLOR[q] + Gear.QUALITY[q] + (relic ? " Relic" : Gear.isArmor(s) ? " Armor" : " Weapon"));
         float[] st = new float[Gear.STATS];
         Gear.addStats(s, st);
         for (int k = 0; k < Gear.STATS; k++) {
@@ -39,8 +41,8 @@ public class GearTooltips {
         int[] fx = Gear.itemEffects(s);
         for (int k = 1; k < Gear.EFFECTS; k++) {
             if (fx[k] > 0) {
-                tip.add(at++, "\u00a76" + Gear.EFFECT[k] + " " + (k == 5 && !Gear.isArmor(s) ? 2 * fx[k] : fx[k]) + "%"
-                        + (Gear.isArmor(s) ? " when hit" : k == 5 ? " on kill" : " on hit"));
+                tip.add(at++, "\u00a76" + Gear.EFFECT[k] + " " + (k == 5 && !defensive ? 2 * fx[k] : fx[k]) + "%"
+                        + (defensive ? " when hit" : k == 5 ? " on kill" : " on hit"));
             }
         }
         NBTTagList js = Gear.jewels(s);

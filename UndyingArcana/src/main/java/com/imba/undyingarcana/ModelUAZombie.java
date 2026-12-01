@@ -499,5 +499,38 @@ public class ModelUAZombie extends ModelBiped {
             bipedRightArm.rotateAngleX = p[3] + MathHelper.cos(limbSwing * 0.9F) * 0.9F * limbSwingAmount - hit;
             bipedLeftArm.rotateAngleX = p[6] - MathHelper.cos(limbSwing * 0.9F) * 0.9F * limbSwingAmount - hit;
         }
+        // Synced melee windup / cleave / parry-stagger poses
+        bipedBody.rotateAngleX = 0.0F;
+        bipedBody.rotateAngleY = 0.0F;
+        if (e instanceof EntityUAZombie) {
+            EntityUAZombie z = (EntityUAZombie) e;
+            int st = z.animState();
+            if (st != EntityLSBoss.ANIM_IDLE) {
+                float t = MathHelper.clamp((age - z.animStart()) / (float) z.animDur(), 0.0F, 1.0F);
+                if (st == EntityLSBoss.ANIM_WINDUP) {
+                    float u = 1.0F - t;
+                    float ease = 1.0F - u * u * u;
+                    bipedBody.rotateAngleY = -0.40F * ease;
+                    bipedBody.rotateAngleX = -0.18F * ease;
+                    bipedRightArm.rotateAngleX = bipedRightArm.rotateAngleX + (-2.75F - bipedRightArm.rotateAngleX) * ease;
+                    bipedRightArm.rotateAngleZ += 0.35F * ease;
+                    bipedLeftArm.rotateAngleX = bipedLeftArm.rotateAngleX + (-2.10F - bipedLeftArm.rotateAngleX) * ease * 0.65F;
+                } else if (st == EntityLSBoss.ANIM_CLEAVE) {
+                    float s = Math.min(1.0F, t * 2.4F);
+                    float w = t > 0.45F ? 1.0F - (t - 0.45F) / 0.55F : 1.0F;
+                    bipedBody.rotateAngleY = (-0.40F + 0.90F * s) * w;
+                    bipedBody.rotateAngleX = 0.25F * s * w;
+                    float ax = -2.75F + 3.05F * s;
+                    bipedRightArm.rotateAngleX = bipedRightArm.rotateAngleX + (ax - bipedRightArm.rotateAngleX) * w;
+                } else if (st == EntityLSBoss.ANIM_STUNNED) {
+                    float w = Math.min(1.0F, t * 5.0F) * (t > 0.75F ? (1.0F - t) / 0.25F : 1.0F);
+                    bipedBody.rotateAngleX = -0.32F * w; // recoils backward
+                    bipedHead.rotateAngleX -= 0.45F * w;
+                    bipedHead.rotateAngleY += MathHelper.sin(age * 0.5F) * 0.35F * w;
+                    bipedRightArm.rotateAngleZ += 0.55F * w;
+                    bipedLeftArm.rotateAngleZ -= 0.55F * w;
+                }
+            }
+        }
     }
 }

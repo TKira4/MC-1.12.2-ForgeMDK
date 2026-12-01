@@ -36,7 +36,12 @@ public final class ClientModels {
         net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityUAZombie.class, RenderUAZombie::new);
         net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityAcidSpit.class,
                 m -> new net.minecraft.client.renderer.entity.RenderSnowball<EntityAcidSpit>(m, net.minecraft.init.Items.SLIME_BALL,
-                        net.minecraft.client.Minecraft.getMinecraft().getRenderItem()));
+                        net.minecraft.client.Minecraft.getMinecraft().getRenderItem()) {
+                    @Override
+                    public net.minecraft.item.ItemStack getStackToRender(EntityAcidSpit e) {
+                        return new net.minecraft.item.ItemStack(e.kind() == 1 ? net.minecraft.init.Items.SNOWBALL : net.minecraft.init.Items.SLIME_BALL);
+                    }
+                });
         net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntitySkillArrow.class,
                 net.minecraft.client.renderer.entity.RenderTippedArrow::new);
         for (Item item : ModItems.ALL) {

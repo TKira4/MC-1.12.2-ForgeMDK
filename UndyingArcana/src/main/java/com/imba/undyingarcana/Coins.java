@@ -26,8 +26,12 @@ public final class Coins {
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent e) {
         EntityLivingBase dead = e.getEntityLiving();
+        if (dead.world.isRemote || dead instanceof EntityPlayer || !Stats.on(dead.world)) {
+            return;
+        }
         Entity src = e.getSource().getTrueSource();
-        if (dead.world.isRemote || !(src instanceof EntityPlayer) || dead instanceof EntityPlayer || !Stats.on(dead.world)) {
+        EntityPlayer killer = src instanceof EntityPlayer ? (EntityPlayer) src : PackSystems.lastHitPlayer(dead);
+        if (killer == null) {
             return;
         }
         java.util.Random r = dead.world.rand;
@@ -43,7 +47,6 @@ public final class Coins {
         } else if (dead instanceof IMob) {
             n = r.nextFloat() < 0.15F ? 1 : 0;
         }
-        EntityPlayer killer = (EntityPlayer) src;
         float fortune = Gear.fortune(killer);
         // uncut gems: elites 12%, bosses 2-3; bosses also drop a tier III or cursed scroll and maybe a legendary gem
         int gems = dead instanceof EntityLSBoss ? 2 + r.nextInt(2)

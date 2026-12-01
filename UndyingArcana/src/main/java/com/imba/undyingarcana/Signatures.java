@@ -57,6 +57,13 @@ public final class Signatures {
     private Signatures() {
     }
 
+    static boolean nextWandFree(EntityPlayer p) {
+        if (!Stats.on(p.world)) {
+            return false;
+        }
+        return sig(p, Builds.MAGE) > 0 && st(p).overcharge >= 3;
+    }
+
     private static State st(EntityPlayer p) {
         return STATES.computeIfAbsent(p.getUniqueID(), k -> new State());
     }
@@ -208,19 +215,36 @@ public final class Signatures {
             p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 80, 1));
             SkillServer.msg(p, "\u00a7aSecond Wind!");
         }
-        // Undying (Warden)
+        e.setAmount(amount);
+    }
+
+    @SubscribeEvent
+    public static void onDamage(net.minecraftforge.event.entity.living.LivingDamageEvent e) {
+        if (e.getEntityLiving().world.isRemote || !(e.getEntityLiving() instanceof EntityPlayer)
+                || !Stats.on(e.getEntityLiving().world) || e.getSource().canHarmInCreative()) {
+            return;
+        }
+        EntityPlayer p = (EntityPlayer) e.getEntityLiving();
+        long now = p.world.getTotalWorldTime();
+        State st = st(p);
+        // Undying (Warden): checked post-armor/potions so it only triggers on truly lethal hits
         float warden = sig(p, Builds.WARDEN);
-        if (warden > 0 && amount >= p.getHealth() && now >= st.undyingAt) {
+        if (warden > 0 && e.getAmount() >= p.getHealth() && now >= st.undyingAt) {
             st.undyingAt = now + Math.round(3600 / warden);
-            amount = Math.max(0, p.getHealth() - 1.0F);
+            e.setAmount(Math.max(0, p.getHealth() - 1.0F));
             p.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 60, 4));
             final EntityPlayer pp = p;
-            p.getServer().addScheduledTask(() -> pp.heal(pp.getMaxHealth() * 0.3F));
+            if (p.getServer() != null) {
+                p.getServer().addScheduledTask(() -> {
+                    if (!pp.isDead) {
+                        pp.heal(pp.getMaxHealth() * 0.3F);
+                    }
+                });
+            }
             Fx.at(p.world, Fx.PILLAR, Fx.HOLY, p.posX, p.posY, p.posZ, 1.5);
             Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:item.totem.use", 0.8F, 1.0F);
             SkillServer.msg(p, "\u00a7aUndying!");
         }
-        e.setAmount(amount);
     }
 
     private static void attack(LivingHurtEvent e, EntityPlayer p, EntityLivingBase t) {
@@ -231,7 +255,7 @@ public final class Signatures {
         Entity direct = s.getImmediateSource();
         boolean projectile = direct != null && direct != p;
         boolean magic = Pierce.isMagic(s);
-        boolean unarmed = direct == p && p.getHeldItemMainhand().isEmpty() && !magic;
+        boolean unarmed = direct == p && p.getHeldItemMainhand().isEmpty() && !magic && DamageMeter.current == null;
         boolean melee = direct == p && !magic;
         float m = 1.0F;
 
@@ -330,7 +354,7 @@ public final class Signatures {
             inBurst = true;
             try {
                 for (EntityLivingBase o : t.world.getEntitiesWithinAABB(EntityLivingBase.class, t.getEntityBoundingBox().grow(2.5))) {
-                    if (o != p && !(o instanceof EntityPlayer)) {
+                    if (o != p && SkillShapes.isTarget(o)) {
                         o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p, p), amount * 0.5F * warlock);
                     }
                 }
@@ -374,7 +398,7 @@ public final class Signatures {
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent e) {
         Entity src = e.getSource().getTrueSource();
-        if (!(src instanceof EntityPlayer) || e.getEntityLiving().world.isRemote || !Stats.on(src.world)) {
+        if (!(src instanceof EntityPlayer) || e.getEntityLiving() instanceof EntityPlayer || e.getEntityLiving().world.isRemote || !Stats.on(src.world)) {
             return;
         }
         EntityPlayer p = (EntityPlayer) src;
@@ -483,11 +507,26 @@ public final class Signatures {
     /** Teleports 6 blocks along the look direction (stops before walls) and leaves a decoy the zombies chase. */
     private static void blink(EntityPlayerMP p) {
         Vec3d eye = p.getPositionEyes(1.0F);
+        Vec3d feet = new Vec3d(p.posX, p.posY + 0.2, p.posZ);
         Vec3d look = p.getLookVec();
-        Vec3d dir = new Vec3d(look.x, 0, look.z).normalize();
-        Vec3d end = eye.add(dir.scale(6));
-        RayTraceResult r = p.world.rayTraceBlocks(eye, end, false, true, false);
-        Vec3d dest = r != null ? r.hitVec.subtract(dir.scale(0.6)) : end;
+        Vec3d dir = new Vec3d(look.x, 0, look.z);
+        if (dir.lengthSquared() < 1e-4) {
+            dir = new Vec3d(0, 0, 1);
+        } else {
+            dir = dir.normalize();
+        }
+        Vec3d endEye = eye.add(dir.scale(6));
+        Vec3d endFeet = feet.add(dir.scale(6));
+        RayTraceResult rEye = p.world.rayTraceBlocks(eye, endEye, false, true, false);
+        RayTraceResult rFeet = p.world.rayTraceBlocks(feet, endFeet, false, true, false);
+        double dist = 6.0;
+        if (rEye != null) {
+            dist = Math.min(dist, Math.max(0.0, rEye.hitVec.distanceTo(eye) - 0.6));
+        }
+        if (rFeet != null) {
+            dist = Math.min(dist, Math.max(0.0, rFeet.hitVec.distanceTo(feet) - 0.6));
+        }
+        Vec3d dest = new Vec3d(p.posX + dir.x * dist, p.posY, p.posZ + dir.z * dist);
         EntityArmorStand decoy = new EntityArmorStand(p.world, p.posX, p.posY, p.posZ);
         decoy.setNoGravity(true);
         decoy.setCustomNameTag(p.getName());
@@ -500,10 +539,18 @@ public final class Signatures {
             }
         }
         Fx.at(p.world, Fx.GATHER, Fx.ARCANE, p.posX, p.posY + 1, p.posZ, 0.8);
-        p.setPositionAndUpdate(dest.x, dest.y - p.getEyeHeight(), dest.z);
+        p.setPositionAndUpdate(dest.x, dest.y, dest.z);
         p.fallDistance = 0;
         Fx.at(p.world, Fx.FLASH, Fx.ARCANE, p.posX, p.posY + 1, p.posZ, 0.8);
         Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.endermen.teleport", 0.8F, 1.3F);
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload e) {
+        if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) {
+            DECOYS.clear();
+            STATES.clear();
+        }
     }
 
     @SubscribeEvent

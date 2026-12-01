@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "undyingarcana:special_arrows",
+  "ingredients": [
+    { "item": "minecraft:arrow" },
+    { "item": "minecraft:arrow" },
+    { "item": "minecraft:arrow" },
+    { "item": "minecraft:arrow" },
+    { "item": "minecraft:glowstone_dust" },
+    { "item": "undyingarcana:relic_shard" }
+  ],
+  "result": {
+    "item": "undyingarcana:storm_arrow",
+    "count": 4
+  }
+}

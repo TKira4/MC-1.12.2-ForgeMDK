@@ -76,7 +76,7 @@ public final class Relics {
     public static final int PYRO = 0, WARDEN = 1, DUELIST = 2;
     public static final String[] SET = {"Pyromancer", "Warden", "Duelist"};
     public static final String[][] SET_BONUS = {{"Fire spells +10%", "Immune to fire"}, {"+6 Defense", "+14 more Defense"},
-            {"Focus regenerates 50% faster", "Weapon skills +10% damage"}};
+            {"Stamina regenerates 50% faster", "Weapon skills +10% damage"}};
 
     public static final class Def {
         public final String id, name, desc;
@@ -143,7 +143,7 @@ public final class Relics {
         l.add(d("waterskin_belt", "Waterskin Belt", BELT, Gear.HEALTH, 1, "Thirst drains 30% slower"));
         l.add(d("provisioner_belt", "Provisioner's Belt", BELT, Gear.FIND, 1, "Food gives +2 hunger and +2 saturation"));
         l.add(set(d("champion_belt", "Champion's Belt", BELT, Gear.HEALTH, 2, "+50% knockback resistance"), WARDEN));
-        l.add(set(d("duelist_bracers", "Duelist Bracers", BRACERS, Gear.SPEED, 1, "Weapon skills cost 15% less focus"), DUELIST));
+        l.add(set(d("duelist_bracers", "Duelist Bracers", BRACERS, Gear.SPEED, 1, "Weapon skills cost 15% less stamina"), DUELIST));
         l.add(set(d("iron_bracers", "Iron Bracers", BRACERS, Gear.DEFENSE, 2, "Unarmed and martial hits +12% damage"), WARDEN));
         l.add(set(d("swift_gloves", "Gloves of Swiftness", GLOVES, Gear.SPEED, 1, "Quick skill cooldown -20%"), DUELIST));
         l.add(d("might_gloves", "Gloves of Might", GLOVES, Gear.POWER, 2, "Melee and martial hits +8% damage"));
@@ -176,7 +176,7 @@ public final class Relics {
         l.add(active("relic_hourglass", "Hourglass Relic", 120, "Resets your weapon skill and spell cooldowns"));
         l.add(active("relic_void", "Void Relic", 40, "Pulls enemies within 10 blocks to you and slows them"));
         l.add(active("relic_windstep", "Windstep Relic", 20, "Dash 8 blocks forward, then Speed II for 5 s"));
-        l.add(active("relic_wellspring", "Wellspring Relic", 90, "Restores all your mana and focus"));
+        l.add(active("relic_wellspring", "Wellspring Relic", 90, "Restores all your mana and stamina"));
         DEFS = l.toArray(new Def[0]);
     }
 
@@ -589,10 +589,10 @@ public final class Relics {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onDeath(LivingDeathEvent e) {
         EntityLivingBase t = e.getEntityLiving();
-        if (t.world.isRemote) {
+        if (t.world.isRemote || !Stats.on(t.world)) {
             return;
         }
-        if (t instanceof EntityPlayer && has((EntityPlayer) t, PHOENIX)) {
+        if (t instanceof EntityPlayer && !e.getSource().canHarmInCreative() && has((EntityPlayer) t, PHOENIX)) {
             EntityPlayer p = (EntityPlayer) t;
             NBTTagCompound d = Stats.data(p);
             long now = p.world.getTotalWorldTime();
@@ -629,9 +629,34 @@ public final class Relics {
     }
 
     @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        HAS.remove(e.player.getUniqueID());
+        SETS.remove(e.player.getUniqueID());
+        DIRTY.remove(e.player.getUniqueID());
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload e) {
+        if (!e.getWorld().isRemote && e.getWorld().provider.getDimension() == 0) {
+            HAS.clear();
+            SETS.clear();
+            DIRTY.clear();
+        }
+    }
+
+    @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         EntityPlayer p = e.player;
         if (e.phase != TickEvent.Phase.END || p.world.isRemote || !(p instanceof EntityPlayerMP)) {
+            return;
+        }
+        if (!Stats.on(p.world)) {
+            HAS.remove(p.getUniqueID());
+            SETS.remove(p.getUniqueID());
+            if (p.stepHeight == 1.0F) {
+                p.stepHeight = 0.6F;
+            }
+            Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE), KB_ID, "UA relics", 0, 0);
             return;
         }
         if (DIRTY.remove(p.getUniqueID())) {
@@ -699,9 +724,12 @@ public final class Relics {
 
     /** Client requests (MsgRelic). */
     static void onMessage(EntityPlayerMP p, int op, int n) {
+        if (!Stats.on(p.world) || p.isDead || p.isSpectator()) {
+            return;
+        }
         if (op == 1) {
             activate(p, n);
-        } else if (op == 0 && n >= 0 && n < FIRST) {
+        } else if (op == 0 && p.openContainer == p.inventoryContainer && n >= 9 && n < FIRST) {
             // shift-click from the inventory: equip that stack
             Slot s = p.inventoryContainer.getSlot(n);
             ItemStack st = s.getStack();
@@ -718,7 +746,7 @@ public final class Relics {
     }
 
     public static void activate(EntityPlayerMP p, int which) {
-        if (which < 0 || which > 1) {
+        if (which < 0 || which > 1 || p.isDead || p.isSpectator() || !Stats.on(p.world)) {
             return;
         }
         int slot = which == 0 ? ACTIVE_1 : ACTIVE_2;
@@ -862,7 +890,7 @@ public final class Relics {
             if (!x.desc.isEmpty()) {
                 tip.add("\u00a7b" + x.desc);
             }
-            if (x.stat >= 0) {
+            if (x.stat >= 0 && !Gear.rolled(s)) {
                 float[] st = new float[Gear.STATS];
                 baseStats(s, st);
                 tip.add("\u00a77+" + (int) st[x.stat] + " " + Gear.STAT[x.stat] + (x.stat2 >= 0 ? ", +" + (int) st[x.stat2] + " "

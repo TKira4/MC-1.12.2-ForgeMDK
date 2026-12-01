@@ -137,9 +137,7 @@ public class EntitySpecialArrow extends EntityArrow {
     /** Living enemies near a point: no players, villagers, golems or tamed pets. */
     private List<EntityLivingBase> enemies(double x, double y, double z, double r, Entity except) {
         AxisAlignedBB box = new AxisAlignedBB(x - r, y - r, z - r, x + r, y + r, z + r);
-        return world.getEntitiesWithinAABB(EntityLivingBase.class, box, e -> e != null && e != except && e.isEntityAlive()
-                && !(e instanceof EntityPlayer) && !(e instanceof EntityVillager) && !(e instanceof EntityGolem)
-                && !(e instanceof IEntityOwnable && ((IEntityOwnable) e).getOwnerId() != null)
+        return world.getEntitiesWithinAABB(EntityLivingBase.class, box, e -> e != null && e != except && SkillShapes.isTarget(e)
                 && e.getDistanceSq(x, y, z) <= r * r);
     }
 

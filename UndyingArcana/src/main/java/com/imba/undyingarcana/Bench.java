@@ -84,7 +84,7 @@ public final class Bench {
      * 3 fuse (a = inventory slot of one of the three jewels).
      */
     public static void act(EntityPlayerMP p, int op, int a, int[] r) {
-        if (!Stats.on(p.world)) {
+        if (!Stats.on(p.world) || !UABlock.near(p, ModItems.JEWELER, 8)) {
             return;
         }
         switch (op) {
@@ -243,21 +243,34 @@ public final class Bench {
         return out.size() == 3 ? out : null;
     }
 
-    /** The jewel three jewels fuse into: next grade, the best of each secondary stat (doubled into Perfect), new drawback. */
+    /** The jewel three jewels fuse into: next grade, top 2 secondary stats capped to grade budget (Fine <= 4, Perfect <= 6), new drawback. */
     public static NBTTagCompound fused(EntityPlayer p, java.util.List<Integer> set, java.util.Random r) {
         NBTTagCompound first = Jewelry.jewelData(p.inventory.getStackInSlot(set.get(0)));
         int gr = first.getInteger("gr") + 1;
-        int[] sec = new int[Gear.STATS];
+        int[] best = new int[Gear.STATS];
         for (int slot : set) {
             int[] o = Jewelry.jewelData(p.inventory.getStackInSlot(slot)).getIntArray("sec");
-            for (int i = 0; i < Math.min(o.length, sec.length); i++) {
-                sec[i] = Math.max(sec[i], o[i]);
+            for (int i = 0; i < Math.min(o.length, best.length); i++) {
+                best[i] = Math.max(best[i], o[i]);
             }
         }
-        if (gr == 2) {
-            for (int i = 0; i < sec.length; i++) {
-                sec[i] *= 2;
+        // Keep at most the 2 highest secondary stats, scaled modestly and capped to prevent +80 stat exploits
+        int[] sec = new int[Gear.STATS];
+        int capEach = gr == 2 ? 3 : 2;
+        int budget = gr == 2 ? 6 : 4;
+        for (int pick = 0; pick < 2 && budget > 0; pick++) {
+            int top = -1;
+            for (int i = 0; i < best.length; i++) {
+                if (sec[i] == 0 && best[i] > 0 && (top < 0 || best[i] > best[top])) {
+                    top = i;
+                }
             }
+            if (top < 0) {
+                break;
+            }
+            int v = Math.min(budget, Math.min(capEach, gr == 2 ? best[top] + 1 : best[top]));
+            sec[top] = v;
+            budget -= v;
         }
         NBTTagCompound j = new NBTTagCompound();
         j.setInteger("g", first.getInteger("g"));

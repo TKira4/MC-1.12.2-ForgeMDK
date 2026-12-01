@@ -41,8 +41,13 @@ public final class RangerPerks {
     }
 
     @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        SHOTS.remove(e.player.getUniqueID());
+    }
+
+    @SubscribeEvent
     public static void onUseTick(LivingEntityUseItemEvent.Tick e) {
-        if (e.getEntityLiving().world.isRemote || !isRanger(e.getEntityLiving())) {
+        if (!isRanger(e.getEntityLiving())) {
             return;
         }
         ItemStack st = e.getItem();
@@ -83,8 +88,9 @@ public final class RangerPerks {
             return;
         }
         EntityPlayer p = (EntityPlayer) a.shootingEntity;
-        // Thrifty: give a plain arrow back.
-        if (a.pickupStatus == EntityArrow.PickupStatus.ALLOWED && a.getClass() == EntityTippedArrow.class && p.getRNG().nextFloat() < 0.3F) {
+        // Thrifty: give a plain arrow back (never potion-tipped arrows).
+        if (a.pickupStatus == EntityArrow.PickupStatus.ALLOWED && a.getClass() == EntityTippedArrow.class
+                && ((EntityTippedArrow) a).getColor() == -1 && p.getRNG().nextFloat() < 0.3F) {
             a.pickupStatus = EntityArrow.PickupStatus.CREATIVE_ONLY;
             if (!p.inventory.addItemStackToInventory(new ItemStack(Items.ARROW))) {
                 p.dropItem(new ItemStack(Items.ARROW), false);

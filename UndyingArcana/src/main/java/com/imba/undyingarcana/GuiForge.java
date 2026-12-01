@@ -20,7 +20,7 @@ public class GuiForge extends GuiScreen {
     private static final String[] TABS = {"Combine", "Reroll"};
     private final UiKit.Anim a = new UiKit.Anim();
     private final List<Integer> sel = new ArrayList<>();
-    private int x0, y0, tab;
+    private int x0, y0, tab, scroll;
 
     @Override
     public void initGui() {
@@ -33,16 +33,30 @@ public class GuiForge extends GuiScreen {
         return false;
     }
 
-    /** Inventory slots holding a rolled relic (shown in the grid, max 26). */
+    /** All inventory slots holding a rolled relic. */
     private List<Integer> relics() {
         List<Integer> out = new ArrayList<>();
-        for (int i = 0; i < mc.player.inventory.mainInventory.size() && out.size() < PER_ROW * ROWS; i++) {
+        for (int i = 0; i < mc.player.inventory.mainInventory.size(); i++) {
             ItemStack s = mc.player.inventory.getStackInSlot(i);
             if (Relics.isRelic(s) && Gear.rolled(s)) {
                 out.add(i);
             }
         }
         return out;
+    }
+
+    private int maxScroll(int count) {
+        return Math.max(0, (count + PER_ROW - 1) / PER_ROW - ROWS);
+    }
+
+    @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int d = org.lwjgl.input.Mouse.getEventDWheel();
+        if (d != 0) {
+            int ms = maxScroll(relics().size());
+            scroll = Math.max(0, Math.min(ms, scroll + (d > 0 ? -1 : 1)));
+        }
     }
 
     private ItemStack at(int slot) {
@@ -113,11 +127,16 @@ public class GuiForge extends GuiScreen {
             }
         }
         List<Integer> rs = relics();
-        for (int i = 0; i < rs.size(); i++) {
+        int maxS = maxScroll(rs.size());
+        if (scroll > maxS) {
+            scroll = maxS;
+        }
+        int start = scroll * PER_ROW;
+        for (int i = 0; i + start < rs.size() && i < PER_ROW * ROWS; i++) {
             if (!UiKit.in(mx, my, cellX(i), cellY(i), 18, 18)) {
                 continue;
             }
-            int slot = rs.get(i);
+            int slot = rs.get(i + start);
             if (sel.contains(slot)) {
                 sel.remove((Integer) slot);
             } else if (tab == 1) {
@@ -176,15 +195,25 @@ public class GuiForge extends GuiScreen {
         }
         fontRenderer.drawString("Your relics", x0 + 12, y0 + 48, UiKit.MUTED);
         List<Integer> rs = relics();
+        int maxS = maxScroll(rs.size());
+        if (scroll > maxS) {
+            scroll = maxS;
+        }
+        if (maxS > 0) {
+            String pg = "Scroll (" + (scroll + 1) + "/" + (maxS + 1) + ")";
+            fontRenderer.drawString(pg, x0 + W - 12 - fontRenderer.getStringWidth(pg), y0 + 48, UiKit.FAINT);
+        }
+        int start = scroll * PER_ROW;
         List<String> tip = null;
-        for (int i = 0; i < rs.size(); i++) {
+        for (int i = 0; i + start < rs.size() && i < PER_ROW * ROWS; i++) {
             int x = cellX(i), y = cellY(i);
-            ItemStack s = at(rs.get(i));
+            int slot = rs.get(i + start);
+            ItemStack s = at(slot);
             int q = Gear.quality(s);
             UiKit.rect(x, y, x + 18, y + 18, 0xFF1A150E);
             frameRect(x, y, 18, 18, 0xFF000000 | QRGB[q]);
             UiKit.item(itemRender, s, x + 1, y + 1);
-            if (sel.contains(rs.get(i))) {
+            if (sel.contains(slot)) {
                 UiKit.rect(x, y + 19, x + 18, y + 21, 0xFFE0B040);
             }
             if (UiKit.in(mx, my, x, y, 18, 18)) {

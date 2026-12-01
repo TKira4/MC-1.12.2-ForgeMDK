@@ -56,9 +56,12 @@ public class SpellKeys {
         return n == null ? "?" : n;
     }
 
-    /** Slot being charged (hotbar key held with the spell key), or -1; start tick. */
+    /** Slot being charged (hotbar key or Catalyst right-click), or -1; start tick. */
     public static int chargeSlot = -1;
+    public static int activeSlot = 0;
+    public static boolean quickCastCharging;
     public static long chargeStart;
+    public static long clientTick;
 
     private static int ringSound;
 
@@ -75,20 +78,18 @@ public class SpellKeys {
 
     /** Full rings built so far by the charging spell. */
     public static int rings() {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (chargeSlot < 0 || mc.player == null) {
+        if (chargeSlot < 0) {
             return 0;
         }
-        return (int) Math.min(maxRings(), (mc.player.ticksExisted - chargeStart) / ringTicks());
+        return (int) Math.max(0, Math.min(maxRings(), (clientTick - chargeStart) / ringTicks()));
     }
 
     /** Progress 0..1 of the ring being built (1 when all rings are done). */
     public static float ringProgress() {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (chargeSlot < 0 || mc.player == null || rings() >= maxRings()) {
+        if (chargeSlot < 0 || rings() >= maxRings()) {
             return 1F;
         }
-        return (mc.player.ticksExisted - chargeStart) % ringTicks() / (float) ringTicks();
+        return Math.max(0, clientTick - chargeStart) % ringTicks() / (float) ringTicks();
     }
 
     /** Charge 0..1 of the held spell (rings built / max rings). */
@@ -97,20 +98,128 @@ public class SpellKeys {
         return m <= 0 ? 0 : Math.min(1F, (rings() + (rings() < m ? ringProgress() : 0)) / m);
     }
 
+    @SubscribeEvent
+    public void onTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent e) {
+        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) {
+            return;
+        }
+        clientTick++;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player == null || mc.player.isDead || mc.currentScreen != null) {
+            chargeSlot = -1;
+            quickCastCharging = false;
+            return;
+        }
+        if (chargeSlot >= 0) {
+            if (!quickCastCharging && !held()) {
+                chargeSlot = -1;
+            } else if (quickCastCharging && !org.lwjgl.input.Mouse.isButtonDown(1)) {
+                int ticks = (int) Math.max(0, clientTick - chargeStart);
+                lastCast = clientTick;
+                SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, chargeSlot, String.valueOf(ticks)));
+                chargeSlot = -1;
+                quickCastCharging = false;
+            }
+        }
+    }
+
+    /** True when the player can Right-Click Quick-Cast (holding Catalyst in main hand, or in off-hand with a non-usable main hand). */
+    private static boolean canQuickCast(Minecraft mc) {
+        if (mc.player == null || mc.player.isSneaking() || PowerHud.data == null || !PowerHud.data.grimoire) {
+            return false;
+        }
+        net.minecraft.item.ItemStack main = mc.player.getHeldItemMainhand();
+        net.minecraft.item.ItemStack off = mc.player.getHeldItemOffhand();
+        if (Catalyst.kind(main) != Catalyst.NONE) {
+            return true;
+        }
+        if (Catalyst.kind(off) != Catalyst.NONE) {
+            if (main.isEmpty()) {
+                return true;
+            }
+            // Allow Spell-Blade hybrid casting with melee weapons in main hand (skip bows/food/shields/blocks/usable items)
+            if (main.getItemUseAction() != net.minecraft.item.EnumAction.NONE
+                    || main.getItem() instanceof net.minecraft.item.ItemBlock
+                    || main.getItem() instanceof ItemGun
+                    || Magic.isGrimoire(main)) {
+                return false;
+            }
+            return mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit != net.minecraft.util.math.RayTraceResult.Type.BLOCK;
+        }
+        return false;
+    }
+
+    @SubscribeEvent
+    public void onMouse(net.minecraftforge.client.event.MouseEvent e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player == null || mc.currentScreen != null || !RelicClient.on() || PowerHud.data == null || !PowerHud.data.grimoire) {
+            return;
+        }
+        // 1) V + Mouse Wheel cycles Active Spell cleanly without scrolling hotbar
+        int wheel = e.getDwheel();
+        if (wheel != 0 && held()) {
+            int open = Math.max(1, Math.min(Magic.SPELLS, PowerHud.elements()[10]));
+            activeSlot = (activeSlot + (wheel > 0 ? -1 : 1) + open) % open;
+            lastCast = clientTick;
+            mc.player.sendStatusMessage(new net.minecraft.util.text.TextComponentString(
+                    "\u00a7dActive Spell: \u00a7f#" + (activeSlot + 1)), true);
+            e.setCanceled(true);
+            return;
+        }
+        // 2) Right-Click Quick-Cast on Catalyst (press or hold to build Magic Rings!)
+        if (e.getButton() == 1) {
+            if (e.isButtonstate()) {
+                if (chargeSlot < 0 && canQuickCast(mc)) {
+                    int open = Math.max(1, Math.min(Magic.SPELLS, PowerHud.elements()[10]));
+                    if (activeSlot >= open) {
+                        activeSlot = 0;
+                    }
+                    if (PowerHud.spells()[activeSlot].rings <= 0) {
+                        lastCast = clientTick;
+                        SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, activeSlot, "0"));
+                    } else {
+                        chargeSlot = activeSlot;
+                        quickCastCharging = true;
+                        chargeStart = clientTick;
+                        ringSound = 0;
+                    }
+                    e.setCanceled(true);
+                }
+            } else if (quickCastCharging && chargeSlot >= 0) {
+                int ticks = (int) Math.max(0, clientTick - chargeStart);
+                lastCast = clientTick;
+                SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, chargeSlot, String.valueOf(ticks)));
+                chargeSlot = -1;
+                quickCastCharging = false;
+                e.setCanceled(true);
+            }
+        }
+    }
+
     // Fired inside the keyboard loop, after the hotbar binding counted the press and before vanilla reads it.
     // Press a hotbar key while the spell key is held: start charging that spell; release it: cast (held longer = stronger).
+    // Shift + V opens your bound Grimoire from anywhere!
     @SubscribeEvent
     public void onKey(InputEvent.KeyInputEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.player == null) {
+        if (mc.player == null || mc.currentScreen != null || !RelicClient.on() || PowerHud.data == null || !PowerHud.data.grimoire) {
+            chargeSlot = -1;
+            quickCastCharging = false;
             return;
         }
         KeyBinding[] hb = mc.gameSettings.keyBindsHotbar;
         int key = Keyboard.getEventKey();
         boolean down = Keyboard.getEventKeyState();
-        if (!down && chargeSlot >= 0 && key == hb[chargeSlot].getKeyCode()) {
-            int ticks = (int) (mc.player.ticksExisted - chargeStart);
-            lastCast = mc.player.ticksExisted;
+        if (down && KEY != null && key == KEY.getKeyCode() && net.minecraft.client.gui.GuiScreen.isShiftKeyDown()) {
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(8, 0, ""));
+            while (KEY.isPressed()) {
+                // drain
+            }
+            return;
+        }
+        if (!down && !quickCastCharging && chargeSlot >= 0 && key == hb[chargeSlot].getKeyCode()) {
+            int ticks = (int) Math.max(0, clientTick - chargeStart);
+            lastCast = clientTick;
             SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, chargeSlot, String.valueOf(ticks)));
             chargeSlot = -1;
             return;
@@ -124,14 +233,16 @@ public class SpellKeys {
                 pressed = true;
             }
             if (pressed && i < Magic.SPELLS && chargeSlot < 0) {
+                activeSlot = i;
                 if (PowerHud.spells()[i].rings <= 0) {
                     // instant spell: casts on the press
-                    lastCast = mc.player.ticksExisted;
+                    lastCast = clientTick;
                     SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, i, "0"));
                     continue;
                 }
                 chargeSlot = i;
-                chargeStart = mc.player.ticksExisted;
+                quickCastCharging = false;
+                chargeStart = clientTick;
                 ringSound = 0;
             }
         }
@@ -206,6 +317,9 @@ public class SpellKeys {
             }
         }
         org.lwjgl.opengl.GL11.glLineWidth(1F);
+        net.minecraft.client.renderer.GlStateManager.resetColor();
+        net.minecraft.client.renderer.GlStateManager.disableBlend();
+        net.minecraft.client.renderer.GlStateManager.enableLighting();
         net.minecraft.client.renderer.GlStateManager.enableCull();
         net.minecraft.client.renderer.GlStateManager.enableTexture2D();
         net.minecraft.client.renderer.GlStateManager.popMatrix();
@@ -253,6 +367,9 @@ public class SpellKeys {
         }
         t.draw();
         org.lwjgl.opengl.GL11.glLineWidth(1F);
+        net.minecraft.client.renderer.GlStateManager.resetColor();
+        net.minecraft.client.renderer.GlStateManager.disableBlend();
+        net.minecraft.client.renderer.GlStateManager.enableLighting();
         net.minecraft.client.renderer.GlStateManager.enableCull();
         net.minecraft.client.renderer.GlStateManager.enableTexture2D();
         net.minecraft.client.renderer.GlStateManager.popMatrix();

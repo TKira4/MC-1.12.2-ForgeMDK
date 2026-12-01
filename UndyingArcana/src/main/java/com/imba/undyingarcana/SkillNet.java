@@ -632,10 +632,13 @@ public final class SkillNet {
         }
     }
 
-    /** Mana, awakening and Grimoire state for the HUD and the Grimoire screen. */
+    /** Mana, stamina, combat stance, awakening and Grimoire state for the HUD and the Grimoire screen. */
     public static class MsgPower implements IMessage {
         public boolean on, canAwaken, grimoire;
-        public int mana, manaMax, awakeLeft, awakeCd;
+        public int mana, manaMax, stamina, staminaMax, awakeLeft, awakeCd;
+        /** Bitmask: 1 = guarding, 2 = parry window, 4 = riposte ready. */
+        public byte combatFlags;
+        public byte parryCd, dodgeCd;
         public byte[] plan = new byte[Builds.COUNT];
         public String elements = "-1,-1,0", spells = "";
         public int[] spellCd = new int[Magic.SPELLS];
@@ -656,6 +659,11 @@ public final class SkillNet {
             grimoire = buf.readBoolean();
             mana = buf.readShort();
             manaMax = buf.readShort();
+            stamina = buf.readShort();
+            staminaMax = buf.readShort();
+            combatFlags = buf.readByte();
+            parryCd = buf.readByte();
+            dodgeCd = buf.readByte();
             awakeLeft = buf.readShort();
             awakeCd = buf.readShort();
             buf.readBytes(plan);
@@ -680,6 +688,11 @@ public final class SkillNet {
             buf.writeBoolean(grimoire);
             buf.writeShort(mana);
             buf.writeShort(manaMax);
+            buf.writeShort(stamina);
+            buf.writeShort(staminaMax);
+            buf.writeByte(combatFlags);
+            buf.writeByte(parryCd);
+            buf.writeByte(dodgeCd);
             buf.writeShort(awakeLeft);
             buf.writeShort(awakeCd);
             buf.writeBytes(plan);
@@ -735,6 +748,10 @@ public final class SkillNet {
             p.getServerWorld().addScheduledTask(() -> {
                 if (msg.op == 1) {
                     Power.awaken(p);
+                } else if (msg.op == 20) {
+                    CombatActive.setParryHeld(p, msg.a != 0);
+                } else if (msg.op == 21) {
+                    CombatActive.dodge(p, msg.a);
                 } else {
                     Magic.act(p, msg.op, msg.a, msg.s);
                 }

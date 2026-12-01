@@ -70,20 +70,23 @@ public class GuiGrimoire extends GuiScreen {
         return -1;
     }
 
+    private int confirmEl = -1;
+
     // ------------------------------------------------------------------ input
     @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         super.mouseClicked(mx, my, button);
-        if (button > 1 || a.openT(0.28F) < 1) {
+        if (button != 0 || a.openT(0.28F) < 1) {
             return;
         }
         int[] el = PowerHud.elements();
         int open = el[8];
         for (int e = 0; e < Magic.ELEMENT.length; e++) {
-            if (button == 0 && UiKit.in(mx, my, tileX(e), tileY(e), 58, 16)) {
+            if (UiKit.in(mx, my, tileX(e), tileY(e), 58, 16)) {
                 int mine = slotOf(el, e);
                 if (mine >= 0) {
                     elSlot = mine; // select it (the one a new element replaces when all slots are full)
+                    confirmEl = -1;
                 } else {
                     int free = -1;
                     for (int i = 0; i < open && free < 0; i++) {
@@ -93,6 +96,7 @@ public class GuiGrimoire extends GuiScreen {
                     }
                     int target = free >= 0 ? free : (elSlot < open && el[elSlot] >= 0 ? elSlot : -1);
                     if (target >= 0) {
+                        confirmEl = -1;
                         SkillNet.NET.sendToServer(new SkillNet.MsgAct(2, target, String.valueOf(e)));
                         elSlot = target;
                     }
@@ -101,6 +105,7 @@ public class GuiGrimoire extends GuiScreen {
                 return;
             }
         }
+        confirmEl = -1;
         int rx = rx(), rw = x0 + W - 10 - rx;
         for (int t = 0; t < Magic.SPELLS; t++) {
             int ry = rowY(t);

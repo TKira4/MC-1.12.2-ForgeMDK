@@ -34,9 +34,9 @@ public final class SpellTerrain {
         return r.getBoolean(RULE) && Stats.on(w);
     }
 
-    /** Blast the terrain at a spell explosion of radius r (the damage radius). */
+    /** Blast the terrain at a spell explosion of radius r (requires the Breaker rune and uaSpellGrief). */
     public static void blast(SkillCtx c, Vec3d at, double r) {
-        if (c == null || c.p == null || c.w.isRemote || r < 2 || !on(c.w)) {
+        if (c == null || c.p == null || c.w.isRemote || r < 2 || !c.breaker || !c.p.capabilities.allowEdit || !on(c.w)) {
             return;
         }
         double cr = Math.min(MAX_R, r * 0.6);
@@ -63,7 +63,7 @@ public final class SpellTerrain {
                         continue;
                     }
                     float hard = st.getBlockHardness(c.w, pos);
-                    if (hard < 0 || hard >= 10F) {
+                    if (hard < 0 || hard >= 10F || b.getExplosionResistance(c.w, pos, c.p, null) >= 30.0F) {
                         continue;
                     }
                     BlockEvent.BreakEvent ev = new BlockEvent.BreakEvent(c.w, pos, st, c.p);

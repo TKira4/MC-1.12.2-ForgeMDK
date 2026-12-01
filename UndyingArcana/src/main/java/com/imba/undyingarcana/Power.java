@@ -45,6 +45,7 @@ public final class Power {
     public static final String[] AWAKENING = {"Titan", "Ascension", "Rampage", "Blade Storm", "Phantom", "Bastion", "Fortune"};
     private static final UUID KB_ID = UUID.fromString("f5a7b9c1-4d6e-4f80-b1a2-3c4d5e6f7081");
     private static final Map<UUID, float[]> AWAKE = new HashMap<>();
+    private static final Map<UUID, Long> AWAKE_UNTIL = new HashMap<>();
     private static final Map<UUID, Integer> SENT = new HashMap<>();
     public static net.minecraft.item.Item MANA_POTION;
 
@@ -63,6 +64,10 @@ public final class Power {
 
     public static void setMana(EntityPlayer p, float v) {
         p.getEntityData().setFloat("ua_mana", Math.max(0, Math.min(maxMana(p), v)));
+    }
+
+    public static void addMana(EntityPlayer p, float delta) {
+        setMana(p, mana(p) + delta);
     }
 
     /** Mana cost after Ascension (up to -50%, so charging many rings still costs mana). */
@@ -91,10 +96,10 @@ public final class Power {
         return slot == 0 ? 12 : slot == 2 ? 45 : 16 + 6 * Math.max(1, tier);
     }
 
-    // ------------------------------------------------------------------ focus
+    // ------------------------------------------------------------------ stamina (unified from focus; NBT key "ua_focus" kept for save compatibility)
     public static int maxFocus(EntityPlayer p) {
         int[] s = Stats.stats(p);
-        return 100 + (s[Builds.STR] + s[Builds.WPN]) / 2;
+        return 100 + (s[Builds.VIT] + s[Builds.STR] + s[Builds.WPN] + s[Builds.AGI]) / 2;
     }
 
     public static float focus(EntityPlayer p) {
@@ -106,38 +111,63 @@ public final class Power {
         p.getEntityData().setFloat("ua_focus", Math.max(0, Math.min(maxFocus(p), v)));
     }
 
-    /** Focus regeneration multiplier (Duelist set). */
+    public static void addFocus(EntityPlayer p, float delta) {
+        setFocus(p, focus(p) + delta);
+    }
+
+    /** Marks the last tick stamina was spent (for smooth regen ramp-up). */
+    public static void markStaminaSpent(EntityPlayer p) {
+        p.getEntityData().setLong("ua_stam_spent", p.world.getTotalWorldTime());
+    }
+
+    /** Stamina regeneration multiplier (Duelist set). */
     static float focusRegenMult(EntityPlayer p) {
         return Relics.set(p, Relics.DUELIST) >= 2 ? 1.5F : 1F;
     }
 
-    /** Focus cost after Blade Storm (up to -50%) and Duelist Bracers (-15%). */
+    /** Stamina cost for weapon skills after Blade Storm (up to -50%) and Duelist Bracers (-15%). */
     public static int focusCost(EntityPlayer p, int base) {
         return Math.round(base * (1.0F - 0.5F * strength(p, Builds.WPN)) * (Relics.has(p, Relics.DUELIST_BRACERS) ? 0.85F : 1F));
     }
 
-    /** True when the player has the focus (with a message when not). Creative always has it. */
+    /** True when the player has enough stamina for a weapon skill. Creative always has it. */
     public static boolean hasFocus(EntityPlayer p, int base) {
         if (p.capabilities.isCreativeMode) {
             return true;
         }
         int c = focusCost(p, base);
         if (focus(p) < c) {
-            p.sendStatusMessage(new TextComponentString("\u00a76Not enough focus \u00a77(" + (int) focus(p) + "/" + c
-                    + ") - land normal hits to recover it"), true);
+            p.sendStatusMessage(new TextComponentString("\u00a76Not enough stamina \u00a77(" + (int) focus(p) + "/" + c + ")"), true);
             return false;
         }
         return true;
     }
 
-    /** Takes focus; false (with a message) when there is not enough. */
+    /** Takes stamina for a weapon skill; false when there is not enough. */
     public static boolean spendFocus(EntityPlayer p, int base) {
         if (!hasFocus(p, base)) {
             return false;
         }
         if (!p.capabilities.isCreativeMode) {
             setFocus(p, focus(p) - focusCost(p, base));
+            markStaminaSpent(p);
         }
+        return true;
+    }
+
+    /** Direct stamina spend (Dodge / Parry / Guard) without weapon-skill discounts. */
+    public static boolean spendStamina(EntityPlayer p, float amount, boolean silent) {
+        if (p.capabilities.isCreativeMode) {
+            return true;
+        }
+        if (focus(p) < amount) {
+            if (!silent) {
+                p.sendStatusMessage(new TextComponentString("\u00a76Not enough stamina \u00a77(" + (int) focus(p) + "/" + (int) Math.ceil(amount) + ")"), true);
+            }
+            return false;
+        }
+        setFocus(p, focus(p) - amount);
+        markStaminaSpent(p);
         return true;
     }
 
@@ -145,15 +175,16 @@ public final class Power {
     /** Strength (0..1) of one stat's awakening for this player right now. */
     public static float strength(EntityPlayer p, int stat) {
         float[] a = AWAKE.get(p.getUniqueID());
-        if (a == null || p.world.getTotalWorldTime() >= (long) a[Builds.COUNT]) {
+        Long until = AWAKE_UNTIL.get(p.getUniqueID());
+        if (a == null || until == null || p.world.getTotalWorldTime() >= until) {
             return 0;
         }
         return a[stat];
     }
 
     public static boolean awake(EntityPlayer p) {
-        float[] a = AWAKE.get(p.getUniqueID());
-        return a != null && p.world.getTotalWorldTime() < (long) a[Builds.COUNT];
+        Long until = AWAKE_UNTIL.get(p.getUniqueID());
+        return until != null && AWAKE.containsKey(p.getUniqueID()) && p.world.getTotalWorldTime() < until;
     }
 
     /** Which stats this build awakens and how strongly. */
@@ -201,7 +232,7 @@ public final class Power {
     }
 
     public static void awaken(EntityPlayerMP p) {
-        if (!Stats.on(p.world)) {
+        if (!Stats.on(p.world) || p.isDead || p.isSpectator()) {
             return;
         }
         if (Stats.level(p) < AWAKEN_LEVEL) {
@@ -226,10 +257,11 @@ public final class Power {
             p.sendStatusMessage(new TextComponentString("\u00a77Awakening ready in " + (left / 20 + 1) + "s"), true);
             return;
         }
-        float[] a = new float[Builds.COUNT + 1];
+        int dur = AWAKEN_TICKS + (Relics.has(p, Relics.AMULET_AWAKENED) ? 60 : 0);
+        float[] a = new float[Builds.COUNT];
         System.arraycopy(plan, 0, a, 0, Builds.COUNT);
-        a[Builds.COUNT] = now + AWAKEN_TICKS + (Relics.has(p, Relics.AMULET_AWAKENED) ? 60 : 0);
         AWAKE.put(p.getUniqueID(), a);
+        AWAKE_UNTIL.put(p.getUniqueID(), now + dur);
         pdata(p).setLong("awk", now + Math.round(AWAKEN_CD * (Relics.has(p, Relics.POCKET_WATCH) ? 0.8F : 1F)));
         StringBuilder name = new StringBuilder();
         for (int st = 0; st < Builds.COUNT; st++) {
@@ -247,13 +279,13 @@ public final class Power {
         float vit = plan[Builds.VIT];
         if (vit > 0) {
             p.setAbsorptionAmount(p.getAbsorptionAmount() + 16 * vit);
-            p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, AWAKEN_TICKS, vit >= 1 ? 1 : 0));
+            p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, dur, vit >= 1 ? 1 : 0));
         }
         if (plan[Builds.STR] > 0) {
-            p.addPotionEffect(new PotionEffect(MobEffects.STRENGTH, AWAKEN_TICKS, 0));
+            p.addPotionEffect(new PotionEffect(MobEffects.STRENGTH, dur, 0));
         }
         if (plan[Builds.AGI] > 0) {
-            p.addPotionEffect(new PotionEffect(MobEffects.SPEED, AWAKEN_TICKS, plan[Builds.AGI] >= 1 ? 1 : 0));
+            p.addPotionEffect(new PotionEffect(MobEffects.SPEED, dur, plan[Builds.AGI] >= 1 ? 1 : 0));
         }
         if (plan[Builds.WPN] > 0) {
             for (int slot = 0; slot < 3; slot++) {
@@ -339,10 +371,29 @@ public final class Power {
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         EntityPlayer p = e.player;
-        if (e.phase != TickEvent.Phase.END || p.world.isRemote || !(p instanceof EntityPlayerMP) || !Stats.on(p.world)) {
+        if (e.phase != TickEvent.Phase.END || p.world.isRemote || !(p instanceof EntityPlayerMP)) {
+            return;
+        }
+        if (!Stats.on(p.world)) {
+            if (p.ticksExisted % 40 == 7) {
+                Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE), KB_ID, "UA titan", 0, 0);
+                sync((EntityPlayerMP) p, false);
+            }
             return;
         }
         long now = p.world.getTotalWorldTime();
+        // Smooth stamina regeneration every 4 ticks (5x/sec): 12/s base, x1.5 after 1.5s without spending, x0.35 while guarding
+        if (p.ticksExisted % 4 == 1) {
+            float sRate = 2.4F * focusRegenMult(p) * (Econ.blessed(p.world, 2) ? 1.2F : 1F);
+            if (CombatActive.isGuarding(p)) {
+                sRate *= 0.35F;
+            } else if (now - p.getEntityData().getLong("ua_stam_spent") > 30) {
+                sRate *= 1.5F;
+            }
+            if (focus(p) < maxFocus(p)) {
+                setFocus(p, focus(p) + sRate);
+            }
+        }
         if (p.ticksExisted % 20 == 7) {
             int mag = Stats.stats(p)[Builds.MAG];
             float regen = (2.0F + 0.06F * mag) * Food.manaMul(p) * (Relics.has(p, Relics.SAGE_DIADEM) ? 1.25F : 1F) * Catalyst.regenMult(p)
@@ -351,7 +402,6 @@ public final class Power {
                 regen *= 1.5F;
             }
             setMana(p, mana(p) + regen);
-            setFocus(p, focus(p) + 5 * focusRegenMult(p) * (Econ.blessed(p.world, 2) ? 1.2F : 1F));
             // awakening upkeep
             boolean on = awake(p);
             Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE), KB_ID, "UA titan",
@@ -399,6 +449,7 @@ public final class Power {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         AWAKE.remove(e.player.getUniqueID());
+        AWAKE_UNTIL.remove(e.player.getUniqueID());
         SENT.remove(e.player.getUniqueID());
     }
 
@@ -408,8 +459,11 @@ public final class Power {
         m.on = Stats.on(p.world);
         m.mana = (int) mana(p);
         m.manaMax = maxMana(p);
-        float[] a = AWAKE.get(p.getUniqueID());
-        m.awakeLeft = awake(p) ? (int) ((long) a[Builds.COUNT] - p.world.getTotalWorldTime()) : 0;
+        m.stamina = (int) focus(p);
+        m.staminaMax = maxFocus(p);
+        CombatActive.fill(p, m);
+        Long until = AWAKE_UNTIL.get(p.getUniqueID());
+        m.awakeLeft = awake(p) && until != null ? (int) Math.max(0L, until - p.world.getTotalWorldTime()) : 0;
         m.awakeCd = (int) Math.min(Short.MAX_VALUE, cooldownLeft(p));
         m.canAwaken = Stats.level(p) >= AWAKEN_LEVEL;
         float[] plan = plan(p);
@@ -424,7 +478,8 @@ public final class Power {
             m.relicCd[i] = (int) Relics.activeLeft(p, i);
             m.relicTotal[i] = Relics.activeTotal(p, i);
         }
-        int hash = java.util.Objects.hash(m.on, m.mana, m.manaMax, m.awakeLeft / 20, m.awakeCd / 20, m.canAwaken, java.util.Arrays.hashCode(m.plan),
+        int hash = java.util.Objects.hash(m.on, m.mana, m.manaMax, m.stamina, m.staminaMax, m.combatFlags, m.parryCd, m.dodgeCd,
+                m.awakeLeft / 20, m.awakeCd / 20, m.canAwaken, java.util.Arrays.hashCode(m.plan),
                 m.spells, m.elements, java.util.Arrays.hashCode(m.spellCd), m.relicMask, m.ringTicks, m.coins, m.relicCd[0] / 20, m.relicCd[1] / 20);
         Integer last = SENT.get(p.getUniqueID());
         if (force || last == null || last != hash) {

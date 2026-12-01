@@ -157,8 +157,7 @@ final class LegendArts {
         double d = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
         double bx = t.posX + dx / d * (t.width * 0.5 + 0.9), bz = t.posZ + dz / d * (t.width * 0.5 + 0.9);
         float yaw = (float) (Math.atan2(-dx, dz) * 180.0 / Math.PI) + 180.0F;
-        p.connection.setPlayerLocation(bx, t.posY, bz, yaw, p.rotationPitch);
-        p.fallDistance = 0;
+        SkillShapes.safeTeleport(p, bx, t.posY, bz, yaw, p.rotationPitch);
     }
 
     private static void killHeal(SkillCtx c, EntityLivingBase t, float hp) {

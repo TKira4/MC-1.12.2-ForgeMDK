@@ -10,6 +10,15 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class LegendBow extends ItemBow {
     public LegendBow() {
         setMaxDamage(1200);
+        addPropertyOverride(new net.minecraft.util.ResourceLocation("pull"), new net.minecraft.item.IItemPropertyGetter() {
+            @Override
+            public float apply(ItemStack stack, net.minecraft.world.World world, net.minecraft.entity.EntityLivingBase e) {
+                if (e == null || e.getActiveItemStack() != stack) {
+                    return 0.0F;
+                }
+                return (stack.getMaxItemUseDuration() - e.getItemInUseCount()) / 20.0F;
+            }
+        });
     }
 
     @Override

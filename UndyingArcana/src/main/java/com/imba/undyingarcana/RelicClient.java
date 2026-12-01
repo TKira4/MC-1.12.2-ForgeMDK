@@ -107,7 +107,8 @@ public class RelicClient {
     public void onAction(GuiScreenEvent.ActionPerformedEvent.Pre e) {
         if (e.getGui() instanceof GuiInventory && e.getButton().id == TAB_ID) {
             shown = !shown;
-            e.getGui().initGui(); // re-centre (potion list) and move the tab
+            GuiScreen gui = e.getGui();
+            gui.setWorldAndResolution(Minecraft.getMinecraft(), gui.width, gui.height);
             e.setCanceled(true);
         }
     }
@@ -173,6 +174,11 @@ public class RelicClient {
             String line = r.open() ? "\u00a77Empty - put a " + Relics.KIND_NAME[kind].toLowerCase() + " here"
                     : "\u00a7cLocked \u00a77- opens at level " + Relics.SLOT_LEVEL[r.index];
             g.drawHoveringText(Arrays.asList(name, line), e.getMouseX(), e.getMouseY());
+        } else if (e.getGui() instanceof GuiInventory && on()) {
+            int tx = g.getGuiLeft() + PX, ty = g.getGuiTop() + PY - 23;
+            if (e.getMouseX() >= tx && e.getMouseY() >= ty && e.getMouseX() < tx + 22 && e.getMouseY() < ty + 21) {
+                g.drawHoveringText(Arrays.asList(shown ? "Hide relics" : "Show relics"), e.getMouseX(), e.getMouseY());
+            }
         }
     }
 
@@ -228,12 +234,6 @@ public class RelicClient {
             GlStateManager.color(shown ? 0.45F : 0.35F, shown ? 0.3F : 0.33F, shown ? 0.8F : 0.33F, 1F);
             drawTexturedModalRect(x + 3, y + 3, sp, 16, 16);
             GlStateManager.color(1F, 1F, 1F, 1F);
-            if (hovered) {
-                GuiScreen s = mc.currentScreen;
-                if (s != null) {
-                    s.drawHoveringText(Arrays.asList(shown ? "Hide relics" : "Show relics"), mx, my);
-                }
-            }
         }
     }
 
@@ -333,40 +333,53 @@ public class RelicClient {
     }
 
     // ------------------------------------------------------------------ one-time key move
-    /** Other mods' keys that sit on Undying Arcana's default keys: id, the clashing default, new key (0 = none). */
+    /**
+     * Other mods' keys that sit on Undying Arcana's default keys: id, the clashing default, new key (0 = none), round.
+     * Each round runs once per install (its own marker file), so keys added later still move on installs that ran round 1.
+     */
     private static final Object[][] MOVE = {
-            {"key.journeymap.toggle_waypoints", Keyboard.KEY_Z, 0},
-            {"key.toolbelt.open", Keyboard.KEY_R, Keyboard.KEY_Y},
-            {"key.toolbelt.slot", Keyboard.KEY_V, 0},
-            {"key.mod_lavacow.special", Keyboard.KEY_G, Keyboard.KEY_N}};
+            {"key.journeymap.toggle_waypoints", Keyboard.KEY_Z, 0, 1},
+            {"key.toolbelt.open", Keyboard.KEY_R, Keyboard.KEY_Y, 1},
+            {"key.toolbelt.slot", Keyboard.KEY_V, 0, 1},
+            {"key.mod_lavacow.special", Keyboard.KEY_G, Keyboard.KEY_N, 1},
+            // Baubles stays as a library (Defiled Lands, Potion Fingers); its inventory key would clash with relic slot B
+            {"keybind.baublesinventory", Keyboard.KEY_B, 0, 2}};
+    private static final String[] FLAG = {"", "config/undyingarcana_keys.txt", "config/undyingarcana_keys2.txt"};
     private static boolean remapped;
 
-    /** Moves the clashing keys once per install (marker file in config/); later changes in Controls are left alone. */
+    /** Moves the clashing keys once per install and round; later changes in Controls are left alone. */
     private static void remapOnce(Minecraft mc) {
         if (remapped) {
             return;
         }
         remapped = true;
-        File flag = new File(mc.mcDataDir, "config/undyingarcana_keys.txt");
-        if (flag.exists()) {
-            return;
-        }
-        StringBuilder log = new StringBuilder("Undying Arcana moved these keys once:\n");
-        for (KeyBinding k : mc.gameSettings.keyBindings) {
-            for (Object[] m : MOVE) {
-                if (k.getKeyDescription().equals(m[0]) && k.getKeyCode() == (Integer) m[1] && k.getKeyModifier() == KeyModifier.NONE) {
-                    k.setKeyModifierAndCode(KeyModifier.NONE, (Integer) m[2]);
-                    log.append(m[0]).append(" -> ").append((Integer) m[2] == 0 ? "none" : Keyboard.getKeyName((Integer) m[2])).append('\n');
+        boolean changed = false;
+        for (int round = 1; round < FLAG.length; round++) {
+            File flag = new File(mc.mcDataDir, FLAG[round]);
+            if (flag.exists()) {
+                continue;
+            }
+            StringBuilder log = new StringBuilder("Undying Arcana moved these keys once:\n");
+            for (KeyBinding k : mc.gameSettings.keyBindings) {
+                for (Object[] m : MOVE) {
+                    if ((Integer) m[3] == round && k.getKeyDescription().equals(m[0]) && k.getKeyCode() == (Integer) m[1]
+                            && k.getKeyModifier() == KeyModifier.NONE) {
+                        k.setKeyModifierAndCode(KeyModifier.NONE, (Integer) m[2]);
+                        log.append(m[0]).append(" -> ").append((Integer) m[2] == 0 ? "none" : Keyboard.getKeyName((Integer) m[2])).append('\n');
+                        changed = true;
+                    }
                 }
             }
+            try {
+                flag.getParentFile().mkdirs();
+                Files.write(flag.toPath(), log.toString().getBytes(StandardCharsets.UTF_8));
+            } catch (java.io.IOException ignored) {
+                // the move simply runs again next start
+            }
         }
-        KeyBinding.resetKeyBindingArrayAndHash();
-        mc.gameSettings.saveOptions();
-        try {
-            flag.getParentFile().mkdirs();
-            Files.write(flag.toPath(), log.toString().getBytes(StandardCharsets.UTF_8));
-        } catch (java.io.IOException ignored) {
-            // the move simply runs again next start
+        if (changed) {
+            KeyBinding.resetKeyBindingArrayAndHash();
+            mc.gameSettings.saveOptions();
         }
     }
 }

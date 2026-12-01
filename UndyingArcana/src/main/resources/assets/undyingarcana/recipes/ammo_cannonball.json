@@ -1,0 +1,14 @@
+{
+  "type": "forge:ore_shapeless",
+  "group": "undyingarcana:ammo",
+  "ingredients": [
+    { "type": "forge:ore_dict", "ore": "ingotIron" },
+    { "type": "forge:ore_dict", "ore": "ingotIron" },
+    { "item": "minecraft:gunpowder" },
+    { "item": "minecraft:gunpowder" }
+  ],
+  "result": {
+    "item": "undyingarcana:ammo_cannonball",
+    "count": 2
+  }
+}

@@ -53,7 +53,7 @@ public final class Martial {
     public static final String[] FINISHER = {"Uppercut: x1.6 and launches", "Sweeping kick: hits everyone in front",
             "Rend: x1.4 and heavy bleed", "Shatter: x1.8 and a short stun", "Palm blast: blows the target away, heals 2",
             "Elemental burst around the target"};
-    private static final int[] MASTERY = {0, 200, 600, 1500, 3000};
+    private static final int[] MASTERY = {0, 200, 600, 1500, 3000, 6000};
     public static final int BRAWLER = 0, IRONLEG = 1, TIGER = 2, STONE = 3, PALM = 4, ARCANE = 5;
     /** Body poses sent to clients (MartialAnim). COMBAT only refreshes the guard stance and the worn style. */
     public static final int POSE_COMBAT = 0, POSE_UPPERCUT = 1, POSE_HOOK = 2, POSE_JAB_L = 3, POSE_JAB_R = 4, POSE_KICK_R = 5,
@@ -112,7 +112,7 @@ public final class Martial {
         return lv;
     }
 
-    /** The skill identity of the player's hands: the worn style when bare-handed or holding a fist weapon. */
+    /** The skill identity of the player's hands: the worn style when bare-handed (gauntlets/claws keep their own weapon skills). */
     public static SkillCatalog.Info heldInfo(EntityPlayer p) {
         ItemStack h = p.getHeldItemMainhand();
         SkillCatalog.Info in = SkillCatalog.identify(h);
@@ -122,9 +122,6 @@ public final class Martial {
         String type = "fist_" + ID[style(p)];
         if (h.isEmpty()) {
             return new SkillCatalog.Info("martial:" + ID[style(p)], type, "iron", "");
-        }
-        if (in != null && isMartialType(in.type) && in.legend.isEmpty()) {
-            return new SkillCatalog.Info(in.id, type, in.mat, "");
         }
         return in;
     }
@@ -139,6 +136,11 @@ public final class Martial {
         if (p instanceof EntityPlayerMP) {
             SkillNet.NET.sendTo(m, (EntityPlayerMP) p);
         }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        COMBO.remove(e.player.getUniqueID());
     }
 
     // ------------------------------------------------------------------ combo, passives, finishers

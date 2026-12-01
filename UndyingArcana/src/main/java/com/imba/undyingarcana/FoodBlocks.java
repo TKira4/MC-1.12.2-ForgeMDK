@@ -134,22 +134,28 @@ public final class FoodBlocks {
 
         @Override
         public void update() {
-            if (world == null || world.isRemote || world.getTotalWorldTime() % 20 != 3) {
+            if (world == null || world.isRemote || world.getTotalWorldTime() % 8000 != 3) {
                 return;
             }
             long now = world.getTotalWorldTime();
+            boolean changed = false;
             for (int i = 0; i < items.size(); i++) {
                 ItemStack s = items.get(i);
-                if (s.isEmpty() || Food.life(s) <= 0) {
+                long lf = Food.life(s);
+                if (s.isEmpty() || lf <= 0) {
                     continue;
                 }
                 if (!s.hasTagCompound() || !s.getTagCompound().hasKey(Food.BB)) {
-                    Food.stamp(s, now, Food.life(s));
+                    Food.stamp(s, now, lf);
+                    changed = true;
                 }
-                // a quarter of the speed: give back 15 of every 20 ticks
-                s.getTagCompound().setLong(Food.BB, s.getTagCompound().getLong(Food.BB) + 15);
+                // a quarter of the speed: give back 6000 (1 Food.BUCKET) of every 8000 ticks so stacks stay aligned
+                s.getTagCompound().setLong(Food.BB, s.getTagCompound().getLong(Food.BB) + Food.BUCKET);
+                changed = true;
             }
-            markDirty();
+            if (changed) {
+                markDirty();
+            }
         }
 
         @Override
@@ -339,8 +345,16 @@ public final class FoodBlocks {
         public void breakBlock(World w, BlockPos pos, IBlockState state) {
             TileEntity te = w.getTileEntity(pos);
             if (te instanceof TilePot) {
-                for (ItemStack s : ((TilePot) te).ingredients) {
+                TilePot pot = (TilePot) te;
+                for (ItemStack s : pot.ingredients) {
                     InventoryHelper.spawnItemStack(w, pos.getX(), pos.getY(), pos.getZ(), s);
+                }
+                if (pot.result != null && pot.servings > 0) {
+                    for (int i = 0; i < pot.servings; i++) {
+                        ItemStack stew = new ItemStack(Food.STEW);
+                        stew.setTagCompound(pot.result.copy());
+                        InventoryHelper.spawnItemStack(w, pos.getX(), pos.getY(), pos.getZ(), stew);
+                    }
                 }
             }
             super.breakBlock(w, pos, state);
@@ -388,6 +402,7 @@ public final class FoodBlocks {
                     world.playSound(null, pos, SoundEvents.ITEM_BOTTLE_FILL, SoundCategory.BLOCKS, 0.8F, 0.8F);
                     if (--servings <= 0) {
                         result = null;
+                        setWater(false);
                     }
                     markDirty();
                 } else {
@@ -400,22 +415,28 @@ public final class FoodBlocks {
                     if (!creative) {
                         p.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.BUCKET));
                     }
-                } else if (SurvivalItems.isWaterBottle(h)) {
+                } else if (SurvivalItems.isWaterBottle(h) || h.getItem() == SurvivalItems.DRINKS[0]) {
                     if (!creative) {
                         h.shrink(1);
-                        p.inventory.addItemStackToInventory(new ItemStack(Items.GLASS_BOTTLE));
+                        ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
+                        if (!p.inventory.addItemStackToInventory(bottle)) {
+                            p.dropItem(bottle, false);
+                        }
                     }
                 } else if (h.getItem() instanceof SurvivalItems.ItemFlask && SurvivalItems.ItemFlask.sips(h) >= 2) {
-                    SurvivalItems.ItemFlask.set(h, SurvivalItems.ItemFlask.sips(h) - 2, SurvivalItems.ItemFlask.quality(h));
+                    if (!creative) {
+                        SurvivalItems.ItemFlask.set(h, SurvivalItems.ItemFlask.sips(h) - 2, SurvivalItems.ItemFlask.quality(h));
+                    }
                 } else {
-                    msg(p, "\u00a77Fill the pot with water first (bucket, bottle or 2 sips from a flask).");
+                    msg(p, "\u00a77Fill the pot with water first (bucket, water bottle, purified water or 2 sips from a flask).");
                     return;
                 }
                 world.playSound(null, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 0.8F, 1.0F);
                 setWater(true);
                 return;
             }
-            if (h.getItem() instanceof ItemFood && h.getItem() != Food.STEW && h.getItem() != Food.SPOILED) {
+            if (h.getItem() instanceof ItemFood && h.getItem() != Food.STEW && h.getItem() != Food.SPOILED
+                    && h.getItem() != Items.ROTTEN_FLESH && h.getItem() != Items.SPIDER_EYE && h.getItem() != Items.POISONOUS_POTATO) {
                 if (ingredients.size() >= 4) {
                     msg(p, "\u00a77The pot is full (4 ingredients).");
                     return;
@@ -455,6 +476,9 @@ public final class FoodBlocks {
                 return;
             }
             cook++;
+            if (cook % 20 == 0) {
+                markDirty();
+            }
             if (cook % 10 == 0 && world instanceof WorldServer) {
                 ((WorldServer) world).spawnParticle(EnumParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 1,
                         0.15, 0.02, 0.15, 0.01);
@@ -499,7 +523,8 @@ public final class FoodBlocks {
             result = r;
             ingredients.clear();
             cook = 0;
-            setWater(false);
+            water = false;
+            markDirty();
             world.playSound(null, pos, SoundEvents.BLOCK_BREWING_STAND_BREW, SoundCategory.BLOCKS, 0.7F, 1.2F);
         }
 
