@@ -1,5 +1,18 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Econ;
+import com.imba.undyingarcana.Food;
+import com.imba.undyingarcana.FoodBlocks;
+import com.imba.undyingarcana.Jewelry;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.Martial;
+import com.imba.undyingarcana.ModItems;
+import com.imba.undyingarcana.Relics;
+import com.imba.undyingarcana.SurvivalItems;
+import com.imba.undyingarcana.UiKit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
@@ -12,45 +25,22 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Interactive animated visual diagrams & real hoverable item showcases for all 10 chapters
- * of the in-game Guide (U -> Guide tab). Client-only.
- */
-@SideOnly(Side.CLIENT)
+@SideOnly(value=Side.CLIENT)
 public final class GuideVisuals {
     public static final int BANNER_H = 58;
-
     private static final ResourceLocation[] STAT_ICONS = new ResourceLocation[7];
-    private static final String[] STAT_SHORT = {"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK"};
-    private static final int[] STAT_COL = {0xFFE05555, 0xFF55CCFF, 0xFFFFAA44, 0xFFFFE066, 0xFF66E077, 0xFF7799FF, 0xFFDD77FF};
-    private static final String[] STAT_TIP = {
-            "VIT: +HP & dmg reduction",
-            "MAG: Spell power & Mana",
-            "STR: Martial Arts & melee",
-            "WPN: Weapon skills & dmg",
-            "AGI: Speed, dodge & bows",
-            "DEF: Armor & Toughness",
-            "LCK: Crit, XP & loot rolls"
-    };
-
-    private static final ResourceLocation SPELL_NOVA = new ResourceLocation(UndyingArcana.MODID, "textures/gui/spell_nova.png");
-    private static final ResourceLocation SPELL_BOLT = new ResourceLocation(UndyingArcana.MODID, "textures/gui/spell_bolt.png");
-
-    // Lazily resolved real mod ItemStacks (so items are guaranteed registered when opened)
+    private static final String[] STAT_SHORT = new String[]{"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK"};
+    private static final int[] STAT_COL = new int[]{-2075307, -11154177, -21948, -8090, -10035081, -8939009, -2263041};
+    private static final String[] STAT_TIP = new String[]{"VIT: +HP & dmg reduction", "MAG: Spell power & Mana", "STR: Martial Arts & melee", "WPN: Weapon skills & dmg", "AGI: Speed, dodge & bows", "DEF: Armor & Toughness", "LCK: Crit, XP & loot rolls"};
+    private static final ResourceLocation SPELL_NOVA = new ResourceLocation("undyingarcana", "textures/gui/spell_nova.png");
+    private static final ResourceLocation SPELL_BOLT = new ResourceLocation("undyingarcana", "textures/gui/spell_bolt.png");
     private static ItemStack[] cache;
-
-    static {
-        String[] n = {"vitality", "magic", "strength", "weapons", "agility", "defense", "luck"};
-        for (int i = 0; i < n.length; i++) {
-            STAT_ICONS[i] = new ResourceLocation(UndyingArcana.MODID, "textures/gui/stat_" + n[i] + ".png");
-        }
-    }
 
     private GuideVisuals() {
     }
 
     private static ItemStack byId(String id, Item fallback) {
-        Item it = Item.getByNameOrId(id);
+        Item it = Item.getByNameOrId((String)id);
         return new ItemStack(it != null ? it : fallback);
     }
 
@@ -68,83 +58,62 @@ public final class GuideVisuals {
         ItemStack hotCocoa = SurvivalItems.DRINKS[3] != null ? new ItemStack(SurvivalItems.DRINKS[3]) : new ItemStack(Items.POTIONITEM);
         ItemStack salt = Food.SALT_ITEM != null ? new ItemStack(Food.SALT_ITEM) : new ItemStack(Items.SUGAR);
         ItemStack recall = Econ.RECALL_SCROLL != null ? new ItemStack(Econ.RECALL_SCROLL) : new ItemStack(Items.PAPER);
-
-        cache = new ItemStack[]{
-                byId("undyingarcana:arm_katana_arcane", Items.DIAMOND_SWORD),       // 0
-                byId("undyingarcana:arm_gauntlets_steel", Items.IRON_SWORD),        // 1
-                new ItemStack(Items.SHIELD),                                         // 2
-                manual,                                                              // 3
-                byId("undyingarcana:gun_rifle", Items.BOW),                          // 4
-                new ItemStack(ModItems.STORM_ARROW != null ? ModItems.STORM_ARROW : Items.ARROW), // 5
-                byId("undyingarcana:arm_wand_arcane", Items.BLAZE_ROD),              // 6
-                byId("undyingarcana:arm_staff_soulforged", Items.STICK),             // 7
-                byId("undyingarcana:arm_orb_arcane", Items.ENDER_PEARL),             // 8
-                grimoire,                                                            // 9
-                new ItemStack(ModItems.RELIC_SHARD, 8),                              // 10
-                new ItemStack(ModItems.RELIC_ALTAR),                                 // 11
-                relic,                                                               // 12
-                new ItemStack(ModItems.JEWELER),                                     // 13
-                jewel,                                                               // 14
-                bp,                                                                  // 15
-                new ItemStack(ModItems.MYTHIC_CORE != null ? ModItems.MYTHIC_CORE : Items.NETHER_STAR), // 16
-                byId("undyingarcana:legend_stormcaller", Items.DIAMOND_SWORD),       // 17
-                new ItemStack(ModItems.SOUL_COIN),                                   // 18
-                new ItemStack(ModItems.EXCHANGE),                                    // 19
-                recall,                                                              // 20
-                new ItemStack(ModItems.SHRINE),                                      // 21
-                waterskin,                                                           // 22
-                pureWater,                                                           // 23
-                hotCocoa,                                                            // 24
-                new ItemStack(FoodBlocks.POT),                                       // 25
-                salt,                                                                // 26
-                new ItemStack(FoodBlocks.ICEBOX),                                    // 27
-                byId("undyingarcana:sigil_infernal_brute", Items.SKULL),             // 28
-                byId("undyingarcana:sigil_frost_lich", Items.SKULL),                 // 29
-                byId("undyingarcana:sigil_thunder_warden", Items.SKULL),             // 30
-                byId("undyingarcana:sigil_undying_king", Items.SKULL)                // 31
-        };
+        cache = new ItemStack[]{GuideVisuals.byId("undyingarcana:arm_katana_arcane", Items.DIAMOND_SWORD), GuideVisuals.byId("undyingarcana:arm_gauntlets_steel", Items.IRON_SWORD), new ItemStack(Items.SHIELD), manual, GuideVisuals.byId("undyingarcana:gun_rifle", Items.BOW), new ItemStack(ModItems.STORM_ARROW != null ? ModItems.STORM_ARROW : Items.ARROW), GuideVisuals.byId("undyingarcana:arm_wand_arcane", Items.BLAZE_ROD), GuideVisuals.byId("undyingarcana:arm_staff_soulforged", Items.STICK), GuideVisuals.byId("undyingarcana:arm_orb_arcane", Items.ENDER_PEARL), grimoire, new ItemStack(ModItems.RELIC_SHARD, 8), new ItemStack(ModItems.RELIC_ALTAR), relic, new ItemStack(ModItems.JEWELER), jewel, bp, new ItemStack(ModItems.MYTHIC_CORE != null ? ModItems.MYTHIC_CORE : Items.NETHER_STAR), GuideVisuals.byId("undyingarcana:legend_stormcaller", Items.DIAMOND_SWORD), new ItemStack(ModItems.SOUL_COIN), new ItemStack(ModItems.EXCHANGE), recall, new ItemStack(ModItems.SHRINE), waterskin, pureWater, hotCocoa, new ItemStack(FoodBlocks.POT), salt, new ItemStack(FoodBlocks.ICEBOX), GuideVisuals.byId("undyingarcana:sigil_infernal_brute", Items.SKULL), GuideVisuals.byId("undyingarcana:sigil_frost_lich", Items.SKULL), GuideVisuals.byId("undyingarcana:sigil_thunder_warden", Items.SKULL), GuideVisuals.byId("undyingarcana:sigil_undying_king", Items.SKULL)};
         return cache;
     }
 
-    /**
-     * Renders the chapter's visual banner inside (x, y, w, BANNER_H).
-     * Returns an ItemStack if the mouse hovers over a showcased item (for tooltip rendering), or null.
-     */
-    public static ItemStack draw(int chapter, Minecraft mc, FontRenderer fr, RenderItem ri,
-                                 int x, int y, int w, int mx, int my, float time) {
-        int accent = accentFor(chapter);
-        UiKit.inset(x, y, w, BANNER_H, 0xE60B0F16);
+    public static ItemStack draw(int chapter, Minecraft mc, FontRenderer fr, RenderItem ri, int x, int y, int w, int mx, int my, float time) {
+        int accent = GuideVisuals.accentFor(chapter);
+        UiKit.inset(x, y, w, 58, -435482858);
         UiKit.rect(x + 1, y + 1, x + w - 1, y + 2, accent);
         GlStateManager.enableBlend();
-
         switch (chapter) {
-            case 0: return drawQuickStart(fr, x, y, w, time);
-            case 1: return drawActiveCombat(fr, ri, x, y, w, time);
-            case 2: return drawStatsBuilds(mc, fr, x, y, w, mx, my, time);
-            case 3: return drawArmory(fr, ri, x, y, w, mx, my, time);
-            case 4: return drawSpellBlade(mc, fr, ri, x, y, w, mx, my, time);
-            case 5: return drawReactions(fr, x, y, w, time);
-            case 6: return drawGearRelics(fr, ri, x, y, w, mx, my);
-            case 7: return drawEconomy(fr, ri, x, y, w, mx, my);
-            case 8: return drawSurvival(fr, ri, x, y, w, mx, my);
-            case 9: return drawBosses(fr, ri, x, y, w, mx, my, time);
-            default: return null;
+            case 0: {
+                return GuideVisuals.drawQuickStart(fr, x, y, w, time);
+            }
+            case 1: {
+                return GuideVisuals.drawActiveCombat(fr, ri, x, y, w, time);
+            }
+            case 2: {
+                return GuideVisuals.drawStatsBuilds(mc, fr, x, y, w, mx, my, time);
+            }
+            case 3: {
+                return GuideVisuals.drawArmory(fr, ri, x, y, w, mx, my, time);
+            }
+            case 4: {
+                return GuideVisuals.drawSpellBlade(mc, fr, ri, x, y, w, mx, my, time);
+            }
+            case 5: {
+                return GuideVisuals.drawReactions(fr, x, y, w, time);
+            }
+            case 6: {
+                return GuideVisuals.drawGearRelics(fr, ri, x, y, w, mx, my);
+            }
+            case 7: {
+                return GuideVisuals.drawEconomy(fr, ri, x, y, w, mx, my);
+            }
+            case 8: {
+                return GuideVisuals.drawSurvival(fr, ri, x, y, w, mx, my);
+            }
+            case 9: {
+                return GuideVisuals.drawBosses(fr, ri, x, y, w, mx, my, time);
+            }
+            case 10: {
+                return GuideVisuals.drawClassBuilds(fr, x, y, w, time);
+            }
         }
+        return null;
     }
 
-    private static int accentFor(int ch) {
-        int[] cols = {
-                0xFF66CCFF, 0xFFFFC840, 0xFFDD88FF, 0xFFFF8855, 0xFF77AAFF,
-                0xFFFF6644, 0xFFE8B848, 0xFFFFD858, 0xFF66DD88, 0xFFFF5566
-        };
-        return ch >= 0 && ch < cols.length ? cols[ch] : 0xFF66CCFF;
+    static int accentFor(int ch) {
+        int[] cols = new int[]{-10040065, -14272, -2258689, -30635, -8934657, -39356, -1525688, -10152, -10035832, -43674, -5599280};
+        return ch >= 0 && ch < cols.length ? cols[ch] : -10040065;
     }
 
-    // ------------------------------------------------------------------ shared helpers
     private static ItemStack slot(RenderItem ri, FontRenderer fr, ItemStack s, int x, int y, int mx, int my, ItemStack hovered) {
         boolean over = UiKit.in(mx, my, x, y, 18, 18);
-        UiKit.rect(x, y, x + 18, y + 18, over ? 0xFFE0B040 : 0xFF2C261E);
-        UiKit.rect(x + 1, y + 1, x + 17, y + 17, over ? 0xFF2E2618 : 0xFF141210);
+        UiKit.rect(x, y, x + 18, y + 18, over ? -2052032 : -13883874);
+        UiKit.rect(x + 1, y + 1, x + 17, y + 17, over ? -13752808 : -15461872);
         if (!s.isEmpty()) {
             UiKit.item(ri, s, x + 1, y + 1);
             if (s.getCount() > 1) {
@@ -156,16 +125,16 @@ public final class GuideVisuals {
     }
 
     private static void keycap(FontRenderer fr, int x, int y, int w, String key, String sub, int accent, boolean glow) {
-        int bg = glow ? UiKit.blend(0xFF1C222E, accent, 0.28F) : 0xFF161A22;
-        int edge = glow ? accent : 0xFF4A4E58;
-        UiKit.rect(x, y, x + w, y + 13, 0xFF06070A);
+        int bg = glow ? UiKit.blend(-14933458, accent, 0.28f) : -15328734;
+        int edge = glow ? accent : -11907496;
+        UiKit.rect(x, y, x + w, y + 13, -16382198);
         UiKit.rect(x + 1, y + 1, x + w - 1, y + 12, bg);
         UiKit.rect(x + 1, y + 1, x + w - 1, y + 2, edge);
         int kw = fr.getStringWidth(key);
-        fr.drawStringWithShadow(key, x + (w - kw) / 2, y + 3, glow ? 0xFFFFFF : 0xFFE6B0);
+        fr.drawStringWithShadow(key, x + (w - kw) / 2, y + 3, glow ? 0xFFFFFF : 16770736);
         if (sub != null && !sub.isEmpty()) {
             int sw = fr.getStringWidth(sub);
-            fr.drawString(sub, x + (w - sw) / 2, y + 14, 0x98A2B0);
+            fr.drawString(sub, x + (w - sw) / 2, y + 14, 10003120);
         }
     }
 
@@ -178,265 +147,262 @@ public final class GuideVisuals {
 
     private static void iconTex(Minecraft mc, ResourceLocation tex, int x, int y, int size) {
         mc.getTextureManager().bindTexture(tex);
-        GlStateManager.color(1F, 1F, 1F, 1F);
+        GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
         GlStateManager.enableBlend();
-        Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, size, size, size, size);
+        Gui.drawModalRectWithCustomSizedTexture((int)x, (int)y, (float)0.0f, (float)0.0f, (int)size, (int)size, (float)size, (float)size);
     }
 
-    // ------------------------------------------------------------------ 0. Quick Start (Keycap map)
     private static ItemStack drawQuickStart(FontRenderer fr, int x, int y, int w, float time) {
-        int hi = ((int) (time * 1.4F)) % 8;
-        int x1 = x + 6, y1 = y + 5;
-        keycap(fr, x1, y1, 22, "U", "Guide", 0xFF66CCFF, hi == 0);
-        keycap(fr, x1 + 26, y1, 22, "K", "Stats", 0xFFDD88FF, hi == 1);
-        keycap(fr, x1 + 52, y1, 44, "Z / X / C", "Skills", 0xFFFFAA44, hi == 2);
-        keycap(fr, x1 + 100, y1, 46, "Left Alt", "Parry", 0xFFFFD840, hi == 3);
-
+        int hi = (int)(time * 1.4f) % 8;
+        int x1 = x + 6;
+        int y1 = y + 5;
+        GuideVisuals.keycap(fr, x1, y1, 22, "U", "Guide", -10040065, hi == 0);
+        GuideVisuals.keycap(fr, x1 + 26, y1, 22, "K", "Stats", -2258689, hi == 1);
+        GuideVisuals.keycap(fr, x1 + 52, y1, 44, "Z / X / C", "Skills", -21948, hi == 2);
+        GuideVisuals.keycap(fr, x1 + 100, y1, 46, "Left Alt", "Parry", -10176, hi == 3);
         int y2 = y + 31;
-        keycap(fr, x1, y2, 46, "WASD x2", "Dodge", 0xFF66EEAA, hi == 4);
-        keycap(fr, x1 + 50, y2, 42, "Shift+V", "Grimoire", 0xFF77AAFF, hi == 5);
-        keycap(fr, x1 + 96, y2, 22, "G", "Awkn", 0xFFFF6688, hi == 6);
-        keycap(fr, x1 + 122, y2, 24, "R/B", "Relic", 0xFFE8B848, hi == 7);
+        GuideVisuals.keycap(fr, x1, y2, 46, "WASD x2", "Dodge", -10031446, hi == 4);
+        GuideVisuals.keycap(fr, x1 + 50, y2, 42, "Shift+V", "Grimoire", -8934657, hi == 5);
+        GuideVisuals.keycap(fr, x1 + 96, y2, 22, "G", "Awkn", -39288, hi == 6);
+        GuideVisuals.keycap(fr, x1 + 122, y2, 24, "R/B", "Relic", -1525688, hi == 7);
         return null;
     }
 
-    // ------------------------------------------------------------------ 1. Active Combat (Live Parry Timeline)
     private static ItemStack drawActiveCombat(FontRenderer fr, RenderItem ri, int x, int y, int w, float time) {
-        float phase = (time % 2.6F) / 2.6F; // 0..1 loop
-        int bx = x + 6, bw = w - 12, by = y + 15, bh = 12;
-        int wWind = Math.round(bw * 0.34F);
-        int wParry = Math.round(bw * 0.32F);
+        float phase = time % 2.6f / 2.6f;
+        int bx = x + 6;
+        int bw = w - 12;
+        int by = y + 15;
+        int bh = 12;
+        int wWind = Math.round((float)bw * 0.34f);
+        int wParry = Math.round((float)bw * 0.32f);
         int wGuard = bw - wWind - wParry;
-
         fr.drawString("Enemy Windup", bx, y + 5, 0xFFBB55);
-        fr.drawString("PARRY!", bx + wWind + 6, y + 5, 0xFFFFE066);
+        fr.drawString("PARRY!", bx + wWind + 6, y + 5, -8090);
         fr.drawString("Guard", bx + wWind + wParry + 6, y + 5, 0x77BBFF);
-
-        // Timeline bar segments
-        UiKit.rect(bx, by, bx + bw, by + bh, 0xFF000000);
-        UiKit.rect(bx + 1, by + 1, bx + wWind, by + bh - 1, 0xFF7A4414);
-        UiKit.rect(bx + wWind, by + 1, bx + wWind + wParry, by + bh - 1, 0xFFCCA020);
-        UiKit.rect(bx + wWind + wParry, by + 1, bx + bw - 1, by + bh - 1, 0xFF224E7A);
-
-        // Animated sweeping cursor
-        int cx = bx + 1 + Math.round((bw - 4) * phase);
-        UiKit.rect(cx - 1, by - 2, cx + 2, by + bh + 2, 0xFFFFFFFF);
-
-        // Status readout below timeline
-        boolean inWind = phase < 0.34F;
-        boolean inParry = phase >= 0.34F && phase < 0.66F;
+        UiKit.rect(bx, by, bx + bw, by + bh, -16777216);
+        UiKit.rect(bx + 1, by + 1, bx + wWind, by + bh - 1, -8764396);
+        UiKit.rect(bx + wWind, by + 1, bx + wWind + wParry, by + bh - 1, -3366880);
+        UiKit.rect(bx + wWind + wParry, by + 1, bx + bw - 1, by + bh - 1, -14528902);
+        int cx = bx + 1 + Math.round((float)(bw - 4) * phase);
+        UiKit.rect(cx - 1, by - 2, cx + 2, by + bh + 2, -1);
+        boolean inWind = phase < 0.34f;
+        boolean inParry = phase >= 0.34f && phase < 0.66f;
         int sy = y + 32;
-        UiKit.item(ri, items()[2], bx, sy); // shield icon
+        UiKit.item(ri, GuideVisuals.items()[2], bx, sy);
         if (inParry) {
-            badge(fr, bx + 22, sy + 2, bw - 22, 14, "PERFECT PARRY! +20 STA", 0xFF3E3010, 0xFFFFD840, 0xFFFFEE88);
+            GuideVisuals.badge(fr, bx + 22, sy + 2, bw - 22, 14, "PERFECT PARRY! +20 STA", -12701680, -10176, -4472);
         } else if (inWind) {
-            badge(fr, bx + 22, sy + 2, bw - 22, 14, "Amber Glint -> Tap Alt!", 0xFF2C1A0E, 0xFFFF9933, 0xFFFFCC77);
+            GuideVisuals.badge(fr, bx + 22, sy + 2, bw - 22, 14, "Amber Glint -> Tap Alt!", -13886962, -26317, -13193);
         } else {
-            badge(fr, bx + 22, sy + 2, bw - 22, 14, "Hold Alt: Guard (-60% dmg)", 0xFF142438, 0xFF5599EE, 0xFFAAD8FF);
+            GuideVisuals.badge(fr, bx + 22, sy + 2, bw - 22, 14, "Hold Alt: Guard (-60% dmg)", -15457224, -11167250, -5580545);
         }
         return null;
     }
 
-    // ------------------------------------------------------------------ 2. Stats & Builds (7 Stat Icons + Progression)
     private static ItemStack drawStatsBuilds(Minecraft mc, FontRenderer fr, int x, int y, int w, int mx, int my, float time) {
         int step = (w - 10) / 7;
         int hoverIdx = -1;
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 7; ++i) {
             int ix = x + 6 + i * step;
             boolean over = UiKit.in(mx, my, ix - 1, y + 4, step, 26);
             if (over) {
                 hoverIdx = i;
             }
-            UiKit.rect(ix, y + 5, ix + 18, y + 23, over ? STAT_COL[i] : 0xFF28262A);
-            UiKit.rect(ix + 1, y + 6, ix + 17, y + 22, 0xFF141218);
-            iconTex(mc, STAT_ICONS[i], ix + 1, y + 6, 16);
+            UiKit.rect(ix, y + 5, ix + 18, y + 23, over ? STAT_COL[i] : -14146006);
+            UiKit.rect(ix + 1, y + 6, ix + 17, y + 22, -15461864);
+            GuideVisuals.iconTex(mc, STAT_ICONS[i], ix + 1, y + 6, 16);
             int tw = fr.getStringWidth(STAT_SHORT[i]);
             fr.drawString(STAT_SHORT[i], ix + (18 - tw) / 2, y + 24, over ? 0xFFFFFF : STAT_COL[i]);
         }
-
         int py = y + 37;
         if (hoverIdx >= 0) {
-            badge(fr, x + 6, py, w - 12, 15, STAT_TIP[hoverIdx], 0xFF1B1526, STAT_COL[hoverIdx], 0xFFFFFF);
+            GuideVisuals.badge(fr, x + 6, py, w - 12, 15, STAT_TIP[hoverIdx], -15002330, STAT_COL[hoverIdx], 0xFFFFFF);
         } else {
-            float prog = (time % 3.0F) / 3.0F;
-            UiKit.bar(x + 6, py + 11, w - 12, 4, prog, 0xFF9955DD, 0xFFE0AAFF);
+            float prog = time % 3.0f / 3.0f;
+            UiKit.bar(x + 6, py + 11, w - 12, 4, prog, -6728227, -2053377);
             fr.drawString("Lv1 Free", x + 6, py, 0x8CFF8C);
-            fr.drawString("Lv16 BUILD", x + w / 2 - 26, py, 0xFFD050);
+            fr.drawString("Lv16 BUILD", x + w / 2 - 26, py, 16765008);
             fr.drawString("Lv60 [G]", x + w - 48, py, 0xFF77AA);
         }
         return null;
     }
 
-    // ------------------------------------------------------------------ 3. Weapons, Arts & Guns
     private static ItemStack drawArmory(FontRenderer fr, RenderItem ri, int x, int y, int w, int mx, int my, float time) {
-        ItemStack[] it = items();
+        ItemStack[] it = GuideVisuals.items();
         ItemStack hov = null;
-        int[] idx = {0, 1, 2, 3, 4, 5};
+        int[] idx = new int[]{0, 1, 2, 3, 4, 5};
         int startX = x + (w - (idx.length * 22 - 4)) / 2;
-        for (int i = 0; i < idx.length; i++) {
-            hov = slot(ri, fr, it[idx[i]], startX + i * 22, y + 6, mx, my, hov);
+        for (int i = 0; i < idx.length; ++i) {
+            hov = GuideVisuals.slot(ri, fr, it[idx[i]], startX + i * 22, y + 6, mx, my, hov);
         }
-        int active = ((int) (time * 1.6F)) % 3;
+        int active = (int)(time * 1.6f) % 3;
         int by = y + 32;
-        badge(fr, x + 6, by, 44, 18, "Z Quick", active == 0 ? 0xFF3A3014 : 0xFF181612, active == 0 ? 0xFFFFD050 : 0xFF4A4230, 0xFFE8B0);
-        fr.drawString("->", x + 52, by + 5, 0xFFE080);
-        badge(fr, x + 62, by, 44, 18, "X Heavy", active == 1 ? 0xFF3A2414 : 0xFF181612, active == 1 ? 0xFFFF9944 : 0xFF4A4230, 0xFFCC99);
-        fr.drawString("->", x + 108, by + 5, 0xFFE080);
-        badge(fr, x + 118, by, 34, 18, "C Art", active == 2 ? 0xFF34183A : 0xFF181612, active == 2 ? 0xFFDD66FF : 0xFF4A4230, 0xEEAAFF);
+        GuideVisuals.badge(fr, x + 6, by, 44, 18, "Z Quick", active == 0 ? -12963820 : -15198702, active == 0 ? -12208 : -11910608, 16771248);
+        fr.drawString("->", x + 52, by + 5, 16769152);
+        GuideVisuals.badge(fr, x + 62, by, 44, 18, "X Heavy", active == 1 ? -12966892 : -15198702, active == 1 ? -26300 : -11910608, 0xFFCC99);
+        fr.drawString("->", x + 108, by + 5, 16769152);
+        GuideVisuals.badge(fr, x + 118, by, 34, 18, "C Art", active == 2 ? -13363142 : -15198702, active == 2 ? -2267393 : -11910608, 0xEEAAFF);
         return hov;
     }
 
-    // ------------------------------------------------------------------ 4. Grimoire & Spell-Blade
     private static ItemStack drawSpellBlade(Minecraft mc, FontRenderer fr, RenderItem ri, int x, int y, int w, int mx, int my, float time) {
-        ItemStack[] it = items();
+        ItemStack[] it = GuideVisuals.items();
         ItemStack hov = null;
-        // Top row: Sword + Off-Hand Wand -> Imbue | Grimoire + Staff + Orb
         int sx = x + 4;
-        hov = slot(ri, fr, it[0], sx, y + 6, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[0], sx, y + 6, mx, my, hov);
         fr.drawString("+", sx + 19, y + 11, 0x66CCFF);
-        hov = slot(ri, fr, it[6], sx + 26, y + 6, mx, my, hov);
-        fr.drawString("=", sx + 45, y + 11, 0xFFD050);
-        badge(fr, sx + 53, y + 8, 34, 14, "IMBUE", 0xFF182A3A, 0xFF66CCFF, 0xAAE8FF);
-        hov = slot(ri, fr, it[9], sx + 92, y + 6, mx, my, hov);
-        hov = slot(ri, fr, it[7], sx + 112, y + 6, mx, my, hov);
-        hov = slot(ri, fr, it[8], sx + 132, y + 6, mx, my, hov);
-
-        // Bottom row: Arcane Parry -> Free When Hurt Spell
+        hov = GuideVisuals.slot(ri, fr, it[6], sx + 26, y + 6, mx, my, hov);
+        fr.drawString("=", sx + 45, y + 11, 16765008);
+        GuideVisuals.badge(fr, sx + 53, y + 8, 34, 14, "IMBUE", -15193542, -10040065, 11200767);
+        hov = GuideVisuals.slot(ri, fr, it[9], sx + 92, y + 6, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[7], sx + 112, y + 6, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[8], sx + 132, y + 6, mx, my, hov);
         int by = y + 32;
-        boolean pulse = ((int) (time * 2.0F)) % 2 == 0;
-        badge(fr, sx, by, 44, 18, "Alt Parry", pulse ? 0xFF3E3010 : 0xFF1C1A16, 0xFFFFD840, 0xFFFFEE88);
+        boolean pulse = (int)(time * 2.0f) % 2 == 0;
+        GuideVisuals.badge(fr, sx, by, 44, 18, "Alt Parry", pulse ? -12701680 : -14935530, -10176, -4472);
         fr.drawString("->", sx + 46, by + 5, 0x66CCFF);
-        iconTex(mc, pulse ? SPELL_NOVA : SPELL_BOLT, sx + 57, by + 1, 16);
-        badge(fr, sx + 75, by, w - 83, 18, "FREE +25 MP", pulse ? 0xFF1E2044 : 0xFF14182C, 0xFF88AAFF, 0xCCDDFF);
+        GuideVisuals.iconTex(mc, pulse ? SPELL_NOVA : SPELL_BOLT, sx + 57, by + 1, 16);
+        GuideVisuals.badge(fr, sx + 75, by, w - 83, 18, "FREE +25 MP", pulse ? -14802876 : -15460308, -7820545, 0xCCDDFF);
         return hov;
     }
 
-    // ------------------------------------------------------------------ 5. Elemental Reactions (3x2 visual card grid)
     private static ItemStack drawReactions(FontRenderer fr, int x, int y, int w, float time) {
-        String[] formula = {"Fire+Ice", "3x Ice", "Bolt+Wet", "Wind+Fir", "Pois+Fir", "Hol+Dark"};
-        String[] result = {"STEAM", "SHATTER", "OVERLD", "STORM", "TOXIC", "ECLIPSE"};
-        int[] cols = {0xFFFF7755, 0xFF66DDFF, 0xFFFFD844, 0xFFFF9933, 0xFF88EE44, 0xFFDD66FF};
-        int hi = ((int) (time * 1.5F)) % 6;
+        String[] formula = new String[]{"Fire+Ice", "3x Ice", "Bolt+Wet", "Wind+Fir", "Pois+Fir", "Hol+Dark"};
+        String[] result = new String[]{"STEAM", "SHATTER", "OVERLD", "STORM", "TOXIC", "ECLIPSE"};
+        int[] cols = new int[]{-34987, -10035713, -10172, -26317, -7803324, -2267393};
+        int hi = (int)(time * 1.5f) % 6;
         int cw = (w - 16) / 3;
-        for (int i = 0; i < 6; i++) {
-            int col = i % 3, row = i / 3;
+        for (int i = 0; i < 6; ++i) {
+            int col = i % 3;
+            int row = i / 3;
             int rx0 = x + 5 + col * (cw + 3);
             int ry0 = y + 5 + row * 25;
             boolean glow = i == hi;
-            UiKit.rect(rx0, ry0, rx0 + cw, ry0 + 23, glow ? cols[i] : 0xFF282420);
-            UiKit.rect(rx0 + 1, ry0 + 1, rx0 + cw - 1, ry0 + 22, glow ? 0xFF1E1A24 : 0xFF111014);
+            UiKit.rect(rx0, ry0, rx0 + cw, ry0 + 23, glow ? cols[i] : -14146528);
+            UiKit.rect(rx0 + 1, ry0 + 1, rx0 + cw - 1, ry0 + 22, glow ? -14804444 : -15658988);
             UiKit.rect(rx0 + 1, ry0 + 1, rx0 + cw - 1, ry0 + 2, cols[i]);
             int fw = fr.getStringWidth(formula[i]);
-            fr.drawString(formula[i], rx0 + (cw - fw) / 2, ry0 + 4, 0xC8C0B4);
+            fr.drawString(formula[i], rx0 + (cw - fw) / 2, ry0 + 4, 13156532);
             int rw = fr.getStringWidth(result[i]);
             fr.drawStringWithShadow(result[i], rx0 + (cw - rw) / 2, ry0 + 13, cols[i]);
         }
         return null;
     }
 
-    // ------------------------------------------------------------------ 6. Gear, Gems & Relics
     private static ItemStack drawGearRelics(FontRenderer fr, RenderItem ri, int x, int y, int w, int mx, int my) {
-        ItemStack[] it = items();
+        ItemStack[] it = GuideVisuals.items();
         ItemStack hov = null;
         int sx = x + 6;
-        // Row 1: 8 Shards -> Altar -> Relic | Jeweler + Jewel
-        hov = slot(ri, fr, it[10], sx, y + 5, mx, my, hov);
-        fr.drawString("->", sx + 19, y + 10, 0xFFD050);
-        hov = slot(ri, fr, it[11], sx + 29, y + 5, mx, my, hov);
-        fr.drawString("->", sx + 48, y + 10, 0xFFD050);
-        hov = slot(ri, fr, it[12], sx + 58, y + 5, mx, my, hov);
-
+        hov = GuideVisuals.slot(ri, fr, it[10], sx, y + 5, mx, my, hov);
+        fr.drawString("->", sx + 19, y + 10, 16765008);
+        hov = GuideVisuals.slot(ri, fr, it[11], sx + 29, y + 5, mx, my, hov);
+        fr.drawString("->", sx + 48, y + 10, 16765008);
+        hov = GuideVisuals.slot(ri, fr, it[12], sx + 58, y + 5, mx, my, hov);
         UiKit.rect(sx + 80, y + 6, sx + 81, y + 22, 0x40FFFFFF);
-        hov = slot(ri, fr, it[13], sx + 85, y + 5, mx, my, hov);
-        hov = slot(ri, fr, it[14], sx + 106, y + 5, mx, my, hov);
-        hov = slot(ri, fr, it[16], sx + 127, y + 5, mx, my, hov);
-
-        // Row 2: Blueprint + Mythic Core -> Legend + Quality bar
-        hov = slot(ri, fr, it[15], sx, y + 26, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[13], sx + 85, y + 5, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[14], sx + 106, y + 5, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[16], sx + 127, y + 5, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[15], sx, y + 26, mx, my, hov);
         fr.drawString("->", sx + 19, y + 31, 0xFFAA44);
-        hov = slot(ri, fr, it[17], sx + 29, y + 26, mx, my, hov);
-
-        String[] q = {"Com", "Unc", "Rar", "Epc", "Leg"};
-        int[] qc = {0xFFCCCCCC, 0xFF66EE66, 0xFF6699FF, 0xFFCC66FF, 0xFFFFBB33};
+        hov = GuideVisuals.slot(ri, fr, it[17], sx + 29, y + 26, mx, my, hov);
+        String[] q = new String[]{"Com", "Unc", "Rar", "Epc", "Leg"};
+        int[] qc = new int[]{-3355444, -10031514, -10053121, -3381505, -17613};
         int qx = sx + 52;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 5; ++i) {
             UiKit.rect(qx + i * 19, y + 30, qx + i * 19 + 17, y + 41, qc[i]);
-            UiKit.rect(qx + i * 19 + 1, y + 31, qx + i * 19 + 16, y + 40, 0xFF141216);
+            UiKit.rect(qx + i * 19 + 1, y + 31, qx + i * 19 + 16, y + 40, -15461866);
             fr.drawString(q[i], qx + i * 19 + 2, y + 32, qc[i]);
         }
-        fr.drawString("Hover items for tooltips", sx + 26, y + 47, 0x8098A4);
+        fr.drawString("Hover items for tooltips", sx + 26, y + 47, 8427684);
         return hov;
     }
 
-    // ------------------------------------------------------------------ 7. Economy & Shrine
     private static ItemStack drawEconomy(FontRenderer fr, RenderItem ri, int x, int y, int w, int mx, int my) {
-        ItemStack[] it = items();
+        ItemStack[] it = GuideVisuals.items();
         ItemStack hov = null;
         int sx = x + 12;
-        hov = slot(ri, fr, it[18], sx, y + 6, mx, my, hov);
-        fr.drawString("->", sx + 22, y + 11, 0xFFD050);
-        hov = slot(ri, fr, it[19], sx + 34, y + 6, mx, my, hov);
-        hov = slot(ri, fr, it[20], sx + 58, y + 6, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[18], sx, y + 6, mx, my, hov);
+        fr.drawString("->", sx + 22, y + 11, 16765008);
+        hov = GuideVisuals.slot(ri, fr, it[19], sx + 34, y + 6, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[20], sx + 58, y + 6, mx, my, hov);
         fr.drawString("|", sx + 82, y + 11, 0x555555);
-        hov = slot(ri, fr, it[21], sx + 92, y + 6, mx, my, hov);
+        hov = GuideVisuals.slot(ri, fr, it[21], sx + 92, y + 6, mx, my, hov);
         fr.drawString("Shrine", sx + 114, y + 11, 0xDDAAFF);
-
         int by = y + 32;
         int bw = (w - 18) / 3;
-        badge(fr, x + 5, by, bw, 18, "Wis +XP", 0xFF122638, 0xFF55CCFF, 0xAAEEFF);
-        badge(fr, x + 9 + bw, by, bw, 18, "Fortune", 0xFF322810, 0xFFFFD050, 0xFFEE99);
-        badge(fr, x + 13 + bw * 2, by, bw, 18, "Vigor", 0xFF14301C, 0xFF66EE88, 0xAAFFCC);
+        GuideVisuals.badge(fr, x + 5, by, bw, 18, "Wis +XP", -15587784, -11154177, 0xAAEEFF);
+        GuideVisuals.badge(fr, x + 9 + bw, by, bw, 18, "Fortune", -13490160, -12208, 0xFFEE99);
+        GuideVisuals.badge(fr, x + 13 + bw * 2, by, bw, 18, "Vigor", -15454180, -10031480, 0xAAFFCC);
         return hov;
     }
 
-    // ------------------------------------------------------------------ 8. Survival & Cooking
     private static ItemStack drawSurvival(FontRenderer fr, RenderItem ri, int x, int y, int w, int mx, int my) {
-        ItemStack[] it = items();
+        ItemStack[] it = GuideVisuals.items();
         ItemStack hov = null;
-        int[] idx = {22, 23, 24, 25, 26, 27};
+        int[] idx = new int[]{22, 23, 24, 25, 26, 27};
         int startX = x + (w - (idx.length * 22 - 4)) / 2;
-        for (int i = 0; i < idx.length; i++) {
-            hov = slot(ri, fr, it[idx[i]], startX + i * 22, y + 6, mx, my, hov);
+        for (int i = 0; i < idx.length; ++i) {
+            hov = GuideVisuals.slot(ri, fr, it[idx[i]], startX + i * 22, y + 6, mx, my, hov);
         }
-        // 5-Group Nutrition Bar
-        String[] grp = {"Grain", "Prot", "Veg", "Fruit", "Sweet"};
-        int[] gc = {0xFFE8C050, 0xFFE06055, 0xFF58C858, 0xFFFF8844, 0xFFFF77CC};
+        String[] grp = new String[]{"Grain", "Prot", "Veg", "Fruit", "Sweet"};
+        int[] gc = new int[]{-1523632, -2072491, -10958760, -30652, -34868};
         int ny = y + 31;
-        fr.drawString("5 Nutrition Groups (+HP):", x + 6, ny, 0xB8C4B0);
-        for (int i = 0; i < 5; i++) {
+        fr.drawString("5 Nutrition Groups (+HP):", x + 6, ny, 12108976);
+        for (int i = 0; i < 5; ++i) {
             int gx = x + 4 + i * 30;
             UiKit.rect(gx, ny + 10, gx + 29, ny + 21, gc[i]);
-            UiKit.rect(gx + 1, ny + 11, gx + 28, ny + 20, 0xFF141614);
+            UiKit.rect(gx + 1, ny + 11, gx + 28, ny + 20, -15460844);
             int tw = fr.getStringWidth(grp[i]);
             fr.drawString(grp[i], gx + (29 - tw) / 2, ny + 12, gc[i]);
         }
         return hov;
     }
 
-    // ------------------------------------------------------------------ 9. Bosses & World Events
     private static ItemStack drawBosses(FontRenderer fr, RenderItem ri, int x, int y, int w, int mx, int my, float time) {
-        ItemStack[] it = items();
+        ItemStack[] it = GuideVisuals.items();
         ItemStack hov = null;
         int sx = x + 6;
-        int[] sig = {28, 29, 30, 31};
-        for (int i = 0; i < sig.length; i++) {
-            hov = slot(ri, fr, it[sig[i]], sx + i * 20, y + 6, mx, my, hov);
+        int[] sig = new int[]{28, 29, 30, 31};
+        for (int i = 0; i < sig.length; ++i) {
+            hov = GuideVisuals.slot(ri, fr, it[sig[i]], sx + i * 20, y + 6, mx, my, hov);
         }
-        // Live Boss Posture Break meter
-        int px = sx + 84, pw = w - 96;
-        int step = ((int) (time * 1.1F)) % 4; // 0, 1, 2, 3 (BREAK!)
+        int px = sx + 84;
+        int pw = w - 96;
+        int step = (int)(time * 1.1f) % 4;
         if (step < 3) {
-            fr.drawString("Posture:", px, y + 6, 0xD8C0A8);
-            UiKit.bar(px, y + 16, pw, 7, (step + 1) / 3.0F, 0xFFE0A030, 0xFFFFE070);
-            fr.drawString("Parry " + (step + 1) + "/3", px, y + 25, 0xFFE070);
+            fr.drawString("Posture:", px, y + 6, 14205096);
+            UiKit.bar(px, y + 16, pw, 7, (float)(step + 1) / 3.0f, -2056144, -8080);
+            fr.drawString("Parry " + (step + 1) + "/3", px, y + 25, 16769136);
         } else {
-            badge(fr, px, y + 6, pw, 22, "STUN 3s!", 0xFF3E1438, 0xFFFF66CC, 0xFFFFCCEE);
+            GuideVisuals.badge(fr, px, y + 6, pw, 22, "STUN 3s!", -12708808, -39220, -13074);
         }
-
-        // Bottom world cycle timeline
         int cy = y + 38;
-        badge(fr, sx, cy, 70, 14, "Day 7: Blood", 0xFF381014, 0xFFFF4444, 0xFFFF9999);
-        badge(fr, sx + 74, cy, w - 86, 14, "Day 10: Boss", 0xFF281438, 0xFFCC66FF, 0xFFEEBBFF);
+        GuideVisuals.badge(fr, sx, cy, 70, 14, "Day 7: Blood", -13103084, -48060, -26215);
+        GuideVisuals.badge(fr, sx + 74, cy, w - 86, 14, "Day 10: Boss", -14150600, -3381505, -1131521);
         return hov;
     }
+
+    private static ItemStack drawClassBuilds(FontRenderer fr, int x, int y, int w, float time) {
+        int pad = 6;
+        int colW = (w - pad * 4) / 3;
+        GuideVisuals.badge(fr, x + pad, y + 6, colW, 18, "7 Pure (60%+)", 0xFF1F2B1E, 0xFF55CC66, 0xFFB8FFD0);
+        GuideVisuals.badge(fr, x + pad * 2 + colW, y + 6, colW, 18, "21 Hybrid (40/40)", 0xFF2C1E38, 0xFFC078FF, 0xFFE8CAFF);
+        GuideVisuals.badge(fr, x + pad * 3 + colW * 2, y + 6, colW, 18, "Savant (8%x7)", 0xFF1B2B36, 0xFF66CCFF, 0xFFD0F2FF);
+        int idx = 1 + (int)(time * 0.8f) % 29;
+        String sample = "#" + (idx + 1) + " " + Builds.NAME[idx] + " - " + Builds.DESC[idx];
+        UiKit.rect(x + pad, y + 28, x + w - pad, y + 52, 0xAA100E16);
+        UiKit.rect(x + pad, y + 28, x + pad + 2, y + 52, 0xFFD088FF);
+        fr.drawStringWithShadow(UiKit.fit(fr, "\u00a76", Builds.NAME[idx], w - 20), x + pad + 6, y + 31, 0xFFD870);
+        fr.drawString(UiKit.fit(fr, "", Builds.DESC[idx], w - 20), x + pad + 6, y + 41, 0xCFC8DC);
+        return null;
+    }
+
+    static {
+        String[] n = new String[]{"vitality", "magic", "strength", "weapons", "agility", "defense", "luck"};
+        for (int i = 0; i < n.length; ++i) {
+            GuideVisuals.STAT_ICONS[i] = new ResourceLocation("undyingarcana", "textures/gui/stat_" + n[i] + ".png");
+        }
+    }
 }
+

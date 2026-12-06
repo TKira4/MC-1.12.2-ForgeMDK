@@ -1,24 +1,52 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  com.google.gson.Gson
+ *  com.google.gson.JsonArray
+ *  com.google.gson.JsonElement
+ *  com.google.gson.JsonObject
+ *  com.google.gson.JsonPrimitive
+ *  org.apache.logging.log4j.LogManager
+ *  org.apache.logging.log4j.Logger
+ */
 package com.imba.undyingarcana;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.imba.undyingarcana.Builds;
+import com.imba.undyingarcana.Coins;
+import com.imba.undyingarcana.EntityLSBoss;
+import com.imba.undyingarcana.EntityUAZombie;
+import com.imba.undyingarcana.Fx;
+import com.imba.undyingarcana.ModItems;
+import com.imba.undyingarcana.PackSystems;
+import com.imba.undyingarcana.QuestDefs;
+import com.imba.undyingarcana.SkillCatalog;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.Stats;
 import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.CopyOption;
 import java.nio.file.Files;
+import java.nio.file.OpenOption;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
+import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.Entity;
@@ -33,6 +61,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.GameRules;
 import net.minecraft.world.World;
@@ -43,60 +72,99 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
-/**
- * Server side of the quest Journal: loads quest files, counts progress from game events (no scoreboard tricks),
- * claims rewards (overflow goes to a reward pouch), keeps up to 3 tracked quests, syncs to the client only when
- * something changed. Active when the game rule uaJournal is true (default: true unless BetterQuesting is installed).
- */
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
+@Mod.EventBusSubscriber(modid="undyingarcana")
 public final class Quests {
-    private static final Logger LOG = LogManager.getLogger("UndyingArcana-Quests");
+    private static final Logger LOG = LogManager.getLogger((String)"UndyingArcana-Quests");
     public static final String RULE = "uaJournal";
-    private static final java.util.Set<java.util.UUID> DIRTY = new java.util.HashSet<>();
+    private static final Set<UUID> DIRTY = new HashSet<UUID>();
     private static String defsJson = "{\"quests\":[]}";
 
     private Quests() {
     }
 
-    // ------------------------------------------------------------------ loading
     public static void load() {
         File dir = new File(Loader.instance().getConfigDir(), "undyingarcana/quests");
         try {
+            Throwable throwable;
+            InputStream in;
             if (!dir.isDirectory() || dir.listFiles((d, n) -> n.endsWith(".json")).length == 0) {
                 dir.mkdirs();
-                try (InputStream in = Quests.class.getResourceAsStream("/assets/undyingarcana/quests/default.json")) {
+                in = Quests.class.getResourceAsStream("/assets/undyingarcana/quests/default.json");
+                throwable = null;
+                try {
                     if (in != null) {
-                        Files.copy(in, new File(dir, "default.json").toPath());
+                        Files.copy(in, new File(dir, "default.json").toPath(), new CopyOption[0]);
+                    }
+                }
+                catch (Throwable throwable2) {
+                    throwable = throwable2;
+                    throw throwable2;
+                }
+                finally {
+                    if (in != null) {
+                        if (throwable != null) {
+                            try {
+                                in.close();
+                            }
+                            catch (Throwable throwable3) {
+                                throwable.addSuppressed(throwable3);
+                            }
+                        } else {
+                            in.close();
+                        }
                     }
                 }
             }
-            // mod-side fixes to default quests (loaded last, so they replace the same ids); rewritten every start
-            try (InputStream in = Quests.class.getResourceAsStream("/assets/undyingarcana/quests/overrides.json")) {
+            in = Quests.class.getResourceAsStream("/assets/undyingarcana/quests/overrides.json");
+            throwable = null;
+            try {
                 if (in != null) {
-                    Files.copy(in, new File(dir, "zz_ua_overrides.json").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    Files.copy(in, new File(dir, "zz_ua_overrides.json").toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
             }
-            Map<String, QuestDefs.Quest> all = new LinkedHashMap<>();
-            File[] files = dir.listFiles((d, n) -> n.endsWith(".json"));
-            java.util.Arrays.sort(files);
-            for (File f : files) {
-                try (Reader r = new InputStreamReader(Files.newInputStream(f.toPath()), StandardCharsets.UTF_8)) {
-                    QuestDefs.Pack pack = QuestDefs.GSON.fromJson(r, QuestDefs.Pack.class);
+            catch (Throwable throwable4) {
+                throwable = throwable4;
+                throw throwable4;
+            }
+            finally {
+                if (in != null) {
+                    if (throwable != null) {
+                        try {
+                            in.close();
+                        }
+                        catch (Throwable throwable5) {
+                            throwable.addSuppressed(throwable5);
+                        }
+                    } else {
+                        in.close();
+                    }
+                }
+            }
+            LinkedHashMap<String, QuestDefs.Quest> all = new LinkedHashMap<String, QuestDefs.Quest>();
+            Object[] files = dir.listFiles((d, n) -> n.endsWith(".json"));
+            Arrays.sort(files);
+            for (Object f : files) {
+                try (InputStreamReader r = new InputStreamReader(Files.newInputStream(((File)f).toPath(), new OpenOption[0]), StandardCharsets.UTF_8);){
+                    QuestDefs.Pack pack = (QuestDefs.Pack)QuestDefs.GSON.fromJson((Reader)r, QuestDefs.Pack.class);
                     for (QuestDefs.Quest q : pack.quests) {
                         all.put(q.id, q);
                     }
-                } catch (Exception e) {
-                    LOG.error("Bad quest file " + f.getName() + ": " + e.getMessage());
+                }
+                catch (Exception e) {
+                    LOG.error("Bad quest file " + ((File)f).getName() + ": " + e.getMessage());
                 }
             }
             QuestDefs.ALL = all;
             QuestDefs.Pack out = new QuestDefs.Pack();
             out.quests.addAll(all.values());
-            defsJson = new com.google.gson.Gson().toJson(out);
+            defsJson = new Gson().toJson((Object)out);
             LOG.info("Loaded " + all.size() + " quests from " + dir);
-        } catch (Exception e) {
-            LOG.error("Could not load quests", e);
+        }
+        catch (Exception e) {
+            LOG.error("Could not load quests", (Throwable)e);
         }
     }
 
@@ -113,7 +181,6 @@ public final class Quests {
         }
     }
 
-    // ------------------------------------------------------------------ player data
     private static NBTTagCompound pp(EntityPlayer p) {
         NBTTagCompound root = p.getEntityData();
         if (!root.hasKey("PlayerPersisted")) {
@@ -126,32 +193,30 @@ public final class Quests {
         return p.world.getWorldTime() / 24000L;
     }
 
-    /** Progress entry of a quest; a daily quest claimed on an earlier day starts over. */
     private static NBTTagCompound entry(EntityPlayer p, QuestDefs.Quest q) {
-        NBTTagCompound all = pp(p).getCompoundTag("ua_q");
-        pp(p).setTag("ua_q", all);
+        int[] prog;
+        NBTTagCompound all = Quests.pp(p).getCompoundTag("ua_q");
+        Quests.pp(p).setTag("ua_q", all);
         NBTTagCompound e = all.getCompoundTag(q.id);
-        if ("daily".equals(q.repeat) && e.getBoolean("c") && e.getLong("day") < today(p)) {
+        if ("daily".equals(q.repeat) && e.getBoolean("c") && e.getLong("day") < Quests.today(p)) {
             e = new NBTTagCompound();
         }
-        int[] prog = e.getIntArray("p");
-        if (prog.length != q.goals.size()) {
-            e.setIntArray("p", java.util.Arrays.copyOf(prog, q.goals.size()));
+        if ((prog = e.getIntArray("p")).length != q.goals.size()) {
+            e.setIntArray("p", Arrays.copyOf(prog, q.goals.size()));
         }
         all.setTag(q.id, e);
         return e;
     }
 
     public static boolean claimed(EntityPlayer p, QuestDefs.Quest q) {
-        return entry(p, q).getBoolean("c");
+        return Quests.entry(p, q).getBoolean("c");
     }
 
     public static boolean complete(EntityPlayer p, QuestDefs.Quest q) {
-        int[] prog = entry(p, q).getIntArray("p");
-        for (int i = 0; i < q.goals.size(); i++) {
-            if (prog[i] < q.goals.get(i).count) {
-                return false;
-            }
+        int[] prog = Quests.entry(p, q).getIntArray("p");
+        for (int i = 0; i < q.goals.size(); ++i) {
+            if (prog[i] >= q.goals.get((int)i).count) continue;
+            return false;
         }
         return true;
     }
@@ -159,36 +224,35 @@ public final class Quests {
     public static boolean unlocked(EntityPlayer p, QuestDefs.Quest q) {
         for (String r : q.requires) {
             QuestDefs.Quest req = QuestDefs.ALL.get(r);
-            if (req != null && !claimed(p, req) && !complete(p, req)) {
-                return false;
-            }
+            if (req == null || Quests.claimed(p, req) || Quests.complete(p, req)) continue;
+            return false;
         }
         return true;
     }
 
     private static boolean active(EntityPlayer p, QuestDefs.Quest q) {
-        return unlocked(p, q) && !claimed(p, q);
+        return Quests.unlocked(p, q) && !Quests.claimed(p, q);
     }
 
     private static void bump(EntityPlayer p, QuestDefs.Quest q, int goal, int amount, boolean set) {
-        NBTTagCompound e = entry(p, q);
+        int v;
+        NBTTagCompound e = Quests.entry(p, q);
         int[] prog = e.getIntArray("p");
-        int cap = q.goals.get(goal).count;
-        int v = set ? Math.min(cap, amount) : Math.min(cap, prog[goal] + amount);
+        int cap = q.goals.get((int)goal).count;
+        int n = v = set ? Math.min(cap, amount) : Math.min(cap, prog[goal] + amount);
         if (v == prog[goal]) {
             return;
         }
-        boolean was = complete(p, q);
+        boolean was = Quests.complete(p, q);
         prog[goal] = v;
         e.setIntArray("p", prog);
         DIRTY.add(p.getUniqueID());
-        if (!was && complete(p, q)) {
+        if (!was && Quests.complete(p, q)) {
             p.sendMessage(new TextComponentString("\u00a7a\u2714 Quest complete: \u00a7f" + q.title + "\u00a77 - claim it in the Journal (U)."));
-            Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.levelup", 0.7F, 1.6F);
+            Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.levelup", 0.7f, 1.6f);
         }
     }
 
-    // ------------------------------------------------------------------ progress from events
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         DIRTY.remove(e.player.getUniqueID());
@@ -197,38 +261,34 @@ public final class Quests {
     @SubscribeEvent
     public static void onKill(LivingDeathEvent e) {
         EntityLivingBase dead = e.getEntityLiving();
-        if (dead.world.isRemote || dead instanceof EntityPlayer || !on(dead.world)) {
+        if (dead.world.isRemote || dead instanceof EntityPlayer || !Quests.on(dead.world)) {
             return;
         }
         Entity src = e.getSource().getTrueSource();
-        EntityPlayerMP killer = src instanceof EntityPlayerMP ? (EntityPlayerMP) src : PackSystems.lastHitPlayer(dead);
+        EntityPlayerMP killer = src instanceof EntityPlayerMP ? (EntityPlayerMP)src : PackSystems.lastHitPlayer(dead);
         boolean sharedBoss = dead instanceof EntityLSBoss || dead.getTags().contains("ua_warlord") || dead.getTags().contains("ua_miniboss");
-        List<EntityPlayerMP> credit = new ArrayList<>();
+        ArrayList<EntityPlayerMP> credit = new ArrayList<EntityPlayerMP>();
         if (killer != null && killer.world == dead.world) {
             credit.add(killer);
         }
         if (sharedBoss) {
             for (EntityPlayer o : dead.world.playerEntities) {
-                if (o instanceof EntityPlayerMP && !o.isDead && !o.isSpectator() && o.getDistanceSq(dead) <= 48 * 48 && !credit.contains(o)) {
-                    credit.add((EntityPlayerMP) o);
-                }
+                if (!(o instanceof EntityPlayerMP) || o.isDead || o.isSpectator() || !(o.getDistanceSq(dead) <= 2304.0) || credit.contains(o)) continue;
+                credit.add((EntityPlayerMP)o);
             }
         }
         for (EntityPlayerMP p : credit) {
-            String with = weaponKind(p);
-            // snapshot active quests first so 1 kill cannot unlock and simultaneously advance a chained quest
-            List<QuestDefs.Quest> act = new ArrayList<>();
+            String with = Quests.weaponKind(p);
+            ArrayList<QuestDefs.Quest> act = new ArrayList<QuestDefs.Quest>();
             for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
-                if (active(p, q)) {
-                    act.add(q);
-                }
+                if (!Quests.active(p, q)) continue;
+                act.add(q);
             }
             for (QuestDefs.Quest q : act) {
-                for (int i = 0; i < q.goals.size(); i++) {
+                for (int i = 0; i < q.goals.size(); ++i) {
                     QuestDefs.Goal g = q.goals.get(i);
-                    if ("kill".equals(g.type) && (g.with.isEmpty() || g.with.equals(with)) && matches(g.target, dead)) {
-                        bump(p, q, i, 1, false);
-                    }
+                    if (!"kill".equals(g.type) || !g.with.isEmpty() && !g.with.equals(with) || !Quests.matches(g.target, dead)) continue;
+                    Quests.bump(p, q, i, 1, false);
                 }
             }
         }
@@ -236,19 +296,19 @@ public final class Quests {
 
     private static String weaponKind(EntityPlayer p) {
         ItemStack held = p.getHeldItemMainhand();
-        if (held.isEmpty()) {
+        if (Martial.bareOrWraps(p)) {
             return "unarmed";
         }
         SkillCatalog.Info in = SkillCatalog.identify(held);
         if (in == null) {
             return "melee";
         }
-        return in.isGun() ? "gun" : in.isRanged() ? "bow" : in.isWand() ? "wand" : "melee";
+        return in.isGun() ? "gun" : (in.isRanged() ? "bow" : (in.isWand() ? "wand" : "melee"));
     }
 
     private static boolean matches(String target, EntityLivingBase e) {
         if (e instanceof EntityUAZombie) {
-            EntityUAZombie z = (EntityUAZombie) e;
+            EntityUAZombie z = (EntityUAZombie)e;
             if (z.owner != null) {
                 return false;
             }
@@ -262,8 +322,7 @@ public final class Quests {
                 return target.substring(7).equals(z.type().id());
             }
         }
-        ResourceLocation key = EntityList.getKey(e);
-        // "miniboss": a boss, a Zombie Warlord, or any enemy tagged ua_miniboss (faction captains)
+        ResourceLocation key = EntityList.getKey((Entity)e);
         if ("miniboss".equals(target) && (e instanceof EntityLSBoss || e.getTags().contains("ua_warlord") || e.getTags().contains("ua_miniboss"))) {
             return true;
         }
@@ -280,166 +339,170 @@ public final class Quests {
 
     @SubscribeEvent
     public static void onCraft(PlayerEvent.ItemCraftedEvent e) {
-        if (e.player.world.isRemote || e.crafting.isEmpty() || !on(e.player.world)) {
+        if (e.player.world.isRemote || e.crafting.isEmpty() || !Quests.on(e.player.world)) {
             return;
         }
         String id = String.valueOf(e.crafting.getItem().getRegistryName());
         for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
-            for (int i = 0; i < q.goals.size(); i++) {
+            for (int i = 0; i < q.goals.size(); ++i) {
                 QuestDefs.Goal g = q.goals.get(i);
-                if ("craft".equals(g.type) && QuestDefs.glob(g.target, id) && active(e.player, q)) {
-                    bump(e.player, q, i, e.crafting.getCount(), false);
-                }
+                if (!"craft".equals(g.type) || !QuestDefs.glob(g.target, id) || !Quests.active(e.player, q)) continue;
+                Quests.bump(e.player, q, i, e.crafting.getCount(), false);
             }
         }
     }
 
     public static void bloodMoonSurvived(EntityPlayer p) {
-        if (!on(p.world)) {
+        if (!Quests.on(p.world)) {
             return;
         }
         for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
-            for (int i = 0; i < q.goals.size(); i++) {
-                if ("bloodmoon".equals(q.goals.get(i).type) && active(p, q)) {
-                    bump(p, q, i, 1, false);
-                }
+            for (int i = 0; i < q.goals.size(); ++i) {
+                if (!"bloodmoon".equals(q.goals.get((int)i).type) || !Quests.active(p, q)) continue;
+                Quests.bump(p, q, i, 1, false);
             }
         }
     }
 
-    /** Every 2 s: state goals (items held, level, build, biome), then sync if anything changed. */
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         EntityPlayer p = e.player;
-        if (e.phase != TickEvent.Phase.END || p.world.isRemote || p.ticksExisted % 40 != 7 || !(p instanceof EntityPlayerMP) || !on(p.world)) {
+        if (e.phase != TickEvent.Phase.END || p.world.isRemote || p.ticksExisted % 40 != 7 || !(p instanceof EntityPlayerMP) || !Quests.on(p.world)) {
             return;
         }
         String biome = String.valueOf(p.world.getBiome(p.getPosition()).getRegistryName()).toLowerCase();
-        NBTTagCompound allQ = pp(p).getCompoundTag("ua_q");
-        long day = today(p);
-        for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
-            if ("daily".equals(q.repeat) && allQ.hasKey(q.id)) {
-                NBTTagCompound qe = allQ.getCompoundTag(q.id);
-                if (qe.getBoolean("c") && qe.getLong("day") < day) {
-                    entry(p, q); // reset expired daily quest
-                    DIRTY.add(p.getUniqueID());
-                }
+        NBTTagCompound allQ = Quests.pp(p).getCompoundTag("ua_q");
+        long day = Quests.today(p);
+        block12: for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
+            NBTTagCompound qe;
+            if ("daily".equals(q.repeat) && allQ.hasKey(q.id) && (qe = allQ.getCompoundTag(q.id)).getBoolean("c") && qe.getLong("day") < day) {
+                Quests.entry(p, q);
+                DIRTY.add(p.getUniqueID());
             }
             boolean checked = false;
-            for (int i = 0; i < q.goals.size(); i++) {
+            for (int i = 0; i < q.goals.size(); ++i) {
                 QuestDefs.Goal g = q.goals.get(i);
                 int v = -1;
                 switch (g.type) {
-                    case "item": v = countItems(p, g.target); break;
-                    case "level": v = Stats.level(p); break;
+                    case "item": {
+                        if (!checked) {
+                            if (!Quests.active(p, q) || Quests.complete(p, q)) {
+                                v = -2;
+                                break;
+                            }
+                            checked = true;
+                        }
+                        v = Quests.countItems(p, g.target);
+                        break;
+                    }
+                    case "level": {
+                        v = Stats.level(p);
+                        break;
+                    }
                     case "build": {
                         int b = Stats.build(p);
-                        boolean ok = "any".equals(g.target) || g.target.isEmpty()
-                                ? b != Builds.ADVENTURER && b != Builds.UNBOUND : Builds.NAME[b].equalsIgnoreCase(g.target);
+                        boolean ok = "any".equals(g.target) || g.target.isEmpty() ? b != 0 && b != 30 : Builds.NAME[b].equalsIgnoreCase(g.target);
                         v = ok ? 1 : 0;
                         break;
                     }
-                    case "biome": v = biome.contains(g.target.toLowerCase()) ? 1 : -1; break;
-                    default: break;
-                }
-                if (v < 0) {
-                    continue;
-                }
-                if (!checked) {
-                    if (!active(p, q) || complete(p, q)) {
-                        break; // keep completed/unclaimed quests (and /uaquest complete) intact
+                    case "biome": {
+                        v = biome.contains(g.target.toLowerCase()) ? 1 : -1;
+                        break;
                     }
+                }
+                if (v == -2) continue block12;
+                if (v < 0) continue;
+                if (!checked) {
+                    if (!Quests.active(p, q) || Quests.complete(p, q)) continue block12;
                     checked = true;
                 }
                 if ("level".equals(g.type) && v < g.count) {
-                    v = 0; // a level goal is done or not, no partial bar
+                    v = 0;
                 }
-                bump(p, q, i, v, true);
+                Quests.bump(p, q, i, v, true);
             }
         }
         if (DIRTY.remove(p.getUniqueID())) {
-            syncProgress((EntityPlayerMP) p);
+            Quests.syncProgress((EntityPlayerMP)p);
         }
     }
 
     private static int countItems(EntityPlayer p, String pattern) {
         int n = 0;
-        for (int i = 0; i < p.inventory.getSizeInventory(); i++) {
+        for (int i = 0; i < p.inventory.getSizeInventory(); ++i) {
             ItemStack s = p.inventory.getStackInSlot(i);
-            if (!s.isEmpty() && QuestDefs.glob(pattern, String.valueOf(s.getItem().getRegistryName()))) {
-                n += s.getCount();
-            }
+            if (s.isEmpty() || !QuestDefs.glob(pattern, String.valueOf(s.getItem().getRegistryName()))) continue;
+            n += s.getCount();
         }
         return n;
     }
 
-    // ------------------------------------------------------------------ actions
-    /** op 0 claim, 1 track, 2 untrack, 3 take items from the reward pouch. */
     public static void act(EntityPlayerMP p, int op, String id) {
-        if (!on(p.world)) {
+        if (!Quests.on(p.world)) {
             return;
         }
         QuestDefs.Quest q = QuestDefs.ALL.get(id);
-        NBTTagCompound pp = pp(p);
-        List<String> tracked = tracked(p);
+        NBTTagCompound pp = Quests.pp(p);
+        List<String> tracked = Quests.tracked(p);
         switch (op) {
-            case 0:
-                if (q == null || !unlocked(p, q) || claimed(p, q) || !complete(p, q)) {
+            case 0: {
+                if (q == null || !Quests.unlocked(p, q) || Quests.claimed(p, q) || !Quests.complete(p, q)) {
                     return;
                 }
-                claim(p, q);
+                Quests.claim(p, q);
                 tracked.remove(q.id);
                 for (QuestDefs.Quest next : QuestDefs.ALL.values()) {
-                    if (tracked.size() < 3 && next.requires.contains(q.id) && active(p, next) && !tracked.contains(next.id)) {
-                        tracked.add(next.id);
-                    }
+                    if (tracked.size() >= 3 || !next.requires.contains(q.id) || !Quests.active(p, next) || tracked.contains(next.id)) continue;
+                    tracked.add(next.id);
                 }
                 break;
-            case 1:
-                if (q != null && !tracked.contains(id)) {
-                    if (tracked.size() >= 3) {
-                        tracked.remove(0);
-                    }
-                    tracked.add(id);
+            }
+            case 1: {
+                if (q == null || tracked.contains(id)) break;
+                if (tracked.size() >= 3) {
+                    tracked.remove(0);
                 }
+                tracked.add(id);
                 break;
-            case 2:
+            }
+            case 2: {
                 tracked.remove(id);
                 break;
+            }
             case 3: {
                 NBTTagList pouch = pp.getTagList("ua_pouch", 10);
                 NBTTagList keep = new NBTTagList();
-                for (int i = 0; i < pouch.tagCount(); i++) {
+                for (int i = 0; i < pouch.tagCount(); ++i) {
                     ItemStack s = new ItemStack(pouch.getCompoundTagAt(i));
-                    if (!p.inventory.addItemStackToInventory(s) && !s.isEmpty()) {
-                        keep.appendTag(s.writeToNBT(new NBTTagCompound()));
-                    }
+                    if (p.inventory.addItemStackToInventory(s) || s.isEmpty()) continue;
+                    keep.appendTag(s.writeToNBT(new NBTTagCompound()));
                 }
                 pp.setTag("ua_pouch", keep);
                 break;
             }
-            default:
+            default: {
                 return;
+            }
         }
-        setTracked(p, tracked);
-        syncProgress(p);
+        Quests.setTracked(p, tracked);
+        Quests.syncProgress(p);
     }
 
     private static void claim(EntityPlayerMP p, QuestDefs.Quest q) {
-        List<ItemStack> parsed = new ArrayList<>();
+        ArrayList<ItemStack> parsed = new ArrayList<ItemStack>();
         for (String spec : q.items) {
             try {
-                ItemStack s = parseStack(spec);
-                if (!s.isEmpty()) {
-                    parsed.add(s);
-                }
-            } catch (RuntimeException ex) {
-                LOG.warn("Bad quest reward '{}' in quest {}", spec, q.id);
+                ItemStack s = Quests.parseStack(spec);
+                if (s.isEmpty()) continue;
+                parsed.add(s);
+            }
+            catch (RuntimeException ex) {
+                LOG.warn("Bad quest reward '{}' in quest {}", (Object)spec, (Object)q.id);
             }
         }
-        NBTTagCompound e = entry(p, q);
+        NBTTagCompound e = Quests.entry(p, q);
         e.setBoolean("c", true);
-        e.setLong("day", today(p));
+        e.setLong("day", Quests.today(p));
         if (q.xp > 0) {
             if (Stats.on(p.world)) {
                 Stats.addXp(p, q.xp);
@@ -447,44 +510,42 @@ public final class Quests {
                 p.addExperience(q.xp);
             }
         }
-        NBTTagList pouch = pp(p).getTagList("ua_pouch", 10);
+        NBTTagList pouch = Quests.pp(p).getTagList("ua_pouch", 10);
         for (ItemStack s : parsed) {
             if (s.getItem() == ModItems.SOUL_COIN && Stats.on(p.world)) {
-                Coins.add(p, s.getCount()); // coins are a balance now
+                Coins.add(p, s.getCount());
                 continue;
             }
-            if (!p.inventory.addItemStackToInventory(s) && !s.isEmpty()) {
-                pouch.appendTag(s.writeToNBT(new NBTTagCompound()));
-            }
+            if (p.inventory.addItemStackToInventory(s) || s.isEmpty()) continue;
+            pouch.appendTag(s.writeToNBT(new NBTTagCompound()));
         }
-        pp(p).setTag("ua_pouch", pouch);
-        p.sendMessage(new TextComponentString("\u00a76Claimed: \u00a7f" + q.title + (q.xp > 0 ? "\u00a77 (+" + q.xp + " XP)" : "")
-                + (pouch.tagCount() > 0 ? "\u00a7e - some rewards went to your reward pouch" : "")));
-        Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.levelup", 0.8F, 1.2F);
+        Quests.pp(p).setTag("ua_pouch", pouch);
+        p.sendMessage(new TextComponentString("\u00a76Claimed: \u00a7f" + q.title + (q.xp > 0 ? "\u00a77 (+" + q.xp + " XP)" : "") + (pouch.tagCount() > 0 ? "\u00a7e - some rewards went to your reward pouch" : "")));
+        Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.levelup", 0.8f, 1.2f);
     }
 
-    /** "modid:item*count" or "modid:item@meta*count". */
     static ItemStack parseStack(String spec) {
+        Item item;
+        int at;
         String s = spec.trim();
-        int count = 1, meta = 0;
-        int star = s.lastIndexOf('*');
+        int count = 1;
+        int meta = 0;
+        int star = s.lastIndexOf(42);
         if (star > 0) {
             count = Integer.parseInt(s.substring(star + 1));
             s = s.substring(0, star);
         }
-        int at = s.indexOf('@');
-        if (at > 0) {
+        if ((at = s.indexOf(64)) > 0) {
             meta = Integer.parseInt(s.substring(at + 1));
             s = s.substring(0, at);
         }
-        Item item = Item.getByNameOrId(s);
-        return item == null ? ItemStack.EMPTY : new ItemStack(item, count, meta);
+        return (item = Item.getByNameOrId((String)s)) == null ? ItemStack.EMPTY : new ItemStack(item, count, meta);
     }
 
     private static List<String> tracked(EntityPlayer p) {
-        List<String> l = new ArrayList<>();
-        NBTTagList t = pp(p).getTagList("ua_qt", 8);
-        for (int i = 0; i < t.tagCount(); i++) {
+        ArrayList<String> l = new ArrayList<String>();
+        NBTTagList t = Quests.pp(p).getTagList("ua_qt", 8);
+        for (int i = 0; i < t.tagCount(); ++i) {
             l.add(t.getStringTagAt(i));
         }
         return l;
@@ -495,36 +556,33 @@ public final class Quests {
         for (String s : l) {
             t.appendTag(new NBTTagString(s));
         }
-        pp(p).setTag("ua_qt", t);
+        Quests.pp(p).setTag("ua_qt", t);
     }
 
-    // ------------------------------------------------------------------ sync
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.player instanceof EntityPlayerMP)) {
             return;
         }
-        EntityPlayerMP p = (EntityPlayerMP) e.player;
-        boolean on = on(p.world);
-        int chunk = 10000, total = Math.max(1, (defsJson.length() + chunk - 1) / chunk);
-        for (int i = 0; i < total; i++) {
+        EntityPlayerMP p = (EntityPlayerMP)e.player;
+        boolean on = Quests.on(p.world);
+        int chunk = 10000;
+        int total = Math.max(1, (defsJson.length() + chunk - 1) / chunk);
+        for (int i = 0; i < total; ++i) {
             String part = on ? defsJson.substring(i * chunk, Math.min(defsJson.length(), (i + 1) * chunk)) : "";
             SkillNet.NET.sendTo(new SkillNet.MsgQuestDefs(on, i, on ? total : 1, part), p);
-            if (!on) {
-                break;
-            }
+            if (!on) break;
         }
         if (on) {
-            if (tracked(p).isEmpty()) {
-                List<String> t = new ArrayList<>();
+            if (Quests.tracked(p).isEmpty()) {
+                ArrayList<String> t = new ArrayList<String>();
                 for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
-                    if (t.size() < 1 && "story".equals(q.tab) && active(p, q)) {
-                        t.add(q.id);
-                    }
+                    if (t.size() >= 1 || !"story".equals(q.tab) || !Quests.active(p, q)) continue;
+                    t.add(q.id);
                 }
-                setTracked(p, t);
+                Quests.setTracked(p, t);
             }
-            syncProgress(p);
+            Quests.syncProgress(p);
         }
     }
 
@@ -532,94 +590,89 @@ public final class Quests {
         JsonObject root = new JsonObject();
         JsonObject qs = new JsonObject();
         for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
-            NBTTagCompound e = entry(p, q);
+            NBTTagCompound e = Quests.entry(p, q);
             JsonObject o = new JsonObject();
             JsonArray a = new JsonArray();
             for (int v : e.getIntArray("p")) {
-                a.add(new com.google.gson.JsonPrimitive(v));
+                a.add((JsonElement)new JsonPrimitive((Number)v));
             }
-            o.add("p", a);
-            o.addProperty("c", e.getBoolean("c"));
-            qs.add(q.id, o);
+            o.add("p", (JsonElement)a);
+            o.addProperty("c", Boolean.valueOf(e.getBoolean("c")));
+            qs.add(q.id, (JsonElement)o);
         }
-        root.add("q", qs);
+        root.add("q", (JsonElement)qs);
         JsonArray t = new JsonArray();
-        for (String s : tracked(p)) {
-            t.add(new com.google.gson.JsonPrimitive(s));
+        for (String s : Quests.tracked(p)) {
+            t.add((JsonElement)new JsonPrimitive(s));
         }
-        root.add("t", t);
-        root.addProperty("pouch", pp(p).getTagList("ua_pouch", 10).tagCount());
+        root.add("t", (JsonElement)t);
+        root.addProperty("pouch", (Number)Quests.pp(p).getTagList("ua_pouch", 10).tagCount());
         SkillNet.NET.sendTo(new SkillNet.MsgQuestProg(root.toString()), p);
     }
 
-    // ------------------------------------------------------------------ command
-    public static class Command extends CommandBase {
-        @Override
+    public static class Command
+    extends CommandBase {
         public String getName() {
             return "uaquest";
         }
 
-        @Override
         public String getUsage(ICommandSender sender) {
             return "/uaquest reload | /uaquest complete <id> [player] | /uaquest reset [player]";
         }
 
-        @Override
         public int getRequiredPermissionLevel() {
             return 2;
         }
 
-        @Override
         public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
             if (args.length == 0) {
-                throw new WrongUsageException(getUsage(sender));
+                throw new WrongUsageException(this.getUsage(sender), new Object[0]);
             }
             switch (args[0].toLowerCase()) {
-                case "reload":
-                    load();
+                case "reload": {
+                    Quests.load();
                     for (EntityPlayerMP p : server.getPlayerList().getPlayers()) {
-                        onLogin(new PlayerEvent.PlayerLoggedInEvent(p));
+                        Quests.onLogin(new PlayerEvent.PlayerLoggedInEvent(p));
                     }
-                    notifyCommandListener(sender, this, "Reloaded " + QuestDefs.ALL.size() + " quests");
+                    Command.notifyCommandListener((ICommandSender)sender, (ICommand)this, (String)("Reloaded " + QuestDefs.ALL.size() + " quests"), (Object[])new Object[0]);
                     return;
+                }
                 case "complete": {
                     if (args.length < 2) {
-                        throw new WrongUsageException(getUsage(sender));
+                        throw new WrongUsageException(this.getUsage(sender), new Object[0]);
                     }
-                    EntityPlayerMP p = args.length > 2 ? getPlayer(server, sender, args[2]) : getCommandSenderAsPlayer(sender);
+                    EntityPlayerMP p = args.length > 2 ? Command.getPlayer((MinecraftServer)server, (ICommandSender)sender, (String)args[2]) : Command.getCommandSenderAsPlayer((ICommandSender)sender);
                     QuestDefs.Quest q = QuestDefs.ALL.get(args[1]);
                     if (q == null) {
-                        throw new CommandException("No quest " + args[1]);
+                        throw new CommandException("No quest " + args[1], new Object[0]);
                     }
-                    for (int i = 0; i < q.goals.size(); i++) {
-                        bump(p, q, i, q.goals.get(i).count, true);
+                    for (int i = 0; i < q.goals.size(); ++i) {
+                        Quests.bump(p, q, i, q.goals.get((int)i).count, true);
                     }
-                    syncProgress(p);
+                    Quests.syncProgress(p);
                     return;
                 }
                 case "reset": {
-                    EntityPlayerMP p = args.length > 1 ? getPlayer(server, sender, args[1]) : getCommandSenderAsPlayer(sender);
-                    pp(p).removeTag("ua_q");
-                    pp(p).removeTag("ua_qt");
-                    syncProgress(p);
-                    notifyCommandListener(sender, this, "Quests of " + p.getName() + " reset");
+                    EntityPlayerMP p = args.length > 1 ? Command.getPlayer((MinecraftServer)server, (ICommandSender)sender, (String)args[1]) : Command.getCommandSenderAsPlayer((ICommandSender)sender);
+                    Quests.pp(p).removeTag("ua_q");
+                    Quests.pp(p).removeTag("ua_qt");
+                    Quests.syncProgress(p);
+                    Command.notifyCommandListener((ICommandSender)sender, (ICommand)this, (String)("Quests of " + p.getName() + " reset"), (Object[])new Object[0]);
                     return;
                 }
-                default:
-                    throw new WrongUsageException(getUsage(sender));
             }
+            throw new WrongUsageException(this.getUsage(sender), new Object[0]);
         }
 
-        @Override
-        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, net.minecraft.util.math.BlockPos pos) {
+        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
             if (args.length == 1) {
-                return getListOfStringsMatchingLastWord(args, "reload", "complete", "reset");
+                return Command.getListOfStringsMatchingLastWord((String[])args, (String[])new String[]{"reload", "complete", "reset"});
             }
             if (args.length == 2 && "complete".equalsIgnoreCase(args[0])) {
-                return getListOfStringsMatchingLastWord(args, QuestDefs.ALL.keySet());
+                return Command.getListOfStringsMatchingLastWord((String[])args, QuestDefs.ALL.keySet());
             }
-            return new ArrayList<>();
+            return new ArrayList<String>();
         }
     }
-
 }
+

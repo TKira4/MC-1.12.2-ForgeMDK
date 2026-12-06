@@ -1,20 +1,41 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
-import org.lwjgl.opengl.GL11;
-
+import com.imba.undyingarcana.Coins;
+import com.imba.undyingarcana.Food;
+import com.imba.undyingarcana.FoodBlocks;
+import com.imba.undyingarcana.ModItems;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.Survival;
+import com.imba.undyingarcana.SurvivalItems;
+import com.imba.undyingarcana.UiKit;
+import java.util.Arrays;
+import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.color.IItemColor;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.EnumDifficulty;
 import net.minecraftforge.client.GuiIngameForge;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.MouseEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -23,38 +44,36 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Client side of the survival needs: thirst droplets above the food bar, a temperature gauge above the armor bar,
- * cold / heat screen edges, sneak + right-click drinking (water in view or rain overhead), no sprinting while thirsty,
- * drink tints and lining tooltips.
- */
-@SideOnly(Side.CLIENT)
+@SideOnly(value=Side.CLIENT)
 public class SurvivalClient {
-    private static final ResourceLocation ICONS = new ResourceLocation(UndyingArcana.MODID, "textures/gui/survival.png");
+    private static final ResourceLocation ICONS = new ResourceLocation("undyingarcana", "textures/gui/survival.png");
     public static boolean on;
-    public static float thirst = Survival.MAX, hydration, temp = Survival.NEUTRAL, target = Survival.NEUTRAL;
+    public static float thirst;
+    public static float hydration;
+    public static float temp;
+    public static float target;
     public static int flags;
-    public static byte[] nutrition = {50, 50, 50, 50, 50};
-    private static float shown = Survival.NEUTRAL;
+    public static byte[] nutrition;
+    private static float shown;
+    private static final int[] GRAD;
+    private static final String[] BONUS;
 
     public static void init() {
-        Minecraft.getMinecraft().getItemColors().registerItemColorHandler(new IItemColor() {
-            @Override
+        Minecraft.getMinecraft().getItemColors().registerItemColorHandler(new IItemColor(){
+
             public int colorMultiplier(ItemStack s, int tint) {
                 if (tint != 0) {
                     return -1;
                 }
-                for (int i = 0; i < SurvivalItems.DRINKS.length; i++) {
-                    if (s.getItem() == SurvivalItems.DRINKS[i]) {
-                        return SurvivalItems.DRINK_COLOR[i];
-                    }
+                for (int i = 0; i < SurvivalItems.DRINKS.length; ++i) {
+                    if (s.getItem() != SurvivalItems.DRINKS[i]) continue;
+                    return SurvivalItems.DRINK_COLOR[i];
                 }
                 return -1;
             }
         }, SurvivalItems.DRINKS);
-        Minecraft.getMinecraft().getItemColors().registerItemColorHandler((s, tint) -> tint == 0 ? 0xD6E2EE : -1, Food.SALT_ITEM);
-        Minecraft.getMinecraft().getBlockColors().registerBlockColorHandler((state, world, pos, tint) -> tint == 0 ? 0x3F76E4 : -1,
-                FoodBlocks.POT);
+        Minecraft.getMinecraft().getItemColors().registerItemColorHandler((s, tint) -> tint == 0 ? 14082798 : -1, new Item[]{Food.SALT_ITEM});
+        Minecraft.getMinecraft().getBlockColors().registerBlockColorHandler((state, world, pos, tint) -> tint == 0 ? 4159204 : -1, new Block[]{FoodBlocks.POT});
     }
 
     public static void onMsg(SkillNet.MsgSurv m) {
@@ -68,16 +87,13 @@ public class SurvivalClient {
     }
 
     private static boolean active(Minecraft mc) {
-        return on && mc.player != null && mc.world != null
-                && mc.world.getDifficulty() != net.minecraft.world.EnumDifficulty.PEACEFUL
-                && !mc.player.capabilities.isCreativeMode && !mc.player.isSpectator();
+        return on && mc.player != null && mc.world != null && mc.world.getDifficulty() != EnumDifficulty.PEACEFUL && !mc.player.capabilities.isCreativeMode && !mc.player.isSpectator();
     }
 
-    // ------------------------------------------------------------------ input
     @SubscribeEvent
     public void onMouse(MouseEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (e.getButton() != 1 || !e.isButtonstate() || mc.currentScreen != null || mc.player == null || !on || !mc.player.isSneaking()) {
+        if (!(e.getButton() == 1 && e.isButtonstate() && mc.currentScreen == null && mc.player != null && on && mc.player.isSneaking())) {
             return;
         }
         ItemStack held = mc.player.getHeldItemMainhand();
@@ -89,22 +105,20 @@ public class SurvivalClient {
         }
         double reach = mc.playerController.getBlockReachDistance();
         if (Survival.waterAt(mc.player, reach) >= 0) {
-            // a solid block in front of the water (or any targeted block while eyes are underwater) wins
             if (mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == RayTraceResult.Type.BLOCK) {
-                if (mc.player.isInsideOfMaterial(net.minecraft.block.material.Material.WATER)) {
+                if (mc.player.isInsideOfMaterial(Material.WATER)) {
                     return;
                 }
-                double block = mc.objectMouseOver.hitVec.distanceTo(mc.player.getPositionEyes(1F));
-                net.minecraft.util.math.Vec3d eye = mc.player.getPositionEyes(1F);
-                RayTraceResult wr = mc.world.rayTraceBlocks(eye, eye.add(mc.player.getLook(1F).scale(reach)), true, false, false);
+                double block = mc.objectMouseOver.hitVec.distanceTo(mc.player.getPositionEyes(1.0f));
+                Vec3d eye = mc.player.getPositionEyes(1.0f);
+                RayTraceResult wr = mc.world.rayTraceBlocks(eye, eye.add(mc.player.getLook(1.0f).scale(reach)), true, false, false);
                 if (wr != null && wr.hitVec.distanceTo(eye) > block - 0.01) {
                     return;
                 }
             }
             e.setCanceled(true);
             SkillNet.NET.sendToServer(new SkillNet.MsgDrink(0));
-        } else if (mc.player.rotationPitch < -50 && mc.world.isRainingAt(new net.minecraft.util.math.BlockPos(mc.player).up(2))
-                && (mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit == RayTraceResult.Type.MISS)) {
+        } else if (mc.player.rotationPitch < -50.0f && mc.world.isRainingAt(new BlockPos(mc.player).up(2)) && (mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit == RayTraceResult.Type.MISS)) {
             e.setCanceled(true);
             SkillNet.NET.sendToServer(new SkillNet.MsgDrink(1));
         }
@@ -116,39 +130,39 @@ public class SurvivalClient {
         if (e.phase != TickEvent.Phase.END || mc.player == null) {
             return;
         }
-        shown += (temp - shown) * 0.15F;
-        if (active(mc) && thirst <= 6F && mc.player.isSprinting()) {
+        shown += (temp - shown) * 0.15f;
+        if (SurvivalClient.active(mc) && thirst <= 6.0f && mc.player.isSprinting()) {
             mc.player.setSprinting(false);
         }
     }
 
-    // ------------------------------------------------------------------ HUD
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Post e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (!active(mc) || !mc.playerController.shouldDrawHUD()) {
+        if (!SurvivalClient.active(mc) || !mc.playerController.shouldDrawHUD()) {
             return;
         }
         ScaledResolution r = e.getResolution();
-        int w = r.getScaledWidth(), h = r.getScaledHeight();
+        int w = r.getScaledWidth();
+        int h = r.getScaledHeight();
         if (e.getType() == RenderGameOverlayEvent.ElementType.FOOD) {
-            drawThirst(mc, w, h);
-        } else if (e.getType() == RenderGameOverlayEvent.ElementType.ARMOR) {
-            drawTemp(mc, w, h);
+            this.drawThirst(mc, w, h);
+            this.drawTemp(mc, w, h);
         }
     }
 
     @SubscribeEvent
     public void onPre(RenderGameOverlayEvent.Pre e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || !active(mc)) {
+        if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || !SurvivalClient.active(mc)) {
             return;
         }
-        float cold = Math.max(0, (6.5F - shown) / 6.5F), hot = Math.max(0, (shown - 19F) / 6F);
-        if (cold > 0) {
-            edges(e.getResolution(), 0x9FD8FF, Math.min(0.55F, cold * 0.55F));
-        } else if (hot > 0) {
-            edges(e.getResolution(), 0xFF7A20, Math.min(0.45F, hot * 0.45F));
+        float cold = Math.max(0.0f, (6.5f - shown) / 6.5f);
+        float hot = Math.max(0.0f, (shown - 19.0f) / 6.0f);
+        if (cold > 0.0f) {
+            SurvivalClient.edges(e.getResolution(), 10475775, Math.min(0.55f, cold * 0.55f));
+        } else if (hot > 0.0f) {
+            SurvivalClient.edges(e.getResolution(), 16742944, Math.min(0.45f, hot * 0.45f));
         }
     }
 
@@ -157,160 +171,157 @@ public class SurvivalClient {
         GuiIngameForge.right_height += 10;
         mc.getTextureManager().bindTexture(ICONS);
         GlStateManager.enableBlend();
-        GlStateManager.color(1F, 1F, 1F, 1F);
-        int row = (flags & 1) != 0 ? 9 : 0; // sick: green drops
+        GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
+        int row = (flags & 1) != 0 ? 9 : 0;
         int left = w / 2 + 91;
-        int shake = thirst <= 4F && mc.player.ticksExisted % (int) (thirst * 3 + 1) == 0 ? 1 : 0;
-        for (int i = 0; i < 10; i++) {
+        boolean shake = thirst <= 4.0f && mc.player.ticksExisted % (int)(thirst * 3.0f + 1.0f) == 0;
+        for (int i = 0; i < 10; ++i) {
             int x = left - i * 8 - 9;
-            int y = top + (shake != 0 ? mc.player.getRNG().nextInt(2) : 0);
-            Gui.drawModalRectWithCustomSizedTexture(x, y, 0, row, 9, 9, 64, 32);
+            int y = top + (shake ? mc.player.getRNG().nextInt(2) : 0);
+            Gui.drawModalRectWithCustomSizedTexture((int)x, (int)y, (float)0.0f, (float)row, (int)9, (int)9, (float)64.0f, (float)32.0f);
             int v = Math.round(thirst) - i * 2;
             if (v >= 2) {
-                Gui.drawModalRectWithCustomSizedTexture(x, y, 9, row, 9, 9, 64, 32);
-            } else if (v == 1) {
-                Gui.drawModalRectWithCustomSizedTexture(x, y, 18, row, 9, 9, 64, 32);
+                Gui.drawModalRectWithCustomSizedTexture((int)x, (int)y, (float)9.0f, (float)row, (int)9, (int)9, (float)64.0f, (float)32.0f);
+                continue;
             }
+            if (v != 1) continue;
+            Gui.drawModalRectWithCustomSizedTexture((int)x, (int)y, (float)18.0f, (float)row, (int)9, (int)9, (float)64.0f, (float)32.0f);
         }
         GlStateManager.disableBlend();
     }
 
-    private static final int[] GRAD = {0xFF2E5BFF, 0xFF57B8FF, 0xFF9AF0D8, 0xFFFFE070, 0xFFFF8A2A, 0xFFE8302A};
-
     private void drawTemp(Minecraft mc, int w, int h) {
-        int top = h - GuiIngameForge.left_height;
-        GuiIngameForge.left_height += 8;
-        int x0 = w / 2 - 91, bw = 81, y0 = top + 3;
-        Gui.drawRect(x0 - 1, y0 - 1, x0 + bw + 1, y0 + 5, 0xC0101018);
-        for (int i = 0; i < bw; i++) {
-            float f = i / (float) (bw - 1) * (GRAD.length - 1);
-            int a = (int) Math.floor(f), b = Math.min(GRAD.length - 1, a + 1);
-            Gui.drawRect(x0 + i, y0, x0 + i + 1, y0 + 4, UiKit.blend(GRAD[a], GRAD[b], f - a));
+        int top = h - GuiIngameForge.right_height;
+        GuiIngameForge.right_height += 8;
+        int bw = 81;
+        int x0 = w / 2 + 91 - bw;
+        int y0 = top + 3;
+        Gui.drawRect((int)(x0 - 1), (int)(y0 - 1), (int)(x0 + bw + 1), (int)(y0 + 5), (int)-1072689128);
+        for (int i = 0; i < bw; ++i) {
+            float f = (float)i / (float)(bw - 1) * (float)(GRAD.length - 1);
+            int a = (int)Math.floor(f);
+            int b = Math.min(GRAD.length - 1, a + 1);
+            Gui.drawRect((int)(x0 + i), (int)y0, (int)(x0 + i + 1), (int)(y0 + 4), (int)UiKit.blend(GRAD[a], GRAD[b], f - (float)a));
         }
-        // comfortable zone ticks
-        int c1 = x0 + Math.round(9F / Survival.TMAX * (bw - 1)), c2 = x0 + Math.round(16F / Survival.TMAX * (bw - 1));
-        Gui.drawRect(c1, y0 + 4, c1 + 1, y0 + 5, 0xC0FFFFFF);
-        Gui.drawRect(c2, y0 + 4, c2 + 1, y0 + 5, 0xC0FFFFFF);
-        int mx = x0 + Math.round(Math.max(0, Math.min(Survival.TMAX, shown)) / Survival.TMAX * (bw - 1));
-        boolean danger = shown <= 5F || shown >= 20F;
-        int mark = danger && mc.player.ticksExisted % 20 < 10 ? 0xFFFF4040 : 0xFFFFFFFF;
-        Gui.drawRect(mx - 2, y0 - 2, mx + 3, y0 + 6, 0xFF101018);
-        Gui.drawRect(mx - 1, y0 - 1, mx + 2, y0 + 5, mark);
-        // trend arrow toward the place temperature
+        int c1 = x0 + Math.round(0.36f * (float)(bw - 1));
+        int c2 = x0 + Math.round(0.64f * (float)(bw - 1));
+        Gui.drawRect((int)c1, (int)(y0 + 4), (int)(c1 + 1), (int)(y0 + 5), (int)-1056964609);
+        Gui.drawRect((int)c2, (int)(y0 + 4), (int)(c2 + 1), (int)(y0 + 5), (int)-1056964609);
+        int mx = x0 + Math.round(Math.max(0.0f, Math.min(25.0f, shown)) / 25.0f * (float)(bw - 1));
+        boolean danger = shown <= 5.0f || shown >= 20.0f;
+        int mark = danger && mc.player.ticksExisted % 20 < 10 ? -49088 : -1;
+        Gui.drawRect((int)(mx - 2), (int)(y0 - 2), (int)(mx + 3), (int)(y0 + 6), (int)-15724520);
+        Gui.drawRect((int)(mx - 1), (int)(y0 - 1), (int)(mx + 2), (int)(y0 + 5), (int)mark);
         float d = target - temp;
-        if (Math.abs(d) > 0.6F) {
-            int ax = d > 0 ? mx + 4 : mx - 5;
-            int col = d > 0 ? 0xFFFFB060 : 0xFF8FD0FF;
-            int dir = d > 0 ? 1 : -1;
-            Gui.drawRect(ax, y0, ax + 1, y0 + 4, col);
-            Gui.drawRect(ax + dir, y0 + 1, ax + dir + 1, y0 + 3, col);
+        if (Math.abs(d) > 0.6f) {
+            int ax = d > 0.0f ? mx + 4 : mx - 5;
+            int col = d > 0.0f ? -20384 : -7352065;
+            int dir = d > 0.0f ? 1 : -1;
+            Gui.drawRect((int)ax, (int)y0, (int)(ax + 1), (int)(y0 + 4), (int)col);
+            Gui.drawRect((int)(ax + dir), (int)(y0 + 1), (int)(ax + dir + 1), (int)(y0 + 3), (int)col);
         }
     }
 
-    /** Soft colored edges around the screen. */
     private static void edges(ScaledResolution r, int rgb, float alpha) {
-        int w = r.getScaledWidth(), h = r.getScaledHeight();
+        int w = r.getScaledWidth();
+        int h = r.getScaledHeight();
         int band = Math.max(24, h / 5);
-        float cr = (rgb >> 16 & 255) / 255F, cg = (rgb >> 8 & 255) / 255F, cb = (rgb & 255) / 255F;
+        float cr = (float)(rgb >> 16 & 0xFF) / 255.0f;
+        float cg = (float)(rgb >> 8 & 0xFF) / 255.0f;
+        float cb = (float)(rgb & 0xFF) / 255.0f;
         GlStateManager.disableTexture2D();
         GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GlStateManager.shadeModel(GL11.GL_SMOOTH);
+        GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+        GlStateManager.shadeModel((int)7425);
         Tessellator t = Tessellator.getInstance();
         BufferBuilder b = t.getBuffer();
-        b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-        quad(b, 0, 0, w, band, cr, cg, cb, alpha, alpha, 0, 0); // top
-        quad(b, 0, h - band, w, h, cr, cg, cb, 0, 0, alpha, alpha); // bottom
-        quad(b, 0, 0, band, h, cr, cg, cb, alpha, 0, 0, alpha); // left
-        quad(b, w - band, 0, w, h, cr, cg, cb, 0, alpha, alpha, 0); // right
+        b.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        SurvivalClient.quad(b, 0, 0, w, band, cr, cg, cb, alpha, alpha, 0.0f, 0.0f);
+        SurvivalClient.quad(b, 0, h - band, w, h, cr, cg, cb, 0.0f, 0.0f, alpha, alpha);
+        SurvivalClient.quad(b, 0, 0, band, h, cr, cg, cb, alpha, 0.0f, 0.0f, alpha);
+        SurvivalClient.quad(b, w - band, 0, w, h, cr, cg, cb, 0.0f, alpha, alpha, 0.0f);
         t.draw();
-        GlStateManager.shadeModel(GL11.GL_FLAT);
+        GlStateManager.shadeModel((int)7424);
         GlStateManager.enableTexture2D();
-        GlStateManager.color(1F, 1F, 1F, 1F);
+        GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
     }
 
-    /** Quad with alpha per corner: top-left, top-right, bottom-right, bottom-left. */
-    private static void quad(BufferBuilder b, int x1, int y1, int x2, int y2, float r, float g, float bl, float tl, float tr, float br,
-            float blA) {
-        b.pos(x1, y2, 0).color(r, g, bl, blA).endVertex();
-        b.pos(x2, y2, 0).color(r, g, bl, br).endVertex();
-        b.pos(x2, y1, 0).color(r, g, bl, tr).endVertex();
-        b.pos(x1, y1, 0).color(r, g, bl, tl).endVertex();
+    private static void quad(BufferBuilder b, int x1, int y1, int x2, int y2, float r, float g, float bl, float tl, float tr, float br, float blA) {
+        b.pos(x1, y2, 0.0).color(r, g, bl, blA).endVertex();
+        b.pos(x2, y2, 0.0).color(r, g, bl, br).endVertex();
+        b.pos(x2, y1, 0.0).color(r, g, bl, tr).endVertex();
+        b.pos(x1, y1, 0.0).color(r, g, bl, tl).endVertex();
     }
 
-    // ------------------------------------------------------------------ nutrition panel (above the inventory)
     @SubscribeEvent
-    public void onScreen(net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent.Post e) {
+    public void onScreen(GuiScreenEvent.DrawScreenEvent.Post e) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (!(e.getGui() instanceof net.minecraft.client.gui.inventory.GuiInventory) || !on || mc.player == null) {
+        if (!(e.getGui() instanceof GuiInventory) || !on || mc.player == null) {
             return;
         }
-        net.minecraft.client.gui.inventory.GuiContainer g = (net.minecraft.client.gui.inventory.GuiContainer) e.getGui();
-        int x0 = g.getGuiLeft(), y0 = g.getGuiTop() - 15, cw = 35;
-        Gui.drawRect(x0, y0, x0 + 176, y0 + 13, 0xD0100E0C);
+        GuiContainer g = (GuiContainer)e.getGui();
+        int x0 = g.getGuiLeft();
+        int y0 = g.getGuiTop() - 15;
+        int cw = 35;
+        Gui.drawRect((int)x0, (int)y0, (int)(x0 + 176), (int)(y0 + 13), (int)-804254196);
         String hover = null;
-        for (int i = 0; i < Food.GROUP.length; i++) {
-            int x = x0 + 3 + i * cw, v = nutrition[i];
+        for (int i = 0; i < Food.GROUP.length; ++i) {
+            int x = x0 + 3 + i * cw;
+            byte v = nutrition[i];
             mc.fontRenderer.drawStringWithShadow(Food.GROUP[i].substring(0, 1), x, y0 + 3, Food.GROUP_RGB[i]);
-            int bx = x + 7, bw = cw - 11;
-            Gui.drawRect(bx, y0 + 4, bx + bw, y0 + 9, 0xFF2A2620);
-            Gui.drawRect(bx, y0 + 4, bx + Math.round(bw * v / 100F), y0 + 9, 0xFF000000 | Food.GROUP_RGB[i]);
-            Gui.drawRect(bx + Math.round(bw * 0.6F), y0 + 3, bx + Math.round(bw * 0.6F) + 1, y0 + 10, 0x90FFFFFF);
-            if (e.getMouseX() >= x && e.getMouseX() < x + cw - 2 && e.getMouseY() >= y0 && e.getMouseY() < y0 + 13) {
-                hover = Food.GROUP_COLOR[i] + Food.GROUP[i] + " " + v + "/100\n\u00a77At 60+: " + BONUS[i]
-                        + "\n\u00a78All five at 40+: +4 max health. At 0: -2 max health.";
-            }
+            int bx = x + 7;
+            int bw = cw - 11;
+            Gui.drawRect((int)bx, (int)(y0 + 4), (int)(bx + bw), (int)(y0 + 9), (int)-14014944);
+            Gui.drawRect((int)bx, (int)(y0 + 4), (int)(bx + Math.round((float)(bw * v) / 100.0f)), (int)(y0 + 9), (int)(0xFF000000 | Food.GROUP_RGB[i]));
+            Gui.drawRect((int)(bx + Math.round((float)bw * 0.6f)), (int)(y0 + 3), (int)(bx + Math.round((float)bw * 0.6f) + 1), (int)(y0 + 10), (int)-1862270977);
+            if (e.getMouseX() < x || e.getMouseX() >= x + cw - 2 || e.getMouseY() < y0 || e.getMouseY() >= y0 + 13) continue;
+            hover = Food.GROUP_COLOR[i] + Food.GROUP[i] + " " + v + "/100\n\u00a77At 60+: " + BONUS[i] + "\n\u00a78All five at 40+: +4 max health. At 0: -2 max health.";
         }
-        // Soul Coin balance, right-aligned above the nutrition bar
         String cs = String.format("%,d", Coins.count(mc.player));
         int coinW = mc.fontRenderer.getStringWidth(cs);
-        Gui.drawRect(x0 + 176 - coinW - 17, y0 - 13, x0 + 176, y0 - 1, 0xD0100E0C);
-        net.minecraft.client.renderer.GlStateManager.pushMatrix();
-        net.minecraft.client.renderer.GlStateManager.translate(x0 + 176 - coinW - 15, y0 - 12, 0);
-        net.minecraft.client.renderer.GlStateManager.scale(0.625F, 0.625F, 1F);
-        net.minecraft.client.renderer.RenderHelper.enableGUIStandardItemLighting();
+        Gui.drawRect((int)(x0 + 176 - coinW - 17), (int)(y0 - 13), (int)(x0 + 176), (int)(y0 - 1), (int)-804254196);
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float)(x0 + 176 - coinW - 15), (float)(y0 - 12), (float)0.0f);
+        GlStateManager.scale((float)0.625f, (float)0.625f, (float)1.0f);
+        RenderHelper.enableGUIStandardItemLighting();
         mc.getRenderItem().renderItemAndEffectIntoGUI(new ItemStack(ModItems.SOUL_COIN), 0, 0);
-        net.minecraft.client.renderer.RenderHelper.disableStandardItemLighting();
-        net.minecraft.client.renderer.GlStateManager.popMatrix();
-        mc.fontRenderer.drawStringWithShadow(cs, x0 + 176 - coinW - 2, y0 - 11, 0xFFD050);
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.popMatrix();
+        mc.fontRenderer.drawStringWithShadow(cs, x0 + 176 - coinW - 2, y0 - 11, 16765008);
         if (hover != null) {
-            g.drawHoveringText(java.util.Arrays.asList(hover.split("\n")), e.getMouseX(), e.getMouseY());
+            g.drawHoveringText(Arrays.asList(hover.split("\n")), e.getMouseX(), e.getMouseY());
         }
     }
 
-    private static final String[] BONUS = {"+8% damage", "+12% mining speed", "-15% thirst", "+5% speed", "+20% mana regen"};
-
-    // ------------------------------------------------------------------ tooltips
     @SubscribeEvent
     public void onTooltip(ItemTooltipEvent e) {
         ItemStack s = e.getItemStack();
-        if (s.getItem() instanceof net.minecraft.item.ItemFood && s.getItem() != Food.SPOILED) {
+        if (s.getItem() instanceof ItemFood && s.getItem() != Food.SPOILED) {
             int g = Food.groups(s);
             if (g != 0) {
                 StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < Food.GROUP.length; i++) {
-                    if ((g & 1 << i) != 0) {
-                        sb.append(sb.length() > 0 ? "\u00a78, " : "").append(Food.GROUP_COLOR[i]).append(Food.GROUP[i]);
-                    }
+                for (int i = 0; i < Food.GROUP.length; ++i) {
+                    if ((g & 1 << i) == 0) continue;
+                    sb.append(sb.length() > 0 ? "\u00a78, " : "").append(Food.GROUP_COLOR[i]).append(Food.GROUP[i]);
                 }
                 e.getToolTip().add(1, sb.toString());
             }
             Minecraft mc = Minecraft.getMinecraft();
             if (mc.world != null) {
+                boolean salted;
                 float f = Food.freshness(s, mc.world.getTotalWorldTime());
-                boolean salted = s.hasTagCompound() && s.getTagCompound().getBoolean(Food.SALT);
-                if (f >= 0) {
-                    long left = s.getTagCompound().getLong(Food.BB) - mc.world.getTotalWorldTime();
-                    String time = left >= Food.DAY ? String.format("%.1f days", left / (double) Food.DAY) : Math.max(1, left / 1200) + " min";
-                    e.getToolTip().add(1, (f > 0.5F ? "\u00a7aFresh" : f > 0.15F ? "\u00a7eStale" : "\u00a7cSpoils soon") + " \u00a78(" + time
-                            + ")" + (salted ? " \u00a77salted" : ""));
-                } else if (Food.life(s) > 0) {
-                    e.getToolTip().add(1, "\u00a78Keeps " + Food.life(s) / Food.DAY + " days" + (salted ? " (x3 salted)" : ""));
+                boolean bl = salted = s.hasTagCompound() && s.getTagCompound().getBoolean("ua_salt");
+                if (f >= 0.0f) {
+                    long left = s.getTagCompound().getLong("ua_bb") - mc.world.getTotalWorldTime();
+                    String time = left >= 24000L ? String.format("%.1f days", (double)left / 24000.0) : Math.max(1L, left / 1200L) + " min";
+                    e.getToolTip().add(1, (f > 0.5f ? "\u00a7aFresh" : (f > 0.15f ? "\u00a7eStale" : "\u00a7cSpoils soon")) + " \u00a78(" + time + ")" + (salted ? " \u00a77salted" : ""));
+                } else if (Food.life(s) > 0L) {
+                    e.getToolTip().add(1, "\u00a78Keeps " + Food.life(s) / 24000L + " days" + (salted ? " (x3 salted)" : ""));
                 }
             }
         }
-        if (s.hasTagCompound() && s.getTagCompound().hasKey(SurvivalItems.LINING)) {
-            int l = s.getTagCompound().getInteger(SurvivalItems.LINING);
+        if (s.hasTagCompound() && s.getTagCompound().hasKey("ua_lining")) {
+            int l = s.getTagCompound().getInteger("ua_lining");
             if (l == 1) {
                 e.getToolTip().add(1, "\u00a76Warm lining \u00a78(+1.5 warmth)");
             } else if (l == 2) {
@@ -318,4 +329,15 @@ public class SurvivalClient {
             }
         }
     }
+
+    static {
+        thirst = 20.0f;
+        temp = 12.5f;
+        target = 12.5f;
+        nutrition = new byte[]{50, 50, 50, 50, 50};
+        shown = 12.5f;
+        GRAD = new int[]{-13739009, -11028225, -6623016, -8080, -30166, -1560534};
+        BONUS = new String[]{"+8% damage", "+12% mining speed", "-15% thirst", "+5% speed", "+20% mana regen"};
+    }
 }
+

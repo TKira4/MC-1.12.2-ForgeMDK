@@ -1,10 +1,24 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.ArmoryMoves;
+import com.imba.undyingarcana.DamageMeter;
+import com.imba.undyingarcana.Fx;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.Pierce;
+import com.imba.undyingarcana.Power;
+import com.imba.undyingarcana.SkillCatalog;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.SkillShapes;
+import com.imba.undyingarcana.Stats;
+import com.imba.undyingarcana.UndyingArcana;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.UUID;
-
 import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.Entity;
@@ -13,8 +27,18 @@ import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.MobEffects;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.EnumAction;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemBow;
+import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemPotion;
+import net.minecraft.item.ItemShield;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemSword;
+import net.minecraft.item.ItemTool;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.ActionResult;
@@ -22,80 +46,120 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Martial arts (Strength): six fighting styles used with bare hands or a fist weapon (gauntlets, claws).
- *
- * A style is learned from its Martial Manual (Brawler is known from the start) and worn one at a time: right-click a
- * manual of a learned style to switch. With a style, Z / X / C use the style's moves (ArmoryMoves "fist_*"), fists hit
- * for +3 and martial hits scale with Strength (bare hands +2% per point, fist weapons +1.2%). Normal hits build a combo;
- * the 4th hit within 1.5 s of the last is a finisher with the style's effect. Each style has a passive, and a mastery
- * (I-V at 200 / 600 / 1500 / 3000 hits, +5% martial damage per level).
- */
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
+@Mod.EventBusSubscriber(modid="undyingarcana")
 public final class Martial {
-    public static final String[] ID = {"brawler", "ironleg", "tiger", "stone", "palm", "arcane"};
-    public static final String[] NAME = {"Brawler", "Iron Leg", "Tiger Claw", "Stone Fist", "Flowing Palm", "Arcane Fist"};
-    public static final int[] RGB = {0xD8A060, 0x7FD8C8, 0xC83A3A, 0x9A7A52, 0xA8D8FF, 0xB070F0};
-    public static final String[] PASSIVE = {"Fast fists: +0.8 attack speed", "Kicks push enemies further",
-            "Hits may bleed (20%; every hit during Tiger Frenzy)", "Heavy blows: +20% damage, -0.4 attack speed",
-            "Every 4th hit heals you; Redirect guards against melee", "Hits burst with your element for 2 mana"};
-    public static final String[] FINISHER = {"Uppercut: x1.6 and launches", "Sweeping kick: hits everyone in front",
-            "Rend: x1.4 and heavy bleed", "Shatter: x1.8 and a short stun", "Palm blast: blows the target away, heals 2",
-            "Elemental burst around the target"};
-    private static final int[] MASTERY = {0, 200, 600, 1500, 3000, 6000};
-    public static final int BRAWLER = 0, IRONLEG = 1, TIGER = 2, STONE = 3, PALM = 4, ARCANE = 5;
-    /** Body poses sent to clients (MartialAnim). COMBAT only refreshes the guard stance and the worn style. */
-    public static final int POSE_COMBAT = 0, POSE_UPPERCUT = 1, POSE_HOOK = 2, POSE_JAB_L = 3, POSE_JAB_R = 4, POSE_KICK_R = 5,
-            POSE_SPIN = 6, POSE_SWEEP = 7, POSE_SKYDROP = 8, POSE_KICK_L = 9;
+    public static final String[] ID = new String[]{"brawler", "ironleg", "tiger", "stone", "palm", "arcane"};
+    public static final String[] NAME = new String[]{"Brawler", "Iron Leg", "Tiger Claw", "Stone Fist", "Flowing Palm", "Arcane Fist"};
+    public static final int[] RGB = new int[]{14196832, 8378568, 13122106, 10123858, 11065599, 11563248};
+    public static final String[] PASSIVE = new String[]{"Fast fists: +0.8 attack speed", "Kicks push enemies further", "Hits may bleed (20%; every hit during Tiger Frenzy)", "Heavy blows: +20% damage, -0.4 attack speed", "Every 4th hit heals you; Redirect guards against melee", "Hits burst with your element for 2 mana"};
+    public static final String[] FINISHER = new String[]{"Uppercut: x1.6 and launches", "Sweeping kick: hits everyone in front", "Rend: x1.4 and heavy bleed", "Shatter: x1.8 and a short stun", "Palm blast: blows the target away, heals 2", "Elemental burst around the target"};
+    private static final int[] MASTERY = new int[]{0, 200, 600, 1500, 3000, 6000};
+    public static final int BRAWLER = 0;
+    public static final int IRONLEG = 1;
+    public static final int TIGER = 2;
+    public static final int STONE = 3;
+    public static final int PALM = 4;
+    public static final int ARCANE = 5;
+    public static final int POSE_COMBAT = 0;
+    public static final int POSE_UPPERCUT = 1;
+    public static final int POSE_HOOK = 2;
+    public static final int POSE_JAB_L = 3;
+    public static final int POSE_JAB_R = 4;
+    public static final int POSE_KICK_R = 5;
+    public static final int POSE_SPIN = 6;
+    public static final int POSE_SWEEP = 7;
+    public static final int POSE_SKYDROP = 8;
+    public static final int POSE_KICK_L = 9;
     private static final UUID SPEED_ID = UUID.fromString("2d4f6a80-91b3-4c5d-8e7f-a0b1c2d3e4f5");
     public static Item MANUAL;
+    private static final Map<UUID, Combo> COMBO;
+    private static boolean inner;
+    private static boolean shocking;
 
     private Martial() {
     }
 
-    // ------------------------------------------------------------------ weapons
-    /** Fist weapons that count as martial (scale with Strength): gauntlets, claws, hand wraps, iron greaves. */
     public static boolean isMartial(ItemStack s) {
         SkillCatalog.Info in = SkillCatalog.identify(s);
-        return in != null && isMartialType(in.type);
+        return in != null && Martial.isMartialType(in.type);
     }
 
     public static boolean isMartialType(String type) {
         return "gauntlets".equals(type) || "claws".equals(type) || "wraps".equals(type) || "greaves".equals(type);
     }
 
-    /** Bare hands or a fist weapon in the main hand. */
-    public static boolean martialHands(EntityPlayer p) {
-        ItemStack h = p.getHeldItemMainhand();
-        return h.isEmpty() || isMartial(h);
+    public static boolean isWraps(ItemStack s) {
+        SkillCatalog.Info in = SkillCatalog.identify(s);
+        return in != null && "wraps".equals(in.type);
     }
 
-    // ------------------------------------------------------------------ styles
+    public static boolean isPassiveBareHand(ItemStack s) {
+        if (s == null || s.isEmpty()) {
+            return true;
+        }
+        Item it = s.getItem();
+        if (it instanceof ItemSword || it instanceof ItemTool || it instanceof ItemBow || it instanceof ItemShield || it instanceof ItemArmor || it instanceof ItemBlock || it instanceof ItemFood || it instanceof ItemPotion || it instanceof ItemGun || it instanceof BossSigil) {
+            return false;
+        }
+        if (s.getItemUseAction() != EnumAction.NONE || Magic.isGrimoire(s) || it == MANUAL || Relics.isRelic(s) || SkillCatalog.identify(s) != null) {
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean usesStyleMoves(ItemStack s) {
+        SkillCatalog.Info in = SkillCatalog.identify(s);
+        if (in == null) {
+            return false;
+        }
+        if ("wraps".equals(in.type)) {
+            return true;
+        }
+        if ("gauntlets".equals(in.type) || "claws".equals(in.type)) {
+            return s.hasTagCompound() && s.getTagCompound().getBoolean("ua_mstyle");
+        }
+        return false;
+    }
+
+    public static boolean bareOrWraps(EntityPlayer p) {
+        ItemStack h = p.getHeldItemMainhand();
+        return Martial.isPassiveBareHand(h) || Martial.isWraps(h);
+    }
+
+    public static boolean martialHands(EntityPlayer p) {
+        ItemStack h = p.getHeldItemMainhand();
+        return Martial.isPassiveBareHand(h) || Martial.isMartial(h);
+    }
+
     public static int learned(EntityPlayer p) {
         NBTTagCompound d = Stats.data(p);
         return d.hasKey("ma_learn") ? d.getInteger("ma_learn") | 1 : 1;
     }
 
     public static boolean knows(EntityPlayer p, int st) {
-        return (learned(p) & 1 << st) != 0;
+        return (Martial.learned(p) & 1 << st) != 0;
     }
 
-    /** Worn style (Brawler by default). */
     public static int style(EntityPlayer p) {
         NBTTagCompound d = Stats.data(p);
-        int s = d.hasKey("ma_style") ? d.getInteger("ma_style") : BRAWLER;
-        return s >= 0 && s < ID.length && knows(p, s) ? s : BRAWLER;
+        int s = d.hasKey("ma_style") ? d.getInteger("ma_style") : 0;
+        return s >= 0 && s < ID.length && Martial.knows(p, s) ? s : 0;
     }
 
     public static int hits(EntityPlayer p, int st) {
@@ -103,70 +167,172 @@ public final class Martial {
     }
 
     public static int mastery(EntityPlayer p, int st) {
-        int n = hits(p, st), lv = 0;
-        for (int i = 1; i < MASTERY.length; i++) {
-            if (n >= MASTERY[i]) {
-                lv = i;
-            }
+        int n = Martial.hits(p, st);
+        int lv = 0;
+        for (int i = 1; i < MASTERY.length; ++i) {
+            if (n < MASTERY[i]) continue;
+            lv = i;
         }
         return lv;
     }
 
-    /** The skill identity of the player's hands: the worn style when bare-handed (gauntlets/claws keep their own weapon skills). */
     public static SkillCatalog.Info heldInfo(EntityPlayer p) {
         ItemStack h = p.getHeldItemMainhand();
         SkillCatalog.Info in = SkillCatalog.identify(h);
         if (!Stats.on(p.world)) {
             return in;
         }
-        String type = "fist_" + ID[style(p)];
-        if (h.isEmpty()) {
-            return new SkillCatalog.Info("martial:" + ID[style(p)], type, "iron", "");
+        String type = "fist_" + ID[Martial.style(p)];
+        if (Martial.isPassiveBareHand(h)) {
+            return new SkillCatalog.Info("martial:" + ID[Martial.style(p)], type, "iron", "");
+        }
+        if (in != null && Martial.usesStyleMoves(h)) {
+            return new SkillCatalog.Info(in.id, type, in.mat, in.legend);
         }
         return in;
     }
 
-    /** Show a body pose on this player for everyone around (and the player). */
-    public static void pose(EntityPlayer p, int pose, int dur) {
-        if (p.world.isRemote) {
-            return;
+    private static int nextLearnedStyle(EntityPlayer p, int cur) {
+        for (int k = 1; k <= ID.length; ++k) {
+            int cand = (cur + k) % ID.length;
+            if (Martial.knows(p, cand)) {
+                return cand;
+            }
         }
-        SkillNet.MsgPose m = new SkillNet.MsgPose(p.getEntityId(), pose, Math.min(120, dur), style(p));
-        SkillNet.NET.sendToAllTracking(m, p);
-        if (p instanceof EntityPlayerMP) {
-            SkillNet.NET.sendTo(m, (EntityPlayerMP) p);
+        return 0;
+    }
+
+    private static boolean tryToggleMartialWeapon(EntityPlayer p, ItemStack s, EnumHand hand) {
+        if (hand != EnumHand.MAIN_HAND || !p.isSneaking() || !Stats.on(p.world)) {
+            return false;
+        }
+        SkillCatalog.Info in = SkillCatalog.identify(s);
+        if (in == null || !("wraps".equals(in.type) || "gauntlets".equals(in.type) || "claws".equals(in.type))) {
+            return false;
+        }
+        if (p.world.isRemote) {
+            return true;
+        }
+        if (!s.hasTagCompound()) {
+            s.setTagCompound(new NBTTagCompound());
+        }
+        NBTTagCompound d = Stats.data(p);
+        if ("wraps".equals(in.type)) {
+            int next = Martial.nextLearnedStyle(p, Martial.style(p));
+            d.setInteger("ma_style", next);
+            p.sendStatusMessage(new TextComponentString("\u00a76Martial Style: \u00a7e" + NAME[next] + " \u00a77(" + ArmoryMoves.quickName("fist_" + ID[next]) + " / " + ArmoryMoves.heavyName("fist_" + ID[next]) + " / " + ArmoryMoves.artName("fist_" + ID[next]) + ")"), true);
+        } else {
+            boolean cur = s.getTagCompound().getBoolean("ua_mstyle");
+            s.getTagCompound().setBoolean("ua_mstyle", !cur);
+            if (!cur) {
+                int st = Martial.style(p);
+                p.sendStatusMessage(new TextComponentString("\u00a76Skills switched to Martial Style: \u00a7e" + NAME[st] + " \u00a77(Sneak+RClick to switch back)"), true);
+            } else {
+                p.sendStatusMessage(new TextComponentString("\u00a7bSkills switched to Weapon Moves \u00a77(Sneak+RClick for Martial Style)"), true);
+            }
+        }
+        Fx.sound(p, "minecraft:item.armor.equip_leather", 0.8f, 1.35f);
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem e) {
+        if (Martial.tryToggleMartialWeapon(e.getEntityPlayer(), e.getItemStack(), e.getHand())) {
+            e.setCanceled(true);
         }
     }
 
     @SubscribeEvent
-    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (Martial.tryToggleMartialWeapon(e.getEntityPlayer(), e.getItemStack(), e.getHand())) {
+            e.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority=EventPriority.LOW)
+    public static void onItemPickup(EntityItemPickupEvent e) {
+        EntityPlayer p = e.getEntityPlayer();
+        if (p == null || p.world.isRemote || e.isCanceled() || e.getItem().isDead || !Stats.on(p.world)) {
+            return;
+        }
+        if (!p.getHeldItemMainhand().isEmpty()) {
+            return;
+        }
+        ItemStack drop = e.getItem().getItem();
+        if (drop.isEmpty() || drop.hasTagCompound() && drop.getTagCompound().hasKey("ua_supply")) {
+            return;
+        }
+        if (SkillCatalog.identify(drop) != null || drop.getItem() instanceof ItemSword || drop.getItem() instanceof ItemBow) {
+            return;
+        }
+        int cur = p.inventory.currentItem;
+        boolean moved = false;
+        for (int i = 0; i < p.inventory.mainInventory.size() && !drop.isEmpty(); ++i) {
+            if (i == cur) continue;
+            ItemStack slot = p.inventory.mainInventory.get(i);
+            if (slot.isEmpty() || slot.getCount() >= slot.getMaxStackSize() || !slot.isItemEqual(drop) || !ItemStack.areItemStackTagsEqual(slot, drop)) continue;
+            int space = Math.min(drop.getCount(), slot.getMaxStackSize() - slot.getCount());
+            if (space <= 0) continue;
+            slot.grow(space);
+            slot.setAnimationsToGo(5);
+            drop.shrink(space);
+            moved = true;
+        }
+        for (int pass = 0; pass < 2 && !drop.isEmpty(); ++pass) {
+            int start = pass == 0 ? 9 : 0;
+            int end = pass == 0 ? p.inventory.mainInventory.size() : 9;
+            for (int i = start; i < end && !drop.isEmpty(); ++i) {
+                if (i == cur || !p.inventory.mainInventory.get(i).isEmpty()) continue;
+                ItemStack copy = drop.copy();
+                copy.setAnimationsToGo(5);
+                p.inventory.mainInventory.set(i, copy);
+                drop.setCount(0);
+                moved = true;
+            }
+        }
+        if (moved) {
+            p.onItemPickup(e.getItem(), 1);
+            p.world.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.2f, ((p.getRNG().nextFloat() - p.getRNG().nextFloat()) * 0.7f + 1.0f) * 2.0f);
+            p.inventoryContainer.detectAndSendChanges();
+            if (drop.isEmpty()) {
+                e.getItem().setDead();
+                e.setCanceled(true);
+            }
+        }
+    }
+
+    public static void pose(EntityPlayer p, int pose, int dur) {
+        if (p.world.isRemote) {
+            return;
+        }
+        SkillNet.MsgPose m = new SkillNet.MsgPose(p.getEntityId(), pose, Math.min(120, dur), Martial.style(p));
+        SkillNet.NET.sendToAllTracking((IMessage)m, p);
+        if (p instanceof EntityPlayerMP) {
+            SkillNet.NET.sendTo(m, (EntityPlayerMP)p);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         COMBO.remove(e.player.getUniqueID());
     }
 
-    // ------------------------------------------------------------------ combo, passives, finishers
-    private static final class Combo {
-        int step;
-        long last;
-        int count;
-    }
-
-    private static final Map<UUID, Combo> COMBO = new HashMap<>();
-
-    /** Combo step (0..3) for the HUD, from MsgHud.header; kept on the server. */
     public static int comboStep(EntityPlayer p) {
         Combo c = COMBO.get(p.getUniqueID());
-        return c == null || p.world.getTotalWorldTime() - c.last > 30 ? 0 : c.step;
+        return c == null || p.world.getTotalWorldTime() - c.last > 30L ? 0 : c.step;
     }
 
     private static boolean basicHit(DamageSource s, EntityPlayer p) {
         return s.getImmediateSource() == p && DamageMeter.current == null && "player".equals(s.getDamageType());
     }
 
-    /** True while a finisher or counter deals its own extra hits (they must not count as combo hits). */
-    private static boolean inner;
-
-    @SubscribeEvent(priority = EventPriority.HIGH)
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
+    @SubscribeEvent(priority=EventPriority.HIGH)
     public static void onHurt(LivingHurtEvent e) {
+        int el;
+        boolean finisher;
         if (inner) {
             return;
         }
@@ -175,139 +341,129 @@ public final class Martial {
         if (t.world.isRemote || !(src instanceof EntityPlayer) || src == t || !Stats.on(t.world)) {
             return;
         }
-        EntityPlayer p = (EntityPlayer) src;
-        if (!martialHands(p) || Pierce.isMagic(e.getSource()) || e.getSource().getImmediateSource() != p) {
+        EntityPlayer p = (EntityPlayer)src;
+        if (!Martial.martialHands(p) || Pierce.isMagic(e.getSource()) || e.getSource().getImmediateSource() != p) {
             return;
         }
-        int st = style(p);
-        // mastery: +5% per level on every martial hit (skills included)
-        e.setAmount(e.getAmount() * (1F + 0.05F * mastery(p, st)));
-        if (!basicHit(e.getSource(), p)) {
+        int st = Martial.style(p);
+        e.setAmount(e.getAmount() * (1.0f + 0.05f * (float)Martial.mastery(p, st)));
+        if (!Martial.basicHit(e.getSource(), p)) {
             return;
         }
         long now = p.world.getTotalWorldTime();
         NBTTagCompound pd = p.getEntityData();
-        if (p.getHeldItemMainhand().isEmpty()) {
-            e.setAmount(e.getAmount() + 3F); // trained fists
+        if (Martial.isPassiveBareHand(p.getHeldItemMainhand())) {
+            e.setAmount(e.getAmount() + 3.0f);
         }
         Combo c = COMBO.computeIfAbsent(p.getUniqueID(), k -> new Combo());
-        c.step = now - c.last <= 30 ? c.step + 1 : 1;
+        c.step = now - c.last <= 30L ? c.step + 1 : 1;
         c.last = now;
         NBTTagCompound d = Stats.data(p);
         d.setInteger("ma_mx" + st, d.getInteger("ma_mx" + st) + 1);
-        boolean finisher = c.step >= 4;
+        boolean bl = finisher = c.step >= 4;
         if (finisher) {
             c.step = 0;
-            pose(p, st == BRAWLER ? POSE_UPPERCUT : st == IRONLEG ? POSE_SWEEP : POSE_HOOK, st == IRONLEG ? 14 : 10);
+            Martial.pose(p, st == 0 ? 1 : (st == 1 ? 7 : 2), st == 1 ? 14 : 10);
         } else {
-            pose(p, POSE_COMBAT, 0); // guard stance + style for the basic punch / kick animation
+            Martial.pose(p, 0, 0);
         }
-        // passives
         switch (st) {
-            case IRONLEG:
-                t.knockBack(p, 0.5F, p.posX - t.posX, p.posZ - t.posZ);
+            case 1: {
+                t.knockBack(p, 0.5f, p.posX - t.posX, p.posZ - t.posZ);
                 break;
-            case TIGER:
-                if (now < pd.getLong("ua_tiger_until") || p.getRNG().nextFloat() < 0.2F) {
-                    t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 40, 0));
-                }
+            }
+            case 2: {
+                if (now >= pd.getLong("ua_tiger_until") && !(p.getRNG().nextFloat() < 0.2f)) break;
+                t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 40, 0));
                 break;
-            case STONE:
-                e.setAmount(e.getAmount() * 1.2F);
-                if (now < pd.getLong("ua_stone_until")) {
-                    shock(p, t, e.getAmount() * 0.4F, 2.5);
-                }
+            }
+            case 3: {
+                e.setAmount(e.getAmount() * 1.2f);
+                if (now >= pd.getLong("ua_stone_until")) break;
+                Martial.shock(p, t, e.getAmount() * 0.4f, 2.5);
                 break;
-            case PALM:
-                if (++c.count % 4 == 0) {
-                    p.heal(1F);
-                }
+            }
+            case 4: {
+                if (++c.count % 4 != 0) break;
+                p.heal(1.0f);
                 break;
-            case ARCANE:
-                if (Power.mana(p) >= 2) {
-                    Power.setMana(p, Power.mana(p) - 2);
-                    e.setAmount(e.getAmount() * 1.25F);
-                    int el = Magic.element(p, 0);
-                    Fx.at(p.world, Fx.IMPACT, el >= 0 ? Magic.ELEMENT_FX[el] : Fx.ARCANE, t.posX, t.posY + t.height * 0.6, t.posZ, 0.6);
-                    if (now < pd.getLong("ua_avatar_until")) {
-                        shock(p, t, e.getAmount() * 0.5F, 2.0);
-                    }
-                }
+            }
+            case 5: {
+                if (!(Power.mana(p) >= 2.0f)) break;
+                Power.setMana(p, Power.mana(p) - 2.0f);
+                e.setAmount(e.getAmount() * 1.25f);
+                el = Magic.element(p, 0);
+                Fx.at(p.world, 10, el >= 0 ? Magic.ELEMENT_FX[el] : 8, t.posX, t.posY + (double)t.height * 0.6, t.posZ, 0.6);
+                if (now >= pd.getLong("ua_avatar_until")) break;
+                Martial.shock(p, t, e.getAmount() * 0.5f, 2.0);
                 break;
-            default:
-                break;
+            }
         }
         if (!finisher) {
             return;
         }
-        Fx.sound(p, "minecraft:entity.player.attack.crit", 1F, 0.9F);
+        Fx.sound(p, "minecraft:entity.player.attack.crit", 1.0f, 0.9f);
         switch (st) {
-            case BRAWLER:
-                e.setAmount(e.getAmount() * 1.6F);
+            case 0: {
+                e.setAmount(e.getAmount() * 1.6f);
                 t.motionY += 0.55;
                 t.velocityChanged = true;
                 break;
-            case IRONLEG:
+            }
+            case 1: {
                 inner = true;
                 try {
-                    sweep(p, t, e.getAmount() * 0.6F);
-                } finally {
+                    Martial.sweep(p, t, e.getAmount() * 0.6f);
+                }
+                finally {
                     inner = false;
                 }
-                t.knockBack(p, 1.2F, p.posX - t.posX, p.posZ - t.posZ);
-                Fx.at(p.world, Fx.RING, Fx.WIND, p.posX, p.posY + 0.5, p.posZ, 1.2);
-                break;
-            case TIGER:
-                e.setAmount(e.getAmount() * 1.4F);
-                t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 100, 1));
-                break;
-            case STONE:
-                e.setAmount(e.getAmount() * 1.8F);
-                t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 4));
-                Fx.at(p.world, Fx.RING, Fx.EARTH, t.posX, t.posY + 0.1, t.posZ, 1.4);
-                break;
-            case PALM:
-                t.knockBack(p, 2.2F, p.posX - t.posX, p.posZ - t.posZ);
-                p.heal(2F);
-                Fx.at(p.world, Fx.RING, Fx.WIND, t.posX, t.posY + 1, t.posZ, 1.0);
-                break;
-            case ARCANE: {
-                int el = Magic.element(p, 0);
-                Fx.at(p.world, Fx.EXPLOSION, el >= 0 ? Magic.ELEMENT_FX[el] : Fx.ARCANE, t.posX, t.posY + 1, t.posZ, 1.2);
-                shock(p, t, e.getAmount() * 0.8F, 3.0);
+                t.knockBack(p, 1.2f, p.posX - t.posX, p.posZ - t.posZ);
+                Fx.at(p.world, 2, 11, p.posX, p.posY + 0.5, p.posZ, 1.2);
                 break;
             }
-            default:
+            case 2: {
+                e.setAmount(e.getAmount() * 1.4f);
+                t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 100, 1));
                 break;
+            }
+            case 3: {
+                e.setAmount(e.getAmount() * 1.8f);
+                t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 4));
+                Fx.at(p.world, 2, 5, t.posX, t.posY + 0.1, t.posZ, 1.4);
+                break;
+            }
+            case 4: {
+                t.knockBack(p, 2.2f, p.posX - t.posX, p.posZ - t.posZ);
+                p.heal(2.0f);
+                Fx.at(p.world, 2, 11, t.posX, t.posY + 1.0, t.posZ, 1.0);
+                break;
+            }
+            case 5: {
+                el = Magic.element(p, 0);
+                Fx.at(p.world, 5, el >= 0 ? Magic.ELEMENT_FX[el] : 8, t.posX, t.posY + 1.0, t.posZ, 1.2);
+                Martial.shock(p, t, e.getAmount() * 0.8f, 3.0);
+                break;
+            }
         }
     }
 
-    /** Iron Leg finisher: everyone in a cone in front of the player takes part of the hit. */
     private static void sweep(EntityPlayer p, EntityLivingBase t, float dmg) {
         Vec look = new Vec(p);
         for (EntityLivingBase o : SkillShapes.around(p.world, p.posX, p.posY, p.posZ, 3.5)) {
-            double dx = o.posX - p.posX, dz = o.posZ - p.posZ, l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
-            if (o != t && (dx * look.x + dz * look.z) / l > 0.3) {
-                o.hurtResistantTime = 0;
-                o.attackEntityFrom(DamageSource.causePlayerDamage(p), dmg);
-                o.knockBack(p, 1.0F, p.posX - o.posX, p.posZ - o.posZ);
-            }
+            double dx = o.posX - p.posX;
+            double dz = o.posZ - p.posZ;
+            double l = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
+            if (o == t || !((dx * look.x + dz * look.z) / l > 0.3)) continue;
+            o.hurtResistantTime = 0;
+            o.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)p), dmg);
+            o.knockBack(p, 1.0f, p.posX - o.posX, p.posZ - o.posZ);
         }
     }
 
-    private static final class Vec {
-        final double x, z;
-
-        Vec(EntityPlayer p) {
-            double yaw = Math.toRadians(p.rotationYaw);
-            x = -Math.sin(yaw);
-            z = Math.cos(yaw);
-        }
-    }
-
-    private static boolean shocking;
-
-    /** Damage everyone else around a hit target (no chain: these hits do not count as basic hits). */
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
     private static void shock(EntityPlayer p, EntityLivingBase t, float dmg, double r) {
         if (shocking) {
             return;
@@ -315,41 +471,44 @@ public final class Martial {
         shocking = true;
         try {
             for (EntityLivingBase o : SkillShapes.around(p.world, t.posX, t.posY, t.posZ, r)) {
-                if (o != t) {
-                    o.hurtResistantTime = 0;
-                    o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p, p), dmg);
-                }
+                if (o == t) continue;
+                o.hurtResistantTime = 0;
+                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)p, (Entity)p), dmg);
             }
-        } finally {
+        }
+        finally {
             shocking = false;
         }
     }
 
-    /** Flowing Palm's Redirect: a melee hit during the guard is sent back. */
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
     @SubscribeEvent
     public static void onAttacked(LivingAttackEvent e) {
         if (!(e.getEntityLiving() instanceof EntityPlayer) || e.getEntityLiving().world.isRemote) {
             return;
         }
-        EntityPlayer p = (EntityPlayer) e.getEntityLiving();
+        EntityPlayer p = (EntityPlayer)e.getEntityLiving();
         NBTTagCompound pd = p.getEntityData();
         Entity a = e.getSource().getTrueSource();
         if (p.world.getTotalWorldTime() >= pd.getLong("ua_parry_until") || !(a instanceof EntityLivingBase) || e.getSource().getImmediateSource() != a) {
             return;
         }
         e.setCanceled(true);
-        pd.setLong("ua_parry_until", 0);
-        EntityLivingBase at = (EntityLivingBase) a;
+        pd.setLong("ua_parry_until", 0L);
+        EntityLivingBase at = (EntityLivingBase)a;
         inner = true;
         try {
-            at.attackEntityFrom(DamageSource.causePlayerDamage(p), Math.max(e.getAmount(), pd.getFloat("ua_parry_dmg")) * 1.5F);
-        } finally {
+            at.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)p), Math.max(e.getAmount(), pd.getFloat("ua_parry_dmg")) * 1.5f);
+        }
+        finally {
             inner = false;
         }
-        at.knockBack(p, 1.6F, p.posX - at.posX, p.posZ - at.posZ);
-        p.heal(p.getMaxHealth() * 0.1F);
-        Fx.at(p.world, Fx.IMPACT, Fx.WIND, at.posX, at.posY + 1, at.posZ, 1.2);
-        Fx.sound(p, "minecraft:item.shield.block", 1F, 1.8F);
+        at.knockBack(p, 1.6f, p.posX - at.posX, p.posZ - at.posZ);
+        p.heal(p.getMaxHealth() * 0.1f);
+        Fx.at(p.world, 10, 11, at.posX, at.posY + 1.0, at.posZ, 1.2);
+        Fx.sound(p, "minecraft:item.shield.block", 1.0f, 1.8f);
         p.sendStatusMessage(new TextComponentString("\u00a7bRedirected!"), true);
     }
 
@@ -359,19 +518,18 @@ public final class Martial {
         if (e.phase != TickEvent.Phase.END || p.world.isRemote || p.ticksExisted % 10 != 7 || !(p instanceof EntityPlayerMP)) {
             return;
         }
-        double v = 0;
-        if (Stats.on(p.world) && martialHands(p)) {
-            int st = style(p);
-            v = st == BRAWLER ? 0.8 : st == STONE ? -0.4 : 0;
+        double v = 0.0;
+        if (Stats.on(p.world) && Martial.martialHands(p)) {
+            int st = Martial.style(p);
+            v = st == 0 ? 0.8 : (st == 3 ? -0.4 : 0.0);
         }
         Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.ATTACK_SPEED), SPEED_ID, "UA martial style", v, 0);
     }
 
-    // ------------------------------------------------------------------ manuals
     public static void register(List<Item> all) {
         MANUAL = new ItemManual();
-        MANUAL.setRegistryName(UndyingArcana.MODID, "martial_manual");
-        MANUAL.setUnlocalizedName(UndyingArcana.MODID + ".martial_manual");
+        MANUAL.setRegistryName("undyingarcana", "martial_manual");
+        MANUAL.setUnlocalizedName("undyingarcana.martial_manual");
         MANUAL.setCreativeTab(UndyingArcana.TAB);
         MANUAL.setMaxStackSize(1);
         all.add(MANUAL);
@@ -385,60 +543,80 @@ public final class Martial {
         return s;
     }
 
-    /** A random manual other than Brawler (drops, gifts). */
-    public static ItemStack randomManual(java.util.Random r) {
-        return manual(1 + r.nextInt(ID.length - 1));
+    public static ItemStack randomManual(Random r) {
+        return Martial.manual(1 + r.nextInt(ID.length - 1));
     }
 
     public static int manualStyle(ItemStack s) {
         return s.hasTagCompound() ? Math.max(0, Math.min(ID.length - 1, s.getTagCompound().getInteger("style"))) : 0;
     }
 
-    public static class ItemManual extends Item {
-        @Override
+    static {
+        COMBO = new HashMap<UUID, Combo>();
+    }
+
+    public static class ItemManual
+    extends Item {
         public String getItemStackDisplayName(ItemStack s) {
-            return "\u00a76Martial Manual: " + NAME[manualStyle(s)];
+            return "\u00a76Martial Manual: " + NAME[Martial.manualStyle(s)];
         }
 
-        @Override
         public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items) {
-            if (isInCreativeTab(tab)) {
-                for (int i = 0; i < ID.length; i++) {
-                    items.add(manual(i));
+            if (this.isInCreativeTab(tab)) {
+                for (int i = 0; i < ID.length; ++i) {
+                    items.add(Martial.manual(i));
                 }
             }
         }
 
-        @Override
         public ActionResult<ItemStack> onItemRightClick(World w, EntityPlayer p, EnumHand hand) {
             ItemStack s = p.getHeldItem(hand);
             if (!w.isRemote && Stats.on(w)) {
-                int st = manualStyle(s);
+                int st = Martial.manualStyle(s);
                 NBTTagCompound d = Stats.data(p);
-                if (!knows(p, st)) {
-                    d.setInteger("ma_learn", learned(p) | 1 << st);
+                if (!Martial.knows(p, st)) {
+                    d.setInteger("ma_learn", Martial.learned(p) | 1 << st);
                     if (!p.capabilities.isCreativeMode) {
                         s.shrink(1);
                     }
                     p.sendMessage(new TextComponentString("\u00a76You learned " + NAME[st] + "! \u00a77Hold nothing or a fist weapon and use Z / X / C."));
-                    Fx.sound(p, "minecraft:entity.player.levelup", 0.7F, 1.2F);
+                    Fx.sound(p, "minecraft:entity.player.levelup", 0.7f, 1.2f);
                 } else {
                     p.sendStatusMessage(new TextComponentString("\u00a77Style: \u00a76" + NAME[st]), true);
                 }
                 d.setInteger("ma_style", st);
             }
-            return new ActionResult<>(EnumActionResult.SUCCESS, s);
+            return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, s);
         }
 
-        @SideOnly(Side.CLIENT)
-        @Override
+        @SideOnly(value=Side.CLIENT)
         public void addInformation(ItemStack s, World w, List<String> tip, ITooltipFlag flag) {
-            int st = manualStyle(s);
+            int st = Martial.manualStyle(s);
             tip.add("\u00a77Passive: " + PASSIVE[st]);
             tip.add("\u00a77Finisher (4th hit): " + FINISHER[st]);
-            tip.add("\u00a78Z / X / C: " + ArmoryMoves.quickName("fist_" + ID[st]) + ", " + ArmoryMoves.heavyName("fist_" + ID[st]) + ", "
-                    + ArmoryMoves.artName("fist_" + ID[st]));
+            tip.add("\u00a78Z / X / C: " + ArmoryMoves.quickName("fist_" + ID[st]) + ", " + ArmoryMoves.heavyName("fist_" + ID[st]) + ", " + ArmoryMoves.artName("fist_" + ID[st]));
             tip.add("\u00a78Right-click to learn it, or to switch to it if you know it.");
         }
     }
+
+    private static final class Vec {
+        final double x;
+        final double z;
+
+        Vec(EntityPlayer p) {
+            double yaw = Math.toRadians(p.rotationYaw);
+            this.x = -Math.sin(yaw);
+            this.z = Math.cos(yaw);
+        }
+    }
+
+    private static final class Combo {
+        int step;
+        long last;
+        int count;
+
+        private Combo() {
+        }
+    }
 }
+

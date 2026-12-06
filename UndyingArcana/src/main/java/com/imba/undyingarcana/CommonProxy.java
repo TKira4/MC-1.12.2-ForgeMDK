@@ -1,8 +1,12 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.SkillNet;
 import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTTagCompound;
 
-/** Server-side (and shared) proxy: every client-only hook is a no-op here. */
 public class CommonProxy {
     public void init() {
     }
@@ -46,16 +50,14 @@ public class CommonProxy {
     public void onWeave(SkillNet.MsgWeave msg) {
     }
 
-    /** Right-clicking a Spell Page opens it in the editor (client). */
-    public void openPage(net.minecraft.nbt.NBTTagCompound page) {
+    public void openPage(NBTTagCompound page) {
     }
 
-    /** Client-side trail of a skill bolt (called from EntitySkillBolt.onUpdate on the client). */
     public void boltTrail(Entity bolt, int element, float size, int kind) {
     }
 
-    /** Client-side check for Grain >= 60 mining speed bonus (avoids loading SurvivalClient on dedicated servers). */
     public boolean hasGrainBoost() {
         return false;
     }
 }
+

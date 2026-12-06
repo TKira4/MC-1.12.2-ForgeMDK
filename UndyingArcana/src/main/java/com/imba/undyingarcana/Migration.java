@@ -1,3 +1,6 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
 import net.minecraft.block.Block;
@@ -9,11 +12,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
 
-/**
- * Last Stand -> Undying Arcana: every missing "laststand:<name>" item, block and entity in an old save is remapped to
- * "undyingarcana:<name>" (same names), so items in inventories and chests, placed blocks and bosses carry over.
- */
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
+@Mod.EventBusSubscriber(modid="undyingarcana")
 public final class Migration {
     private static final String OLD = "laststand";
 
@@ -22,30 +21,29 @@ public final class Migration {
 
     private static <T extends IForgeRegistryEntry<T>> void remap(RegistryEvent.MissingMappings<T> e) {
         for (RegistryEvent.MissingMappings.Mapping<T> m : e.getAllMappings()) {
-            if (!OLD.equals(m.key.getResourceDomain())) {
-                continue;
-            }
-            T target = m.registry.getValue(new ResourceLocation(UndyingArcana.MODID, m.key.getResourcePath()));
+            if (!OLD.equals(m.key.getResourceDomain())) continue;
+            T target = m.registry.getValue(new ResourceLocation("undyingarcana", m.key.getResourcePath()));
             if (target != null) {
                 m.remap(target);
-            } else {
-                m.warn();
+                continue;
             }
+            m.warn();
         }
     }
 
     @SubscribeEvent
     public static void items(RegistryEvent.MissingMappings<Item> e) {
-        remap(e);
+        Migration.remap(e);
     }
 
     @SubscribeEvent
     public static void blocks(RegistryEvent.MissingMappings<Block> e) {
-        remap(e);
+        Migration.remap(e);
     }
 
     @SubscribeEvent
     public static void entities(RegistryEvent.MissingMappings<EntityEntry> e) {
-        remap(e);
+        Migration.remap(e);
     }
 }
+

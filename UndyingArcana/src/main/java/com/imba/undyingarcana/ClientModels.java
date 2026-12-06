@@ -1,51 +1,84 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.EntityAcidSpit;
+import com.imba.undyingarcana.EntityArcanist;
+import com.imba.undyingarcana.EntityBoneColossus;
+import com.imba.undyingarcana.EntityFrostLich;
+import com.imba.undyingarcana.EntityInfernalBrute;
+import com.imba.undyingarcana.EntityPlagueMother;
+import com.imba.undyingarcana.EntitySkillArrow;
+import com.imba.undyingarcana.EntitySkillBolt;
+import com.imba.undyingarcana.EntitySpecialArrow;
+import com.imba.undyingarcana.EntityThunderWarden;
+import com.imba.undyingarcana.EntityUAZombie;
+import com.imba.undyingarcana.EntityUndyingKing;
+import com.imba.undyingarcana.EntityVoidStalker;
+import com.imba.undyingarcana.EntityZombieWarlord;
+import com.imba.undyingarcana.ModItems;
+import com.imba.undyingarcana.Relics;
+import com.imba.undyingarcana.RenderArcanist;
+import com.imba.undyingarcana.RenderLSBoss;
+import com.imba.undyingarcana.RenderSkillBolt;
+import com.imba.undyingarcana.RenderSpecialArrow;
+import com.imba.undyingarcana.RenderUAZombie;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.renderer.entity.RenderSnowball;
+import net.minecraft.client.renderer.entity.RenderTippedArrow;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ModelRegistryEvent;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.model.ModelLoader;
+import net.minecraftforge.fml.client.registry.RenderingRegistry;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID, value = Side.CLIENT)
+@Mod.EventBusSubscriber(modid="undyingarcana", value={Side.CLIENT})
 public final class ClientModels {
     private ClientModels() {
     }
 
     @SubscribeEvent
+    public static void onStitch(TextureStitchEvent.Pre e) {
+        if ("textures".equals(e.getMap().getBasePath())) {
+            for (String k : Relics.KIND) {
+                e.getMap().registerSprite(new ResourceLocation("undyingarcana", "gui/relic_slot/" + k));
+            }
+        }
+    }
+
+    @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntitySpecialArrow.class, RenderSpecialArrow::new);
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityInfernalBrute.class,
-                m -> new RenderLSBoss<EntityInfernalBrute>(m, "infernal_brute", 1.7F, 1.7F, 1.7F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityFrostLich.class,
-                m -> new RenderLSBoss<EntityFrostLich>(m, "frost_lich", 1.5F, 1.5F, 1.5F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityVoidStalker.class,
-                m -> new RenderLSBoss<EntityVoidStalker>(m, "void_stalker", 1.15F, 1.5F, 1.15F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityPlagueMother.class,
-                m -> new RenderLSBoss<EntityPlagueMother>(m, "plague_mother", 1.9F, 1.7F, 1.9F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityBoneColossus.class,
-                m -> new RenderLSBoss<EntityBoneColossus>(m, "bone_colossus", 2.2F, 2.2F, 2.2F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityThunderWarden.class,
-                m -> new RenderLSBoss<EntityThunderWarden>(m, "thunder_warden", 1.8F, 1.8F, 1.8F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityUndyingKing.class,
-                m -> new RenderLSBoss<EntityUndyingKing>(m, "undying_king", 1.9F, 1.9F, 1.9F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityZombieWarlord.class,
-                m -> new RenderLSBoss<EntityZombieWarlord>(m, "zombie_warlord", 1.35F, 1.35F, 1.35F));
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntitySkillBolt.class, RenderSkillBolt::new);
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityUAZombie.class, RenderUAZombie::new);
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntityAcidSpit.class,
-                m -> new net.minecraft.client.renderer.entity.RenderSnowball<EntityAcidSpit>(m, net.minecraft.init.Items.SLIME_BALL,
-                        net.minecraft.client.Minecraft.getMinecraft().getRenderItem()) {
-                    @Override
-                    public net.minecraft.item.ItemStack getStackToRender(EntityAcidSpit e) {
-                        return new net.minecraft.item.ItemStack(e.kind() == 1 ? net.minecraft.init.Items.SNOWBALL : net.minecraft.init.Items.SLIME_BALL);
-                    }
-                });
-        net.minecraftforge.fml.client.registry.RenderingRegistry.registerEntityRenderingHandler(EntitySkillArrow.class,
-                net.minecraft.client.renderer.entity.RenderTippedArrow::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntitySpecialArrow.class, RenderSpecialArrow::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityInfernalBrute.class, m -> new RenderLSBoss(m, "infernal_brute", 1.7f, 1.7f, 1.7f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityFrostLich.class, m -> new RenderLSBoss(m, "frost_lich", 1.5f, 1.5f, 1.5f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityVoidStalker.class, m -> new RenderLSBoss(m, "void_stalker", 1.15f, 1.5f, 1.15f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityPlagueMother.class, m -> new RenderLSBoss(m, "plague_mother", 1.9f, 1.7f, 1.9f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityBoneColossus.class, m -> new RenderLSBoss(m, "bone_colossus", 2.2f, 2.2f, 2.2f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityThunderWarden.class, m -> new RenderLSBoss(m, "thunder_warden", 1.8f, 1.8f, 1.8f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityUndyingKing.class, m -> new RenderLSBoss(m, "undying_king", 1.9f, 1.9f, 1.9f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityZombieWarlord.class, m -> new RenderLSBoss(m, "zombie_warlord", 1.35f, 1.35f, 1.35f));
+        RenderingRegistry.registerEntityRenderingHandler(EntitySkillBolt.class, RenderSkillBolt::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityUAZombie.class, RenderUAZombie::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityArcanist.class, RenderArcanist::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityAcidSpit.class, m -> new RenderSnowball<EntityAcidSpit>(m, Items.SLIME_BALL, Minecraft.getMinecraft().getRenderItem()){
+
+            @Override
+            public ItemStack getStackToRender(EntityAcidSpit e) {
+                return new ItemStack(e.kind() == 1 ? Items.SNOWBALL : Items.SLIME_BALL);
+            }
+        });
+        RenderingRegistry.registerEntityRenderingHandler(EntitySkillArrow.class, RenderTippedArrow::new);
         for (Item item : ModItems.ALL) {
             ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
         }
     }
 }
+

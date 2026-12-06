@@ -1,261 +1,314 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.GuiBlocks;
+import com.imba.undyingarcana.GuiStats;
+import com.imba.undyingarcana.GuiWeave;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.PowerHud;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.SpellGraph;
+import com.imba.undyingarcana.SpellKeys;
+import com.imba.undyingarcana.SpellUltimate;
+import com.imba.undyingarcana.UiKit;
 import java.io.IOException;
-
+import java.util.Arrays;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Grimoire screen (style A). Left: the 8 element tiles; you learn one per open slot (1 + Magic / 20). Right: the six
- * spells with mana, cooldown and mastery; Edit opens the Spell Weave node editor, Print makes a Spell Blueprint.
- */
-@SideOnly(Side.CLIENT)
-public class GuiGrimoire extends GuiScreen {
-    private static final int W = 360, H = 296;
+@SideOnly(value=Side.CLIENT)
+public class GuiGrimoire
+extends GuiScreen {
+    private static final int W = 360;
+    private static final int H = 296;
     private final UiKit.Anim a = new UiKit.Anim();
-    private int x0, y0, elSlot, hoverEl = -1;
+    private int x0;
+    private int y0;
+    private int elSlot;
+    private int hoverEl = -1;
+    private int confirmEl = -1;
 
-    @Override
     public void initGui() {
-        x0 = (width - W) / 2;
-        y0 = (height - H) / 2;
+        this.x0 = (this.width - 360) / 2;
+        this.y0 = (this.height - 296) / 2;
     }
 
-    @Override
     public boolean doesGuiPauseGame() {
         return false;
     }
 
     private int rx() {
-        return x0 + 146;
+        return this.x0 + 146;
     }
 
     private int tileX(int e) {
-        return x0 + 14 + (e % 2) * 60;
+        return this.x0 + 14 + e % 2 * 60;
     }
 
     private int tileY(int e) {
-        return y0 + 92 + (e / 2) * 18;
+        return this.y0 + 92 + e / 2 * 18;
     }
 
     private int rowY(int t) {
-        return y0 + 44 + t * 37;
+        return this.y0 + 44 + t * 37;
     }
 
-    /** Next learned element slot after 'from' (wrapping), skipping 'skip'; -1 = none (only when allowNone). */
     private static int nextSlot(int[] el, int from, int skip, boolean allowNone) {
-        int n = Magic.MAX_ELEMENTS + 1;
-        for (int k = 1; k <= n; k++) {
+        int n = 9;
+        for (int k = 1; k <= n; ++k) {
             int w = from + k;
-            if (allowNone && (w == Magic.MAX_ELEMENTS || from < 0 && k == n)) {
+            if (allowNone && (w == 8 || from < 0 && k == n)) {
                 return -1;
             }
-            w = ((w % (Magic.MAX_ELEMENTS + 1)) + Magic.MAX_ELEMENTS + 1) % (Magic.MAX_ELEMENTS + 1);
-            if (w < Magic.MAX_ELEMENTS && w < el[8] && el[w] >= 0 && w != skip) {
-                return w;
-            }
+            if ((w = (w % 9 + 8 + 1) % 9) >= 8 || w >= el[8] || el[w] < 0 || w == skip) continue;
+            return w;
         }
         return allowNone ? -1 : from;
     }
 
-    /** Slot holding element e, or -1. */
     private static int slotOf(int[] el, int e) {
-        for (int i = 0; i < Magic.MAX_ELEMENTS && i < el[8]; i++) {
-            if (el[i] == e) {
-                return i;
-            }
+        for (int i = 0; i < 8 && i < el[8]; ++i) {
+            if (el[i] != e) continue;
+            return i;
         }
         return -1;
     }
 
-    private int confirmEl = -1;
-
-    // ------------------------------------------------------------------ input
-    @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         super.mouseClicked(mx, my, button);
-        if (button != 0 || a.openT(0.28F) < 1) {
+        if (button != 0 || this.a.openT(0.28f) < 1.0f) {
             return;
         }
         int[] el = PowerHud.elements();
         int open = el[8];
-        for (int e = 0; e < Magic.ELEMENT.length; e++) {
-            if (UiKit.in(mx, my, tileX(e), tileY(e), 58, 16)) {
-                int mine = slotOf(el, e);
-                if (mine >= 0) {
-                    elSlot = mine; // select it (the one a new element replaces when all slots are full)
-                    confirmEl = -1;
-                } else {
-                    int free = -1;
-                    for (int i = 0; i < open && free < 0; i++) {
-                        if (el[i] < 0) {
-                            free = i;
-                        }
-                    }
-                    int target = free >= 0 ? free : (elSlot < open && el[elSlot] >= 0 ? elSlot : -1);
-                    if (target >= 0) {
-                        confirmEl = -1;
-                        SkillNet.NET.sendToServer(new SkillNet.MsgAct(2, target, String.valueOf(e)));
-                        elSlot = target;
-                    }
+        for (int e = 0; e < Magic.ELEMENT.length; ++e) {
+            if (!UiKit.in(mx, my, this.tileX(e), this.tileY(e), 58, 16)) continue;
+            int mine = GuiGrimoire.slotOf(el, e);
+            if (mine >= 0) {
+                this.elSlot = mine;
+                this.confirmEl = -1;
+            } else {
+                int free = -1;
+                for (int i = 0; i < open && free < 0; ++i) {
+                    if (el[i] >= 0) continue;
+                    free = i;
                 }
-                UiKit.click();
-                return;
+                int target = free >= 0 ? free : (this.elSlot < open && el[this.elSlot] >= 0 ? this.elSlot : -1);
+                if (target >= 0) {
+                    this.confirmEl = -1;
+                    SkillNet.NET.sendToServer(new SkillNet.MsgAct(2, target, String.valueOf(e)));
+                    this.elSlot = target;
+                }
             }
+            UiKit.click();
+            return;
         }
-        confirmEl = -1;
-        int rx = rx(), rw = x0 + W - 10 - rx;
-        for (int t = 0; t < Magic.SPELLS; t++) {
-            int ry = rowY(t);
+        this.confirmEl = -1;
+        if (UiKit.in(mx, my, this.x0 + 14, this.y0 + 296 - 36, 120, 14)) {
+            SpellKeys.comboChain = !SpellKeys.comboChain;
+            UiKit.click();
+            return;
+        }
+        int rx = this.rx();
+        int rw = this.x0 + 360 - 10 - rx;
+        for (int t = 0; t < 6; ++t) {
+            int ry = this.rowY(t);
             if (t < el[10] && UiKit.in(mx, my, rx + rw - 76, ry + 9, 34, 14)) {
                 UiKit.click();
-                mc.displayGuiScreen(new GuiBlocks(t));
+                this.mc.displayGuiScreen(new GuiBlocks(t));
                 return;
             }
-            if (t < el[10] && UiKit.in(mx, my, rx + rw - 40, ry + 9, 36, 14)) {
-                UiKit.click();
-                SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, t, ""));
-                return;
-            }
+            if (t >= el[10] || !UiKit.in(mx, my, rx + rw - 40, ry + 9, 36, 14)) continue;
+            UiKit.click();
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, t, ""));
+            return;
         }
     }
 
-    // ------------------------------------------------------------------ drawing
-    @Override
     public void drawScreen(int mx, int my, float pt) {
-        a.frame();
+        int ry;
+        int t;
+        String chLbl;
+        int show;
+        this.a.frame();
         SkillNet.MsgPower d = PowerHud.data;
-        float open = UiKit.easeOutCubic(a.openT(0.22F));
-        int dim = Math.round(0x90 * open);
-        drawGradientRect(0, 0, width, height, dim << 24, (dim + 0x10) << 24);
-        UiKit.beginOpen(a, x0 + W / 2, y0 + H / 2);
-        UiKit.panel(x0, y0, W, H);
-        UiKit.header(fontRenderer, x0, y0, W, "GRIMOIRE");
+        float open = UiKit.easeOutCubic(this.a.openT(0.22f));
+        int dim = Math.round(144.0f * open);
+        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        UiKit.beginOpen(this.a, this.x0 + 180, this.y0 + 148);
+        UiKit.panel(this.x0, this.y0, 360, 296);
+        float tm = this.a.time();
+        UiKit.magicCircle(0, (float)this.x0 + 180.0f, (float)this.y0 + 148.0f + 8.0f, 177.6f, tm * 0.04f, 652259392);
+        UiKit.magicCircle(1, (float)this.x0 + 180.0f, (float)this.y0 + 148.0f + 8.0f, 106.560005f, -tm * 0.07f, 479228159);
+        UiKit.header(this.fontRenderer, this.x0, this.y0, 360, "GRIMOIRE");
         if (d != null) {
             String ms = "\u00a79Mana \u00a7f" + d.mana + "\u00a77/" + d.manaMax;
-            fontRenderer.drawStringWithShadow(ms, x0 + W - 12 - fontRenderer.getStringWidth(ms), y0 + 9, 0xFFFFFF);
+            this.fontRenderer.drawStringWithShadow(ms, this.x0 + 360 - 12 - this.fontRenderer.getStringWidth(ms), this.y0 + 9, 0xFFFFFF);
         }
         GlStateManager.enableBlend();
         int[] el = PowerHud.elements();
-
-        // ---- left: elements
-        UiKit.inset(x0 + 10, y0 + 26, 128, H - 34, 0xD80E0C0A);
-        fontRenderer.drawStringWithShadow("\u00a7lELEMENTS", x0 + 14, y0 + 30, UiKit.GOLD_TEXT);
-        int slotsOpen = el[8], learned = 0;
-        for (int i = 0; i < slotsOpen; i++) {
-            if (el[i] >= 0) {
-                learned++;
-            }
+        UiKit.inset(this.x0 + 10, this.y0 + 26, 128, 262, -670168054);
+        this.fontRenderer.drawStringWithShadow("\u00a7lELEMENTS", this.x0 + 14, this.y0 + 30, 16769930);
+        int slotsOpen = el[8];
+        int learned = 0;
+        for (int i = 0; i < slotsOpen; ++i) {
+            if (el[i] < 0) continue;
+            ++learned;
         }
-        fontRenderer.drawStringWithShadow("Learned " + learned + " / " + slotsOpen, x0 + 14, y0 + 44, learned < slotsOpen ? UiKit.GREEN : 0xD6CCB4);
-        String next = slotsOpen >= Magic.MAX_ELEMENTS ? "All 8 slots open" : "Next slot at " + slotsOpen * Magic.MAGIC_PER_ELEMENT + " Magic";
-        fontRenderer.drawString(UiKit.fit(fontRenderer, "", next, 118), x0 + 14, y0 + 56, UiKit.MUTED);
-        // max 2 hint lines above the tiles (no overlapping text)
+        this.fontRenderer.drawStringWithShadow("Learned " + learned + " / " + slotsOpen, this.x0 + 14, this.y0 + 44, learned < slotsOpen ? 0x8CFF8C : 14077108);
+        String next = slotsOpen >= 8 ? "All 8 slots open" : "Next slot at " + slotsOpen * 20 + " Magic";
+        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", next, 118), this.x0 + 14, this.y0 + 56, 9208688);
         String hint = learned < slotsOpen ? "Click an element to learn it." : "Full: click one of yours, then a new one to swap.";
-        int hy = y0 + 68;
-        for (String l : fontRenderer.listFormattedStringToWidth(hint, 118)) {
-            if (hy > y0 + 78) {
-                break;
-            }
-            fontRenderer.drawString(l, x0 + 14, hy, UiKit.FAINT);
+        int hy = this.y0 + 68;
+        for (String l : this.fontRenderer.listFormattedStringToWidth(hint, 118)) {
+            if (hy > this.y0 + 78) break;
+            this.fontRenderer.drawString(l, this.x0 + 14, hy, 8022608);
             hy += 10;
         }
-        hoverEl = -1;
-        for (int e = 0; e < Magic.ELEMENT.length; e++) {
-            int tx = tileX(e), ty = tileY(e);
+        this.hoverEl = -1;
+        for (int e = 0; e < Magic.ELEMENT.length; ++e) {
+            boolean mine;
+            int tx = this.tileX(e);
+            int ty = this.tileY(e);
             boolean h = UiKit.in(mx, my, tx, ty, 58, 16);
-            int slot = slotOf(el, e);
-            boolean mine = slot >= 0;
+            int slot = GuiGrimoire.slotOf(el, e);
+            boolean bl = mine = slot >= 0;
             if (h) {
-                hoverEl = e;
+                this.hoverEl = e;
             }
-            float hv = a.to("el" + e, h ? 1 : 0, 20);
-            UiKit.rect(tx, ty, tx + 58, ty + 16, UiKit.blend(0xFF1A150E, 0xFF000000 | darker(Magic.ELEMENT_RGB[e]), 0.35F + 0.4F * hv));
+            float hv = this.a.to("el" + e, h ? 1.0f : 0.0f, 20.0f);
+            UiKit.rect(tx, ty, tx + 58, ty + 16, UiKit.blend(-15067890, 0xFF000000 | GuiGrimoire.darker(Magic.ELEMENT_RGB[e]), 0.35f + 0.4f * hv));
+            UiKit.magicCircle(1, tx + 29, ty + 8, 7.5f + 1.5f * hv, (mine ? tm * 0.12f : 0.3f * (float)e) + hv, (mine ? 112 : 34 + Math.round(64.0f * hv)) << 24 | Magic.ELEMENT_RGB[e]);
             if (mine) {
-                int bc = slot == elSlot && learned >= slotsOpen ? 0xFFE0B040 : 0xFF000000 | Magic.ELEMENT_RGB[e];
+                int bc = slot == this.elSlot && learned >= slotsOpen ? -2052032 : 0xFF000000 | Magic.ELEMENT_RGB[e];
                 UiKit.rect(tx, ty, tx + 58, ty + 1, bc);
                 UiKit.rect(tx, ty + 15, tx + 58, ty + 16, bc);
                 UiKit.rect(tx, ty, tx + 1, ty + 16, bc);
                 UiKit.rect(tx + 57, ty, tx + 58, ty + 16, bc);
             }
             String n = Magic.ELEMENT_NAME[e];
-            fontRenderer.drawStringWithShadow(n, tx + 29 - fontRenderer.getStringWidth(n) / 2, ty + 4 - Math.round(hv), Magic.ELEMENT_RGB[e]);
+            this.fontRenderer.drawStringWithShadow(n, tx + 29 - this.fontRenderer.getStringWidth(n) / 2, ty + 4 - Math.round(hv), Magic.ELEMENT_RGB[e]);
         }
-        int show = hoverEl >= 0 ? hoverEl : el[Math.max(0, Math.min(Magic.MAX_ELEMENTS - 1, elSlot))];
+        int n = show = this.hoverEl >= 0 ? this.hoverEl : el[Math.max(0, Math.min(7, this.elSlot))];
         if (show >= 0) {
-            int ly = y0 + 168;
-            for (String l : fontRenderer.listFormattedStringToWidth(Magic.ELEMENT_DESC[show], 118)) {
-                if (ly > y0 + H - 26) {
-                    break;
+            int ly = this.y0 + 168;
+            for (String l : this.fontRenderer.listFormattedStringToWidth(Magic.ELEMENT_DESC[show], 118)) {
+                if (ly <= this.y0 + 296 - 44) {
+                    this.fontRenderer.drawString(l, this.x0 + 14, ly, 11049080);
+                    ly += 10;
+                    continue;
                 }
-                fontRenderer.drawString(l, x0 + 14, ly, UiKit.SOFT);
-                ly += 10;
+                break;
             }
         } else {
-            fontRenderer.drawString("Learn your first element.", x0 + 14, y0 + 168, UiKit.SOFT);
+            this.fontRenderer.drawString("Learn your first element.", this.x0 + 14, this.y0 + 168, 11049080);
         }
-        fontRenderer.drawString(UiKit.fit(fontRenderer, "", "Swapping costs " + Magic.CHANGE_COST + " coins", 118), x0 + 14, y0 + H - 18, UiKit.FAINT);
-
-        // ---- right: spell list (each spell is edited in the Spell Weave)
-        int rx = rx(), rw = x0 + W - 10 - rx;
-        UiKit.inset(rx, y0 + 26, rw, H - 34, 0xD80E0C0A);
-        fontRenderer.drawStringWithShadow("\u00a7lSPELLS", rx + 4, y0 + 30, UiKit.GOLD_TEXT);
-        String hold = "Hold " + SpellKeys.keyName() + " + 1-6 to cast";
-        fontRenderer.drawString(hold, rx + rw - 4 - fontRenderer.getStringWidth(hold), y0 + 30, UiKit.FAINT);
-        String[] roman = {"I", "II", "III", "IV", "V"};
-        for (int t = 0; t < Magic.SPELLS; t++) {
-            int ry = rowY(t);
+        boolean chHov = UiKit.in(mx, my, this.x0 + 14, this.y0 + 296 - 36, 120, 14);
+        String string = chLbl = SpellKeys.comboChain ? "RMB Chain 1-3: ON" : "RMB Chain 1-3: OFF";
+        UiKit.button(this.fontRenderer, this.x0 + 14, this.y0 + 296 - 36, 120, 14, chLbl, true, this.a.to("chainbtn", chHov ? 1.0f : (SpellKeys.comboChain ? 0.5f : 0.0f), 20.0f), SpellKeys.comboChain ? 0x66EE88 : 0x808090);
+        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", "Element swapping is FREE", 118), this.x0 + 14, this.y0 + 296 - 18, 8022608);
+        int rx = this.rx();
+        int rw = this.x0 + 360 - 10 - rx;
+        UiKit.inset(rx, this.y0 + 26, rw, 262, -670168054);
+        this.fontRenderer.drawStringWithShadow("\u00a7lSPELLS", rx + 4, this.y0 + 30, 16769930);
+        String hold = "Tap " + SpellKeys.keyName() + ": Spell Mode";
+        this.fontRenderer.drawString(hold, rx + rw - 4 - this.fontRenderer.getStringWidth(hold), this.y0 + 30, 8022608);
+        String[] roman = new String[]{"I", "II", "III", "IV", "V"};
+        for (t = 0; t < 6; ++t) {
+            int shape;
+            int e;
+            boolean rowHov;
+            ry = this.rowY(t);
             boolean locked = t >= el[10];
-            UiKit.rect(rx + 2, ry, rx + rw - 2, ry + 32, locked ? 0xFF100D0A : 0xFF1A150E);
-            UiKit.rect(rx + 2, ry, rx + 4, ry + 32, locked ? 0xFF2A2620 : 0xFFE0B040);
+            boolean bl = rowHov = !locked && UiKit.in(mx, my, rx + 2, ry, rw - 4, 32);
+            UiKit.rect(rx + 2, ry, rx + rw - 2, ry + 32, locked ? -15725302 : UiKit.blend(-15067890, -14410478, this.a.to("row" + t, rowHov ? 1.0f : 0.0f, 16.0f)));
+            UiKit.rect(rx + 2, ry, rx + 4, ry + 32, locked ? -14014944 : -2052032);
             if (locked) {
-                fontRenderer.drawString("\u00a78Spell " + (t + 1) + " - opens at " + Magic.SPELL_MAGIC[t] + " Magic", rx + 8, ry + 12, 0);
+                this.fontRenderer.drawString("\u00a78Spell " + (t + 1) + " - opens at " + Magic.SPELL_MAGIC[t] + " Magic", rx + 8, ry + 12, 0);
                 continue;
             }
             SpellGraph g = GuiWeave.savedGraph(t);
-            if (g == null) {
-                continue;
-            }
+            if (g == null) continue;
             int lv = GuiWeave.masteryOf(t);
-            int cost = Math.max(1, Math.round(g.cost() * (1F - 0.05F * (lv - 1))));
+            int cost = Math.max(1, Math.round((float)g.cost() * (1.0f - 0.05f * (float)(lv - 1))));
             SpellGraph.Node main = g.mainShape();
-            int e = main != null ? main.p[1] : el[0];
+            int n2 = e = main != null ? main.p[1] : el[0];
             if (e < 0) {
                 e = el[0];
             }
             int col = e >= 0 ? Magic.ELEMENT_RGB[e] : 0xA0A0A0;
-            fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", (t + 1) + ". " + g.name, rw - 90), rx + 8, ry + 4, col);
-            String l2 = "\u00a7b" + cost + " mana \u00a77" + String.format("%.1f", g.cooldown() / 20F) + "s  \u00a76" + roman[lv - 1]
-                    + " \u00a78" + g.nodes.size() + " nodes";
-            fontRenderer.drawString(UiKit.fit(fontRenderer, "", l2, rw - 90), rx + 8, ry + 18, 0xFFFFFF);
-            boolean he = UiKit.in(mx, my, rx + rw - 76, ry + 9, 34, 14), hp = UiKit.in(mx, my, rx + rw - 40, ry + 9, 36, 14);
-            UiKit.button(fontRenderer, rx + rw - 76, ry + 9, 34, 14, "Edit", true, a.to("ed" + t, he ? 1 : 0, 20), 0xE0B040);
-            UiKit.button(fontRenderer, rx + rw - 40, ry + 9, 36, 14, "Print", true, a.to("pg" + t, hp ? 1 : 0, 20), 0xB070FF);
+            int e2 = main != null && main.p.length > 2 && main.p[2] >= 0 ? main.p[2] : e;
+            int col2 = e2 >= 0 ? Magic.ELEMENT_RGB[e2] : col;
+            UiKit.rect(rx + 7, ry + 4, rx + 31, ry + 28, -16119802);
+            UiKit.magicCircle(t % 2, rx + 19, ry + 16, 12.0f, tm * (t % 2 == 0 ? 0.08f : -0.08f), 0x90000000 | col);
+            int n3 = shape = main != null ? SpellGraph.shapeSpell((SpellGraph.Node)main).shape : -1;
+            if (shape >= 0 && shape < Magic.SHAPE.length) {
+                PowerHud.icon(this.mc, Magic.SHAPE[shape], rx + 11, ry + 8, col, col2, 1.0f);
+            }
+            int tx2 = rx + 36;
+            int tw = rw - 116;
+            this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", t + 1 + ". " + g.name, tw), tx2, ry + 4, col);
+            String l2 = "\u00a7b" + cost + "\u00a73 mp \u00a77" + String.format("%.1f", Float.valueOf((float)g.cooldown() / 20.0f)) + "s \u00a76" + roman[lv - 1];
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", l2, tw), tx2, ry + 18, 0xFFFFFF);
+            int mr = g.maxRings();
+            int px = tx2 + Math.min(tw, this.fontRenderer.getStringWidth(l2)) + 4;
+            int k = 0;
+            while (k < mr && px + 5 < rx + rw - 80) {
+                UiKit.rect(px, ry + 20, px + 4, ry + 24, 0xFF000000 | (mr >= 10 ? 0x66DDFF : 14725184));
+                ++k;
+                px += 5;
+            }
+            if (mr >= 10) {
+                String tag = GuiGrimoire.ultOk(t) ? "\u00a7b\u00a7lULT" : "\u00a7c\u00a7lULT LOCKED";
+                this.fontRenderer.drawStringWithShadow(tag, tx2 + tw - this.fontRenderer.getStringWidth(tag), ry + 4, 0xFFFFFF);
+            }
+            boolean he = UiKit.in(mx, my, rx + rw - 76, ry + 9, 34, 14);
+            boolean hp = UiKit.in(mx, my, rx + rw - 40, ry + 9, 36, 14);
+            UiKit.button(this.fontRenderer, rx + rw - 76, ry + 9, 34, 14, "Edit", true, this.a.to("ed" + t, he ? 1.0f : 0.0f, 20.0f), 14725184);
+            UiKit.button(this.fontRenderer, rx + rw - 40, ry + 9, 36, 14, "Print", true, this.a.to("pg" + t, hp ? 1.0f : 0.0f, 20.0f), 11563263);
         }
         UiKit.endOpen();
         super.drawScreen(mx, my, pt);
-        if (a.openT(0.28F) >= 1) {
-            for (int t = 0; t < Magic.SPELLS && t < el[10]; t++) {
-                int ry = rowY(t);
+        if (this.a.openT(0.28f) >= 1.0f) {
+            for (t = 0; t < 6 && t < el[10]; ++t) {
+                ry = this.rowY(t);
                 if (UiKit.in(mx, my, rx + rw - 40, ry + 9, 36, 14)) {
-                    drawHoveringText(java.util.Arrays.asList("\u00a7dPrint a Spell Blueprint", "\u00a77Takes 1 paper. Give the blueprint to a friend:",
-                            "\u00a77they right-click it, pick a slot and Save."), mx, my);
-                } else if (UiKit.in(mx, my, rx + rw - 76, ry + 9, 34, 14)) {
-                    drawHoveringText(java.util.Arrays.asList("\u00a7fOpen the Spell Weave editor"), mx, my);
+                    this.drawHoveringText(Arrays.asList("\u00a7dPrint a Spell Blueprint", "\u00a77Takes 1 paper. Give the blueprint to a friend:", "\u00a77they right-click it, pick a slot and Save."), mx, my);
+                    continue;
                 }
+                if (UiKit.in(mx, my, rx + rw - 76, ry + 9, 34, 14)) {
+                    this.drawHoveringText(Arrays.asList("\u00a7fOpen the Spell Weave editor"), mx, my);
+                    continue;
+                }
+                if (!UiKit.in(mx, my, rx, ry, rw - 80, 30) || GuiWeave.savedGraph(t) == null || GuiWeave.savedGraph(t).maxRings() < 10) continue;
+                int lvl = GuiGrimoire.level();
+                int n4 = SpellUltimate.slots(lvl);
+                this.drawHoveringText(Arrays.asList(GuiGrimoire.ultOk(t) ? "\u00a7bGrimoire Ultimate" : "\u00a7cGrimoire Ultimate locked", "\u00a77Charge all 10 rings, then release to fire at the crosshair.", "\u00a77You may keep " + n4 + " Ultimate design" + (n4 > 1 ? "s" : "") + " at Lv " + lvl + (lvl < 50 ? " (2 at Lv 50)." : "."), GuiGrimoire.ultOk(t) ? "\u00a78Earlier slots claim the Ultimates first." : "\u00a7cLower this spell's rings to 5 or less."), mx, my);
             }
         }
     }
 
+    private static int level() {
+        SkillNet.MsgStats d = GuiStats.data;
+        return d != null ? d.level : 1;
+    }
+
+    private static boolean ultOk(int slot) {
+        return SpellUltimate.allowed(slot, GuiGrimoire.level(), GuiWeave::savedGraph);
+    }
+
     private static int darker(int rgb) {
-        int r = (rgb >> 16 & 255) / 3, g = (rgb >> 8 & 255) / 3, b = (rgb & 255) / 3;
+        int r = (rgb >> 16 & 0xFF) / 3;
+        int g = (rgb >> 8 & 0xFF) / 3;
+        int b = (rgb & 0xFF) / 3;
         return r << 16 | g << 8 | b;
     }
 
-    @Override
     public void onGuiClosed() {
-        // unsaved designs are dropped on purpose (Revert / Save are explicit)
     }
 }
+

@@ -1,7 +1,28 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  io.netty.buffer.ByteBuf
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Bench;
+import com.imba.undyingarcana.CombatActive;
+import com.imba.undyingarcana.Econ;
+import com.imba.undyingarcana.Food;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.MeleeCombat;
+import com.imba.undyingarcana.Power;
+import com.imba.undyingarcana.Quests;
+import com.imba.undyingarcana.Relics;
+import com.imba.undyingarcana.Shop;
+import com.imba.undyingarcana.SkillServer;
+import com.imba.undyingarcana.Stats;
+import com.imba.undyingarcana.Survival;
+import com.imba.undyingarcana.UndyingArcana;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -10,9 +31,8 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 
-/** Network channel of the weapon skill system: key presses up, HUD state / VFX / camera shake down. */
 public final class SkillNet {
-    public static final SimpleNetworkWrapper NET = NetworkRegistry.INSTANCE.newSimpleChannel(UndyingArcana.MODID);
+    public static final SimpleNetworkWrapper NET = NetworkRegistry.INSTANCE.newSimpleChannel("undyingarcana");
 
     private SkillNet() {
     }
@@ -43,387 +63,599 @@ public final class SkillNet {
         NET.registerMessage(PoseHandler.class, MsgPose.class, 22, Side.CLIENT);
     }
 
-    // ------------------------------------------------------------------ key (client -> server)
-    /** slot 0 = Quick, 1 = Heavy, 2 = Art; down = pressed (true) or released (false). */
-    public static class MsgKey implements IMessage {
+    public static class WeaveSaveHandler
+    implements IMessageHandler<MsgWeaveSave, IMessage> {
+        @Override
+        public IMessage onMessage(MsgWeaveSave msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Magic.saveGraph(p, msg.slot, msg.tag));
+            return null;
+        }
+    }
+
+    public static class MsgWeaveSave
+    extends MsgWeave {
+        public MsgWeaveSave() {
+        }
+
+        public MsgWeaveSave(int slot, NBTTagCompound tag) {
+            super(1, slot, tag);
+        }
+    }
+
+    public static class WeaveHandler
+    implements IMessageHandler<MsgWeave, IMessage> {
+        @Override
+        public IMessage onMessage(MsgWeave msg, MessageContext ctx) {
+            UndyingArcana.proxy.onWeave(msg);
+            return null;
+        }
+    }
+
+    public static class MsgWeave
+    implements IMessage {
+        public int mode;
         public int slot;
-        public boolean down;
+        public NBTTagCompound tag = new NBTTagCompound();
 
-        public MsgKey() {
+        public MsgWeave() {
         }
 
-        public MsgKey(int slot, boolean down) {
+        public MsgWeave(int mode, int slot, NBTTagCompound tag) {
+            this.mode = mode;
             this.slot = slot;
-            this.down = down;
+            this.tag = tag;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            slot = buf.readByte();
-            down = buf.readBoolean();
+            this.mode = buf.readByte();
+            this.slot = buf.readByte();
+            this.tag = ByteBufUtils.readTag(buf);
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeByte(slot);
-            buf.writeBoolean(down);
+            buf.writeByte(this.mode);
+            buf.writeByte(this.slot);
+            ByteBufUtils.writeTag(buf, this.tag);
         }
     }
 
-    public static class KeyHandler implements IMessageHandler<MsgKey, IMessage> {
+    public static class DrinkHandler
+    implements IMessageHandler<MsgDrink, IMessage> {
         @Override
-        public IMessage onMessage(final MsgKey msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> SkillServer.onKey(p, msg.slot, msg.down));
+        public IMessage onMessage(MsgDrink msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Survival.drinkRequest(p, msg.what));
             return null;
         }
     }
 
-    // ------------------------------------------------------------------ HUD (server -> client)
-    public static class MsgHud implements IMessage {
-        public boolean active;
-        public String type = "";
-        public String header = "";
-        public String[] icon = {"", "", ""};
-        public String[] name = {"", "", ""};
-        public int[] cdLeft = new int[3];
-        public int[] cdTotal = new int[3];
-        public boolean[] unlocked = new boolean[3];
-        public int[] need = new int[3];
-        public int chargeEl = -1;
-        public int chargeNeed = 0;
-        public int focus, focusMax, combo;
-        public int[] cost = new int[3];
-        public boolean gun;
-        public int mag, magMax, reserve, reloadLeft, reloadTotal;
-
+    public static class RelicHandler
+    implements IMessageHandler<MsgRelic, IMessage> {
         @Override
-        public void fromBytes(ByteBuf buf) {
-            active = buf.readBoolean();
-            if (!active) {
-                return;
-            }
-            type = ByteBufUtils.readUTF8String(buf);
-            header = ByteBufUtils.readUTF8String(buf);
-            for (int i = 0; i < 3; i++) {
-                icon[i] = ByteBufUtils.readUTF8String(buf);
-                name[i] = ByteBufUtils.readUTF8String(buf);
-                cdLeft[i] = buf.readInt();
-                cdTotal[i] = buf.readInt();
-                unlocked[i] = buf.readBoolean();
-                need[i] = buf.readShort();
-            }
-            chargeEl = buf.readInt();
-            chargeNeed = buf.readInt();
-            focus = buf.readShort();
-            focusMax = buf.readShort();
-            combo = buf.readByte();
-            for (int i = 0; i < 3; i++) {
-                cost[i] = buf.readShort();
-            }
-            gun = buf.readBoolean();
-            if (gun) {
-                mag = buf.readShort();
-                magMax = buf.readShort();
-                reserve = buf.readShort();
-                reloadLeft = buf.readShort();
-                reloadTotal = buf.readShort();
-            }
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeBoolean(active);
-            if (!active) {
-                return;
-            }
-            ByteBufUtils.writeUTF8String(buf, type);
-            ByteBufUtils.writeUTF8String(buf, header);
-            for (int i = 0; i < 3; i++) {
-                ByteBufUtils.writeUTF8String(buf, icon[i]);
-                ByteBufUtils.writeUTF8String(buf, name[i]);
-                buf.writeInt(cdLeft[i]);
-                buf.writeInt(cdTotal[i]);
-                buf.writeBoolean(unlocked[i]);
-                buf.writeShort(need[i]);
-            }
-            buf.writeInt(chargeEl);
-            buf.writeInt(chargeNeed);
-            buf.writeShort(focus);
-            buf.writeShort(focusMax);
-            buf.writeByte(combo);
-            for (int i = 0; i < 3; i++) {
-                buf.writeShort(cost[i]);
-            }
-            buf.writeBoolean(gun);
-            if (gun) {
-                buf.writeShort(mag);
-                buf.writeShort(magMax);
-                buf.writeShort(Math.min(32000, reserve));
-                buf.writeShort(reloadLeft);
-                buf.writeShort(reloadTotal);
-            }
-        }
-    }
-
-    public static class HudHandler implements IMessageHandler<MsgHud, IMessage> {
-        @Override
-        public IMessage onMessage(MsgHud msg, MessageContext ctx) {
-            UndyingArcana.proxy.onHud(msg);
+        public IMessage onMessage(MsgRelic msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Relics.onMessage(p, msg.op, msg.n));
             return null;
         }
     }
 
-    // ------------------------------------------------------------------ VFX (server -> client)
-    public static class MsgFx implements IMessage {
-        public int kind;
-        public int element;
-        public float x, y, z;
-        public float ax, ay, az;
-        public float size;
-        public float extra;
-        public int seed;
-        public int dur;
-        public int entity = -1;
+    public static class MsgRelic
+    implements IMessage {
+        public int op;
+        public int n;
 
-        public MsgFx() {
+        public MsgRelic() {
         }
 
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            kind = buf.readByte();
-            element = buf.readByte();
-            x = buf.readFloat();
-            y = buf.readFloat();
-            z = buf.readFloat();
-            ax = buf.readFloat();
-            ay = buf.readFloat();
-            az = buf.readFloat();
-            size = buf.readFloat();
-            extra = buf.readFloat();
-            seed = buf.readInt();
-            dur = buf.readShort();
-            entity = buf.readInt();
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeByte(kind);
-            buf.writeByte(element);
-            buf.writeFloat(x);
-            buf.writeFloat(y);
-            buf.writeFloat(z);
-            buf.writeFloat(ax);
-            buf.writeFloat(ay);
-            buf.writeFloat(az);
-            buf.writeFloat(size);
-            buf.writeFloat(extra);
-            buf.writeInt(seed);
-            buf.writeShort(dur);
-            buf.writeInt(entity);
-        }
-    }
-
-    public static class FxHandler implements IMessageHandler<MsgFx, IMessage> {
-        @Override
-        public IMessage onMessage(MsgFx msg, MessageContext ctx) {
-            UndyingArcana.proxy.onFx(msg);
-            return null;
-        }
-    }
-
-    // ------------------------------------------------------------------ camera shake (server -> client)
-    public static class MsgShake implements IMessage {
-        public float power;
-        public int ticks;
-
-        public MsgShake() {
-        }
-
-        public MsgShake(float power, int ticks) {
-            this.power = power;
-            this.ticks = ticks;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            power = buf.readFloat();
-            ticks = buf.readShort();
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeFloat(power);
-            buf.writeShort(ticks);
-        }
-    }
-
-    /** Martial body pose of a player (MartialAnim): pose id (Martial.POSE_*), duration in ticks, worn style. */
-    public static class MsgPose implements IMessage {
-        public int entity, pose, dur, style;
-
-        public MsgPose() {
-        }
-
-        public MsgPose(int entity, int pose, int dur, int style) {
-            this.entity = entity;
-            this.pose = pose;
-            this.dur = dur;
-            this.style = style;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            entity = buf.readInt();
-            pose = buf.readByte();
-            dur = buf.readByte();
-            style = buf.readByte();
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeInt(entity);
-            buf.writeByte(pose);
-            buf.writeByte(dur);
-            buf.writeByte(style);
-        }
-    }
-
-    public static class PoseHandler implements IMessageHandler<MsgPose, IMessage> {
-        @Override
-        public IMessage onMessage(MsgPose msg, MessageContext ctx) {
-            UndyingArcana.proxy.onPose(msg);
-            return null;
-        }
-    }
-
-    public static class ShakeHandler implements IMessageHandler<MsgShake, IMessage> {
-        @Override
-        public IMessage onMessage(MsgShake msg, MessageContext ctx) {
-            UndyingArcana.proxy.onShake(msg);
-            return null;
-        }
-    }
-
-    // ------------------------------------------------------------------ Blood Moon state (server -> client)
-    public static class MsgMoon implements IMessage {
-        public boolean on;
-
-        public MsgMoon() {
-        }
-
-        public MsgMoon(boolean on) {
-            this.on = on;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            on = buf.readBoolean();
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeBoolean(on);
-        }
-    }
-
-    public static class MoonHandler implements IMessageHandler<MsgMoon, IMessage> {
-        @Override
-        public IMessage onMessage(MsgMoon msg, MessageContext ctx) {
-            UndyingArcana.proxy.onMoon(msg.on);
-            return null;
-        }
-    }
-
-    // ------------------------------------------------------------------ character stats (server -> client)
-    public static class MsgStats implements IMessage {
-        public boolean on;
-        public int level, xp, build;
-        public int[] s = new int[Builds.COUNT];
-
-        public MsgStats() {
-        }
-
-        public MsgStats(boolean on, int level, int xp, int[] s, int build) {
-            this.on = on;
-            this.level = level;
-            this.xp = xp;
-            this.s = s;
-            this.build = build;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            on = buf.readBoolean();
-            level = buf.readShort();
-            xp = buf.readInt();
-            for (int i = 0; i < Builds.COUNT; i++) {
-                s[i] = buf.readShort();
-            }
-            build = buf.readByte();
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeBoolean(on);
-            buf.writeShort(level);
-            buf.writeInt(xp);
-            for (int i = 0; i < Builds.COUNT; i++) {
-                buf.writeShort(s[i]);
-            }
-            buf.writeByte(build);
-        }
-    }
-
-    public static class StatsHandler implements IMessageHandler<MsgStats, IMessage> {
-        @Override
-        public IMessage onMessage(MsgStats msg, MessageContext ctx) {
-            UndyingArcana.proxy.onStats(msg);
-            return null;
-        }
-    }
-
-    // ------------------------------------------------------------------ spend / refund / rebirth (client -> server)
-    public static class MsgStatAct implements IMessage {
-        public int op, stat, amount;
-
-        public MsgStatAct() {
-        }
-
-        public MsgStatAct(int op, int stat, int amount) {
+        public MsgRelic(int op, int n) {
             this.op = op;
-            this.stat = stat;
-            this.amount = amount;
+            this.n = n;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            op = buf.readByte();
-            stat = buf.readByte();
-            amount = buf.readByte();
+            this.op = buf.readByte();
+            this.n = buf.readShort();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeByte(op);
-            buf.writeByte(stat);
-            buf.writeByte(amount);
+            buf.writeByte(this.op);
+            buf.writeShort(this.n);
         }
     }
 
-    public static class StatActHandler implements IMessageHandler<MsgStatAct, IMessage> {
+    public static class EconActHandler
+    implements IMessageHandler<MsgEconAct, IMessage> {
         @Override
-        public IMessage onMessage(MsgStatAct msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Stats.act(p, msg.op, msg.stat, msg.amount));
+        public IMessage onMessage(MsgEconAct msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Econ.act(p, msg.op, msg.a, msg.b));
             return null;
         }
     }
 
-    // ------------------------------------------------------------------ quest Journal
-    public static class MsgQuestDefs implements IMessage {
+    public static class MsgEconAct
+    implements IMessage {
+        public int op;
+        public int a;
+        public int b;
+
+        public MsgEconAct() {
+        }
+
+        public MsgEconAct(int op, int a, int b) {
+            this.op = op;
+            this.a = a;
+            this.b = b;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.op = buf.readByte();
+            this.a = buf.readInt();
+            this.b = buf.readInt();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.op);
+            buf.writeInt(this.a);
+            buf.writeInt(this.b);
+        }
+    }
+
+    public static class EconHandler
+    implements IMessageHandler<MsgEcon, IMessage> {
+        @Override
+        public IMessage onMessage(MsgEcon msg, MessageContext ctx) {
+            UndyingArcana.proxy.onEcon(msg);
+            return null;
+        }
+    }
+
+    public static class MsgEcon
+    implements IMessage {
+        public String json = "";
+
+        public MsgEcon() {
+        }
+
+        public MsgEcon(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class MsgDrink
+    implements IMessage {
+        public int what;
+
+        public MsgDrink() {
+        }
+
+        public MsgDrink(int what) {
+            this.what = what;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.what = buf.readByte();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.what);
+        }
+    }
+
+    public static class SurvHandler
+    implements IMessageHandler<MsgSurv, IMessage> {
+        @Override
+        public IMessage onMessage(MsgSurv msg, MessageContext ctx) {
+            UndyingArcana.proxy.onSurv(msg);
+            return null;
+        }
+    }
+
+    public static class MsgSurv
+    implements IMessage {
         public boolean on;
-        public int index, total;
+        public float thirst;
+        public float hydration;
+        public float temp;
+        public float target;
+        public int flags;
+        public byte[] nutrition = new byte[Food.GROUP.length];
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.on = buf.readBoolean();
+            this.thirst = buf.readFloat();
+            this.hydration = buf.readFloat();
+            this.temp = buf.readFloat();
+            this.target = buf.readFloat();
+            this.flags = buf.readByte();
+            buf.readBytes(this.nutrition);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(this.on);
+            buf.writeFloat(this.thirst);
+            buf.writeFloat(this.hydration);
+            buf.writeFloat(this.temp);
+            buf.writeFloat(this.target);
+            buf.writeByte(this.flags);
+            buf.writeBytes(this.nutrition);
+        }
+    }
+
+    public static class ActHandler
+    implements IMessageHandler<MsgAct, IMessage> {
+        @Override
+        public IMessage onMessage(MsgAct msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> {
+                if (msg.op == 1) {
+                    Power.awaken(p);
+                } else if (msg.op == 20) {
+                    CombatActive.setParryHeld(p, msg.a != 0);
+                } else if (msg.op == 21) {
+                    CombatActive.dodge(p, msg.a);
+                } else if (msg.op == 22) {
+                    MeleeCombat.execute(p, msg.a);
+                } else if (msg.op == 23) {
+                    MeleeCombat.toggleStance(p);
+                } else {
+                    Magic.act(p, msg.op, msg.a, msg.s);
+                }
+            });
+            return null;
+        }
+    }
+
+    public static class MsgAct
+    implements IMessage {
+        public int op;
+        public int a;
+        public String s = "";
+
+        public MsgAct() {
+        }
+
+        public MsgAct(int op, int a, String s) {
+            this.op = op;
+            this.a = a;
+            this.s = s;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.op = buf.readByte();
+            this.a = buf.readShort();
+            this.s = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.op);
+            buf.writeShort(this.a);
+            ByteBufUtils.writeUTF8String(buf, this.s.length() > 64 ? this.s.substring(0, 64) : this.s);
+        }
+    }
+
+    public static class PowerHandler
+    implements IMessageHandler<MsgPower, IMessage> {
+        @Override
+        public IMessage onMessage(MsgPower msg, MessageContext ctx) {
+            UndyingArcana.proxy.onPower(msg);
+            return null;
+        }
+    }
+
+    public static class MsgPower
+    implements IMessage {
+        public boolean on;
+        public boolean canAwaken;
+        public boolean grimoire;
+        public int mana;
+        public int manaMax;
+        public int stamina;
+        public int staminaMax;
+        public int awakeLeft;
+        public int awakeCd;
+        public byte combatFlags;
+        public byte parryCd;
+        public byte dodgeCd;
+        public byte meleeCombo;
+        public byte stance;
+        public byte domainEl = (byte)-1;
+        public byte[] plan = new byte[7];
+        public String elements = "-1,-1,0";
+        public String spells = "";
+        public int[] spellCd = new int[6];
+        public int relicMask;
+        public int ringTicks = 12;
+        public int coins;
+        public int[] relicCd = new int[2];
+        public int[] relicTotal = new int[2];
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            int i;
+            this.coins = buf.readInt();
+            this.relicMask = buf.readInt();
+            this.ringTicks = buf.readByte();
+            for (i = 0; i < 2; ++i) {
+                this.relicCd[i] = buf.readInt();
+                this.relicTotal[i] = buf.readInt();
+            }
+            this.on = buf.readBoolean();
+            this.canAwaken = buf.readBoolean();
+            this.grimoire = buf.readBoolean();
+            this.mana = buf.readInt();
+            this.manaMax = buf.readInt();
+            this.stamina = buf.readShort();
+            this.staminaMax = buf.readShort();
+            this.combatFlags = buf.readByte();
+            this.parryCd = buf.readByte();
+            this.dodgeCd = buf.readByte();
+            this.meleeCombo = buf.readByte();
+            this.stance = buf.readByte();
+            this.domainEl = buf.readByte();
+            this.awakeLeft = buf.readShort();
+            this.awakeCd = buf.readShort();
+            buf.readBytes(this.plan);
+            this.elements = ByteBufUtils.readUTF8String(buf);
+            this.spells = ByteBufUtils.readUTF8String(buf);
+            for (i = 0; i < 6; ++i) {
+                this.spellCd[i] = buf.readInt();
+            }
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            int i;
+            buf.writeInt(this.coins);
+            buf.writeInt(this.relicMask);
+            buf.writeByte(this.ringTicks);
+            for (i = 0; i < 2; ++i) {
+                buf.writeInt(this.relicCd[i]);
+                buf.writeInt(this.relicTotal[i]);
+            }
+            buf.writeBoolean(this.on);
+            buf.writeBoolean(this.canAwaken);
+            buf.writeBoolean(this.grimoire);
+            buf.writeInt(this.mana);
+            buf.writeInt(this.manaMax);
+            buf.writeShort(this.stamina);
+            buf.writeShort(this.staminaMax);
+            buf.writeByte((int)this.combatFlags);
+            buf.writeByte((int)this.parryCd);
+            buf.writeByte((int)this.dodgeCd);
+            buf.writeByte((int)this.meleeCombo);
+            buf.writeByte((int)this.stance);
+            buf.writeByte((int)this.domainEl);
+            buf.writeShort(this.awakeLeft);
+            buf.writeShort(this.awakeCd);
+            buf.writeBytes(this.plan);
+            ByteBufUtils.writeUTF8String(buf, this.elements);
+            ByteBufUtils.writeUTF8String(buf, this.spells);
+            for (i = 0; i < 6; ++i) {
+                buf.writeInt(this.spellCd[i]);
+            }
+        }
+    }
+
+    public static class BuyHandler
+    implements IMessageHandler<MsgBuy, IMessage> {
+        @Override
+        public IMessage onMessage(MsgBuy msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Shop.buy(p, msg.index, msg.times));
+            return null;
+        }
+    }
+
+    public static class MsgBuy
+    implements IMessage {
+        public int index;
+        public int times;
+
+        public MsgBuy() {
+        }
+
+        public MsgBuy(int index, int times) {
+            this.index = index;
+            this.times = times;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.index = buf.readShort();
+            this.times = buf.readByte();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeShort(this.index);
+            buf.writeByte(this.times);
+        }
+    }
+
+    public static class BenchHandler
+    implements IMessageHandler<MsgBench, IMessage> {
+        @Override
+        public IMessage onMessage(MsgBench msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Bench.act(p, msg.op, msg.a, msg.r));
+            return null;
+        }
+    }
+
+    public static class MsgBench
+    implements IMessage {
+        public int op;
+        public int a;
+        public int[] r = new int[9];
+
+        public MsgBench() {
+        }
+
+        public MsgBench(int op, int a, int[] r) {
+            this.op = op;
+            this.a = a;
+            this.r = r;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.op = buf.readByte();
+            this.a = buf.readShort();
+            for (int i = 0; i < 9; ++i) {
+                this.r[i] = buf.readByte();
+            }
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.op);
+            buf.writeShort(this.a);
+            for (int i = 0; i < 9; ++i) {
+                buf.writeByte(this.r[i]);
+            }
+        }
+    }
+
+    public static class OpenHandler
+    implements IMessageHandler<MsgOpen, IMessage> {
+        @Override
+        public IMessage onMessage(MsgOpen msg, MessageContext ctx) {
+            UndyingArcana.proxy.onOpen(msg);
+            return null;
+        }
+    }
+
+    public static class MsgOpen
+    implements IMessage {
+        public int kind;
+        public String json = "";
+
+        public MsgOpen() {
+        }
+
+        public MsgOpen(int kind, String json) {
+            this.kind = kind;
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.kind = buf.readByte();
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.kind);
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class QuestActHandler
+    implements IMessageHandler<MsgQuestAct, IMessage> {
+        @Override
+        public IMessage onMessage(MsgQuestAct msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Quests.act(p, msg.op, msg.id));
+            return null;
+        }
+    }
+
+    public static class MsgQuestAct
+    implements IMessage {
+        public int op;
+        public String id = "";
+
+        public MsgQuestAct() {
+        }
+
+        public MsgQuestAct(int op, String id) {
+            this.op = op;
+            this.id = id;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.op = buf.readByte();
+            this.id = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.op);
+            ByteBufUtils.writeUTF8String(buf, this.id);
+        }
+    }
+
+    public static class QuestProgHandler
+    implements IMessageHandler<MsgQuestProg, IMessage> {
+        @Override
+        public IMessage onMessage(MsgQuestProg msg, MessageContext ctx) {
+            UndyingArcana.proxy.onQuestProg(msg);
+            return null;
+        }
+    }
+
+    public static class MsgQuestProg
+    implements IMessage {
+        public String json = "";
+
+        public MsgQuestProg() {
+        }
+
+        public MsgQuestProg(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class QuestDefsHandler
+    implements IMessageHandler<MsgQuestDefs, IMessage> {
+        @Override
+        public IMessage onMessage(MsgQuestDefs msg, MessageContext ctx) {
+            UndyingArcana.proxy.onQuestDefs(msg);
+            return null;
+        }
+    }
+
+    public static class MsgQuestDefs
+    implements IMessage {
+        public boolean on;
+        public int index;
+        public int total;
         public String part = "";
 
         public MsgQuestDefs() {
@@ -438,551 +670,419 @@ public final class SkillNet {
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            on = buf.readBoolean();
-            index = buf.readShort();
-            total = buf.readShort();
-            part = ByteBufUtils.readUTF8String(buf);
+            this.on = buf.readBoolean();
+            this.index = buf.readShort();
+            this.total = buf.readShort();
+            this.part = ByteBufUtils.readUTF8String(buf);
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeBoolean(on);
-            buf.writeShort(index);
-            buf.writeShort(total);
-            ByteBufUtils.writeUTF8String(buf, part);
+            buf.writeBoolean(this.on);
+            buf.writeShort(this.index);
+            buf.writeShort(this.total);
+            ByteBufUtils.writeUTF8String(buf, this.part);
         }
     }
 
-    public static class QuestDefsHandler implements IMessageHandler<MsgQuestDefs, IMessage> {
+    public static class StatActHandler
+    implements IMessageHandler<MsgStatAct, IMessage> {
         @Override
-        public IMessage onMessage(MsgQuestDefs msg, MessageContext ctx) {
-            UndyingArcana.proxy.onQuestDefs(msg);
+        public IMessage onMessage(MsgStatAct msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Stats.act(p, msg.op, msg.stat, msg.amount));
             return null;
         }
     }
 
-    public static class MsgQuestProg implements IMessage {
-        public String json = "";
-
-        public MsgQuestProg() {
-        }
-
-        public MsgQuestProg(String json) {
-            this.json = json;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            json = ByteBufUtils.readUTF8String(buf);
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            ByteBufUtils.writeUTF8String(buf, json);
-        }
-    }
-
-    public static class QuestProgHandler implements IMessageHandler<MsgQuestProg, IMessage> {
-        @Override
-        public IMessage onMessage(MsgQuestProg msg, MessageContext ctx) {
-            UndyingArcana.proxy.onQuestProg(msg);
-            return null;
-        }
-    }
-
-    public static class MsgQuestAct implements IMessage {
+    public static class MsgStatAct
+    implements IMessage {
         public int op;
-        public String id = "";
+        public int stat;
+        public int amount;
 
-        public MsgQuestAct() {
+        public MsgStatAct() {
         }
 
-        public MsgQuestAct(int op, String id) {
+        public MsgStatAct(int op, int stat, int amount) {
             this.op = op;
-            this.id = id;
+            this.stat = stat;
+            this.amount = amount;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            op = buf.readByte();
-            id = ByteBufUtils.readUTF8String(buf);
+            this.op = buf.readByte();
+            this.stat = buf.readByte();
+            this.amount = buf.readByte();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeByte(op);
-            ByteBufUtils.writeUTF8String(buf, id);
+            buf.writeByte(this.op);
+            buf.writeByte(this.stat);
+            buf.writeByte(this.amount);
         }
     }
 
-    public static class QuestActHandler implements IMessageHandler<MsgQuestAct, IMessage> {
+    public static class StatsHandler
+    implements IMessageHandler<MsgStats, IMessage> {
         @Override
-        public IMessage onMessage(MsgQuestAct msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Quests.act(p, msg.op, msg.id));
+        public IMessage onMessage(MsgStats msg, MessageContext ctx) {
+            UndyingArcana.proxy.onStats(msg);
             return null;
         }
     }
 
-    // ------------------------------------------------------------------ work blocks
-    public static class MsgOpen implements IMessage {
-        public int kind;
-        public String json = "";
-
-        public MsgOpen() {
-        }
-
-        public MsgOpen(int kind, String json) {
-            this.kind = kind;
-            this.json = json;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            kind = buf.readByte();
-            json = ByteBufUtils.readUTF8String(buf);
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeByte(kind);
-            ByteBufUtils.writeUTF8String(buf, json);
-        }
-    }
-
-    public static class OpenHandler implements IMessageHandler<MsgOpen, IMessage> {
-        @Override
-        public IMessage onMessage(MsgOpen msg, MessageContext ctx) {
-            UndyingArcana.proxy.onOpen(msg);
-            return null;
-        }
-    }
-
-    public static class MsgBench implements IMessage {
-        public int op, a;
-        public int[] r = new int[9];
-
-        public MsgBench() {
-        }
-
-        public MsgBench(int op, int a, int[] r) {
-            this.op = op;
-            this.a = a;
-            this.r = r;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            op = buf.readByte();
-            a = buf.readShort();
-            for (int i = 0; i < 9; i++) {
-                r[i] = buf.readByte();
-            }
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeByte(op);
-            buf.writeShort(a);
-            for (int i = 0; i < 9; i++) {
-                buf.writeByte(r[i]);
-            }
-        }
-    }
-
-    public static class BenchHandler implements IMessageHandler<MsgBench, IMessage> {
-        @Override
-        public IMessage onMessage(MsgBench msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Bench.act(p, msg.op, msg.a, msg.r));
-            return null;
-        }
-    }
-
-    public static class MsgBuy implements IMessage {
-        public int index, times;
-
-        public MsgBuy() {
-        }
-
-        public MsgBuy(int index, int times) {
-            this.index = index;
-            this.times = times;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            index = buf.readShort();
-            times = buf.readByte();
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeShort(index);
-            buf.writeByte(times);
-        }
-    }
-
-    public static class BuyHandler implements IMessageHandler<MsgBuy, IMessage> {
-        @Override
-        public IMessage onMessage(MsgBuy msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Shop.buy(p, msg.index, msg.times));
-            return null;
-        }
-    }
-
-    /** Mana, stamina, combat stance, awakening and Grimoire state for the HUD and the Grimoire screen. */
-    public static class MsgPower implements IMessage {
-        public boolean on, canAwaken, grimoire;
-        public int mana, manaMax, stamina, staminaMax, awakeLeft, awakeCd;
-        /** Bitmask: 1 = guarding, 2 = parry window, 4 = riposte ready. */
-        public byte combatFlags;
-        public byte parryCd, dodgeCd;
-        public byte[] plan = new byte[Builds.COUNT];
-        public String elements = "-1,-1,0", spells = "";
-        public int[] spellCd = new int[Magic.SPELLS];
-        public int relicMask, ringTicks = Magic.RING_TICKS, coins;
-        public int[] relicCd = new int[2], relicTotal = new int[2];
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            coins = buf.readInt();
-            relicMask = buf.readInt();
-            ringTicks = buf.readByte();
-            for (int i = 0; i < 2; i++) {
-                relicCd[i] = buf.readInt();
-                relicTotal[i] = buf.readInt();
-            }
-            on = buf.readBoolean();
-            canAwaken = buf.readBoolean();
-            grimoire = buf.readBoolean();
-            mana = buf.readShort();
-            manaMax = buf.readShort();
-            stamina = buf.readShort();
-            staminaMax = buf.readShort();
-            combatFlags = buf.readByte();
-            parryCd = buf.readByte();
-            dodgeCd = buf.readByte();
-            awakeLeft = buf.readShort();
-            awakeCd = buf.readShort();
-            buf.readBytes(plan);
-            elements = ByteBufUtils.readUTF8String(buf);
-            spells = ByteBufUtils.readUTF8String(buf);
-            for (int i = 0; i < Magic.SPELLS; i++) {
-                spellCd[i] = buf.readShort();
-            }
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeInt(coins);
-            buf.writeInt(relicMask);
-            buf.writeByte(ringTicks);
-            for (int i = 0; i < 2; i++) {
-                buf.writeInt(relicCd[i]);
-                buf.writeInt(relicTotal[i]);
-            }
-            buf.writeBoolean(on);
-            buf.writeBoolean(canAwaken);
-            buf.writeBoolean(grimoire);
-            buf.writeShort(mana);
-            buf.writeShort(manaMax);
-            buf.writeShort(stamina);
-            buf.writeShort(staminaMax);
-            buf.writeByte(combatFlags);
-            buf.writeByte(parryCd);
-            buf.writeByte(dodgeCd);
-            buf.writeShort(awakeLeft);
-            buf.writeShort(awakeCd);
-            buf.writeBytes(plan);
-            ByteBufUtils.writeUTF8String(buf, elements);
-            ByteBufUtils.writeUTF8String(buf, spells);
-            for (int i = 0; i < Magic.SPELLS; i++) {
-                buf.writeShort(Math.min(Short.MAX_VALUE, spellCd[i]));
-            }
-        }
-    }
-
-    public static class PowerHandler implements IMessageHandler<MsgPower, IMessage> {
-        @Override
-        public IMessage onMessage(MsgPower msg, MessageContext ctx) {
-            UndyingArcana.proxy.onPower(msg);
-            return null;
-        }
-    }
-
-    /** Small client actions: 1 awaken, 2 pick element, 3 save spell. */
-    public static class MsgAct implements IMessage {
-        public int op, a;
-        public String s = "";
-
-        public MsgAct() {
-        }
-
-        public MsgAct(int op, int a, String s) {
-            this.op = op;
-            this.a = a;
-            this.s = s;
-        }
-
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            op = buf.readByte();
-            a = buf.readShort();
-            s = ByteBufUtils.readUTF8String(buf);
-        }
-
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeByte(op);
-            buf.writeShort(a);
-            ByteBufUtils.writeUTF8String(buf, s.length() > 64 ? s.substring(0, 64) : s);
-        }
-    }
-
-    public static class ActHandler implements IMessageHandler<MsgAct, IMessage> {
-        @Override
-        public IMessage onMessage(MsgAct msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> {
-                if (msg.op == 1) {
-                    Power.awaken(p);
-                } else if (msg.op == 20) {
-                    CombatActive.setParryHeld(p, msg.a != 0);
-                } else if (msg.op == 21) {
-                    CombatActive.dodge(p, msg.a);
-                } else {
-                    Magic.act(p, msg.op, msg.a, msg.s);
-                }
-            });
-            return null;
-        }
-    }
-
-    /** Thirst and temperature for the HUD. flags: 1 sick, 2 warm drink, 4 cool drink, 8 wet. */
-    public static class MsgSurv implements IMessage {
+    public static class MsgStats
+    implements IMessage {
         public boolean on;
-        public float thirst, hydration, temp, target;
-        public int flags;
-        public byte[] nutrition = new byte[Food.GROUP.length];
+        public int level;
+        public int xp;
+        public int build;
+        public int[] s = new int[7];
 
-        @Override
-        public void fromBytes(ByteBuf buf) {
-            on = buf.readBoolean();
-            thirst = buf.readFloat();
-            hydration = buf.readFloat();
-            temp = buf.readFloat();
-            target = buf.readFloat();
-            flags = buf.readByte();
-            buf.readBytes(nutrition);
+        public MsgStats() {
         }
 
-        @Override
-        public void toBytes(ByteBuf buf) {
-            buf.writeBoolean(on);
-            buf.writeFloat(thirst);
-            buf.writeFloat(hydration);
-            buf.writeFloat(temp);
-            buf.writeFloat(target);
-            buf.writeByte(flags);
-            buf.writeBytes(nutrition);
-        }
-    }
-
-    public static class SurvHandler implements IMessageHandler<MsgSurv, IMessage> {
-        @Override
-        public IMessage onMessage(MsgSurv msg, MessageContext ctx) {
-            UndyingArcana.proxy.onSurv(msg);
-            return null;
-        }
-    }
-
-    /** Sneak + right-click drink: 0 water in view, 1 rain. */
-    public static class MsgDrink implements IMessage {
-        public int what;
-
-        public MsgDrink() {
-        }
-
-        public MsgDrink(int what) {
-            this.what = what;
+        public MsgStats(boolean on, int level, int xp, int[] s, int build) {
+            this.on = on;
+            this.level = level;
+            this.xp = xp;
+            this.s = s;
+            this.build = build;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            what = buf.readByte();
+            this.on = buf.readBoolean();
+            this.level = buf.readShort();
+            this.xp = buf.readInt();
+            for (int i = 0; i < 7; ++i) {
+                this.s[i] = buf.readShort();
+            }
+            this.build = buf.readByte();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeByte(what);
+            buf.writeBoolean(this.on);
+            buf.writeShort(this.level);
+            buf.writeInt(this.xp);
+            for (int i = 0; i < 7; ++i) {
+                buf.writeShort(this.s[i]);
+            }
+            buf.writeByte(this.build);
         }
     }
 
-    /** Economy screens state (JSON from Econ.state). */
-    public static class MsgEcon implements IMessage {
-        public String json = "";
+    public static class MoonHandler
+    implements IMessageHandler<MsgMoon, IMessage> {
+        @Override
+        public IMessage onMessage(MsgMoon msg, MessageContext ctx) {
+            UndyingArcana.proxy.onMoon(msg.on);
+            return null;
+        }
+    }
 
-        public MsgEcon() {
+    public static class MsgMoon
+    implements IMessage {
+        public boolean on;
+
+        public MsgMoon() {
         }
 
-        public MsgEcon(String json) {
-            this.json = json;
+        public MsgMoon(boolean on) {
+            this.on = on;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            json = ByteBufUtils.readUTF8String(buf);
+            this.on = buf.readBoolean();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            ByteBufUtils.writeUTF8String(buf, json);
+            buf.writeBoolean(this.on);
         }
     }
 
-    public static class EconHandler implements IMessageHandler<MsgEcon, IMessage> {
+    public static class ShakeHandler
+    implements IMessageHandler<MsgShake, IMessage> {
         @Override
-        public IMessage onMessage(MsgEcon msg, MessageContext ctx) {
-            UndyingArcana.proxy.onEcon(msg);
+        public IMessage onMessage(MsgShake msg, MessageContext ctx) {
+            UndyingArcana.proxy.onShake(msg);
             return null;
         }
     }
 
-    /** Economy actions: op 1 market buy a, 2 service a, 3 shrine donate a (blessing) b (amount), 4 refresh. */
-    public static class MsgEconAct implements IMessage {
-        public int op, a, b;
+    public static class PoseHandler
+    implements IMessageHandler<MsgPose, IMessage> {
+        @Override
+        public IMessage onMessage(MsgPose msg, MessageContext ctx) {
+            UndyingArcana.proxy.onPose(msg);
+            return null;
+        }
+    }
 
-        public MsgEconAct() {
+    public static class MsgPose
+    implements IMessage {
+        public int entity;
+        public int pose;
+        public int dur;
+        public int style;
+
+        public MsgPose() {
         }
 
-        public MsgEconAct(int op, int a, int b) {
-            this.op = op;
-            this.a = a;
-            this.b = b;
+        public MsgPose(int entity, int pose, int dur, int style) {
+            this.entity = entity;
+            this.pose = pose;
+            this.dur = dur;
+            this.style = style;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            op = buf.readByte();
-            a = buf.readInt();
-            b = buf.readInt();
+            this.entity = buf.readInt();
+            this.pose = buf.readByte();
+            this.dur = buf.readByte();
+            this.style = buf.readByte();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeByte(op);
-            buf.writeInt(a);
-            buf.writeInt(b);
+            buf.writeInt(this.entity);
+            buf.writeByte(this.pose);
+            buf.writeByte(this.dur);
+            buf.writeByte(this.style);
         }
     }
 
-    public static class EconActHandler implements IMessageHandler<MsgEconAct, IMessage> {
-        @Override
-        public IMessage onMessage(MsgEconAct msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Econ.act(p, msg.op, msg.a, msg.b));
-            return null;
-        }
-    }
+    public static class MsgShake
+    implements IMessage {
+        public float power;
+        public int ticks;
 
-    /** Relic actions: op 0 = equip the relic in container slot n (shift-click), op 1 = use active relic n (0 = R, 1 = B). */
-    public static class MsgRelic implements IMessage {
-        public int op, n;
-
-        public MsgRelic() {
+        public MsgShake() {
         }
 
-        public MsgRelic(int op, int n) {
-            this.op = op;
-            this.n = n;
+        public MsgShake(float power, int ticks) {
+            this.power = power;
+            this.ticks = ticks;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            op = buf.readByte();
-            n = buf.readShort();
+            this.power = buf.readFloat();
+            this.ticks = buf.readShort();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeByte(op);
-            buf.writeShort(n);
+            buf.writeFloat(this.power);
+            buf.writeShort(this.ticks);
         }
     }
 
-    public static class RelicHandler implements IMessageHandler<MsgRelic, IMessage> {
+    public static class FxHandler
+    implements IMessageHandler<MsgFx, IMessage> {
         @Override
-        public IMessage onMessage(MsgRelic msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Relics.onMessage(p, msg.op, msg.n));
+        public IMessage onMessage(MsgFx msg, MessageContext ctx) {
+            UndyingArcana.proxy.onFx(msg);
             return null;
         }
     }
 
-    public static class DrinkHandler implements IMessageHandler<MsgDrink, IMessage> {
+    public static class MsgFx
+    implements IMessage {
+        public int kind;
+        public int element;
+        public float x;
+        public float y;
+        public float z;
+        public float ax;
+        public float ay;
+        public float az;
+        public float size;
+        public float extra;
+        public int seed;
+        public int dur;
+        public int entity = -1;
+
         @Override
-        public IMessage onMessage(MsgDrink msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Survival.drinkRequest(p, msg.what));
+        public void fromBytes(ByteBuf buf) {
+            this.kind = buf.readByte();
+            this.element = buf.readByte();
+            this.x = buf.readFloat();
+            this.y = buf.readFloat();
+            this.z = buf.readFloat();
+            this.ax = buf.readFloat();
+            this.ay = buf.readFloat();
+            this.az = buf.readFloat();
+            this.size = buf.readFloat();
+            this.extra = buf.readFloat();
+            this.seed = buf.readInt();
+            this.dur = buf.readShort();
+            this.entity = buf.readInt();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.kind);
+            buf.writeByte(this.element);
+            buf.writeFloat(this.x);
+            buf.writeFloat(this.y);
+            buf.writeFloat(this.z);
+            buf.writeFloat(this.ax);
+            buf.writeFloat(this.ay);
+            buf.writeFloat(this.az);
+            buf.writeFloat(this.size);
+            buf.writeFloat(this.extra);
+            buf.writeInt(this.seed);
+            buf.writeShort(this.dur);
+            buf.writeInt(this.entity);
+        }
+    }
+
+    public static class HudHandler
+    implements IMessageHandler<MsgHud, IMessage> {
+        @Override
+        public IMessage onMessage(MsgHud msg, MessageContext ctx) {
+            UndyingArcana.proxy.onHud(msg);
             return null;
         }
     }
 
-    /** Spell Weave data for the editor (all graphs, mastery, limits). */
-    public static class MsgWeave implements IMessage {
-        public int mode, slot;
-        public net.minecraft.nbt.NBTTagCompound tag = new net.minecraft.nbt.NBTTagCompound();
+    public static class MsgHud
+    implements IMessage {
+        public boolean active;
+        public String type = "";
+        public String header = "";
+        public String[] icon = new String[]{"", "", ""};
+        public String[] name = new String[]{"", "", ""};
+        public int[] cdLeft = new int[3];
+        public int[] cdTotal = new int[3];
+        public boolean[] unlocked = new boolean[3];
+        public int[] need = new int[3];
+        public int chargeEl = -1;
+        public int chargeNeed = 0;
+        public int focus;
+        public int focusMax;
+        public int combo;
+        public int[] cost = new int[3];
+        public boolean gun;
+        public int mag;
+        public int magMax;
+        public int reserve;
+        public int reloadLeft;
+        public int reloadTotal;
 
-        public MsgWeave() {
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            int i;
+            this.active = buf.readBoolean();
+            if (!this.active) {
+                return;
+            }
+            this.type = ByteBufUtils.readUTF8String(buf);
+            this.header = ByteBufUtils.readUTF8String(buf);
+            for (i = 0; i < 3; ++i) {
+                this.icon[i] = ByteBufUtils.readUTF8String(buf);
+                this.name[i] = ByteBufUtils.readUTF8String(buf);
+                this.cdLeft[i] = buf.readInt();
+                this.cdTotal[i] = buf.readInt();
+                this.unlocked[i] = buf.readBoolean();
+                this.need[i] = buf.readShort();
+            }
+            this.chargeEl = buf.readInt();
+            this.chargeNeed = buf.readInt();
+            this.focus = buf.readShort();
+            this.focusMax = buf.readShort();
+            this.combo = buf.readByte();
+            for (i = 0; i < 3; ++i) {
+                this.cost[i] = buf.readShort();
+            }
+            this.gun = buf.readBoolean();
+            if (this.gun) {
+                this.mag = buf.readShort();
+                this.magMax = buf.readShort();
+                this.reserve = buf.readShort();
+                this.reloadLeft = buf.readShort();
+                this.reloadTotal = buf.readShort();
+            }
         }
 
-        public MsgWeave(int mode, int slot, net.minecraft.nbt.NBTTagCompound tag) {
-            this.mode = mode;
+        @Override
+        public void toBytes(ByteBuf buf) {
+            int i;
+            buf.writeBoolean(this.active);
+            if (!this.active) {
+                return;
+            }
+            ByteBufUtils.writeUTF8String(buf, this.type);
+            ByteBufUtils.writeUTF8String(buf, this.header);
+            for (i = 0; i < 3; ++i) {
+                ByteBufUtils.writeUTF8String(buf, this.icon[i]);
+                ByteBufUtils.writeUTF8String(buf, this.name[i]);
+                buf.writeInt(this.cdLeft[i]);
+                buf.writeInt(this.cdTotal[i]);
+                buf.writeBoolean(this.unlocked[i]);
+                buf.writeShort(this.need[i]);
+            }
+            buf.writeInt(this.chargeEl);
+            buf.writeInt(this.chargeNeed);
+            buf.writeShort(this.focus);
+            buf.writeShort(this.focusMax);
+            buf.writeByte(this.combo);
+            for (i = 0; i < 3; ++i) {
+                buf.writeShort(this.cost[i]);
+            }
+            buf.writeBoolean(this.gun);
+            if (this.gun) {
+                buf.writeShort(this.mag);
+                buf.writeShort(this.magMax);
+                buf.writeShort(Math.min(32000, this.reserve));
+                buf.writeShort(this.reloadLeft);
+                buf.writeShort(this.reloadTotal);
+            }
+        }
+    }
+
+    public static class KeyHandler
+    implements IMessageHandler<MsgKey, IMessage> {
+        @Override
+        public IMessage onMessage(MsgKey msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> SkillServer.onKey(p, msg.slot, msg.down));
+            return null;
+        }
+    }
+
+    public static class MsgKey
+    implements IMessage {
+        public int slot;
+        public boolean down;
+
+        public MsgKey() {
+        }
+
+        public MsgKey(int slot, boolean down) {
             this.slot = slot;
-            this.tag = tag;
+            this.down = down;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
-            mode = buf.readByte();
-            slot = buf.readByte();
-            tag = ByteBufUtils.readTag(buf);
+            this.slot = buf.readByte();
+            this.down = buf.readBoolean();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
-            buf.writeByte(mode);
-            buf.writeByte(slot);
-            ByteBufUtils.writeTag(buf, tag);
-        }
-    }
-
-    public static class WeaveHandler implements IMessageHandler<MsgWeave, IMessage> {
-        @Override
-        public IMessage onMessage(MsgWeave msg, MessageContext ctx) {
-            UndyingArcana.proxy.onWeave(msg);
-            return null;
-        }
-    }
-
-    /** Save a graph into a slot. */
-    public static class MsgWeaveSave extends MsgWeave {
-        public MsgWeaveSave() {
-        }
-
-        public MsgWeaveSave(int slot, net.minecraft.nbt.NBTTagCompound tag) {
-            super(1, slot, tag);
-        }
-    }
-
-    public static class WeaveSaveHandler implements IMessageHandler<MsgWeaveSave, IMessage> {
-        @Override
-        public IMessage onMessage(MsgWeaveSave msg, MessageContext ctx) {
-            final EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Magic.saveGraph(p, msg.slot, msg.tag));
-            return null;
+            buf.writeByte(this.slot);
+            buf.writeBoolean(this.down);
         }
     }
 }
+

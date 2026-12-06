@@ -1,152 +1,211 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Armory;
+import com.imba.undyingarcana.Econ;
+import com.imba.undyingarcana.EntityArcanist;
+import com.imba.undyingarcana.EntityLSBoss;
+import com.imba.undyingarcana.EntityUAZombie;
+import com.imba.undyingarcana.EntityUndyingKing;
+import com.imba.undyingarcana.Gear;
+import com.imba.undyingarcana.Jewelry;
+import com.imba.undyingarcana.Martial;
+import com.imba.undyingarcana.ModItems;
+import com.imba.undyingarcana.PackSystems;
+import com.imba.undyingarcana.Power;
+import com.imba.undyingarcana.Relics;
+import com.imba.undyingarcana.SpellArts;
+import com.imba.undyingarcana.Stats;
+import com.imba.undyingarcana.ZType;
+import java.util.ArrayList;
+import java.util.Random;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockOre;
+import net.minecraft.block.BlockRedstoneOre;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.monster.EntityBlaze;
+import net.minecraft.entity.monster.EntityElderGuardian;
+import net.minecraft.entity.monster.EntityEvoker;
+import net.minecraft.entity.monster.EntityGhast;
+import net.minecraft.entity.monster.EntityVindicator;
+import net.minecraft.entity.monster.EntityWitch;
+import net.minecraft.entity.monster.EntityWitherSkeleton;
 import net.minecraft.entity.monster.IMob;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
-/**
- * Soul Coins, the pack's own currency (new-world systems only, game rule uaBuilds): a balance per player (persisted
- * data "coins"), not an item. Kills pay the killer straight away (bosses pay everyone who fought within 48 blocks; Luck
- * adds 1% per point, the Fortune blessing 10%), and so do Gambler jackpots, Blood Moons survived and quests. Spent at the
- * Soul Exchange, the Jeweler, the Soul Shrine and on element changes. Old coin items are paid in when carried.
- */
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
+@Mod.EventBusSubscriber(modid="undyingarcana")
 public final class Coins {
+    public static int clientBalance;
+
     private Coins() {
     }
 
     @SubscribeEvent
     public static void onDrops(LivingDropsEvent e) {
+        boolean adept;
+        EntityPlayer killer;
         EntityLivingBase dead = e.getEntityLiving();
         if (dead.world.isRemote || dead instanceof EntityPlayer || !Stats.on(dead.world)) {
             return;
         }
         Entity src = e.getSource().getTrueSource();
-        EntityPlayer killer = src instanceof EntityPlayer ? (EntityPlayer) src : PackSystems.lastHitPlayer(dead);
+        EntityPlayer entityPlayer = killer = src instanceof EntityPlayer ? (EntityPlayer)src : PackSystems.lastHitPlayer(dead);
         if (killer == null) {
             return;
         }
-        java.util.Random r = dead.world.rand;
+        Random r = dead.world.rand;
         int n = 0;
+        boolean boss = dead instanceof EntityLSBoss && !((EntityLSBoss)dead).isLesser();
+        boolean king = dead instanceof EntityUndyingKing;
+        boolean bl = adept = dead instanceof EntityArcanist && ((EntityArcanist)dead).adept();
         if (dead instanceof EntityLSBoss) {
-            n = 25 + r.nextInt(16);
+            if (!boss) {
+                return;
+            }
+            n = king ? 70 + r.nextInt(31) : 25 + r.nextInt(16);
+        } else if (dead instanceof EntityArcanist) {
+            n = adept ? 3 + r.nextInt(3) : 1 + (r.nextFloat() < 0.4f ? 1 : 0);
         } else if (dead instanceof EntityUAZombie) {
-            EntityUAZombie z = (EntityUAZombie) dead;
+            EntityUAZombie z = (EntityUAZombie)dead;
             if (z.owner != null) {
                 return;
             }
-            n = z.isElite() ? 3 + r.nextInt(4) : r.nextFloat() < 0.35F ? 1 : 0;
+            n = z.isElite() ? 3 + r.nextInt(4) + Coins.zombieCoins(z.type(), r) : Coins.zombieCoins(z.type(), r);
         } else if (dead instanceof IMob) {
-            n = r.nextFloat() < 0.15F ? 1 : 0;
+            n = Coins.mobCoins(dead, r);
         }
         float fortune = Gear.fortune(killer);
-        // uncut gems: elites 12%, bosses 2-3; bosses also drop a tier III or cursed scroll and maybe a legendary gem
-        int gems = dead instanceof EntityLSBoss ? 2 + r.nextInt(2)
-                : dead instanceof EntityUAZombie && ((EntityUAZombie) dead).isElite() && r.nextFloat() < 0.12F * fortune ? 1 : 0;
-        for (int i = 0; i < gems; i++) {
-            e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, randomGem(r)));
+        int gems = boss ? (king ? 4 : 2 + r.nextInt(2)) : (dead instanceof EntityUAZombie && ((EntityUAZombie)dead).isElite() && r.nextFloat() < 0.12f * fortune || adept && r.nextFloat() < 0.1f * fortune ? 1 : 0);
+        for (int i = 0; i < gems; ++i) {
+            e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Coins.randomGem(r)));
         }
         if (dead.getTags().contains("ua_warlord")) {
             int tier = 1;
-            for (String tg : dead.getTags()) {
-                if (tg.startsWith("ua_wl_t")) {
-                    tier = Integer.parseInt(tg.substring(7));
-                }
+            for (Object tg : dead.getTags()) {
+                if (!((String)tg).startsWith("ua_wl_t")) continue;
+                tier = Integer.parseInt(((String)tg).substring(7));
             }
             n = Math.max(n, 15 + 10 * tier);
-            java.util.List<ItemStack> loot = new java.util.ArrayList<>();
+            ArrayList<ItemStack> loot = new ArrayList<ItemStack>();
             loot.add(new ItemStack(ModItems.RELIC_SHARD, 1 + tier + r.nextInt(2)));
-            if (r.nextFloat() < 0.5F + 0.1F * tier && !ModItems.BLUEPRINTS.isEmpty()) {
+            if (r.nextFloat() < 0.5f + 0.1f * (float)tier && !ModItems.BLUEPRINTS.isEmpty()) {
                 loot.add(new ItemStack(ModItems.BLUEPRINTS.get(r.nextInt(ModItems.BLUEPRINTS.size()))));
             }
-            loot.add(rareScroll(r));
-            if (r.nextFloat() < 0.25F + 0.05F * tier) {
+            loot.add(Coins.rareScroll(r));
+            if (r.nextFloat() < 0.25f + 0.05f * (float)tier) {
                 loot.add(SpellArts.randomScroll(r));
             }
-            if (r.nextFloat() < 0.2F + 0.05F * tier) {
+            if (r.nextFloat() < 0.2f + 0.05f * (float)tier) {
                 loot.add(Relics.random(r));
             }
-            if (r.nextFloat() < 0.15F + 0.03F * tier) {
+            if (r.nextFloat() < 0.15f + 0.03f * (float)tier) {
                 loot.add(Martial.randomManual(r));
             }
-            loot.add(randomGem(r));
-            if (r.nextFloat() < 0.15F * tier) {
-                loot.add(legendGem(r));
+            loot.add(Coins.randomGem(r));
+            if (r.nextFloat() < 0.15f * (float)tier) {
+                loot.add(Coins.legendGem(r));
             }
-            if (r.nextFloat() < 0.4F + 0.1F * tier) {
-                loot.add(Armory.random(r, tier >= 3 && r.nextFloat() < 0.35F ? 3 : 2));
+            if (r.nextFloat() < 0.4f + 0.1f * (float)tier) {
+                loot.add(Armory.random(r, tier >= 3 && r.nextFloat() < 0.35f ? 3 : 2));
             }
             for (ItemStack s : loot) {
                 e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, s));
             }
         }
-        if (dead instanceof EntityLSBoss) {
-            e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, rareScroll(r)));
-            if (r.nextFloat() < 0.35F) {
+        if (boss) {
+            float w;
+            e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Coins.rareScroll(r)));
+            if (r.nextFloat() < 0.35f) {
                 e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, SpellArts.randomScroll(r)));
             }
-            if (r.nextFloat() < 0.3F) {
+            if (r.nextFloat() < 0.3f) {
                 e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Relics.random(r)));
             }
-            if (r.nextFloat() < 0.2F) {
+            if (r.nextFloat() < 0.2f) {
                 e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Martial.randomManual(r)));
             }
-            if (r.nextFloat() < 0.25F) {
-                e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, legendGem(r)));
+            if (king || r.nextFloat() < 0.25f) {
+                e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Coins.legendGem(r)));
             }
-            float w = r.nextFloat();
-            if (w < 0.5F) {
-                e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Armory.random(r, w < 0.12F ? 3 : 2)));
+            float f = w = king ? r.nextFloat() * 0.35f : r.nextFloat();
+            if (w < 0.5f) {
+                e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Armory.random(r, w < 0.12f ? 3 : 2)));
             }
         }
         if (n <= 0) {
             return;
         }
-        java.util.List<EntityPlayer> payees = new java.util.ArrayList<>();
-        if (dead instanceof EntityLSBoss) {
-            payees.addAll(dead.world.getEntitiesWithinAABB(EntityPlayer.class, dead.getEntityBoundingBox().grow(48),
-                    x -> x.isEntityAlive() && !x.isSpectator()));
+        ArrayList<EntityPlayer> payees = new ArrayList<EntityPlayer>();
+        if (boss) {
+            payees.addAll(dead.world.getEntitiesWithinAABB(EntityPlayer.class, dead.getEntityBoundingBox().grow(48.0), x -> x.isEntityAlive() && !x.isSpectator()));
         }
         if (!payees.contains(killer)) {
             payees.add(killer);
         }
         for (EntityPlayer p : payees) {
-            float luck = (1.0F + 0.01F * Stats.stats(p)[Builds.LUCK] + (Gear.fortune(p) - 1.0F)) * Power.coinMult(p)
-                    * (Econ.blessed(p.world, 1) ? 1.1F : 1F);
-            int got = (int) (n * luck) + (r.nextFloat() < n * luck % 1 ? 1 : 0);
-            add(p, got);
+            float luck = (1.0f + 0.01f * (float)Stats.stats(p)[6] + (Gear.fortune(p) - 1.0f)) * Power.coinMult(p) * (Econ.blessed(p.world, 1) ? 1.1f : 1.0f);
+            int got = (int)((float)n * luck) + (r.nextFloat() < (float)n * luck % 1.0f ? 1 : 0);
+            Coins.add(p, got);
         }
     }
 
-    // ------------------------------------------------------------------ balance
-    /** Client copy of the local player's balance (from MsgPower). */
-    public static int clientBalance;
+    private static int zombieCoins(ZType t, Random r) {
+        switch (t) {
+            case BRUTE: 
+            case ARMORED: {
+                return 1 + r.nextInt(2);
+            }
+            case NECROMANCER: {
+                return 2 + r.nextInt(3);
+            }
+            case SCREAMER: 
+            case SPITTER: 
+            case BLOATER: {
+                return r.nextFloat() < 0.5f ? 1 : 0;
+            }
+        }
+        return r.nextFloat() < 0.3f ? 1 : 0;
+    }
+
+    private static int mobCoins(EntityLivingBase dead, Random r) {
+        float hp = dead.getMaxHealth();
+        if (dead instanceof EntityWitherSkeleton || dead instanceof EntityEvoker || dead instanceof EntityElderGuardian || hp >= 80.0f) {
+            return 2 + r.nextInt(3);
+        }
+        if (hp > 20.0f || dead instanceof EntityBlaze || dead instanceof EntityWitch || dead instanceof EntityGhast || dead instanceof EntityVindicator) {
+            return r.nextFloat() < 0.6f ? 1 + r.nextInt(2) : 0;
+        }
+        return r.nextFloat() < 0.15f ? 1 : 0;
+    }
 
     public static int balance(EntityPlayer p) {
         return Stats.data(p).getInteger("coins");
     }
 
-    /** Adds coins to the balance (and syncs it). */
     public static void add(EntityPlayer p, int n) {
         if (n <= 0 || p.world.isRemote) {
             return;
         }
         NBTTagCompound d = Stats.data(p);
-        d.setInteger("coins", (int) Math.min(Integer.MAX_VALUE, (long) d.getInteger("coins") + n));
+        d.setInteger("coins", (int)Math.min(Integer.MAX_VALUE, (long)d.getInteger("coins") + (long)n));
         if (p instanceof EntityPlayerMP) {
-            Power.sync((EntityPlayerMP) p, true);
+            Power.sync((EntityPlayerMP)p, true);
         }
     }
 
-    /** Takes coins if the balance has them; creative always pays. */
     public static boolean spend(EntityPlayer p, int n) {
         if (n <= 0 || p.capabilities.isCreativeMode) {
             return true;
@@ -157,80 +216,71 @@ public final class Coins {
         }
         d.setInteger("coins", d.getInteger("coins") - n);
         if (p instanceof EntityPlayerMP) {
-            Power.sync((EntityPlayerMP) p, true);
+            Power.sync((EntityPlayerMP)p, true);
         }
         return true;
     }
 
-    /** Old name: adds to the balance. */
     public static void give(EntityPlayer p, int n) {
-        add(p, n);
+        Coins.add(p, n);
     }
 
-    /** Balance (the client side reads the synced copy). */
     public static int count(EntityPlayer p) {
-        return p.world.isRemote ? clientBalance : balance(p);
+        return p.world.isRemote ? clientBalance : Coins.balance(p);
     }
 
-    /** Old Soul Coin items in the inventory are paid into the balance. */
     @SubscribeEvent
-    public static void onTick(net.minecraftforge.fml.common.gameevent.TickEvent.PlayerTickEvent e) {
+    public static void onTick(TickEvent.PlayerTickEvent e) {
         EntityPlayer p = e.player;
-        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END || p.world.isRemote || p.ticksExisted % 20 != 11
-                || !Stats.on(p.world)) {
+        if (e.phase != TickEvent.Phase.END || p.world.isRemote || p.ticksExisted % 20 != 11 || !Stats.on(p.world)) {
             return;
         }
         int n = 0;
-        for (int i = 0; i < p.inventory.getSizeInventory(); i++) {
+        for (int i = 0; i < p.inventory.getSizeInventory(); ++i) {
             ItemStack s = p.inventory.getStackInSlot(i);
-            if (s.getItem() == ModItems.SOUL_COIN) {
-                n += s.getCount();
-                p.inventory.setInventorySlotContents(i, ItemStack.EMPTY);
-            }
+            if (s.getItem() != ModItems.SOUL_COIN) continue;
+            n += s.getCount();
+            p.inventory.setInventorySlotContents(i, ItemStack.EMPTY);
         }
         if (n > 0) {
-            add(p, n);
+            Coins.add(p, n);
         }
     }
 
-    /** Deep mining: stone and ores below y 32 have a small chance (Luck adds) to drop an uncut gem; diamond / emerald ore 15%. */
     @SubscribeEvent
-    public static void onHarvest(net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent e) {
+    public static void onHarvest(BlockEvent.HarvestDropsEvent e) {
+        float chance;
         EntityPlayer p = e.getHarvester();
         if (p == null || e.getWorld().isRemote || e.isSilkTouching() || !Stats.on(e.getWorld())) {
             return;
         }
-        net.minecraft.block.Block b = e.getState().getBlock();
-        float chance;
-        if (b == net.minecraft.init.Blocks.DIAMOND_ORE || b == net.minecraft.init.Blocks.EMERALD_ORE) {
-            chance = 0.15F;
-        } else if (e.getPos().getY() < 32 && (b == net.minecraft.init.Blocks.STONE || b instanceof net.minecraft.block.BlockOre
-                || b instanceof net.minecraft.block.BlockRedstoneOre)) {
-            chance = 0.004F;
+        Block b = e.getState().getBlock();
+        if (b == Blocks.DIAMOND_ORE || b == Blocks.EMERALD_ORE) {
+            chance = 0.15f;
+        } else if (e.getPos().getY() < 32 && (b == Blocks.STONE || b instanceof BlockOre || b instanceof BlockRedstoneOre)) {
+            chance = 0.004f;
         } else {
             return;
         }
-        chance *= (1.0F + 0.02F * Stats.stats(p)[Builds.LUCK]) * Gear.fortune(p);
+        chance *= (1.0f + 0.02f * (float)Stats.stats(p)[6]) * Gear.fortune(p);
         if (e.getWorld().rand.nextFloat() < chance) {
-            e.getDrops().add(randomGem(e.getWorld().rand));
+            e.getDrops().add(Coins.randomGem(e.getWorld().rand));
         }
     }
 
-    /** A random non-legendary uncut gem. */
-    public static ItemStack randomGem(java.util.Random r) {
-        return new ItemStack(Jewelry.GEMS[r.nextInt(Gear.NORMAL_GEMS)]);
+    public static ItemStack randomGem(Random r) {
+        return new ItemStack(Jewelry.GEMS[r.nextInt(18)]);
     }
 
-    /** Soulstone or Void Crystal (bosses, Blood Moons). */
-    public static ItemStack legendGem(java.util.Random r) {
-        return new ItemStack(Jewelry.GEMS[Gear.FIRST_LEGEND_GEM + r.nextInt(Gear.GEM.length - Gear.FIRST_LEGEND_GEM)]);
+    public static ItemStack legendGem(Random r) {
+        return new ItemStack(Jewelry.GEMS[18 + r.nextInt(Gear.GEM.length - 18)]);
     }
 
-    /** A tier III scroll (75%) or a cursed scroll (25%). */
-    public static ItemStack rareScroll(java.util.Random r) {
-        if (r.nextFloat() < 0.25F) {
-            return Jewelry.ItemEnchantScroll.of(Gear.CURSED + r.nextInt(Gear.ENCHANT.length - Gear.CURSED), 1);
+    public static ItemStack rareScroll(Random r) {
+        if (r.nextFloat() < 0.25f) {
+            return Jewelry.ItemEnchantScroll.of(22 + r.nextInt(Gear.ENCHANT.length - 22), 1);
         }
-        return Jewelry.ItemEnchantScroll.of(r.nextInt(Gear.CURSED), 3);
+        return Jewelry.ItemEnchantScroll.of(r.nextInt(22), 3);
     }
 }
+

@@ -1,14 +1,23 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Food;
+import com.imba.undyingarcana.Survival;
+import com.imba.undyingarcana.SurvivalItems;
+import com.imba.undyingarcana.UndyingArcana;
 import java.util.ArrayList;
 import java.util.List;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.ITileEntityProvider;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
@@ -18,8 +27,10 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.PotionEffect;
@@ -30,6 +41,7 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ITickable;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
@@ -42,16 +54,16 @@ import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 
-/**
- * Food blocks: the Icebox (27 slots, food inside spoils at a quarter of the speed) and the Cooking Pot (water + 2-4
- * foods over a heat source = a stew that combines their food value and nutrition, with a buff for 2+ groups).
- */
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
+@Mod.EventBusSubscriber(modid="undyingarcana")
 public final class FoodBlocks {
-    public static Block ICEBOX, POT;
-    public static final PropertyBool FILLED = PropertyBool.create("filled");
+    public static Block ICEBOX;
+    public static Block POT;
+    public static final PropertyBool FILLED;
+    private static final AxisAlignedBB POT_BOX;
 
     private FoodBlocks() {
     }
@@ -63,308 +75,101 @@ public final class FoodBlocks {
             b.setCreativeTab(UndyingArcana.TAB);
             event.getRegistry().register(b);
         }
-        GameRegistry.registerTileEntity(TileIcebox.class, new net.minecraft.util.ResourceLocation(UndyingArcana.MODID, "icebox"));
-        GameRegistry.registerTileEntity(TilePot.class, new net.minecraft.util.ResourceLocation(UndyingArcana.MODID, "cooking_pot"));
+        GameRegistry.registerTileEntity(TileIcebox.class, new ResourceLocation("undyingarcana", "icebox"));
+        GameRegistry.registerTileEntity(TilePot.class, new ResourceLocation("undyingarcana", "cooking_pot"));
     }
 
     public static void registerItems(List<Item> all) {
         for (Block b : new Block[]{ICEBOX, POT}) {
-            Item ib = new net.minecraft.item.ItemBlock(b);
+            ItemBlock ib = new ItemBlock(b);
             ib.setRegistryName(b.getRegistryName());
             all.add(ib);
         }
     }
 
     @SubscribeEvent
-    public static void registerRecipes(RegistryEvent.Register<net.minecraft.item.crafting.IRecipe> event) {
-        net.minecraft.util.ResourceLocation g = new net.minecraft.util.ResourceLocation(UndyingArcana.MODID, "food");
-        ShapedOreRecipe ice = new ShapedOreRecipe(g, new ItemStack(ICEBOX), "PSP", "SIS", "PSP", 'P', "plankWood", 'S', Blocks.SNOW,
-                'I', "ingotIron");
-        ice.setRegistryName(new net.minecraft.util.ResourceLocation(UndyingArcana.MODID, "fd_icebox"));
+    public static void registerRecipes(RegistryEvent.Register<IRecipe> event) {
+        ResourceLocation g = new ResourceLocation("undyingarcana", "food");
+        ShapedOreRecipe ice = new ShapedOreRecipe(g, new ItemStack(ICEBOX), "PSP", "SIS", "PSP", Character.valueOf('P'), "plankWood", Character.valueOf('S'), Blocks.SNOW, Character.valueOf('I'), "ingotIron");
+        ice.setRegistryName(new ResourceLocation("undyingarcana", "fd_icebox"));
         event.getRegistry().register(ice);
-        ShapedOreRecipe pot = new ShapedOreRecipe(g, new ItemStack(POT), " S ", "I I", "III", 'S', "stickWood", 'I', "ingotIron");
-        pot.setRegistryName(new net.minecraft.util.ResourceLocation(UndyingArcana.MODID, "fd_cooking_pot"));
+        ShapedOreRecipe pot = new ShapedOreRecipe(g, new ItemStack(POT), " S ", "I I", "III", Character.valueOf('S'), "stickWood", Character.valueOf('I'), "ingotIron");
+        pot.setRegistryName(new ResourceLocation("undyingarcana", "fd_cooking_pot"));
         event.getRegistry().register(pot);
     }
 
     private static void named(Block b, String name) {
-        b.setRegistryName(UndyingArcana.MODID, name);
-        b.setUnlocalizedName(UndyingArcana.MODID + "." + name);
+        b.setRegistryName("undyingarcana", name);
+        b.setUnlocalizedName("undyingarcana." + name);
     }
 
-    // ------------------------------------------------------------------ icebox
-    public static class BlockIcebox extends Block implements ITileEntityProvider {
-        public BlockIcebox() {
-            super(Material.WOOD);
-            named(this, "icebox");
-            setHardness(2.0F);
-            setResistance(5.0F);
-            setSoundType(net.minecraft.block.SoundType.WOOD);
-        }
-
-        @Override
-        public TileEntity createNewTileEntity(World w, int meta) {
-            return new TileIcebox();
-        }
-
-        @Override
-        public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side,
-                float hx, float hy, float hz) {
-            if (!w.isRemote) {
-                TileEntity te = w.getTileEntity(pos);
-                if (te instanceof TileIcebox) {
-                    p.displayGUIChest((TileIcebox) te);
-                }
-            }
-            return true;
-        }
-
-        @Override
-        public void breakBlock(World w, BlockPos pos, IBlockState state) {
-            TileEntity te = w.getTileEntity(pos);
-            if (te instanceof TileIcebox) {
-                InventoryHelper.dropInventoryItems(w, pos, (TileIcebox) te);
-            }
-            super.breakBlock(w, pos, state);
-        }
+    static {
+        FILLED = PropertyBool.create((String)"filled");
+        POT_BOX = new AxisAlignedBB(0.125, 0.0, 0.125, 0.875, 0.625, 0.875);
     }
 
-    public static class TileIcebox extends TileEntity implements IInventory, ITickable {
-        private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
+    public static class ItemStew
+    extends ItemFood {
+        public ItemStew() {
+            super(6, 0.6f, false);
+        }
 
-        @Override
-        public void update() {
-            if (world == null || world.isRemote || world.getTotalWorldTime() % 8000 != 3) {
+        public int getHealAmount(ItemStack s) {
+            return s.hasTagCompound() ? s.getTagCompound().getInteger("food") : 6;
+        }
+
+        public float getSaturationModifier(ItemStack s) {
+            return s.hasTagCompound() ? s.getTagCompound().getFloat("sat") : 0.6f;
+        }
+
+        public String getItemStackDisplayName(ItemStack s) {
+            return s.hasTagCompound() && !s.getTagCompound().getString("name").isEmpty() ? s.getTagCompound().getString("name") : super.getItemStackDisplayName(s);
+        }
+
+        protected void onFoodEaten(ItemStack s, World w, EntityPlayer p) {
+            if (w.isRemote || !s.hasTagCompound()) {
                 return;
             }
-            long now = world.getTotalWorldTime();
-            boolean changed = false;
-            for (int i = 0; i < items.size(); i++) {
-                ItemStack s = items.get(i);
-                long lf = Food.life(s);
-                if (s.isEmpty() || lf <= 0) {
-                    continue;
-                }
-                if (!s.hasTagCompound() || !s.getTagCompound().hasKey(Food.BB)) {
-                    Food.stamp(s, now, lf);
-                    changed = true;
-                }
-                // a quarter of the speed: give back 6000 (1 Food.BUCKET) of every 8000 ticks so stacks stay aligned
-                s.getTagCompound().setLong(Food.BB, s.getTagCompound().getLong(Food.BB) + Food.BUCKET);
-                changed = true;
+            int buff = s.getTagCompound().getInteger("buff");
+            if (buff >= 1) {
+                p.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, buff >= 2 ? 2400 : 1200, 0));
             }
-            if (changed) {
-                markDirty();
+            if (buff >= 2) {
+                p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 300, 0));
             }
+            Survival.drink(p, 2.0f, 1.0f, 0);
         }
 
-        @Override
-        public void readFromNBT(NBTTagCompound t) {
-            super.readFromNBT(t);
-            items = NonNullList.withSize(27, ItemStack.EMPTY);
-            ItemStackHelper.loadAllItems(t, items);
-        }
-
-        @Override
-        public NBTTagCompound writeToNBT(NBTTagCompound t) {
-            super.writeToNBT(t);
-            ItemStackHelper.saveAllItems(t, items);
-            return t;
-        }
-
-        @Override
-        public int getSizeInventory() {
-            return items.size();
-        }
-
-        @Override
-        public boolean isEmpty() {
-            for (ItemStack s : items) {
-                if (!s.isEmpty()) {
-                    return false;
-                }
+        public ItemStack onItemUseFinish(ItemStack s, World w, EntityLivingBase e) {
+            super.onItemUseFinish(s, w, e);
+            if (e instanceof EntityPlayer && ((EntityPlayer)e).capabilities.isCreativeMode) {
+                return s;
             }
-            return true;
+            return new ItemStack(Items.BOWL);
         }
 
-        @Override
-        public ItemStack getStackInSlot(int i) {
-            return items.get(i);
-        }
-
-        @Override
-        public ItemStack decrStackSize(int i, int n) {
-            ItemStack s = ItemStackHelper.getAndSplit(items, i, n);
-            if (!s.isEmpty()) {
-                markDirty();
+        @SideOnly(value=Side.CLIENT)
+        public void addInformation(ItemStack s, World w, List<String> tip, ITooltipFlag flag) {
+            if (!s.hasTagCompound()) {
+                return;
             }
-            return s;
-        }
-
-        @Override
-        public ItemStack removeStackFromSlot(int i) {
-            return ItemStackHelper.getAndRemove(items, i);
-        }
-
-        @Override
-        public void setInventorySlotContents(int i, ItemStack s) {
-            items.set(i, s);
-            if (s.getCount() > getInventoryStackLimit()) {
-                s.setCount(getInventoryStackLimit());
+            int buff = s.getTagCompound().getInteger("buff");
+            tip.add("\u00a77Food " + this.getHealAmount(s) + ", +2 thirst, nutrition x1.5");
+            if (buff >= 2) {
+                tip.add("\u00a7aRegeneration 15s, Absorption 2 min");
+            } else if (buff == 1) {
+                tip.add("\u00a7aAbsorption 1 min");
             }
-            markDirty();
-        }
-
-        @Override
-        public int getInventoryStackLimit() {
-            return 64;
-        }
-
-        @Override
-        public boolean isUsableByPlayer(EntityPlayer p) {
-            return world.getTileEntity(pos) == this && p.getDistanceSq(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) <= 64;
-        }
-
-        @Override
-        public void openInventory(EntityPlayer p) {
-        }
-
-        @Override
-        public void closeInventory(EntityPlayer p) {
-        }
-
-        @Override
-        public boolean isItemValidForSlot(int i, ItemStack s) {
-            return true;
-        }
-
-        @Override
-        public int getField(int id) {
-            return 0;
-        }
-
-        @Override
-        public void setField(int id, int v) {
-        }
-
-        @Override
-        public int getFieldCount() {
-            return 0;
-        }
-
-        @Override
-        public void clear() {
-            items.clear();
-        }
-
-        @Override
-        public String getName() {
-            return "Icebox";
-        }
-
-        @Override
-        public boolean hasCustomName() {
-            return true;
-        }
-
-        @Override
-        public ITextComponent getDisplayName() {
-            return new TextComponentString("Icebox");
         }
     }
 
-    // ------------------------------------------------------------------ cooking pot
-    private static final AxisAlignedBB POT_BOX = new AxisAlignedBB(0.125, 0, 0.125, 0.875, 0.625, 0.875);
-
-    public static class BlockPot extends Block implements ITileEntityProvider {
-        public BlockPot() {
-            super(Material.IRON);
-            named(this, "cooking_pot");
-            setHardness(2.0F);
-            setResistance(5.0F);
-            setSoundType(net.minecraft.block.SoundType.METAL);
-            setDefaultState(blockState.getBaseState().withProperty(FILLED, false));
-        }
-
-        @Override
-        protected BlockStateContainer createBlockState() {
-            return new BlockStateContainer(this, FILLED);
-        }
-
-        @Override
-        public IBlockState getStateFromMeta(int meta) {
-            return getDefaultState().withProperty(FILLED, meta == 1);
-        }
-
-        @Override
-        public int getMetaFromState(IBlockState s) {
-            return s.getValue(FILLED) ? 1 : 0;
-        }
-
-        @Override
-        public boolean isOpaqueCube(IBlockState s) {
-            return false;
-        }
-
-        @Override
-        public boolean isFullCube(IBlockState s) {
-            return false;
-        }
-
-        @Override
-        public BlockRenderLayer getBlockLayer() {
-            return BlockRenderLayer.CUTOUT;
-        }
-
-        @Override
-        public AxisAlignedBB getBoundingBox(IBlockState s, IBlockAccess w, BlockPos pos) {
-            return POT_BOX;
-        }
-
-        @Override
-        public TileEntity createNewTileEntity(World w, int meta) {
-            return new TilePot();
-        }
-
-        @Override
-        public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side,
-                float hx, float hy, float hz) {
-            if (hand != EnumHand.MAIN_HAND) {
-                return true;
-            }
-            if (!w.isRemote) {
-                TileEntity te = w.getTileEntity(pos);
-                if (te instanceof TilePot) {
-                    ((TilePot) te).use(p);
-                }
-            }
-            return true;
-        }
-
-        @Override
-        public void breakBlock(World w, BlockPos pos, IBlockState state) {
-            TileEntity te = w.getTileEntity(pos);
-            if (te instanceof TilePot) {
-                TilePot pot = (TilePot) te;
-                for (ItemStack s : pot.ingredients) {
-                    InventoryHelper.spawnItemStack(w, pos.getX(), pos.getY(), pos.getZ(), s);
-                }
-                if (pot.result != null && pot.servings > 0) {
-                    for (int i = 0; i < pot.servings; i++) {
-                        ItemStack stew = new ItemStack(Food.STEW);
-                        stew.setTagCompound(pot.result.copy());
-                        InventoryHelper.spawnItemStack(w, pos.getX(), pos.getY(), pos.getZ(), stew);
-                    }
-                }
-            }
-            super.breakBlock(w, pos, state);
-        }
-    }
-
-    public static class TilePot extends TileEntity implements ITickable {
-        final List<ItemStack> ingredients = new ArrayList<>();
+    public static class TilePot
+    extends TileEntity
+    implements ITickable {
+        final List<ItemStack> ingredients = new ArrayList<ItemStack>();
         boolean water;
-        int cook, servings;
+        int cook;
+        int servings;
         NBTTagCompound result;
 
         private void msg(EntityPlayer p, String s) {
@@ -372,16 +177,16 @@ public final class FoodBlocks {
         }
 
         private void setWater(boolean on) {
-            water = on;
-            IBlockState s = world.getBlockState(pos);
-            if (s.getBlock() == POT && s.getValue(FILLED) != on) {
-                world.setBlockState(pos, s.withProperty(FILLED, on), 3);
+            this.water = on;
+            IBlockState s = this.world.getBlockState(this.pos);
+            if (s.getBlock() == POT && (Boolean)s.getValue(FILLED) != on) {
+                this.world.setBlockState(this.pos, s.withProperty(FILLED, Boolean.valueOf(on)), 3);
             }
-            markDirty();
+            this.markDirty();
         }
 
         boolean heated() {
-            IBlockState b = world.getBlockState(pos.down());
+            IBlockState b = this.world.getBlockState(this.pos.down());
             Block k = b.getBlock();
             return k == Blocks.FIRE || k == Blocks.LAVA || k == Blocks.FLOWING_LAVA || k == Blocks.MAGMA || k == Blocks.LIT_FURNACE;
         }
@@ -389,28 +194,28 @@ public final class FoodBlocks {
         void use(EntityPlayer p) {
             ItemStack h = p.getHeldItemMainhand();
             boolean creative = p.capabilities.isCreativeMode;
-            if (result != null) {
+            if (this.result != null) {
                 if (h.getItem() == Items.BOWL) {
                     if (!creative) {
                         h.shrink(1);
                     }
                     ItemStack stew = new ItemStack(Food.STEW);
-                    stew.setTagCompound(result.copy());
+                    stew.setTagCompound(this.result.copy());
                     if (!p.inventory.addItemStackToInventory(stew)) {
                         p.dropItem(stew, false);
                     }
-                    world.playSound(null, pos, SoundEvents.ITEM_BOTTLE_FILL, SoundCategory.BLOCKS, 0.8F, 0.8F);
-                    if (--servings <= 0) {
-                        result = null;
-                        setWater(false);
+                    this.world.playSound(null, this.pos, SoundEvents.ITEM_BOTTLE_FILL, SoundCategory.BLOCKS, 0.8f, 0.8f);
+                    if (--this.servings <= 0) {
+                        this.result = null;
+                        this.setWater(false);
                     }
-                    markDirty();
+                    this.markDirty();
                 } else {
-                    msg(p, "\u00a76" + result.getString("name") + " \u00a77is ready: take it with a bowl (" + servings + " left).");
+                    this.msg(p, "\u00a76" + this.result.getString("name") + " \u00a77is ready: take it with a bowl (" + this.servings + " left).");
                 }
                 return;
             }
-            if (!water) {
+            if (!this.water) {
                 if (h.getItem() == Items.WATER_BUCKET) {
                     if (!creative) {
                         p.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.BUCKET));
@@ -428,133 +233,127 @@ public final class FoodBlocks {
                         SurvivalItems.ItemFlask.set(h, SurvivalItems.ItemFlask.sips(h) - 2, SurvivalItems.ItemFlask.quality(h));
                     }
                 } else {
-                    msg(p, "\u00a77Fill the pot with water first (bucket, water bottle, purified water or 2 sips from a flask).");
+                    this.msg(p, "\u00a77Fill the pot with water first (bucket, water bottle, purified water or 2 sips from a flask).");
                     return;
                 }
-                world.playSound(null, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 0.8F, 1.0F);
-                setWater(true);
+                this.world.playSound(null, this.pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 0.8f, 1.0f);
+                this.setWater(true);
                 return;
             }
-            if (h.getItem() instanceof ItemFood && h.getItem() != Food.STEW && h.getItem() != Food.SPOILED
-                    && h.getItem() != Items.ROTTEN_FLESH && h.getItem() != Items.SPIDER_EYE && h.getItem() != Items.POISONOUS_POTATO) {
-                if (ingredients.size() >= 4) {
-                    msg(p, "\u00a77The pot is full (4 ingredients).");
+            if (h.getItem() instanceof ItemFood && h.getItem() != Food.STEW && h.getItem() != Food.SPOILED && h.getItem() != Items.ROTTEN_FLESH && h.getItem() != Items.SPIDER_EYE && h.getItem() != Items.POISONOUS_POTATO) {
+                if (this.ingredients.size() >= 4) {
+                    this.msg(p, "\u00a77The pot is full (4 ingredients).");
                     return;
                 }
                 ItemStack one = h.copy();
                 one.setCount(1);
-                ingredients.add(one);
+                this.ingredients.add(one);
                 if (!creative) {
                     h.shrink(1);
                 }
-                cook = 0;
-                world.playSound(null, pos, SoundEvents.ENTITY_GENERIC_SPLASH, SoundCategory.BLOCKS, 0.4F, 1.4F);
-                markDirty();
-                msg(p, "\u00a77Ingredients: " + ingredients.size() + "/4" + (ingredients.size() < 2 ? " \u00a78(at least 2)"
-                        : heated() ? " \u00a76- cooking..." : " \u00a78- put fire, lava or magma under the pot"));
+                this.cook = 0;
+                this.world.playSound(null, this.pos, SoundEvents.ENTITY_GENERIC_SPLASH, SoundCategory.BLOCKS, 0.4f, 1.4f);
+                this.markDirty();
+                this.msg(p, "\u00a77Ingredients: " + this.ingredients.size() + "/4" + (this.ingredients.size() < 2 ? " \u00a78(at least 2)" : (this.heated() ? " \u00a76- cooking..." : " \u00a78- put fire, lava or magma under the pot")));
                 return;
             }
-            if (h.isEmpty() && p.isSneaking() && !ingredients.isEmpty()) {
-                ItemStack back = ingredients.remove(ingredients.size() - 1);
+            if (h.isEmpty() && p.isSneaking() && !this.ingredients.isEmpty()) {
+                ItemStack back = this.ingredients.remove(this.ingredients.size() - 1);
                 if (!p.inventory.addItemStackToInventory(back)) {
                     p.dropItem(back, false);
                 }
-                cook = 0;
-                markDirty();
+                this.cook = 0;
+                this.markDirty();
                 return;
             }
-            msg(p, "\u00a77Water + " + ingredients.size() + "/4 ingredients. " + (ingredients.size() < 2 ? "Add at least 2 foods."
-                    : heated() ? "\u00a76Cooking " + cook * 100 / 200 + "%" : "Needs fire, lava or magma under it."));
+            this.msg(p, "\u00a77Water + " + this.ingredients.size() + "/4 ingredients. " + (this.ingredients.size() < 2 ? "Add at least 2 foods." : (this.heated() ? "\u00a76Cooking " + this.cook * 100 / 200 + "%" : "Needs fire, lava or magma under it.")));
         }
 
-        @Override
         public void update() {
-            if (world == null || world.isRemote || !water || result != null || ingredients.size() < 2) {
+            if (this.world == null || this.world.isRemote || !this.water || this.result != null || this.ingredients.size() < 2) {
                 return;
             }
-            if (!heated()) {
+            if (!this.heated()) {
                 return;
             }
-            cook++;
-            if (cook % 20 == 0) {
-                markDirty();
+            ++this.cook;
+            if (this.cook % 20 == 0) {
+                this.markDirty();
             }
-            if (cook % 10 == 0 && world instanceof WorldServer) {
-                ((WorldServer) world).spawnParticle(EnumParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 0.7, pos.getZ() + 0.5, 1,
-                        0.15, 0.02, 0.15, 0.01);
+            if (this.cook % 10 == 0 && this.world instanceof WorldServer) {
+                ((WorldServer)this.world).spawnParticle(EnumParticleTypes.CLOUD, (double)this.pos.getX() + 0.5, (double)this.pos.getY() + 0.7, (double)this.pos.getZ() + 0.5, 1, 0.15, 0.02, 0.15, 0.01, new int[0]);
             }
-            if (cook >= 200) {
-                finish();
+            if (this.cook >= 200) {
+                this.finish();
             }
         }
 
         private void finish() {
-            int food = 0, mask = 0;
-            float sat = 0;
+            int i;
+            int food = 0;
+            int mask = 0;
+            float sat = 0.0f;
             int[] per = new int[Food.GROUP.length];
-            for (ItemStack s : ingredients) {
-                ItemFood f = (ItemFood) s.getItem();
+            for (ItemStack s : this.ingredients) {
+                ItemFood f = (ItemFood)s.getItem();
                 food += f.getHealAmount(s);
                 sat += f.getSaturationModifier(s);
                 int g = Food.groups(s);
                 mask |= g;
-                for (int i = 0; i < per.length; i++) {
-                    if ((g & 1 << i) != 0) {
-                        per[i] += f.getHealAmount(s);
-                    }
+                for (i = 0; i < per.length; ++i) {
+                    if ((g & 1 << i) == 0) continue;
+                    int n = i;
+                    per[n] = per[n] + f.getHealAmount(s);
                 }
             }
-            int n = ingredients.size();
-            servings = n >= 4 ? 2 : 1;
+            int n = this.ingredients.size();
+            this.servings = n >= 4 ? 2 : 1;
             int groups = Integer.bitCount(mask);
             NBTTagCompound r = new NBTTagCompound();
-            r.setInteger("food", Math.min(20, Math.round(food * 1.25F / servings)));
-            r.setFloat("sat", Math.min(1.2F, sat / n * 1.3F));
+            r.setInteger("food", Math.min(20, Math.round((float)food * 1.25f / (float)this.servings)));
+            r.setFloat("sat", Math.min(1.2f, sat / (float)n * 1.3f));
             r.setInteger("g", mask);
-            r.setInteger("buff", groups >= 3 ? 2 : groups == 2 ? 1 : 0);
+            r.setInteger("buff", groups >= 3 ? 2 : (groups == 2 ? 1 : 0));
             int top = 0;
-            for (int i = 1; i < per.length; i++) {
-                if (per[i] > per[top]) {
-                    top = i;
-                }
+            for (i = 1; i < per.length; ++i) {
+                if (per[i] <= per[top]) continue;
+                top = i;
             }
-            String[] names = {"Meat Stew", "Porridge", "Vegetable Soup", "Fruit Compote", "Sweet Pudding"};
-            r.setString("name", groups >= 3 ? "Hearty Stew" : groups == 0 ? "Thin Soup" : names[top]);
-            result = r;
-            ingredients.clear();
-            cook = 0;
-            water = false;
-            markDirty();
-            world.playSound(null, pos, SoundEvents.BLOCK_BREWING_STAND_BREW, SoundCategory.BLOCKS, 0.7F, 1.2F);
+            String[] names = new String[]{"Meat Stew", "Porridge", "Vegetable Soup", "Fruit Compote", "Sweet Pudding"};
+            r.setString("name", groups >= 3 ? "Hearty Stew" : (groups == 0 ? "Thin Soup" : names[top]));
+            this.result = r;
+            this.ingredients.clear();
+            this.cook = 0;
+            this.water = false;
+            this.markDirty();
+            this.world.playSound(null, this.pos, SoundEvents.BLOCK_BREWING_STAND_BREW, SoundCategory.BLOCKS, 0.7f, 1.2f);
         }
 
-        @Override
         public void readFromNBT(NBTTagCompound t) {
             super.readFromNBT(t);
-            ingredients.clear();
+            this.ingredients.clear();
             NBTTagList l = t.getTagList("in", 10);
-            for (int i = 0; i < l.tagCount(); i++) {
-                ingredients.add(new ItemStack(l.getCompoundTagAt(i)));
+            for (int i = 0; i < l.tagCount(); ++i) {
+                this.ingredients.add(new ItemStack(l.getCompoundTagAt(i)));
             }
-            water = t.getBoolean("water");
-            cook = t.getInteger("cook");
-            servings = t.getInteger("servings");
-            result = t.hasKey("result") ? t.getCompoundTag("result") : null;
+            this.water = t.getBoolean("water");
+            this.cook = t.getInteger("cook");
+            this.servings = t.getInteger("servings");
+            this.result = t.hasKey("result") ? t.getCompoundTag("result") : null;
         }
 
-        @Override
         public NBTTagCompound writeToNBT(NBTTagCompound t) {
             super.writeToNBT(t);
             NBTTagList l = new NBTTagList();
-            for (ItemStack s : ingredients) {
+            for (ItemStack s : this.ingredients) {
                 l.appendTag(s.writeToNBT(new NBTTagCompound()));
             }
             t.setTag("in", l);
-            t.setBoolean("water", water);
-            t.setInteger("cook", cook);
-            t.setInteger("servings", servings);
-            if (result != null) {
-                t.setTag("result", result);
+            t.setBoolean("water", this.water);
+            t.setInteger("cook", this.cook);
+            t.setInteger("servings", this.servings);
+            if (this.result != null) {
+                t.setTag("result", this.result);
             }
             return t;
         }
@@ -565,65 +364,232 @@ public final class FoodBlocks {
         }
     }
 
-    // ------------------------------------------------------------------ stew
-    public static class ItemStew extends ItemFood {
-        public ItemStew() {
-            super(6, 0.6F, false);
+    public static class BlockPot
+    extends Block
+    implements ITileEntityProvider {
+        public BlockPot() {
+            super(Material.IRON);
+            FoodBlocks.named(this, "cooking_pot");
+            this.setHardness(2.0f);
+            this.setResistance(5.0f);
+            this.setSoundType(SoundType.METAL);
+            this.setDefaultState(this.blockState.getBaseState().withProperty(FILLED, Boolean.valueOf(false)));
         }
 
-        @Override
-        public int getHealAmount(ItemStack s) {
-            return s.hasTagCompound() ? s.getTagCompound().getInteger("food") : 6;
+        protected BlockStateContainer createBlockState() {
+            return new BlockStateContainer((Block)this, FILLED);
         }
 
-        @Override
-        public float getSaturationModifier(ItemStack s) {
-            return s.hasTagCompound() ? s.getTagCompound().getFloat("sat") : 0.6F;
+        public IBlockState getStateFromMeta(int meta) {
+            return this.getDefaultState().withProperty(FILLED, Boolean.valueOf(meta == 1));
         }
 
-        @Override
-        public String getItemStackDisplayName(ItemStack s) {
-            return s.hasTagCompound() && !s.getTagCompound().getString("name").isEmpty() ? s.getTagCompound().getString("name")
-                    : super.getItemStackDisplayName(s);
+        public int getMetaFromState(IBlockState s) {
+            return (Boolean)s.getValue(FILLED) != false ? 1 : 0;
         }
 
-        @Override
-        protected void onFoodEaten(ItemStack s, World w, EntityPlayer p) {
-            if (w.isRemote || !s.hasTagCompound()) {
+        public boolean isOpaqueCube(IBlockState s) {
+            return false;
+        }
+
+        public boolean isFullCube(IBlockState s) {
+            return false;
+        }
+
+        public BlockRenderLayer getBlockLayer() {
+            return BlockRenderLayer.CUTOUT;
+        }
+
+        public AxisAlignedBB getBoundingBox(IBlockState s, IBlockAccess w, BlockPos pos) {
+            return POT_BOX;
+        }
+
+        public TileEntity createNewTileEntity(World w, int meta) {
+            return new TilePot();
+        }
+
+        public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side, float hx, float hy, float hz) {
+            TileEntity te;
+            if (hand != EnumHand.MAIN_HAND) {
+                return true;
+            }
+            if (!w.isRemote && (te = w.getTileEntity(pos)) instanceof TilePot) {
+                ((TilePot)te).use(p);
+            }
+            return true;
+        }
+
+        public void breakBlock(World w, BlockPos pos, IBlockState state) {
+            TileEntity te = w.getTileEntity(pos);
+            if (te instanceof TilePot) {
+                TilePot pot = (TilePot)te;
+                for (ItemStack s : pot.ingredients) {
+                    InventoryHelper.spawnItemStack((World)w, (double)pos.getX(), (double)pos.getY(), (double)pos.getZ(), (ItemStack)s);
+                }
+                if (pot.result != null && pot.servings > 0) {
+                    for (int i = 0; i < pot.servings; ++i) {
+                        ItemStack stew = new ItemStack(Food.STEW);
+                        stew.setTagCompound(pot.result.copy());
+                        InventoryHelper.spawnItemStack((World)w, (double)pos.getX(), (double)pos.getY(), (double)pos.getZ(), (ItemStack)stew);
+                    }
+                }
+            }
+            super.breakBlock(w, pos, state);
+        }
+    }
+
+    public static class TileIcebox
+    extends TileEntity
+    implements IInventory,
+    ITickable {
+        private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
+
+        public void update() {
+            if (this.world == null || this.world.isRemote || this.world.getTotalWorldTime() % 8000L != 3L) {
                 return;
             }
-            int buff = s.getTagCompound().getInteger("buff");
-            if (buff >= 1) {
-                p.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, buff >= 2 ? 2400 : 1200, 0));
+            long now = this.world.getTotalWorldTime();
+            boolean changed = false;
+            for (int i = 0; i < this.items.size(); ++i) {
+                ItemStack s = this.items.get(i);
+                long lf = Food.life(s);
+                if (s.isEmpty() || lf <= 0L) continue;
+                if (!s.hasTagCompound() || !s.getTagCompound().hasKey("ua_bb")) {
+                    Food.stamp(s, now, lf);
+                    changed = true;
+                }
+                s.getTagCompound().setLong("ua_bb", s.getTagCompound().getLong("ua_bb") + 6000L);
+                changed = true;
             }
-            if (buff >= 2) {
-                p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 300, 0));
+            if (changed) {
+                this.markDirty();
             }
-            Survival.drink(p, 2F, 1F, Survival.CLEAN);
         }
 
-        @Override
-        public ItemStack onItemUseFinish(ItemStack s, World w, net.minecraft.entity.EntityLivingBase e) {
-            super.onItemUseFinish(s, w, e);
-            if (e instanceof EntityPlayer && ((EntityPlayer) e).capabilities.isCreativeMode) {
-                return s;
-            }
-            return new ItemStack(Items.BOWL);
+        public void readFromNBT(NBTTagCompound t) {
+            super.readFromNBT(t);
+            this.items = NonNullList.withSize(27, ItemStack.EMPTY);
+            ItemStackHelper.loadAllItems((NBTTagCompound)t, this.items);
         }
 
-        @Override
-        @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
-        public void addInformation(ItemStack s, World w, List<String> tip, net.minecraft.client.util.ITooltipFlag flag) {
-            if (!s.hasTagCompound()) {
-                return;
+        public NBTTagCompound writeToNBT(NBTTagCompound t) {
+            super.writeToNBT(t);
+            ItemStackHelper.saveAllItems((NBTTagCompound)t, this.items);
+            return t;
+        }
+
+        public int getSizeInventory() {
+            return this.items.size();
+        }
+
+        public boolean isEmpty() {
+            for (ItemStack s : this.items) {
+                if (s.isEmpty()) continue;
+                return false;
             }
-            int buff = s.getTagCompound().getInteger("buff");
-            tip.add("\u00a77Food " + getHealAmount(s) + ", +2 thirst, nutrition x1.5");
-            if (buff >= 2) {
-                tip.add("\u00a7aRegeneration 15s, Absorption 2 min");
-            } else if (buff == 1) {
-                tip.add("\u00a7aAbsorption 1 min");
+            return true;
+        }
+
+        public ItemStack getStackInSlot(int i) {
+            return this.items.get(i);
+        }
+
+        public ItemStack decrStackSize(int i, int n) {
+            ItemStack s = ItemStackHelper.getAndSplit(this.items, (int)i, (int)n);
+            if (!s.isEmpty()) {
+                this.markDirty();
             }
+            return s;
+        }
+
+        public ItemStack removeStackFromSlot(int i) {
+            return ItemStackHelper.getAndRemove(this.items, (int)i);
+        }
+
+        public void setInventorySlotContents(int i, ItemStack s) {
+            this.items.set(i, s);
+            if (s.getCount() > this.getInventoryStackLimit()) {
+                s.setCount(this.getInventoryStackLimit());
+            }
+            this.markDirty();
+        }
+
+        public int getInventoryStackLimit() {
+            return 64;
+        }
+
+        public boolean isUsableByPlayer(EntityPlayer p) {
+            return this.world.getTileEntity(this.pos) == this && p.getDistanceSq((double)this.pos.getX() + 0.5, (double)this.pos.getY() + 0.5, (double)this.pos.getZ() + 0.5) <= 64.0;
+        }
+
+        public void openInventory(EntityPlayer p) {
+        }
+
+        public void closeInventory(EntityPlayer p) {
+        }
+
+        public boolean isItemValidForSlot(int i, ItemStack s) {
+            return true;
+        }
+
+        public int getField(int id) {
+            return 0;
+        }
+
+        public void setField(int id, int v) {
+        }
+
+        public int getFieldCount() {
+            return 0;
+        }
+
+        public void clear() {
+            this.items.clear();
+        }
+
+        public String getName() {
+            return "Icebox";
+        }
+
+        public boolean hasCustomName() {
+            return true;
+        }
+
+        public ITextComponent getDisplayName() {
+            return new TextComponentString("Icebox");
+        }
+    }
+
+    public static class BlockIcebox
+    extends Block
+    implements ITileEntityProvider {
+        public BlockIcebox() {
+            super(Material.WOOD);
+            FoodBlocks.named(this, "icebox");
+            this.setHardness(2.0f);
+            this.setResistance(5.0f);
+            this.setSoundType(SoundType.WOOD);
+        }
+
+        public TileEntity createNewTileEntity(World w, int meta) {
+            return new TileIcebox();
+        }
+
+        public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side, float hx, float hy, float hz) {
+            TileEntity te;
+            if (!w.isRemote && (te = w.getTileEntity(pos)) instanceof TileIcebox) {
+                p.displayGUIChest((TileIcebox)te);
+            }
+            return true;
+        }
+
+        public void breakBlock(World w, BlockPos pos, IBlockState state) {
+            TileEntity te = w.getTileEntity(pos);
+            if (te instanceof TileIcebox) {
+                InventoryHelper.dropInventoryItems((World)w, (BlockPos)pos, (IInventory)((TileIcebox)te));
+            }
+            super.breakBlock(w, pos, state);
         }
     }
 }
+

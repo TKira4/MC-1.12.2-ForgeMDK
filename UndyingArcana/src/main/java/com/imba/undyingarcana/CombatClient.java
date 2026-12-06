@@ -1,10 +1,21 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.lwjgl.input.Keyboard
+ *  org.lwjgl.input.Mouse
+ */
 package com.imba.undyingarcana;
 
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-
+import com.imba.undyingarcana.DebugToggles;
+import com.imba.undyingarcana.LockOnClient;
+import com.imba.undyingarcana.ParryAnim;
+import com.imba.undyingarcana.PowerHud;
+import com.imba.undyingarcana.SkillKeys;
+import com.imba.undyingarcana.SkillNet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.KeyBinding;
@@ -15,24 +26,26 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
-/**
- * Client controls & visual feedback for Active Combat (v0.3.0):
- * - Parry / Guard key (default Left Alt, rebindable in Controls)
- * - Double-tap W / S / A / D Dodge Dash (260 ms window, no extra key needed)
- * - Subtle crosshair & screen-edge cues for Perfect Parry window, Active Guard, and Riposte ready
- */
-@SideOnly(Side.CLIENT)
+@SideOnly(value=Side.CLIENT)
 public class CombatClient {
     private static KeyBinding parryKey;
     private static boolean parryDown;
-    private static final boolean[] MOVE_DOWN = new boolean[4];
-    private static final long[] LAST_TAP = new long[4];
+    private static boolean stanceDown;
+    private static boolean execDown;
+    private static final boolean[] MOVE_DOWN;
+    private static final long[] LAST_TAP;
     private static long lastDodgeMs;
 
     public static void registerKey() {
-        parryKey = new KeyBinding("key.undyingarcana.parry", KeyConflictContext.IN_GAME, Keyboard.KEY_LMENU, "key.categories.undyingarcana");
+        parryKey = new KeyBinding("key.undyingarcana.parry", KeyConflictContext.IN_GAME, 56, "key.categories.undyingarcana");
         ClientRegistry.registerKeyBinding(parryKey);
+    }
+
+    public static boolean parryHeld() {
+        return parryDown;
     }
 
     public static String parryLabel() {
@@ -49,46 +62,56 @@ public class CombatClient {
         }
         if (code < 0) {
             int b = code + 100;
-            return b >= 0 && b < Mouse.getButtonCount() && Mouse.isButtonDown(b);
+            return b >= 0 && b < Mouse.getButtonCount() && Mouse.isButtonDown((int)b);
         }
-        return code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code);
+        return code < 256 && Keyboard.isKeyDown((int)code);
     }
 
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
+        boolean wantExec;
+        boolean wantStance;
+        boolean wantParry;
         if (e.phase != TickEvent.Phase.END) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null) {
             parryDown = false;
-            for (int i = 0; i < 4; i++) {
-                MOVE_DOWN[i] = false;
-                LAST_TAP[i] = 0;
+            for (int i = 0; i < 4; ++i) {
+                CombatClient.MOVE_DOWN[i] = false;
+                CombatClient.LAST_TAP[i] = 0L;
             }
             return;
         }
-        boolean active = mc.player != null && mc.currentScreen == null && mc.inGameHasFocus
-                && !mc.player.isDead && !mc.player.isSpectator();
-
-        // 1) Active Parry / Guard hold key
-        boolean wantParry = active && parryKey != null && down(parryKey.getKeyCode());
+        boolean active = mc.player != null && mc.currentScreen == null && mc.inGameHasFocus && !mc.player.isDead && !mc.player.isSpectator();
+        boolean bl = wantParry = active && parryKey != null && CombatClient.down(parryKey.getKeyCode());
         if (wantParry != parryDown) {
             parryDown = wantParry;
+            ParryAnim.localGuard(wantParry);
             if (mc.player != null && mc.getConnection() != null) {
                 SkillNet.NET.sendToServer(new SkillNet.MsgAct(20, wantParry ? 1 : 0, ""));
             }
         }
         if (parryKey != null) {
             while (parryKey.isPressed()) {
-                // drain
             }
         }
-
-        // 2) Double-tap W / S / A / D Dodge Dash
+        boolean bl2 = wantStance = active && SkillKeys.KEYS[1] != null && GuiScreen.isShiftKeyDown() && CombatClient.down(SkillKeys.KEYS[1].getKeyCode());
+        if (wantStance && !stanceDown && mc.getConnection() != null) {
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(23, 0, ""));
+            while (SkillKeys.KEYS[1].isPressed()) {
+            }
+        }
+        stanceDown = wantStance;
+        boolean bl3 = wantExec = active && parryDown && Mouse.isButtonDown((int)0);
+        if (wantExec && !execDown && mc.getConnection() != null) {
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(22, LockOnClient.lockedId(), ""));
+        }
+        execDown = wantExec;
         if (!active || mc.player.capabilities.isFlying || mc.player.isRiding()) {
-            for (int i = 0; i < 4; i++) {
-                MOVE_DOWN[i] = false;
+            for (int i = 0; i < 4; ++i) {
+                CombatClient.MOVE_DOWN[i] = false;
             }
             return;
         }
@@ -96,33 +119,28 @@ public class CombatClient {
         if (d == null || !d.on) {
             return;
         }
-        KeyBinding[] binds = {
-                mc.gameSettings.keyBindForward,
-                mc.gameSettings.keyBindBack,
-                mc.gameSettings.keyBindLeft,
-                mc.gameSettings.keyBindRight
-        };
+        KeyBinding[] binds = new KeyBinding[]{mc.gameSettings.keyBindForward, mc.gameSettings.keyBindBack, mc.gameSettings.keyBindLeft, mc.gameSettings.keyBindRight};
         long now = System.currentTimeMillis();
-        for (int i = 0; i < 4; i++) {
-            boolean isDown = down(binds[i].getKeyCode());
+        for (int i = 0; i < 4; ++i) {
+            boolean isDown = CombatClient.down(binds[i].getKeyCode());
             if (isDown && !MOVE_DOWN[i]) {
-                if (now - LAST_TAP[i] <= 260 && now - lastDodgeMs >= 300 && d.dodgeCd <= 0
-                        && (d.stamina >= CombatActive.DODGE_COST || mc.player.capabilities.isCreativeMode)) {
-                    LAST_TAP[i] = 0;
+                if (now - LAST_TAP[i] <= 260L && now - lastDodgeMs >= 300L && d.dodgeCd <= 0 && ((float)d.stamina >= 18.0f || mc.player.capabilities.isCreativeMode)) {
+                    CombatClient.LAST_TAP[i] = 0L;
                     lastDodgeMs = now;
                     if (mc.getConnection() != null) {
                         SkillNet.NET.sendToServer(new SkillNet.MsgAct(21, i, ""));
                     }
                 } else {
-                    LAST_TAP[i] = now;
+                    CombatClient.LAST_TAP[i] = now;
                 }
             }
-            MOVE_DOWN[i] = isDown;
+            CombatClient.MOVE_DOWN[i] = isDown;
         }
     }
 
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Post e) {
+        int col;
         if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || DebugToggles.noHud) {
             return;
         }
@@ -131,31 +149,51 @@ public class CombatClient {
         if (mc.player == null || d == null || !d.on || mc.player.isSpectator() || mc.gameSettings.hideGUI) {
             return;
         }
-        int flags = d.combatFlags;
-        if (flags == 0) {
+        byte flags = d.combatFlags;
+        if (flags == 0 && d.meleeCombo == 0 && d.stance == 0) {
             return;
         }
         ScaledResolution sr = e.getResolution();
-        int w = sr.getScaledWidth(), h = sr.getScaledHeight();
+        int w = sr.getScaledWidth();
+        int h = sr.getScaledHeight();
         GlStateManager.enableBlend();
-        // Crisp golden edge glint during the 0.35s Perfect Parry window; steel edge while Guarding
-        if ((flags & 2) != 0) {
-            int col = 0x55FFD85A;
-            Gui.drawRect(0, 0, w, 3, col);
-            Gui.drawRect(0, h - 3, w, h, col);
-            Gui.drawRect(0, 0, 3, h, col);
-            Gui.drawRect(w - 3, 0, w, h, col);
-        } else if ((flags & 1) != 0) {
-            int col = 0x3890B4D8;
-            Gui.drawRect(0, h - 2, w, h, col);
-            String g = "\u00a77[ GUARD ]";
-            mc.fontRenderer.drawStringWithShadow(g, (w - mc.fontRenderer.getStringWidth(g)) / 2.0F, h / 2.0F + 26, 0xD0E4FF);
+        if (d.meleeCombo > 0) {
+            int cx = w / 2;
+            int cy = h / 2 + 10;
+            for (int i = 0; i < 3; ++i) {
+                boolean lit;
+                boolean bl = lit = i < d.meleeCombo;
+                int col2 = lit ? (d.meleeCombo >= 3 ? -39356 : -10150) : 0x70555555;
+                int dx = cx - 9 + i * 7;
+                Gui.drawRect((int)dx, (int)cy, (int)(dx + 4), (int)(cy + 4), (int)col2);
+            }
         }
-        // Riposte ready cue right below the crosshair
+        if (d.stance == 1) {
+            String st = "\u00a76[BREAKER]";
+            mc.fontRenderer.drawStringWithShadow(st, (float)(w - mc.fontRenderer.getStringWidth(st)) / 2.0f, h - 54, 0xFFBB55);
+        }
+        if ((flags & 2) != 0) {
+            col = 1442830426;
+            Gui.drawRect((int)0, (int)0, (int)w, (int)3, (int)col);
+            Gui.drawRect((int)0, (int)(h - 3), (int)w, (int)h, (int)col);
+            Gui.drawRect((int)0, (int)0, (int)3, (int)h, (int)col);
+            Gui.drawRect((int)(w - 3), (int)0, (int)w, (int)h, (int)col);
+        } else if ((flags & 1) != 0) {
+            col = 949007576;
+            Gui.drawRect((int)0, (int)(h - 2), (int)w, (int)h, (int)col);
+            String g = "\u00a77[ GUARD ]";
+            mc.fontRenderer.drawStringWithShadow(g, (float)(w - mc.fontRenderer.getStringWidth(g)) / 2.0f, (float)h / 2.0f + 26.0f, 13690111);
+        }
         if ((flags & 4) != 0) {
             String r = "\u00a76\u2726 RIPOSTE";
-            mc.fontRenderer.drawStringWithShadow(r, (w - mc.fontRenderer.getStringWidth(r)) / 2.0F, h / 2.0F + 14, 0xFFD85A);
+            mc.fontRenderer.drawStringWithShadow(r, (float)(w - mc.fontRenderer.getStringWidth(r)) / 2.0f, (float)h / 2.0f + 14.0f, 16767066);
         }
-        GlStateManager.color(1F, 1F, 1F, 1F);
+        GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
+    }
+
+    static {
+        MOVE_DOWN = new boolean[4];
+        LAST_TAP = new long[4];
     }
 }
+

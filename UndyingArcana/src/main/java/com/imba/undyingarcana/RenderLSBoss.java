@@ -1,34 +1,38 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.EntityLSBoss;
+import com.imba.undyingarcana.EntityZombieWarlord;
+import com.imba.undyingarcana.ModelLSBoss;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.layers.LayerHeldItem;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Boss renderer with per-boss silhouette motion:
- * - Frost Lich hovers smoothly above ground (and collapses down when Posture Broken)
- * - Undying King / Void Stalker / Frost Lich rise slightly during AoE channeling
- * - All bosses visibly kneel/hunch downward when Posture Broken (ANIM_STUNNED)
- */
-@SideOnly(Side.CLIENT)
-public class RenderLSBoss<T extends net.minecraft.entity.EntityLiving> extends RenderLiving<T> {
+@SideOnly(value=Side.CLIENT)
+public class RenderLSBoss<T extends EntityLiving>
+extends RenderLiving<T> {
     private final String boss;
     private final ResourceLocation texture;
-    private final float sx, sy, sz;
+    private final float sx;
+    private final float sy;
+    private final float sz;
 
     public RenderLSBoss(RenderManager manager, String boss, float sx, float sy, float sz) {
-        super(manager, new ModelLSBoss(boss), 0.9F * sx);
+        super(manager, new ModelLSBoss(boss), 0.9f * sx);
         this.boss = boss;
-        this.texture = new ResourceLocation(UndyingArcana.MODID, "textures/entity/boss/" + boss + ".png");
+        this.texture = new ResourceLocation("undyingarcana", "textures/entity/boss/" + boss + ".png");
         this.sx = sx;
         this.sy = sy;
         this.sz = sz;
-        addLayer(new LayerHeldItem(this));
+        this.addLayer(new LayerHeldItem(this));
     }
 
     @Override
@@ -37,44 +41,51 @@ public class RenderLSBoss<T extends net.minecraft.entity.EntityLiving> extends R
         int start = 0;
         int dur = 10;
         if (entity instanceof EntityLSBoss) {
-            EntityLSBoss b = (EntityLSBoss) entity;
+            EntityLSBoss b = (EntityLSBoss)entity;
             state = b.animState();
             start = b.animStart();
             dur = b.animDur();
         } else if (entity instanceof EntityZombieWarlord) {
-            EntityZombieWarlord w = (EntityZombieWarlord) entity;
+            EntityZombieWarlord w = (EntityZombieWarlord)entity;
             state = w.animState();
             start = w.animStart();
             dur = w.animDur();
         }
-        float age = entity.ticksExisted + partialTicks;
-        float t = MathHelper.clamp((age - start) / (float) Math.max(1, dur), 0.0F, 1.0F);
-        float yOff = 0.0F;
-        if ("frost_lich".equals(boss) && state != EntityLSBoss.ANIM_STUNNED) {
-            yOff -= 0.24F + MathHelper.sin(age * 0.11F) * 0.08F;
+        float age = (float)((EntityLiving)entity).ticksExisted + partialTicks;
+        float t = MathHelper.clamp((float)((age - (float)start) / (float)Math.max(1, dur)), (float)0.0f, (float)1.0f);
+        float yOff = 0.0f;
+        if ("frost_lich".equals(this.boss) && state != 5) {
+            yOff -= 0.24f + MathHelper.sin((float)(age * 0.11f)) * 0.08f;
         }
-        if (state == EntityLSBoss.ANIM_STUNNED) {
-            float env = Math.min(1.0F, t * 6.0F) * (t > 0.85F ? (1.0F - t) / 0.15F : 1.0F);
-            yOff += 0.28F * env; // unmistakable staggered drop/kneel
-        } else if (state == EntityLSBoss.ANIM_CHANNEL) {
-            float env = Math.min(1.0F, t * 3.0F);
-            if ("undying_king".equals(boss) || "void_stalker".equals(boss) || "frost_lich".equals(boss)) {
-                yOff -= 0.18F * env; // rises menacingly while charging AoE
+        if (state == 5) {
+            float env = Math.min(1.0f, t * 6.0f) * (t > 0.85f ? (1.0f - t) / 0.15f : 1.0f);
+            yOff += 0.28f * env;
+        } else if (state == 3) {
+            float env = Math.min(1.0f, t * 3.0f);
+            if ("undying_king".equals(this.boss) || "void_stalker".equals(this.boss) || "frost_lich".equals(this.boss)) {
+                yOff -= 0.18f * env;
             }
-            // subtle energy tremor
-            GlStateManager.translate(MathHelper.sin(age * 2.1F) * 0.025F * env, 0.0F, 0.0F);
-        } else if (state == EntityLSBoss.ANIM_SLAM) {
-            float impact = MathHelper.sin(Math.min(1.0F, t * 2.2F) * (float) Math.PI);
-            yOff += 0.12F * impact;
+            GlStateManager.translate((float)(MathHelper.sin((float)(age * 2.1f)) * 0.025f * env), (float)0.0f, (float)0.0f);
+        } else if (state == 9) {
+            float env = Math.min(1.0f, t * 5.0f) * (t > 0.85f ? (1.0f - t) / 0.15f : 1.0f);
+            yOff += 0.42f * env;
+        } else if (state == 6) {
+            yOff += 0.16f * Math.min(1.0f, t * 2.2f);
+        } else if (state == 10) {
+            yOff -= 0.08f * Math.min(1.0f, t * 2.5f);
+        } else if (state == 4) {
+            float impact = MathHelper.sin((float)(Math.min(1.0f, t * 2.2f) * (float)Math.PI));
+            yOff += 0.12f * impact;
         }
-        if (yOff != 0.0F) {
-            GlStateManager.translate(0.0F, yOff, 0.0F);
+        if (yOff != 0.0f) {
+            GlStateManager.translate((float)0.0f, (float)yOff, (float)0.0f);
         }
-        GlStateManager.scale(sx, sy, sz);
+        GlStateManager.scale((float)this.sx, (float)this.sy, (float)this.sz);
     }
 
     @Override
     protected ResourceLocation getEntityTexture(T entity) {
-        return texture;
+        return this.texture;
     }
 }
+

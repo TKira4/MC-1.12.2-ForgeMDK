@@ -1,5 +1,12 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Econ;
+import com.imba.undyingarcana.Shop;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.Stats;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -11,21 +18,23 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 
-/** Simple work blocks that open a screen: 0 = Jeweler's Bench, 1 = Soul Exchange. */
-public class UABlock extends Block {
-    public static final int JEWELER = 0, EXCHANGE = 1, SHRINE = 3, FORGE = 4; // 2 = Grimoire screen (MsgOpen kind); 4 = Relic Forge (Relic Altar)
+public class UABlock
+extends Block {
+    public static final int JEWELER = 0;
+    public static final int EXCHANGE = 1;
+    public static final int SHRINE = 3;
+    public static final int FORGE = 4;
     private final int kind;
 
     public UABlock(int kind) {
         super(Material.ROCK);
         this.kind = kind;
-        setHardness(3.0F);
-        setResistance(20.0F);
-        setLightLevel(kind == JEWELER ? 0.2F : 0.5F);
-        setHarvestLevel("pickaxe", 1);
+        this.setHardness(3.0f);
+        this.setResistance(20.0f);
+        this.setLightLevel(kind == 0 ? 0.2f : 0.5f);
+        this.setHarvestLevel("pickaxe", 1);
     }
 
-    /** True when the player is within r blocks of the given block (or in Creative). Used to validate work-block packets. */
     public static boolean near(EntityPlayer p, Block target, int r) {
         if (p == null || p.isDead || p.isSpectator()) {
             return false;
@@ -34,33 +43,30 @@ public class UABlock extends Block {
             return true;
         }
         BlockPos c = p.getPosition();
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -r; dy <= r; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
+        for (int dx = -r; dx <= r; ++dx) {
+            for (int dy = -r; dy <= r; ++dy) {
+                for (int dz = -r; dz <= r; ++dz) {
                     BlockPos bp = c.add(dx, dy, dz);
-                    if (p.world.isBlockLoaded(bp) && p.world.getBlockState(bp).getBlock() == target) {
-                        return true;
-                    }
+                    if (!p.world.isBlockLoaded(bp) || p.world.getBlockState(bp).getBlock() != target) continue;
+                    return true;
                 }
             }
         }
         return false;
     }
 
-    @Override
-    public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side,
-                                    float hx, float hy, float hz) {
+    public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side, float hx, float hy, float hz) {
         if (!w.isRemote && p instanceof EntityPlayerMP) {
             if (!Stats.on(w)) {
                 p.sendMessage(new TextComponentString("\u00a77This works in the new world (game rule uaBuilds)."));
                 return true;
             }
-            SkillNet.NET.sendTo(new SkillNet.MsgOpen(kind, kind == EXCHANGE ? Shop.json : kind == SHRINE ? Econ.state(p) : ""),
-                    (EntityPlayerMP) p);
-            if (kind == EXCHANGE) {
-                Econ.sendState((EntityPlayerMP) p); // black market and services
+            SkillNet.NET.sendTo(new SkillNet.MsgOpen(this.kind, this.kind == 1 ? Shop.json : (this.kind == 3 ? Econ.state(p) : "")), (EntityPlayerMP)p);
+            if (this.kind == 1) {
+                Econ.sendState((EntityPlayerMP)p);
             }
         }
         return true;
     }
 }
+

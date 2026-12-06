@@ -1,5 +1,9 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Stats;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -13,50 +17,36 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
-/**
- * Armor Pierce and Spell Pierce for player damage, plus the Sunder / Hex statuses that skill hits stack on mobs.
- *
- * Physical damage: vanilla armor is applied after LivingHurtEvent, so the damage is scaled by
- * reduction(armor after pierce and Sunder) / reduction(full armor) - the same as the mob having less armor.
- * Magic damage already ignores armor; Spell Pierce and Hex cut through the Resistance effect instead.
- * Mod-specific damage reductions that run later cannot be undone here; /dps inspect shows what a mob carries.
- */
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
+@Mod.EventBusSubscriber(modid="undyingarcana")
 public final class Pierce {
-    public static final float MAX_PIERCE = 0.6F;
+    public static final float MAX_PIERCE = 0.6f;
     private static final int MAX_STACKS = 5;
 
     private Pierce() {
     }
 
-    // ------------------------------------------------------------------ player pierce values
-    /** Armor Pierce of a player, 0..0.6. Base from the Calling until stat builds exist (phase 3); gear adds later. */
     public static float armorPierce(EntityPlayerMP p) {
-        float v = Stats.isWarrior(p) || Stats.isRanger(p) ? 0.2F : 0.0F;
-        v += p.getEntityData().getFloat("ua_apen_gear");
-        return Math.min(MAX_PIERCE, v);
+        float v = Stats.isWarrior(p) || Stats.isRanger(p) ? 0.2f : 0.0f;
+        return Math.min(0.6f, v += p.getEntityData().getFloat("ua_apen_gear"));
     }
 
-    /** Spell Pierce of a player, 0..0.6. */
     public static float spellPierce(EntityPlayerMP p) {
-        float v = Stats.isMage(p) ? 0.2F : 0.0F;
-        v += p.getEntityData().getFloat("ua_spen_gear");
-        return Math.min(MAX_PIERCE, v);
+        float v = Stats.isMage(p) ? 0.2f : 0.0f;
+        return Math.min(0.6f, v += p.getEntityData().getFloat("ua_spen_gear"));
     }
 
-    // ------------------------------------------------------------------ statuses
     public static void addSunder(EntityLivingBase t, long now, int stacks) {
         NBTTagCompound d = t.getEntityData();
         int n = d.getLong("ua_sunderT") > now ? d.getInteger("ua_sunder") : 0;
-        d.setInteger("ua_sunder", Math.min(MAX_STACKS, n + stacks));
-        d.setLong("ua_sunderT", now + 160);
+        d.setInteger("ua_sunder", Math.min(5, n + stacks));
+        d.setLong("ua_sunderT", now + 160L);
     }
 
     public static void addHex(EntityLivingBase t, long now, int stacks) {
         NBTTagCompound d = t.getEntityData();
         int n = d.getLong("ua_hexT") > now ? d.getInteger("ua_hex") : 0;
-        d.setInteger("ua_hex", Math.min(MAX_STACKS, n + stacks));
-        d.setLong("ua_hexT", now + 160);
+        d.setInteger("ua_hex", Math.min(5, n + stacks));
+        d.setLong("ua_hexT", now + 160L);
     }
 
     public static int sunder(EntityLivingBase t, long now) {
@@ -69,43 +59,42 @@ public final class Pierce {
         return d.getLong("ua_hexT") > now ? d.getInteger("ua_hex") : 0;
     }
 
-    // ------------------------------------------------------------------ damage
-    /** Vanilla CombatRules.getDamageAfterAbsorb as a multiplier. */
     private static float armorFactor(float damage, float armor, float toughness) {
-        float f = 2.0F + toughness / 4.0F;
-        float f1 = Math.max(0, Math.min(armor - damage / f, 20.0F));
-        f1 = Math.max(armor / 5.0F, f1);
-        f1 = Math.min(20.0F, f1);
-        return 1.0F - f1 / 25.0F;
+        float f = 2.0f + toughness / 4.0f;
+        float f1 = Math.max(0.0f, Math.min(armor - damage / f, 20.0f));
+        f1 = Math.max(armor / 5.0f, f1);
+        f1 = Math.min(20.0f, f1);
+        return 1.0f - f1 / 25.0f;
     }
 
     public static boolean isMagic(DamageSource s) {
         return s.isMagicDamage() || s.getDamageType().contains("wizardry");
     }
 
-    @SubscribeEvent(priority = EventPriority.LOW)
+    @SubscribeEvent(priority=EventPriority.LOW)
     public static void onHurt(LivingHurtEvent e) {
         EntityLivingBase t = e.getEntityLiving();
-        if (t.world.isRemote || e.getAmount() <= 0) {
+        if (t.world.isRemote || e.getAmount() <= 0.0f) {
             return;
         }
         Entity src = e.getSource().getTrueSource();
         if (!(src instanceof EntityPlayerMP) || src == t) {
             return;
         }
-        EntityPlayerMP p = (EntityPlayerMP) src;
+        EntityPlayerMP p = (EntityPlayerMP)src;
         DamageSource s = e.getSource();
         long now = t.world.getTotalWorldTime();
         float amount = e.getAmount();
-        if (isMagic(s)) {
+        if (Pierce.isMagic(s)) {
             PotionEffect res = t.getActivePotionEffect(MobEffects.RESISTANCE);
             if (res == null || s.isDamageAbsolute()) {
                 return;
             }
-            float pierce = Math.min(0.9F, spellPierce(p) + 0.1F * hex(t, now));
-            float cut = Math.min(1.0F, 0.2F * (res.getAmplifier() + 1));
-            float before = 1.0F - cut, after = 1.0F - cut * (1.0F - pierce);
-            if (before > 0.05F) {
+            float pierce = Math.min(0.9f, Pierce.spellPierce(p) + 0.1f * (float)Pierce.hex(t, now));
+            float cut = Math.min(1.0f, 0.2f * (float)(res.getAmplifier() + 1));
+            float before = 1.0f - cut;
+            float after = 1.0f - cut * (1.0f - pierce);
+            if (before > 0.05f) {
                 e.setAmount(amount * after / before);
             }
             return;
@@ -114,16 +103,17 @@ public final class Pierce {
             return;
         }
         float armor = t.getTotalArmorValue();
-        if (armor <= 0) {
+        if (armor <= 0.0f) {
             return;
         }
-        float tough = (float) t.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS).getAttributeValue();
-        float pierce = armorPierce(p);
-        float pierced = Math.max(0, armor * (1.0F - pierce) - 2.0F * sunder(t, now));
-        float full = armorFactor(amount, armor, tough);
-        float less = armorFactor(amount, pierced, tough);
-        if (full > 0.01F) {
+        float tough = (float)t.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS).getAttributeValue();
+        float pierce = Pierce.armorPierce(p);
+        float pierced = Math.max(0.0f, armor * (1.0f - pierce) - 2.0f * (float)Pierce.sunder(t, now));
+        float full = Pierce.armorFactor(amount, armor, tough);
+        float less = Pierce.armorFactor(amount, pierced, tough);
+        if (full > 0.01f) {
             e.setAmount(amount * less / full);
         }
     }
 }
+

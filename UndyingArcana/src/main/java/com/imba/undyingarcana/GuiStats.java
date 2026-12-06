@@ -1,19 +1,27 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Builds;
+import com.imba.undyingarcana.Coins;
+import com.imba.undyingarcana.GuiGuideBook;
+import com.imba.undyingarcana.ModItems;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.Stats;
+import com.imba.undyingarcana.UiKit;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-
-import org.lwjgl.input.Keyboard;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.settings.KeyBinding;
-import net.minecraft.init.Items;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -21,73 +29,48 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Character screen (K), style A (dark stone, gold trim). Left: your model, level, XP and build. Middle: the seven stats
- * with + / -. Right: the build radar (7 axes, the inner ring is 40% and the outer 60% of your points). Bottom: the
- * build signature, or a preview of the build the next point makes. Clicks apply at once (local copy), the server's
- * answer replaces it. Easing: pop-in, rows slide in, bars / numbers / radar glide, hover fades, floating +1.
- */
-@SideOnly(Side.CLIENT)
-public class GuiStats extends GuiScreen {
+@SideOnly(value=Side.CLIENT)
+public class GuiStats
+extends GuiScreen {
     public static volatile SkillNet.MsgStats data;
     private static KeyBinding key;
-    private static final int W = 372, H = 246, ROW = 24;
-    private static final String[] SHORT = {"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK"};
-    /** 16x16 stat icons, same order as Builds.STAT. */
-    private static final net.minecraft.util.ResourceLocation[] ICON = new net.minecraft.util.ResourceLocation[7];
-
-    static {
-        String[] n = {"vitality", "magic", "strength", "weapons", "agility", "defense", "luck"};
-        for (int i = 0; i < n.length; i++) {
-            ICON[i] = new net.minecraft.util.ResourceLocation(UndyingArcana.MODID, "textures/gui/stat_" + n[i] + ".png");
-        }
-    }
-    private int x0, y0;
-    private SkillNet.MsgStats view, seen;
+    private static final int W = 372;
+    private static final int H = 246;
+    private static final int ROW = 24;
+    private static final String[] SHORT;
+    private static final ResourceLocation[] ICON;
+    private int x0;
+    private int y0;
+    private SkillNet.MsgStats view;
+    private SkillNet.MsgStats seen;
     private int pending;
     private final UiKit.Anim a = new UiKit.Anim();
-    private final List<float[]> pops = new ArrayList<>(); // x, y, start, stat, amount
+    private final List<float[]> pops = new ArrayList<float[]>();
 
     public static void registerKey() {
-        key = new KeyBinding("key.undyingarcana.stats", KeyConflictContext.IN_GAME, Keyboard.KEY_K, "key.categories.undyingarcana");
+        key = new KeyBinding("key.undyingarcana.stats", KeyConflictContext.IN_GAME, 37, "key.categories.undyingarcana");
         ClientRegistry.registerKeyBinding(key);
     }
 
-    public static class Keys {
-        @SubscribeEvent
-        public void onTick(TickEvent.ClientTickEvent e) {
-            Minecraft mc = Minecraft.getMinecraft();
-            if (e.phase != TickEvent.Phase.END || key == null || mc.player == null) {
-                return;
-            }
-            while (key.isPressed()) {
-                if (data != null && data.on && mc.currentScreen == null) {
-                    mc.displayGuiScreen(new GuiStats());
-                }
-            }
-        }
-    }
-
-    @Override
     public void initGui() {
-        x0 = (width - W) / 2;
-        y0 = (height - H) / 2;
+        this.x0 = (this.width - 372) / 2;
+        this.y0 = (this.height - 246) / 2;
     }
 
     private static SkillNet.MsgStats copy(SkillNet.MsgStats d) {
-        return new SkillNet.MsgStats(d.on, d.level, d.xp, d.s.clone(), d.build);
+        return new SkillNet.MsgStats(d.on, d.level, d.xp, (int[])d.s.clone(), d.build);
     }
 
     private SkillNet.MsgStats view() {
         SkillNet.MsgStats d = data;
-        if (d != seen) {
-            seen = d;
-            pending = Math.max(0, pending - 1);
-            if (pending == 0 || view == null) {
-                view = d == null ? null : copy(d);
+        if (d != this.seen) {
+            this.seen = d;
+            this.pending = Math.max(0, this.pending - 1);
+            if (this.pending == 0 || this.view == null) {
+                this.view = d == null ? null : GuiStats.copy(d);
             }
         }
-        return view;
+        return this.view;
     }
 
     private static int total(int[] s) {
@@ -99,12 +82,11 @@ public class GuiStats extends GuiScreen {
     }
 
     private static int unspent(SkillNet.MsgStats d) {
-        return Builds.points(d.level) - total(d.s);
+        return Builds.points(d.level) - GuiStats.total(d.s);
     }
 
-    // layout
     private int midX() {
-        return x0 + 112;
+        return this.x0 + 112;
     }
 
     private int midW() {
@@ -112,57 +94,56 @@ public class GuiStats extends GuiScreen {
     }
 
     private int rowY(int i) {
-        return y0 + 28 + i * ROW;
+        return this.y0 + 28 + i * 24;
     }
 
     private int plusX() {
-        return midX() + midW() - 17;
+        return this.midX() + this.midW() - 17;
     }
 
     private int minusX() {
-        return plusX() - 16;
+        return this.plusX() - 16;
     }
 
     private int rightX() {
-        return midX() + midW() + 6;
+        return this.midX() + this.midW() + 6;
     }
 
     private int rightW() {
-        return x0 + W - 10 - rightX();
+        return this.x0 + 372 - 10 - this.rightX();
     }
 
-    // ------------------------------------------------------------------ input
-    @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         super.mouseClicked(mx, my, button);
-        SkillNet.MsgStats d = view();
-        if (d == null || button != 0 || a.openT(0.28F) < 1) {
+        SkillNet.MsgStats d = this.view();
+        if (d == null || button != 0 || this.a.openT(0.28f) < 1.0f) {
             return;
         }
-        if (UiKit.in(mx, my, x0 + 82, y0 + 6, 52, 14)) {
+        if (UiKit.in(mx, my, this.x0 + 82, this.y0 + 6, 52, 14)) {
             UiKit.click();
-            mc.displayGuiScreen(new GuiJournal(GuiJournal.GUIDE_TAB));
+            this.mc.displayGuiScreen(new GuiGuideBook(this, 4));
             return;
         }
-        int n = isShiftKeyDown() ? 5 : 1;
-        for (int i = 0; i < Builds.COUNT; i++) {
-            int y = rowY(i) + 4;
-            if (UiKit.in(mx, my, plusX(), y, 14, 14) && unspent(d) > 0) {
-                int add = Math.min(n, unspent(d));
-                d.s[i] += add;
-                send(0, i, add);
-                pops.add(new float[]{plusX() - 4, y, a.time(), i, add});
+        int n = GuiStats.isShiftKeyDown() ? 5 : 1;
+        for (int i = 0; i < 7; ++i) {
+            int y = this.rowY(i) + 4;
+            if (UiKit.in(mx, my, this.plusX(), y, 14, 14) && GuiStats.unspent(d) > 0) {
+                int add = Math.min(n, GuiStats.unspent(d));
+                int n2 = i;
+                d.s[n2] = d.s[n2] + add;
+                this.send(0, i, add);
+                this.pops.add(new float[]{this.plusX() - 4, y, this.a.time(), i, add});
                 return;
             }
-            if (UiKit.in(mx, my, minusX(), y, 14, 14) && d.level < Builds.BUILD_LEVEL && d.s[i] > 0) {
-                int take = Math.min(n, d.s[i]);
-                d.s[i] -= take;
-                send(1, i, take);
-                pops.add(new float[]{minusX() - 4, y, a.time(), i, -take});
-                return;
-            }
+            if (!UiKit.in(mx, my, this.minusX(), y, 14, 14) || d.level >= 16 || d.s[i] <= 0) continue;
+            int take = Math.min(n, d.s[i]);
+            int n3 = i;
+            d.s[n3] = d.s[n3] - take;
+            this.send(1, i, take);
+            this.pops.add(new float[]{this.minusX() - 4, y, this.a.time(), i, -take});
+            return;
         }
-        if (d.level >= Builds.BUILD_LEVEL && UiKit.in(mx, my, rightX(), y0 + 178, rightW(), 16)) {
+        if (d.level >= 16 && UiKit.in(mx, my, this.rightX(), this.y0 + 178, this.rightW(), 16)) {
             SkillNet.NET.sendToServer(new SkillNet.MsgStatAct(2, 0, 0));
             UiKit.click();
         }
@@ -170,286 +151,331 @@ public class GuiStats extends GuiScreen {
 
     private void send(int op, int stat, int amount) {
         SkillNet.NET.sendToServer(new SkillNet.MsgStatAct(op, stat, amount));
-        pending++;
+        ++this.pending;
         UiKit.click();
     }
 
-    @Override
     protected void keyTyped(char c, int code) throws IOException {
         if (key != null && code == key.getKeyCode()) {
-            mc.displayGuiScreen(null);
+            this.mc.displayGuiScreen(null);
             return;
         }
         super.keyTyped(c, code);
     }
 
-    @Override
     public boolean doesGuiPauseGame() {
         return false;
     }
 
-    // ------------------------------------------------------------------ drawing
-    /** Short "what you get now" line (fits beside the buttons); the full rule is in the row tooltip. */
     private static String effect(int stat, int p) {
         switch (stat) {
-            case Builds.VIT: return String.format("+%.0f HP, -%.1f%%", p * 0.5F, Math.min(30F, p * 0.15F));
-            case Builds.MAG: return "Wand Lv " + Builds.skillLevel(p) + ", +" + Math.round(p * 0.6F) + "%";
-            case Builds.STR: return "+" + p * 2 + "% fist, +" + Math.round(p * 0.3F) + "%";
-            case Builds.WPN: return "Weapon Lv " + Builds.skillLevel(p) + ", +" + Math.round(p * 0.6F) + "%";
-            case Builds.AGI: return String.format("+%.0f%% spd, %.0f%% dodge", p * 0.4F, Builds.dodge(p) * 100);
-            case Builds.DEF: return String.format("+%.1f armor", p * 0.15F);
-            default: return String.format("%.0f%% crit, +%d%% XP", Builds.crit(p) * 100, p);
+            case 0: {
+                return String.format("+%.0f HP, -%.1f%%", Float.valueOf((float)p * 0.5f), Float.valueOf(Math.min(30.0f, (float)p * 0.15f)));
+            }
+            case 1: {
+                return "Wand Lv " + Builds.skillLevel(p) + ", +" + Math.round((float)p * 0.6f) + "%";
+            }
+            case 2: {
+                return "+" + p * 2 + "% fist, +" + Math.round((float)p * 0.3f) + "%";
+            }
+            case 3: {
+                return "Weapon Lv " + Builds.skillLevel(p) + ", +" + Math.round((float)p * 0.6f) + "%";
+            }
+            case 4: {
+                return String.format("+%.0f%% spd, %.0f%% dodge", Float.valueOf((float)p * 0.4f), Float.valueOf(Builds.dodge(p) * 100.0f));
+            }
+            case 5: {
+                return String.format("+%.1f armor", Float.valueOf((float)p * 0.15f));
+            }
         }
+        return String.format("%.0f%% crit, +%d%% XP", Float.valueOf(Builds.crit(p) * 100.0f), p);
     }
 
-    @Override
     public void drawScreen(int mx, int my, float pt) {
-        a.frame();
-        float open = UiKit.easeOutCubic(a.openT(0.22F));
-        int dim = Math.round(0x90 * open);
-        drawGradientRect(0, 0, width, height, dim << 24, (dim + 0x10) << 24);
-        SkillNet.MsgStats d = view();
-        UiKit.beginOpen(a, x0 + W / 2, y0 + H / 2);
-        UiKit.panel(x0, y0, W, H);
-        UiKit.header(fontRenderer, x0, y0, W, "CHARACTER");
+        ArrayList<String> lines;
+        this.a.frame();
+        float open = UiKit.easeOutCubic(this.a.openT(0.22f));
+        int dim = Math.round(144.0f * open);
+        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        SkillNet.MsgStats d = this.view();
+        UiKit.beginOpen(this.a, this.x0 + 186, this.y0 + 123);
+        UiKit.panel(this.x0, this.y0, 372, 246);
+        UiKit.header(this.fontRenderer, this.x0, this.y0, 372, "CHARACTER");
         GlStateManager.enableBlend();
-        boolean gh = UiKit.in(mx, my, x0 + 82, y0 + 6, 52, 14);
-        UiKit.button(fontRenderer, x0 + 82, y0 + 6, 52, 14, "Guide (U)", true, a.to("guidebtn", gh ? 1 : 0, 20), 0x66CCFF);
-        String coins = mc.player == null ? "0" : String.valueOf(Coins.count(mc.player));
-        int cw = fontRenderer.getStringWidth(coins);
-        UiKit.item(itemRender, new ItemStack(ModItems.SOUL_COIN), x0 + W - 30 - cw, y0 + 4);
-        fontRenderer.drawStringWithShadow(coins, x0 + W - 12 - cw, y0 + 9, UiKit.GOLD);
+        boolean gh = UiKit.in(mx, my, this.x0 + 82, this.y0 + 6, 52, 14);
+        UiKit.button(this.fontRenderer, this.x0 + 82, this.y0 + 6, 52, 14, "Guide (U)", true, this.a.to("guidebtn", gh ? 1.0f : 0.0f, 20.0f), 0x66CCFF);
+        String coins = this.mc.player == null ? "0" : String.valueOf(Coins.count(this.mc.player));
+        int cw = this.fontRenderer.getStringWidth(coins);
+        UiKit.item(this.itemRender, new ItemStack(ModItems.SOUL_COIN), this.x0 + 372 - 30 - cw, this.y0 + 4);
+        this.fontRenderer.drawStringWithShadow(coins, this.x0 + 372 - 12 - cw, this.y0 + 9, 16765008);
         String hint = "Shift=5  |  K closes";
-        fontRenderer.drawString(hint, x0 + W - 38 - cw - fontRenderer.getStringWidth(hint), y0 + 9, UiKit.FAINT);
+        this.fontRenderer.drawString(hint, this.x0 + 372 - 38 - cw - this.fontRenderer.getStringWidth(hint), this.y0 + 9, 8022608);
         if (d == null) {
             UiKit.endOpen();
             return;
         }
         GlStateManager.enableBlend();
-        int left = unspent(d), tot = total(d.s), build = Builds.build(d.level, d.s);
-
-        // ---- left: model, level, XP, build
-        int lx = x0 + 10;
-        UiKit.inset(lx, y0 + 28, 96, 118, 0xD80E0C0A);
+        int left = GuiStats.unspent(d);
+        int tot = GuiStats.total(d.s);
+        int build = Builds.build(d.level, d.s);
+        int lx = this.x0 + 10;
+        UiKit.inset(lx, this.y0 + 28, 96, 118, -670168054);
+        float tm = this.a.time() * 20.0f;
+        UiKit.magicCircle(0, lx + 48, this.y0 + 92, 44.0f * open, tm * 0.02f, 887140416);
+        UiKit.magicCircle(1, lx + 48, this.y0 + 92, 27.0f * open, -tm * 0.035f, 680554751);
+        this.drawGradientRect(lx + 1, this.y0 + 118, lx + 95, this.y0 + 145, 0, 0x60000000);
         String lv = "\u00a7lLv " + d.level;
-        fontRenderer.drawStringWithShadow(lv, lx + 48 - fontRenderer.getStringWidth(lv) / 2, y0 + 32, UiKit.GOLD);
-        if (mc.player != null) {
-            GlStateManager.color(1, 1, 1, 1);
-            GuiInventory.drawEntityOnScreen(lx + 48, y0 + 138, 42, lx + 48 - mx, y0 + 70 - my, mc.player);
+        int lvw = this.fontRenderer.getStringWidth(lv);
+        UiKit.rect(lx + 44 - lvw / 2, this.y0 + 31, lx + 52 + lvw - lvw / 2, this.y0 + 42, -1072558584);
+        UiKit.rect(lx + 44 - lvw / 2, this.y0 + 41, lx + 52 + lvw - lvw / 2, this.y0 + 42, -5207494);
+        this.fontRenderer.drawStringWithShadow(lv, lx + 48 - lvw / 2, this.y0 + 32, 16765008);
+        if (this.mc.player != null) {
+            GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
+            GuiInventory.drawEntityOnScreen((int)(lx + 48), (int)(this.y0 + 138), (int)42, (float)(lx + 48 - mx), (float)(this.y0 + 70 - my), (EntityLivingBase)this.mc.player);
             GlStateManager.enableBlend();
         }
         int need = Builds.need(d.level);
-        String xps = d.level >= Builds.MAX_LEVEL ? "MAX LEVEL" : "XP " + d.xp + " / " + need;
-        fontRenderer.drawStringWithShadow(xps, lx + 48 - fontRenderer.getStringWidth(xps) / 2, y0 + 150, 0xC8B890);
-        float xpT = d.level >= Builds.MAX_LEVEL ? 1 : Math.min(1F, d.xp / (float) need);
-        UiKit.bar(lx, y0 + 161, 96, 7, a.from("xp", 0, xpT * open, 9), 0xFF7FC83A, 0xFFB8F070);
-        UiKit.inset(lx, y0 + 174, 96, 62, 0xD8180F20);
-        String bn = UiKit.fit(fontRenderer, Builds.COLOR[build] + "\u00a7l", Builds.NAME[build], 92);
-        fontRenderer.drawStringWithShadow(bn, lx + 48 - fontRenderer.getStringWidth(bn) / 2, y0 + 179, 0xFFFFFF);
-        String sub = UiKit.fit(fontRenderer, "", buildSub(build), 92);
-        fontRenderer.drawString(sub, lx + 48 - fontRenderer.getStringWidth(sub) / 2, y0 + 190, 0x9E8AB0);
+        String xps = d.level >= 100 ? "MAX LEVEL" : "XP " + d.xp + " / " + need;
+        this.fontRenderer.drawStringWithShadow(xps, lx + 48 - this.fontRenderer.getStringWidth(xps) / 2, this.y0 + 150, 13154448);
+        float xpT = d.level >= 100 ? 1.0f : Math.min(1.0f, (float)d.xp / (float)need);
+        UiKit.bar(lx, this.y0 + 161, 96, 7, this.a.from("xp", 0.0f, xpT * open, 9.0f), -8402886, -4657040);
+        UiKit.inset(lx, this.y0 + 174, 96, 62, -669511904);
+        String bn = UiKit.fit(this.fontRenderer, Builds.COLOR[build] + "\u00a7l", Builds.NAME[build], 92);
+        this.fontRenderer.drawStringWithShadow(bn, lx + 48 - this.fontRenderer.getStringWidth(bn) / 2, this.y0 + 179, 0xFFFFFF);
+        String sub = UiKit.fit(this.fontRenderer, "", GuiStats.buildSub(build), 92);
+        this.fontRenderer.drawString(sub, lx + 48 - this.fontRenderer.getStringWidth(sub) / 2, this.y0 + 190, 10390192);
         String desc = Builds.DESC[build];
-        if (desc.indexOf(':') > 0 && build != Builds.ADVENTURER && build != Builds.UNBOUND) {
-            String sig = UiKit.fit(fontRenderer, "\u00a7l", desc.substring(0, desc.indexOf(':')), 90);
-            fontRenderer.drawStringWithShadow(sig, lx + 48 - fontRenderer.getStringWidth(sig) / 2, y0 + 206, UiKit.GOLD_TEXT);
-            fontRenderer.drawString("signature", lx + 48 - fontRenderer.getStringWidth("signature") / 2, y0 + 217, UiKit.FAINT);
+        if (desc.indexOf(58) > 0 && build != 0 && build != 30) {
+            String sig = UiKit.fit(this.fontRenderer, "\u00a7l", desc.substring(0, desc.indexOf(58)), 90);
+            this.fontRenderer.drawStringWithShadow(sig, lx + 48 - this.fontRenderer.getStringWidth(sig) / 2, this.y0 + 206, 16769930);
+            this.fontRenderer.drawString("signature", lx + 48 - this.fontRenderer.getStringWidth("signature") / 2, this.y0 + 217, 8022608);
         }
-
-        // ---- middle: seven stat rows
-        int hover = -1, tip = -1;
-        boolean free = d.level < Builds.BUILD_LEVEL;
-        for (int i = 0; i < Builds.COUNT; i++) {
-            int y = rowY(i);
-            float slide = UiKit.easeOutCubic(UiKit.clamp01((a.time() - 0.05F - i * 0.035F) / 0.24F));
-            int off = Math.round((1 - slide) * 14), al = Math.max(4, Math.round(255 * slide)) << 24;
-            boolean over = UiKit.in(mx, my, midX(), y, midW(), ROW - 2);
-            float h = a.to("row" + i, over ? 1 : 0, 16);
-            int x = midX() + off;
-            UiKit.inset(x, y, midW(), ROW - 2, UiKit.blend(0xD80E0C0A, 0xE02A2214, h));
-            UiKit.rect(x + 1, y + 1, x + 3 + Math.round(h), y + ROW - 3, al | Builds.STAT_RGB[i]);
-            if (slide > 0.6F) {
-                mc.getTextureManager().bindTexture(ICON[i]);
-                GlStateManager.enableBlend();
-                GlStateManager.color(1F, 1F, 1F, 1F);
-                drawModalRectWithCustomSizedTexture(x + 5, y + 3, 0, 0, 16, 16, 16, 16);
+        int hover = -1;
+        int tip = -1;
+        boolean free = d.level < 16;
+        for (int i = 0; i < 7; ++i) {
+            int y = this.rowY(i);
+            float slide = UiKit.easeOutCubic(UiKit.clamp01((this.a.time() - 0.05f - (float)i * 0.035f) / 0.24f));
+            int off = Math.round((1.0f - slide) * 14.0f);
+            int al = Math.max(4, Math.round(255.0f * slide)) << 24;
+            boolean over = UiKit.in(mx, my, this.midX(), y, this.midW(), 22);
+            float h = this.a.to("row" + i, over ? 1.0f : 0.0f, 16.0f);
+            int x = this.midX() + off;
+            UiKit.inset(x, y, this.midW(), 22, UiKit.blend(-670168054, -534109676, h));
+            UiKit.rect(x + 1, y + 1, x + 3 + Math.round(h), y + 24 - 3, al | Builds.STAT_RGB[i]);
+            float share = this.a.from("share" + i, 0.0f, tot > 0 ? (float)d.s[i] / (float)tot : 0.0f, 10.0f) * slide;
+            int bw0 = (free ? this.minusX() : this.plusX()) - 4 - (x + 24);
+            UiKit.rect(x + 24, y + 24 - 5, x + 24 + bw0, y + 24 - 4, 0x30FFFFFF);
+            this.drawGradientRect(x + 24, y + 24 - 5, x + 24 + Math.round((float)bw0 * Math.min(1.0f, share / 0.6f)), y + 24 - 4, al | Builds.STAT_RGB[i], al | Builds.STAT_RGB[i]);
+            if (h > 0.01f) {
+                this.drawGradientRect(x + 1, y + 1, x + this.midW() - 1, y + 24 - 3, Math.round(34.0f * h) << 24 | Builds.STAT_RGB[i], 0);
             }
-            fontRenderer.drawStringWithShadow(Builds.STAT[i], x + 24, y + 3, al | Builds.STAT_RGB[i]);
-            int shown = Math.round(a.to("num" + i, d.s[i], 14));
+            if (slide > 0.6f) {
+                this.mc.getTextureManager().bindTexture(ICON[i]);
+                GlStateManager.enableBlend();
+                GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
+                GuiStats.drawModalRectWithCustomSizedTexture((int)(x + 5), (int)(y + 3), (float)0.0f, (float)0.0f, (int)16, (int)16, (float)16.0f, (float)16.0f);
+            }
+            this.fontRenderer.drawStringWithShadow(Builds.STAT[i], x + 24, y + 3, al | Builds.STAT_RGB[i]);
+            int shown = Math.round(this.a.to("num" + i, d.s[i], 14.0f));
             String v = "\u00a7l" + shown;
-            fontRenderer.drawStringWithShadow(v, (free ? minusX() : plusX()) - 4 - fontRenderer.getStringWidth(v) + off, y + 3, al | 0xFFFFFF);
-            fontRenderer.drawString(UiKit.fit(fontRenderer, "", effect(i, d.s[i]), (free ? minusX() : plusX()) - x - 26), x + 24, y + 12, al | UiKit.MUTED);
-            if (over && slide >= 1 && !UiKit.in(mx, my, minusX(), y, 34, ROW)) {
+            this.fontRenderer.drawStringWithShadow(v, (free ? this.minusX() : this.plusX()) - 4 - this.fontRenderer.getStringWidth(v) + off, y + 3, al | 0xFFFFFF);
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", GuiStats.effect(i, d.s[i]), (free ? this.minusX() : this.plusX()) - x - 26), x + 24, y + 12, al | 0x8C8370);
+            if (over && slide >= 1.0f && !UiKit.in(mx, my, this.minusX(), y, 34, 24)) {
                 tip = i;
             }
-            if (slide < 1) {
-                continue;
-            }
-            boolean ph = UiKit.in(mx, my, plusX(), y + 4, 14, 14);
+            if (slide < 1.0f) continue;
+            boolean ph = UiKit.in(mx, my, this.plusX(), y + 4, 14, 14);
             if (free) {
-                boolean mh = UiKit.in(mx, my, minusX(), y + 4, 14, 14);
-                UiKit.button(fontRenderer, minusX(), y + 4, 14, 14, "-", d.s[i] > 0, a.to("bm" + i, mh ? 1 : 0, 20), Builds.STAT_RGB[i]);
+                boolean mh = UiKit.in(mx, my, this.minusX(), y + 4, 14, 14);
+                UiKit.button(this.fontRenderer, this.minusX(), y + 4, 14, 14, "-", d.s[i] > 0, this.a.to("bm" + i, mh ? 1.0f : 0.0f, 20.0f), Builds.STAT_RGB[i]);
             }
-            UiKit.button(fontRenderer, plusX(), y + 4, 14, 14, "+", left > 0, a.to("bp" + i, ph ? 1 : 0, 20), Builds.STAT_RGB[i]);
-            if (ph && left > 0) {
-                hover = i;
-            }
+            UiKit.button(this.fontRenderer, this.plusX(), y + 4, 14, 14, "+", left > 0, this.a.to("bp" + i, ph ? 1.0f : 0.0f, 20.0f), Builds.STAT_RGB[i]);
+            if (!ph || left <= 0) continue;
+            hover = i;
         }
-
-        // ---- right: build radar
-        int rx = rightX(), rw = rightW();
-        UiKit.inset(rx, y0 + 28, rw, 126, 0xD80E0C0A);
-        float cx = rx + rw / 2F, cy = y0 + 90, rr = 30;
+        int rx = this.rightX();
+        int rw = this.rightW();
+        UiKit.inset(rx, this.y0 + 28, rw, 126, -670168054);
+        float cx = (float)rx + (float)rw / 2.0f;
+        float cy = this.y0 + 90;
+        float rr = 30.0f;
         int[] preview = null;
         if (hover >= 0) {
-            preview = d.s.clone();
-            preview[hover] += isShiftKeyDown() ? Math.min(5, left) : 1;
+            preview = (int[])d.s.clone();
+            int n = hover;
+            preview[n] = preview[n] + (GuiStats.isShiftKeyDown() ? Math.min(5, left) : 1);
         }
-        radar(cx, cy, rr, d.s, tot, preview, open);
-        fontRenderer.drawString("Build map", Math.round(cx) - fontRenderer.getStringWidth("Build map") / 2, y0 + 143, UiKit.FAINT);
-        // points pill (pulses while there are points to spend)
+        UiKit.magicCircle(1, cx, cy, (rr + 16.0f) * open, this.a.time() * 0.3f, 820031552);
+        UiKit.magicCircle(0, cx, cy, (rr + 4.0f) * open, -this.a.time() * 0.18f, 412119295);
+        this.radar(cx, cy, rr, d.s, tot, preview, open);
+        this.fontRenderer.drawString("Build map", Math.round(cx) - this.fontRenderer.getStringWidth("Build map") / 2, this.y0 + 143, 8022608);
         String pts = left > 0 ? left + " point" + (left > 1 ? "s" : "") + " left" : "All points spent";
-        float pulse = left > 0 ? 0.5F + 0.5F * (float) Math.sin(a.time() * 4) : 0;
-        UiKit.rect(rx, y0 + 159, rx + rw, y0 + 173, left > 0 ? UiKit.blend(0xFF16301A, 0xFF225A2A, pulse * 0.7F) : 0xFF1E1B17);
-        fontRenderer.drawString(pts, rx + rw / 2 - fontRenderer.getStringWidth(pts) / 2, y0 + 162, left > 0 ? UiKit.GREEN : UiKit.MUTED);
+        float pulse = left > 0 ? 0.5f + 0.5f * (float)Math.sin(this.a.time() * 4.0f) : 0.0f;
+        UiKit.rect(rx + 1, this.y0 + 159, rx + rw - 1, this.y0 + 173, left > 0 ? UiKit.blend(-14001616, -10432400, pulse * 0.6f) : -12832220);
+        UiKit.rect(rx, this.y0 + 160, rx + rw, this.y0 + 172, left > 0 ? UiKit.blend(-14001616, -10432400, pulse * 0.6f) : -12832220);
+        this.drawGradientRect(rx + 1, this.y0 + 160, rx + rw - 1, this.y0 + 172, left > 0 ? UiKit.blend(-14926304, -13733834, pulse * 0.7f) : -14278373, left > 0 ? -15851504 : -15462131);
+        this.fontRenderer.drawString(pts, rx + rw / 2 - this.fontRenderer.getStringWidth(pts) / 2, this.y0 + 162, left > 0 ? 0x8CFF8C : 9208688);
         if (!free) {
-            boolean rh = UiKit.in(mx, my, rx, y0 + 178, rw, 16);
-            boolean scroll = Stats.hasRebirthScroll(mc.player);
+            boolean rh = UiKit.in(mx, my, rx, this.y0 + 178, rw, 16);
+            boolean scroll = Stats.hasRebirthScroll(this.mc.player);
             int cost = Stats.respecCost(d.level);
             String lbl = scroll ? "Respec (scroll)" : "Respec " + cost;
-            UiKit.button(fontRenderer, rx, y0 + 178, rw, 16, UiKit.fit(fontRenderer, "", lbl, rw - 6), scroll || Coins.count(mc.player) >= cost
-                    || mc.player.capabilities.isCreativeMode, a.to("rb", rh ? 1 : 0, 20), 0xB070FF);
+            UiKit.button(this.fontRenderer, rx, this.y0 + 178, rw, 16, UiKit.fit(this.fontRenderer, "", lbl, rw - 6), scroll || Coins.count(this.mc.player) >= cost || this.mc.player.capabilities.isCreativeMode, this.a.to("rb", rh ? 1.0f : 0.0f, 20.0f), 11563263);
         } else {
-            // max 2 lines between the points pill and the build card (no overlapping text)
-            int fy = y0 + 178;
-            for (String l : fontRenderer.listFormattedStringToWidth("Free refunds until level " + Builds.BUILD_LEVEL, rw - 4)) {
-                if (fy > y0 + 187) {
-                    break;
-                }
-                fontRenderer.drawString(l, rx + rw / 2 - fontRenderer.getStringWidth(l) / 2, fy, UiKit.FAINT);
+            int fy = this.y0 + 178;
+            for (String l : this.fontRenderer.listFormattedStringToWidth("Free refunds until level 16", rw - 4)) {
+                if (fy > this.y0 + 187) break;
+                this.fontRenderer.drawString(l, rx + rw / 2 - this.fontRenderer.getStringWidth(l) / 2, fy, 8022608);
                 fy += 9;
             }
         }
-
-        // ---- bottom: build card / preview
-        int bx = midX(), bw = x0 + W - 10 - bx, by = y0 + 200;
+        int bx = this.midX();
+        int bw = this.x0 + 372 - 10 - bx;
+        int by = this.y0 + 200;
         int shownB = build;
         String head = "Build";
         if (preview != null) {
             shownB = Builds.build(d.level, preview);
             head = shownB == build ? "Build stays" : "+1 " + Builds.STAT[hover] + " makes you";
         }
-        float change = a.to("bchange", shownB != build ? 1 : 0, 14);
-        UiKit.inset(bx, by, bw, 36, UiKit.blend(0xD80E0C0A, 0xE8302408, change));
-        UiKit.rect(bx + 1, by + 1, bx + 1 + Math.round((bw - 2) * change), by + 2, 0xFFE0B040);
-        fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", "\u00a77" + head + ": " + Builds.COLOR[shownB] + "\u00a7l" + Builds.NAME[shownB], bw - 12),
-                bx + 6, by + 5, 0xFFFFFF);
+        float change = this.a.to("bchange", shownB != build ? 1.0f : 0.0f, 14.0f);
+        UiKit.inset(bx, by, bw, 36, UiKit.blend(-670168054, -399498232, change));
+        UiKit.rect(bx + 1, by + 1, bx + 1 + Math.round((float)(bw - 2) * change), by + 2, -2052032);
+        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", "\u00a77" + head + ": " + Builds.COLOR[shownB] + "\u00a7l" + Builds.NAME[shownB], bw - 12), bx + 6, by + 5, 0xFFFFFF);
         int ly = by + 16;
-        for (String l : fontRenderer.listFormattedStringToWidth(Builds.DESC[shownB], bw - 12)) {
-            if (ly > by + 26) {
-                break;
-            }
-            fontRenderer.drawString(l, bx + 6, ly, UiKit.MUTED);
+        for (String l : this.fontRenderer.listFormattedStringToWidth(Builds.DESC[shownB], bw - 12)) {
+            if (ly > by + 26) break;
+            this.fontRenderer.drawString(l, bx + 6, ly, 9208688);
             ly += 9;
         }
-
-        // ---- floating +1 / -1
-        for (Iterator<float[]> it = pops.iterator(); it.hasNext(); ) {
+        Iterator<float[]> it = this.pops.iterator();
+        while (it.hasNext()) {
             float[] p = it.next();
-            float t = (a.time() - p[2]) / 0.7F;
-            if (t >= 1) {
+            float t = (this.a.time() - p[2]) / 0.7f;
+            if (t >= 1.0f) {
                 it.remove();
                 continue;
             }
-            int al = Math.max(4, Math.round(255 * (1 - t)));
-            String s = (p[4] > 0 ? "+" : "") + (int) p[4];
-            fontRenderer.drawStringWithShadow(s, p[0] - fontRenderer.getStringWidth(s), p[1] - 12 * UiKit.easeOutCubic(t),
-                    al << 24 | Builds.STAT_RGB[(int) p[3]]);
+            int al = Math.max(4, Math.round(255.0f * (1.0f - t)));
+            String s = (p[4] > 0.0f ? "+" : "") + (int)p[4];
+            this.fontRenderer.drawStringWithShadow(s, p[0] - (float)this.fontRenderer.getStringWidth(s), p[1] - 12.0f * UiKit.easeOutCubic(t), al << 24 | Builds.STAT_RGB[(int)p[3]]);
         }
         UiKit.endOpen();
         super.drawScreen(mx, my, pt);
         if (tip >= 0) {
-            java.util.List<String> lines = new java.util.ArrayList<>();
+            lines = new ArrayList<String>();
             lines.add(Builds.STAT_COLOR[tip] + Builds.STAT[tip]);
-            lines.addAll(fontRenderer.listFormattedStringToWidth("\u00a77" + Builds.STAT_DESC[tip], 180));
-            drawHoveringText(lines, mx, my);
-        } else if (d != null && d.level >= Builds.BUILD_LEVEL && UiKit.in(mx, my, rightX(), y0 + 178, rightW(), 16)) {
-            java.util.List<String> lines = new java.util.ArrayList<>();
+            lines.addAll(this.fontRenderer.listFormattedStringToWidth("\u00a77" + Builds.STAT_DESC[tip], 180));
+            this.drawHoveringText(lines, mx, my);
+        } else if (d != null && d.level >= 16 && UiKit.in(mx, my, this.rightX(), this.y0 + 178, this.rightW(), 16)) {
+            lines = new ArrayList();
             lines.add("\u00a7dRespec");
             lines.add("\u00a77Refunds every stat point.");
             lines.add("\u00a77Uses a Scroll of Rebirth if you carry one,");
             lines.add("\u00a77otherwise " + Stats.respecCost(d.level) + " Soul Coins (5 per level).");
-            drawHoveringText(lines, mx, my);
+            this.drawHoveringText(lines, mx, my);
         }
     }
 
     private static String buildSub(int b) {
-        if (b == Builds.ADVENTURER) {
-            return "Build at Lv " + Builds.BUILD_LEVEL;
+        if (b == 0) {
+            return "Build at Lv 16";
         }
-        if (b == Builds.SAVANT) {
+        if (b == 29) {
             return "All seven";
         }
-        if (b == Builds.UNBOUND) {
+        if (b == 30) {
             return "No build";
         }
         int[] p = Builds.pair(b);
         if (p != null) {
             return SHORT[p[0]] + " + " + SHORT[p[1]];
         }
-        for (int i = 0; i < Builds.COUNT; i++) {
-            if (Builds.PURE[i] == b) {
-                return "Pure " + Builds.STAT[i];
-            }
+        for (int i = 0; i < 7; ++i) {
+            if (Builds.PURE[i] != b) continue;
+            return "Pure " + Builds.STAT[i];
         }
         return "";
     }
 
-    /** Seven axes; the radius of a stat is its share of your points, full at 60%. Rings at 40% and 60%. */
     private void radar(float cx, float cy, float r, int[] s, int tot, int[] preview, float open) {
-        int n = Builds.COUNT;
-        float[] ax = new float[n], ay = new float[n];
-        for (int i = 0; i < n; i++) {
-            double ang = -Math.PI / 2 + i * 2 * Math.PI / n;
-            ax[i] = (float) Math.cos(ang);
-            ay[i] = (float) Math.sin(ang);
+        int i;
+        int i2;
+        int n = 7;
+        float[] ax = new float[n];
+        float[] ay = new float[n];
+        for (int i3 = 0; i3 < n; ++i3) {
+            double ang = -1.5707963267948966 + (double)(i3 * 2) * Math.PI / (double)n;
+            ax[i3] = (float)Math.cos(ang);
+            ay[i3] = (float)Math.sin(ang);
         }
-        float[] ox = new float[n], oy = new float[n], ix = new float[n], iy = new float[n];
-        for (int i = 0; i < n; i++) {
-            ox[i] = cx + ax[i] * r;
-            oy[i] = cy + ay[i] * r;
-            ix[i] = cx + ax[i] * r * 40 / 60;
-            iy[i] = cy + ay[i] * r * 40 / 60;
+        float[] ox = new float[n];
+        float[] oy = new float[n];
+        float[] ix = new float[n];
+        float[] iy = new float[n];
+        for (i2 = 0; i2 < n; ++i2) {
+            ox[i2] = cx + ax[i2] * r;
+            oy[i2] = cy + ay[i2] * r;
+            ix[i2] = cx + ax[i2] * r * 40.0f / 60.0f;
+            iy[i2] = cy + ay[i2] * r * 40.0f / 60.0f;
         }
-        UiKit.poly(ox, oy, 0x60231C12);
-        for (int i = 0; i < n; i++) {
-            UiKit.line(cx, cy, ox[i], oy[i], 0x503C3224);
+        UiKit.poly(ox, oy, 1612913682);
+        for (i2 = 0; i2 < n; ++i2) {
+            UiKit.line(cx, cy, ox[i2], oy[i2], 1346122276);
         }
-        UiKit.outline(ix, iy, 0x706B5A36);
-        UiKit.outline(ox, oy, 0xFF8C7B5C);
-        // your shape
-        float[] px = new float[n], py = new float[n];
-        for (int i = 0; i < n; i++) {
-            float share = tot > 0 ? s[i] / (float) tot : 0;
-            float v = a.from("rad" + i, 0, Math.min(1F, share / 0.6F) * open, 10);
-            px[i] = cx + ax[i] * r * Math.max(0.04F, v);
-            py[i] = cy + ay[i] * r * Math.max(0.04F, v);
+        UiKit.outline(ix, iy, 1886083638);
+        UiKit.outline(ox, oy, -7570596);
+        float[] px = new float[n];
+        float[] py = new float[n];
+        for (i = 0; i < n; ++i) {
+            float share = tot > 0 ? (float)s[i] / (float)tot : 0.0f;
+            float v = this.a.from("rad" + i, 0.0f, Math.min(1.0f, share / 0.6f) * open, 10.0f);
+            px[i] = cx + ax[i] * r * Math.max(0.04f, v);
+            py[i] = cy + ay[i] * r * Math.max(0.04f, v);
         }
-        UiKit.poly(px, py, 0x70E0B040);
-        UiKit.outline(px, py, 0xFFF4CE68);
+        UiKit.poly(px, py, 1893773376);
+        UiKit.outline(px, py, -733592);
         if (preview != null) {
-            int pt = total(preview);
-            float[] qx = new float[n], qy = new float[n];
-            for (int i = 0; i < n; i++) {
-                float v = Math.min(1F, preview[i] / (float) Math.max(1, pt) / 0.6F);
-                qx[i] = cx + ax[i] * r * Math.max(0.04F, v);
-                qy[i] = cy + ay[i] * r * Math.max(0.04F, v);
+            int pt = GuiStats.total(preview);
+            float[] qx = new float[n];
+            float[] qy = new float[n];
+            for (int i4 = 0; i4 < n; ++i4) {
+                float v = Math.min(1.0f, (float)preview[i4] / (float)Math.max(1, pt) / 0.6f);
+                qx[i4] = cx + ax[i4] * r * Math.max(0.04f, v);
+                qy[i4] = cy + ay[i4] * r * Math.max(0.04f, v);
             }
-            UiKit.outline(qx, qy, 0xC0FFFFFF);
+            UiKit.outline(qx, qy, -1056964609);
         }
-        for (int i = 0; i < n; i++) {
+        for (i = 0; i < n; ++i) {
             UiKit.rect(Math.round(ox[i]) - 1, Math.round(oy[i]) - 1, Math.round(ox[i]) + 2, Math.round(oy[i]) + 2, 0xFF000000 | Builds.STAT_RGB[i]);
-            int lxp = Math.round(cx + ax[i] * (r + 8)), lyp = Math.round(cy + ay[i] * (r + 8)) - 4;
-            fontRenderer.drawStringWithShadow(SHORT[i], lxp - fontRenderer.getStringWidth(SHORT[i]) / 2, lyp, Builds.STAT_RGB[i]);
+            int lxp = Math.round(cx + ax[i] * (r + 8.0f));
+            int lyp = Math.round(cy + ay[i] * (r + 8.0f)) - 4;
+            this.fontRenderer.drawStringWithShadow(SHORT[i], lxp - this.fontRenderer.getStringWidth(SHORT[i]) / 2, lyp, Builds.STAT_RGB[i]);
+        }
+    }
+
+    static {
+        SHORT = new String[]{"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK"};
+        ICON = new ResourceLocation[7];
+        String[] n = new String[]{"vitality", "magic", "strength", "weapons", "agility", "defense", "luck"};
+        for (int i = 0; i < n.length; ++i) {
+            GuiStats.ICON[i] = new ResourceLocation("undyingarcana", "textures/gui/stat_" + n[i] + ".png");
+        }
+    }
+
+    public static class Keys {
+        @SubscribeEvent
+        public void onTick(TickEvent.ClientTickEvent e) {
+            Minecraft mc = Minecraft.getMinecraft();
+            if (e.phase != TickEvent.Phase.END || key == null || mc.player == null) {
+                return;
+            }
+            while (key.isPressed()) {
+                if (data == null || !GuiStats.data.on || mc.currentScreen != null) continue;
+                mc.displayGuiScreen(new GuiStats());
+            }
         }
     }
 }
+

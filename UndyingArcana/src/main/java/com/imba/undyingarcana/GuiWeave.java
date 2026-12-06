@@ -1,14 +1,24 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.lwjgl.input.Keyboard
+ *  org.lwjgl.input.Mouse
+ *  org.lwjgl.opengl.GL11
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.GuiBlocks;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.PowerHud;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.SpellBlocks;
+import com.imba.undyingarcana.SpellGraph;
+import com.imba.undyingarcana.UiKit;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
@@ -20,50 +30,57 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
 
-import static com.imba.undyingarcana.SpellGraph.*;
-
-/**
- * Spell Weave editor: a node canvas (pan with left-drag on empty space, zoom with the wheel), a node list to add from,
- * and an inspector for the selected node's settings. Drag from an output pin to an input pin to wire; drag a wired
- * input away to move or remove the wire; right-click a node to delete it. Ctrl+Z undoes. Bottom bar: save, revert,
- * templates, print a Spell Blueprint (a scroll item friends can learn from).
- */
-@SideOnly(Side.CLIENT)
-public class GuiWeave extends GuiScreen {
-    private static final int TOP = 34, BOTTOM = 22, RIGHT = 140, ROW = 10, HEAD = 13;
-    /** Last data from the server: g0..g5, mx0..mx5, magic, runes, open. */
+@SideOnly(value=Side.CLIENT)
+public class GuiWeave
+extends GuiScreen {
+    private static final int TOP = 34;
+    private static final int BOTTOM = 22;
+    private static final int RIGHT = 140;
+    private static final int ROW = 10;
+    private static final int HEAD = 13;
     public static NBTTagCompound data = new NBTTagCompound();
-
-    private final SpellGraph[] edit = new SpellGraph[Magic.SPELLS];
-    private final boolean[] dirty = new boolean[Magic.SPELLS];
-    private final List<NBTTagCompound> undo = new ArrayList<>();
+    private final SpellGraph[] edit = new SpellGraph[6];
+    private final boolean[] dirty = new boolean[6];
+    private final List<NBTTagCompound> undo = new ArrayList<NBTTagCompound>();
     private int slot;
     private boolean pageMode;
     private SpellGraph g;
-    private float camX = -20, camY = -20, zoom = 1F;
-    private int sel = -1, cat = ACTION, listScroll;
-    private int dragNode = -1, wireFrom = -1, wireOut = -1;
-    private float dragDX, dragDY;
-    private boolean panning, templates, escArmed;
-    private int lastMX, lastMY;
+    private float camX = -20.0f;
+    private float camY = -20.0f;
+    private float zoom = 1.0f;
+    private int sel = -1;
+    private int cat = 3;
+    private int listScroll;
+    private int dragNode = -1;
+    private int wireFrom = -1;
+    private int wireOut = -1;
+    private float dragDX;
+    private float dragDY;
+    private boolean panning;
+    private boolean templates;
+    private boolean escArmed;
+    private int lastMX;
+    private int lastMY;
     private String msg = "";
     private int msgColor = 0xFFFFFF;
     private long msgUntil;
     private GuiTextField name;
+    private static final String[] BTN = new String[]{"Save", "Revert", "Templates", "Copy", "Paste", "Print", "Blocks", "Close"};
 
     public GuiWeave(int slot) {
         this.slot = slot;
-        load();
-        g = edit[slot];
+        this.load();
+        this.g = this.edit[slot];
     }
 
-    /** Opening a Spell Page: its graph goes into the editor (unsaved); pick a slot and save to keep it. */
     public static GuiWeave forPage(NBTTagCompound page) {
         GuiWeave w = new GuiWeave(0);
         w.pageMode = true;
-        w.g = SpellGraph.fromNBT(page.getCompoundTag("g"));
-        w.edit[0] = w.g;
+        w.edit[0] = w.g = SpellGraph.fromNBT(page.getCompoundTag("g"));
         w.dirty[0] = true;
         w.say("\u00a7dBlueprint by " + page.getString("author") + ": pick a slot (1-6) and Save to learn it.", 0xFFFFFF);
         return w;
@@ -71,39 +88,37 @@ public class GuiWeave extends GuiScreen {
 
     public static void receive(NBTTagCompound t) {
         data = t;
-        net.minecraft.client.gui.GuiScreen cur = Minecraft.getMinecraft().currentScreen;
+        GuiScreen cur = Minecraft.getMinecraft().currentScreen;
         if (cur instanceof GuiWeave) {
-            ((GuiWeave) cur).reloadClean();
+            ((GuiWeave)cur).reloadClean();
         } else if (cur instanceof GuiBlocks) {
-            ((GuiBlocks) cur).reloadClean();
+            ((GuiBlocks)cur).reloadClean();
         }
     }
 
     private void load() {
-        for (int i = 0; i < Magic.SPELLS; i++) {
-            edit[i] = data.hasKey("g" + i) ? SpellGraph.fromNBT(data.getCompoundTag("g" + i)) : SpellGraph.template(0);
+        for (int i = 0; i < 6; ++i) {
+            this.edit[i] = data.hasKey("g" + i) ? SpellGraph.fromNBT(data.getCompoundTag("g" + i)) : SpellGraph.template(0);
         }
     }
 
     private void reloadClean() {
-        for (int i = 0; i < Magic.SPELLS; i++) {
-            if (!dirty[i] && data.hasKey("g" + i)) {
-                edit[i] = SpellGraph.fromNBT(data.getCompoundTag("g" + i));
-            }
+        for (int i = 0; i < 6; ++i) {
+            if (this.dirty[i] || !data.hasKey("g" + i)) continue;
+            this.edit[i] = SpellGraph.fromNBT(data.getCompoundTag("g" + i));
         }
-        g = edit[slot];
-        if (name != null && !name.isFocused()) {
-            name.setText(g.name);
+        this.g = this.edit[this.slot];
+        if (this.name != null && !this.name.isFocused()) {
+            this.name.setText(this.g.name);
         }
     }
 
-    /** Mastery level 1..5 of a slot from the last server data. */
     public static int masteryOf(int slot) {
-        int n = data.getInteger("mx" + slot), lv = 1;
-        for (int i = 0; i < Magic.MASTERY.length; i++) {
-            if (n >= Magic.MASTERY[i]) {
-                lv = i + 1;
-            }
+        int n = data.getInteger("mx" + slot);
+        int lv = 1;
+        for (int i = 0; i < Magic.MASTERY.length; ++i) {
+            if (n < Magic.MASTERY[i]) continue;
+            lv = i + 1;
         }
         return lv;
     }
@@ -112,7 +127,6 @@ public class GuiWeave extends GuiScreen {
         return data.hasKey("g" + slot) ? SpellGraph.fromNBT(data.getCompoundTag("g" + slot)) : null;
     }
 
-    /** Node mode opened from the block view with a graph (dirty = unsaved changes). */
     public static GuiWeave editing(int slot, SpellGraph g, boolean dirty) {
         GuiWeave w = new GuiWeave(slot);
         if (g != null) {
@@ -132,87 +146,84 @@ public class GuiWeave extends GuiScreen {
     }
 
     private void say(String s, int color) {
-        msg = s;
-        msgColor = color;
-        msgUntil = Minecraft.getSystemTime() + 5000;
+        this.msg = s;
+        this.msgColor = color;
+        this.msgUntil = Minecraft.getSystemTime() + 5000L;
     }
 
     private void changed() {
-        dirty[slot] = true;
-        g.blocks = null; // edited as nodes: the block view no longer matches
+        this.dirty[this.slot] = true;
+        this.g.blocks = null;
     }
 
     private void snapshot() {
-        undo.add(g.toNBT());
-        if (undo.size() > 40) {
-            undo.remove(0);
+        this.undo.add(this.g.toNBT());
+        if (this.undo.size() > 40) {
+            this.undo.remove(0);
         }
     }
 
-    // ------------------------------------------------------------------ layout
     private int cl() {
         return 6;
     }
 
     private int ct() {
-        return TOP + 4;
+        return 38;
     }
 
     private int cw() {
-        return width - RIGHT - 16;
+        return this.width - 140 - 16;
     }
 
     private int ch() {
-        return height - TOP - BOTTOM - 10;
+        return this.height - 34 - 22 - 10;
     }
 
     private boolean inCanvas(int mx, int my) {
-        return mx >= cl() && mx < cl() + cw() && my >= ct() && my < ct() + ch();
+        return mx >= this.cl() && mx < this.cl() + this.cw() && my >= this.ct() && my < this.ct() + this.ch();
     }
 
     private float wx(int mx) {
-        return (mx - cl()) / zoom + camX;
+        return (float)(mx - this.cl()) / this.zoom + this.camX;
     }
 
     private float wy(int my) {
-        return (my - ct()) / zoom + camY;
+        return (float)(my - this.ct()) / this.zoom + this.camY;
     }
 
-    private int nodeW(Node n) {
-        Def d = n.def();
-        int w = fontRenderer.getStringWidth(d.name) + 18;
+    private int nodeW(SpellGraph.Node n) {
+        SpellGraph.Def d = n.def();
+        int w = this.fontRenderer.getStringWidth(d.name) + 18;
         int rows = Math.max(d.in.length, d.out.length);
-        for (int r = 0; r < rows; r++) {
-            int a = r < d.in.length ? fontRenderer.getStringWidth(d.inName[r]) : 0;
-            int b = r < d.out.length ? fontRenderer.getStringWidth(d.outName[r]) : 0;
+        for (int r = 0; r < rows; ++r) {
+            int a = r < d.in.length ? this.fontRenderer.getStringWidth(d.inName[r]) : 0;
+            int b = r < d.out.length ? this.fontRenderer.getStringWidth(d.outName[r]) : 0;
             w = Math.max(w, a + b + 26);
         }
-        for (String l : summary(n)) {
-            w = Math.max(w, fontRenderer.getStringWidth(l) + 12);
+        for (String l : this.summary(n)) {
+            w = Math.max(w, this.fontRenderer.getStringWidth(l) + 12);
         }
         return Math.max(70, w);
     }
 
-    private int nodeH(Node n) {
-        Def d = n.def();
-        return HEAD + Math.max(d.in.length, d.out.length) * ROW + summary(n).size() * ROW + 4;
+    private int nodeH(SpellGraph.Node n) {
+        SpellGraph.Def d = n.def();
+        return 13 + Math.max(d.in.length, d.out.length) * 10 + this.summary(n).size() * 10 + 4;
     }
 
-    private int pinY(Node n, int row) {
-        return n.y + HEAD + row * ROW + 5;
+    private int pinY(SpellGraph.Node n, int row) {
+        return n.y + 13 + row * 10 + 5;
     }
 
-    /** Short lines under the pins: the node's settings. */
-    private List<String> summary(Node n) {
-        List<String> out = new ArrayList<>();
-        Def d = n.def();
+    private List<String> summary(SpellGraph.Node n) {
+        ArrayList<String> out = new ArrayList<String>();
+        SpellGraph.Def d = n.def();
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < d.params.length; i++) {
-            String v = show(n, i);
-            String part = (d.params[i].labels != null ? v : d.params[i].name + " " + v);
-            if (n.type == SHAPE && (i == 2 && n.p[2] < 0 || i >= 6 && n.p[i] < 0)) {
-                continue;
-            }
+        for (int i = 0; i < d.params.length; ++i) {
+            String part;
+            String v = this.show(n, i);
+            String string = part = d.params[i].labels != null ? v : d.params[i].name + " " + v;
+            if (n.type == 40 && (i == 2 && n.p[2] < 0 || i >= 6 && n.p[i] < 0)) continue;
             if (sb.length() + part.length() > 22) {
                 out.add(sb.toString());
                 sb.setLength(0);
@@ -225,763 +236,802 @@ public class GuiWeave extends GuiScreen {
         return out.size() > 3 ? out.subList(0, 3) : out;
     }
 
-    /** Value text of a parameter; element slots show the learned element. */
-    private String show(Node n, int i) {
-        Param pa = n.def().params[i];
+    private String show(SpellGraph.Node n, int i) {
+        SpellGraph.Param pa = n.def().params[i];
         int v = n.p[i];
-        if (n.type == ART) {
+        if (n.type == 48) {
             int[] ranks = data.getIntArray("arts");
             int rk = v < ranks.length ? ranks[v] : 0;
-            return pa.show(v) + (rk > 0 ? " " + new String[]{"I", "II", "III"}[Math.min(2, rk - 1)] : " (not learned)");
+            return pa.show(v) + (rk > 0 ? " " + (new String[]{"I", "II", "III"})[Math.min(2, rk - 1)] : " (not learned)");
         }
         if (pa.labels != null && pa.labels.length > 0 && pa.labels[pa.labels.length - 1].startsWith("Element")) {
             if (v < 0) {
                 return "none";
             }
             int[] el = PowerHud.elements();
-            int e = v < Magic.MAX_ELEMENTS ? el[v] : -1;
+            int e = v < 8 ? el[v] : -1;
             return e >= 0 ? Magic.ELEMENT_NAME[e] : "Element " + (v + 1) + " (empty)";
         }
         return pa.show(v);
     }
 
-    // ------------------------------------------------------------------ hit tests (world coords)
     private int nodeAt(float x, float y) {
-        for (int i = g.nodes.size() - 1; i >= 0; i--) {
-            Node n = g.nodes.get(i);
-            if (x >= n.x && x <= n.x + nodeW(n) && y >= n.y && y <= n.y + nodeH(n)) {
-                return i;
-            }
+        for (int i = this.g.nodes.size() - 1; i >= 0; --i) {
+            SpellGraph.Node n = this.g.nodes.get(i);
+            if (!(x >= (float)n.x) || !(x <= (float)(n.x + this.nodeW(n))) || !(y >= (float)n.y) || !(y <= (float)(n.y + this.nodeH(n)))) continue;
+            return i;
         }
         return -1;
     }
 
-    /** {node, pin} of an output pin near (x, y), or null. */
     private int[] outAt(float x, float y) {
-        for (int i = g.nodes.size() - 1; i >= 0; i--) {
-            Node n = g.nodes.get(i);
-            int w = nodeW(n);
-            for (int k = 0; k < n.def().out.length; k++) {
-                if (Math.abs(x - (n.x + w)) <= 5 && Math.abs(y - pinY(n, k)) <= 5) {
-                    return new int[]{i, k};
-                }
+        for (int i = this.g.nodes.size() - 1; i >= 0; --i) {
+            SpellGraph.Node n = this.g.nodes.get(i);
+            int w = this.nodeW(n);
+            for (int k = 0; k < n.def().out.length; ++k) {
+                if (!(Math.abs(x - (float)(n.x + w)) <= 5.0f) || !(Math.abs(y - (float)this.pinY(n, k)) <= 5.0f)) continue;
+                return new int[]{i, k};
             }
         }
         return null;
     }
 
     private int[] inAt(float x, float y) {
-        for (int i = g.nodes.size() - 1; i >= 0; i--) {
-            Node n = g.nodes.get(i);
-            for (int k = 0; k < n.def().in.length; k++) {
-                if (Math.abs(x - n.x) <= 5 && Math.abs(y - pinY(n, k)) <= 5) {
-                    return new int[]{i, k};
-                }
+        for (int i = this.g.nodes.size() - 1; i >= 0; --i) {
+            SpellGraph.Node n = this.g.nodes.get(i);
+            for (int k = 0; k < n.def().in.length; ++k) {
+                if (!(Math.abs(x - (float)n.x) <= 5.0f) || !(Math.abs(y - (float)this.pinY(n, k)) <= 5.0f)) continue;
+                return new int[]{i, k};
             }
         }
         return null;
     }
 
-    // ------------------------------------------------------------------ init / input
-    @Override
     public void initGui() {
-        Keyboard.enableRepeatEvents(true);
-        name = new GuiTextField(0, fontRenderer, 8 + Magic.SPELLS * 30 + 8, 7, 110, 12);
-        name.setMaxStringLength(24);
-        name.setText(g.name);
+        Keyboard.enableRepeatEvents((boolean)true);
+        this.name = new GuiTextField(0, this.fontRenderer, 196, 7, 110, 12);
+        this.name.setMaxStringLength(24);
+        this.name.setText(this.g.name);
     }
 
-    @Override
     public void onGuiClosed() {
-        Keyboard.enableRepeatEvents(false);
+        Keyboard.enableRepeatEvents((boolean)false);
     }
 
-    @Override
     public boolean doesGuiPauseGame() {
         return false;
     }
 
-    @Override
     protected void keyTyped(char c, int key) throws IOException {
-        if (name.isFocused()) {
-            if (key == Keyboard.KEY_RETURN || key == Keyboard.KEY_ESCAPE) {
-                name.setFocused(false);
+        if (this.name.isFocused()) {
+            if (key == 28 || key == 1) {
+                this.name.setFocused(false);
                 return;
             }
-            name.textboxKeyTyped(c, key);
-            if (!name.getText().equals(g.name)) {
-                g.name = name.getText();
-                dirty[slot] = true;
+            this.name.textboxKeyTyped(c, key);
+            if (!this.name.getText().equals(this.g.name)) {
+                this.g.name = this.name.getText();
+                this.dirty[this.slot] = true;
             }
             return;
         }
-        if (key == Keyboard.KEY_ESCAPE) {
-            if (templates) {
-                templates = false;
+        if (key == 1) {
+            if (this.templates) {
+                this.templates = false;
                 return;
             }
             boolean any = false;
-            for (boolean b : dirty) {
+            for (boolean b : this.dirty) {
                 any |= b;
             }
-            if (any && !escArmed) {
-                escArmed = true;
-                say("\u00a7eUnsaved changes: press Esc again to close without saving.", 0xFFFFFF);
+            if (any && !this.escArmed) {
+                this.escArmed = true;
+                this.say("\u00a7eUnsaved changes: press Esc again to close without saving.", 0xFFFFFF);
                 return;
             }
-            mc.displayGuiScreen(null);
+            this.mc.displayGuiScreen(null);
             return;
         }
-        escArmed = false;
-        if ((key == Keyboard.KEY_DELETE || key == Keyboard.KEY_BACK) && sel >= 0) {
-            snapshot();
-            g.remove(sel);
-            sel = -1;
-            changed();
+        this.escArmed = false;
+        if ((key == 211 || key == 14) && this.sel >= 0) {
+            this.snapshot();
+            this.g.remove(this.sel);
+            this.sel = -1;
+            this.changed();
             return;
         }
-        if (key == Keyboard.KEY_Z && isCtrlKeyDown() && !undo.isEmpty()) {
-            edit[slot] = SpellGraph.fromNBT(undo.remove(undo.size() - 1));
-            g = edit[slot];
-            sel = -1;
-            changed();
+        if (key == 44 && GuiWeave.isCtrlKeyDown() && !this.undo.isEmpty()) {
+            this.edit[this.slot] = SpellGraph.fromNBT(this.undo.remove(this.undo.size() - 1));
+            this.g = this.edit[this.slot];
+            this.sel = -1;
+            this.changed();
         }
     }
 
-    @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
-        lastMX = mx;
-        lastMY = my;
-        name.mouseClicked(mx, my, button);
-        if (templates) {
-            int tx = width / 2 - 70, ty = height / 2 - TEMPLATE.length * 7 - 8;
-            for (int i = 0; i < TEMPLATE.length; i++) {
-                if (UiKit.in(mx, my, tx + 4, ty + 18 + i * 14, 132, 13)) {
-                    snapshot();
-                    SpellBlocks.Tree bt = SpellBlocks.template(i);
-                    SpellBlocks.fitElements(bt, PowerHud.elements());
-                    edit[slot] = SpellBlocks.compile(bt, TEMPLATE[i]);
-                    g = edit[slot];
-                    name.setText(g.name);
-                    sel = -1;
-                    camX = -20;
-                    camY = -20;
-                    dirty[slot] = true; // a template keeps its block view
-                    UiKit.click();
-                }
-            }
-            templates = false;
-            return;
-        }
-        // slot tabs
-        for (int t = 0; t < Magic.SPELLS; t++) {
-            if (UiKit.in(mx, my, 8 + t * 30, 6, 28, 14)) {
-                if (t >= open()) {
-                    say("\u00a77Spell " + (t + 1) + " opens at " + Magic.SPELL_MAGIC[t] + " Magic.", 0xFFFFFF);
-                } else if (pageMode) {
-                    SpellGraph bp = g;
-                    edit[slot] = savedGraph(slot);
-                    dirty[slot] = false;
-                    edit[t] = bp;
-                    dirty[t] = true;
-                    slot = t;
-                    g = bp;
-                } else {
-                    slot = t;
-                    g = edit[t];
-                    name.setText(g.name);
-                    sel = -1;
-                    undo.clear();
-                }
+        this.lastMX = mx;
+        this.lastMY = my;
+        this.name.mouseClicked(mx, my, button);
+        if (this.templates) {
+            int tx = this.width / 2 - 70;
+            int ty = this.height / 2 - SpellGraph.TEMPLATE.length * 7 - 8;
+            for (int i = 0; i < SpellGraph.TEMPLATE.length; ++i) {
+                if (!UiKit.in(mx, my, tx + 4, ty + 18 + i * 14, 132, 13)) continue;
+                this.snapshot();
+                SpellBlocks.Tree bt = SpellBlocks.template(i);
+                SpellBlocks.fitElements(bt, PowerHud.elements());
+                this.edit[this.slot] = SpellBlocks.compile(bt, SpellGraph.TEMPLATE[i]);
+                this.g = this.edit[this.slot];
+                this.name.setText(this.g.name);
+                this.sel = -1;
+                this.camX = -20.0f;
+                this.camY = -20.0f;
+                this.dirty[this.slot] = true;
                 UiKit.click();
-                return;
             }
-        }
-        if (bottomClick(mx, my)) {
+            this.templates = false;
             return;
         }
-        if (rightClick(mx, my, button)) {
+        for (int t = 0; t < 6; ++t) {
+            if (!UiKit.in(mx, my, 8 + t * 30, 6, 28, 14)) continue;
+            if (t >= this.open()) {
+                this.say("\u00a77Spell " + (t + 1) + " opens at " + Magic.SPELL_MAGIC[t] + " Magic.", 0xFFFFFF);
+            } else if (this.pageMode) {
+                SpellGraph bp = this.g;
+                this.edit[this.slot] = GuiWeave.savedGraph(this.slot);
+                this.dirty[this.slot] = false;
+                this.edit[t] = bp;
+                this.dirty[t] = true;
+                this.slot = t;
+                this.g = bp;
+            } else {
+                this.slot = t;
+                this.g = this.edit[t];
+                this.name.setText(this.g.name);
+                this.sel = -1;
+                this.undo.clear();
+            }
+            UiKit.click();
             return;
         }
-        if (!inCanvas(mx, my)) {
+        if (this.bottomClick(mx, my)) {
             return;
         }
-        float x = wx(mx), y = wy(my);
+        if (this.rightClick(mx, my, button)) {
+            return;
+        }
+        if (!this.inCanvas(mx, my)) {
+            return;
+        }
+        float x = this.wx(mx);
+        float y = this.wy(my);
         if (button == 1) {
-            int[] ip = inAt(x, y);
-            if (ip != null && g.nodes.get(ip[0]).link[ip[1]] >= 0) {
-                snapshot();
-                g.nodes.get(ip[0]).link[ip[1]] = -1;
-                changed();
+            int[] ip = this.inAt(x, y);
+            if (ip != null && this.g.nodes.get((int)ip[0]).link[ip[1]] >= 0) {
+                this.snapshot();
+                this.g.nodes.get((int)ip[0]).link[ip[1]] = -1;
+                this.changed();
                 return;
             }
-            int n = nodeAt(x, y);
+            int n = this.nodeAt(x, y);
             if (n >= 0) {
-                snapshot();
-                g.remove(n);
-                sel = -1;
-                changed();
+                this.snapshot();
+                this.g.remove(n);
+                this.sel = -1;
+                this.changed();
             }
             return;
         }
         if (button != 0) {
             return;
         }
-        int[] op = outAt(x, y);
+        int[] op = this.outAt(x, y);
         if (op != null) {
-            wireFrom = op[0];
-            wireOut = op[1];
+            this.wireFrom = op[0];
+            this.wireOut = op[1];
             return;
         }
-        int[] ip = inAt(x, y);
-        if (ip != null && g.nodes.get(ip[0]).link[ip[1]] >= 0) {
-            // pick the wire up from its input end
-            snapshot();
-            int l = g.nodes.get(ip[0]).link[ip[1]];
-            g.nodes.get(ip[0]).link[ip[1]] = -1;
-            wireFrom = l / 16;
-            wireOut = l % 16;
-            changed();
+        int[] ip = this.inAt(x, y);
+        if (ip != null && this.g.nodes.get((int)ip[0]).link[ip[1]] >= 0) {
+            this.snapshot();
+            int l = this.g.nodes.get((int)ip[0]).link[ip[1]];
+            this.g.nodes.get((int)ip[0]).link[ip[1]] = -1;
+            this.wireFrom = l / 16;
+            this.wireOut = l % 16;
+            this.changed();
             return;
         }
-        int n = nodeAt(x, y);
+        int n = this.nodeAt(x, y);
         if (n >= 0) {
-            sel = n;
-            snapshot();
-            dragNode = n;
-            dragDX = x - g.nodes.get(n).x;
-            dragDY = y - g.nodes.get(n).y;
+            this.sel = n;
+            this.snapshot();
+            this.dragNode = n;
+            this.dragDX = x - (float)this.g.nodes.get((int)n).x;
+            this.dragDY = y - (float)this.g.nodes.get((int)n).y;
             return;
         }
-        sel = -1;
-        panning = true;
+        this.sel = -1;
+        this.panning = true;
     }
 
-    @Override
     protected void mouseClickMove(int mx, int my, int button, long time) {
-        if (dragNode >= 0 && dragNode < g.nodes.size()) {
-            Node n = g.nodes.get(dragNode);
-            int nx = Math.round(wx(mx) - dragDX), ny = Math.round(wy(my) - dragDY);
+        if (this.dragNode >= 0 && this.dragNode < this.g.nodes.size()) {
+            SpellGraph.Node n = this.g.nodes.get(this.dragNode);
+            int nx = Math.round(this.wx(mx) - this.dragDX);
+            int ny = Math.round(this.wy(my) - this.dragDY);
             if (nx != n.x || ny != n.y) {
                 n.x = nx;
                 n.y = ny;
-                dirty[slot] = true; // moving a node does not change the spell
+                this.dirty[this.slot] = true;
             }
-        } else if (panning) {
-            camX -= (mx - lastMX) / zoom;
-            camY -= (my - lastMY) / zoom;
+        } else if (this.panning) {
+            this.camX -= (float)(mx - this.lastMX) / this.zoom;
+            this.camY -= (float)(my - this.lastMY) / this.zoom;
         }
-        lastMX = mx;
-        lastMY = my;
+        this.lastMX = mx;
+        this.lastMY = my;
     }
 
-    @Override
     protected void mouseReleased(int mx, int my, int state) {
-        if (wireFrom >= 0 && inCanvas(mx, my)) {
-            int[] ip = inAt(wx(mx), wy(my));
-            if (ip != null && ip[0] != wireFrom) {
-                Node to = g.nodes.get(ip[0]);
-                Def sd = g.nodes.get(wireFrom).def();
-                if (sd.out[wireOut] == to.def().in[ip[1]]) {
-                    snapshot();
-                    int old = to.link[ip[1]];
-                    to.link[ip[1]] = wireFrom * 16 + wireOut;
-                    if (g.cyclic()) {
-                        to.link[ip[1]] = old;
-                        say("\u00a7cThat would make a loop: use Repeat instead.", 0xFFFFFF);
-                    } else {
-                        changed();
-                    }
+        int[] ip;
+        if (this.wireFrom >= 0 && this.inCanvas(mx, my) && (ip = this.inAt(this.wx(mx), this.wy(my))) != null && ip[0] != this.wireFrom) {
+            SpellGraph.Node to = this.g.nodes.get(ip[0]);
+            SpellGraph.Def sd = this.g.nodes.get(this.wireFrom).def();
+            if (sd.out[this.wireOut] == to.def().in[ip[1]]) {
+                this.snapshot();
+                int old = to.link[ip[1]];
+                to.link[ip[1]] = this.wireFrom * 16 + this.wireOut;
+                if (this.g.cyclic()) {
+                    to.link[ip[1]] = old;
+                    this.say("\u00a7cThat would make a loop: use Repeat instead.", 0xFFFFFF);
                 } else {
-                    say("\u00a7cA " + PIN_NAME[sd.out[wireOut]] + " pin cannot go into a " + PIN_NAME[to.def().in[ip[1]]] + " pin.", 0xFFFFFF);
+                    this.changed();
                 }
+            } else {
+                this.say("\u00a7cA " + SpellGraph.PIN_NAME[sd.out[this.wireOut]] + " pin cannot go into a " + SpellGraph.PIN_NAME[to.def().in[ip[1]]] + " pin.", 0xFFFFFF);
             }
         }
-        wireFrom = -1;
-        dragNode = -1;
-        panning = false;
+        this.wireFrom = -1;
+        this.dragNode = -1;
+        this.panning = false;
     }
 
-    @Override
     public void handleMouseInput() throws IOException {
+        int my;
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
         if (wheel == 0) {
             return;
         }
-        int mx = Mouse.getEventX() * width / mc.displayWidth;
-        int my = height - Mouse.getEventY() * height / mc.displayHeight - 1;
-        if (inCanvas(mx, my)) {
-            float bx = wx(mx), by = wy(my);
-            zoom = Math.max(0.5F, Math.min(1.6F, zoom * (wheel > 0 ? 1.12F : 1 / 1.12F)));
-            camX = bx - (mx - cl()) / zoom;
-            camY = by - (my - ct()) / zoom;
-        } else if (mx >= width - RIGHT - 6) {
-            listScroll = Math.max(0, listScroll + (wheel > 0 ? -1 : 1));
+        int mx = Mouse.getEventX() * this.width / this.mc.displayWidth;
+        if (this.inCanvas(mx, my = this.height - Mouse.getEventY() * this.height / this.mc.displayHeight - 1)) {
+            float bx = this.wx(mx);
+            float by = this.wy(my);
+            this.zoom = Math.max(0.5f, Math.min(1.6f, this.zoom * (wheel > 0 ? 1.12f : 0.89285713f)));
+            this.camX = bx - (float)(mx - this.cl()) / this.zoom;
+            this.camY = by - (float)(my - this.ct()) / this.zoom;
+        } else if (mx >= this.width - 140 - 6) {
+            this.listScroll = Math.max(0, this.listScroll + (wheel > 0 ? -1 : 1));
         }
     }
 
-    // ------------------------------------------------------------------ right panel (node list + inspector)
     private int px() {
-        return width - RIGHT - 6;
+        return this.width - 140 - 6;
     }
 
-    private List<Def> catList() {
-        List<Def> l = new ArrayList<>();
-        for (Def d : LIST) {
-            if (d.cat == cat) {
-                l.add(d);
-            }
+    private List<SpellGraph.Def> catList() {
+        ArrayList<SpellGraph.Def> l = new ArrayList<SpellGraph.Def>();
+        for (SpellGraph.Def d : SpellGraph.LIST) {
+            if (d.cat != this.cat) continue;
+            l.add(d);
         }
         return l;
     }
 
     private int listRows() {
-        return Math.max(3, (height / 2 - TOP - 24) / 12);
+        return Math.max(3, (this.height / 2 - 34 - 24) / 12);
     }
 
     private boolean rightClick(int mx, int my, int button) {
-        int px = px(), py = TOP + 4;
+        int px = this.px();
+        int py = 38;
         if (mx < px) {
             return false;
         }
-        for (int c = 0; c < CAT.length; c++) {
-            if (UiKit.in(mx, my, px + c * 35, py, 34, 13)) {
-                cat = c;
-                listScroll = 0;
-                UiKit.click();
+        for (int c = 0; c < SpellGraph.CAT.length; ++c) {
+            if (!UiKit.in(mx, my, px + c * 35, py, 34, 13)) continue;
+            this.cat = c;
+            this.listScroll = 0;
+            UiKit.click();
+            return true;
+        }
+        List<SpellGraph.Def> l = this.catList();
+        int rows = this.listRows();
+        this.listScroll = Math.min(this.listScroll, Math.max(0, l.size() - rows));
+        for (int r = 0; r < rows && r + this.listScroll < l.size(); ++r) {
+            if (button != 0 || !UiKit.in(mx, my, px, py + 16 + r * 12, 140, 11)) continue;
+            SpellGraph.Def d = l.get(r + this.listScroll);
+            if (this.g.nodes.size() >= 64) {
+                this.say("\u00a7cMax 64 nodes (values included).", 0xFFFFFF);
                 return true;
             }
-        }
-        List<Def> l = catList();
-        int rows = listRows();
-        listScroll = Math.min(listScroll, Math.max(0, l.size() - rows));
-        for (int r = 0; r < rows && r + listScroll < l.size(); r++) {
-            if (button == 0 && UiKit.in(mx, my, px, py + 16 + r * 12, RIGHT, 11)) {
-                Def d = l.get(r + listScroll);
-                if (g.nodes.size() >= MAX_NODES) {
-                    say("\u00a7cMax " + MAX_NODES + " nodes (values included).", 0xFFFFFF);
-                    return true;
-                }
-                if (d.cat != VALUE && d.id != SEQUENCE && g.used() >= SpellGraph.maxNodes(magic())) {
-                    say("\u00a7cBlock limit " + SpellGraph.maxNodes(magic()) + " (one more every " + MAGIC_PER_NODE + " Magic).", 0xFFFFFF);
-                    return true;
-                }
-                snapshot();
-                int nx = Math.round(camX + cw() / 2F / zoom - 40 + (g.nodes.size() % 5) * 8);
-                int ny = Math.round(camY + ch() / 2F / zoom - 20 + (g.nodes.size() % 5) * 8);
-                g.add(d.id, nx, ny);
-                sel = g.nodes.size() - 1;
-                changed();
-                UiKit.click();
+            if (d.cat != 2 && d.id != 15 && this.g.used() >= SpellGraph.maxNodes(this.magic())) {
+                this.say("\u00a7cBlock limit " + SpellGraph.maxNodes(this.magic()) + " (one more every " + 8 + " Magic).", 0xFFFFFF);
                 return true;
             }
+            this.snapshot();
+            int nx = Math.round(this.camX + (float)this.cw() / 2.0f / this.zoom - 40.0f + (float)(this.g.nodes.size() % 5 * 8));
+            int ny = Math.round(this.camY + (float)this.ch() / 2.0f / this.zoom - 20.0f + (float)(this.g.nodes.size() % 5 * 8));
+            this.g.add(d.id, nx, ny);
+            this.sel = this.g.nodes.size() - 1;
+            this.changed();
+            UiKit.click();
+            return true;
         }
-        // inspector
-        if (button == 0 && sel >= 0 && sel < g.nodes.size()) {
-            Node n = g.nodes.get(sel);
-            Def d = n.def();
-            int iy = inspectorY() + 30;
-            for (int i = 0; i < d.params.length; i++) {
-                int y = iy + i * 13;
-                if (y > height - BOTTOM - 16) {
-                    break;
-                }
-                int step = isShiftKeyDown() ? 5 : 1;
-                Param pa = d.params[i];
-                if (UiKit.in(mx, my, px + RIGHT - 30, y, 12, 11)) {
-                    snapshot();
+        if (button == 0 && this.sel >= 0 && this.sel < this.g.nodes.size()) {
+            int y;
+            SpellGraph.Node n = this.g.nodes.get(this.sel);
+            SpellGraph.Def d = n.def();
+            int iy = this.inspectorY() + 30;
+            for (int i = 0; i < d.params.length && (y = iy + i * 13) <= this.height - 22 - 16; ++i) {
+                int step = GuiWeave.isCtrlKeyDown() ? 100 : (GuiWeave.isShiftKeyDown() ? 10 : 1);
+                SpellGraph.Param pa = d.params[i];
+                if (UiKit.in(mx, my, px + 140 - 30, y, 12, 11)) {
+                    this.snapshot();
                     n.p[i] = pa.labels != null && n.p[i] <= pa.min ? pa.max : Math.max(pa.min, n.p[i] - step);
-                    changed();
+                    this.changed();
                     UiKit.click();
                     return true;
                 }
-                if (UiKit.in(mx, my, px + RIGHT - 15, y, 12, 11)) {
-                    snapshot();
-                    n.p[i] = pa.labels != null && n.p[i] >= pa.max ? pa.min : Math.min(pa.max, n.p[i] + step);
-                    changed();
-                    UiKit.click();
-                    return true;
-                }
+                if (!UiKit.in(mx, my, px + 140 - 15, y, 12, 11)) continue;
+                this.snapshot();
+                n.p[i] = pa.labels != null && n.p[i] >= pa.max ? pa.min : Math.min(pa.max, n.p[i] + step);
+                this.changed();
+                UiKit.click();
+                return true;
             }
         }
         return true;
     }
 
     private int inspectorY() {
-        return TOP + 4 + 18 + listRows() * 12 + 6;
+        return 56 + this.listRows() * 12 + 6;
     }
 
-    // ------------------------------------------------------------------ bottom bar
-    private static final String[] BTN = {"Save", "Revert", "Templates", "Copy", "Paste", "Print", "Blocks", "Close"};
-
     private int btnW() {
-        return Math.max(40, Math.min(72, (width - 170) / BTN.length - 4));
+        return Math.max(40, Math.min(72, (this.width - 170) / BTN.length - 4));
     }
 
     private int btnX(int i) {
-        return 6 + i * (btnW() + 4);
+        return 6 + i * (this.btnW() + 4);
     }
 
     private boolean bottomClick(int mx, int my) {
-        int y = height - BOTTOM;
-        for (int i = 0; i < BTN.length; i++) {
-            if (!UiKit.in(mx, my, btnX(i), y, btnW(), 16)) {
-                continue;
-            }
+        int y = this.height - 22;
+        for (int i = 0; i < BTN.length; ++i) {
+            if (!UiKit.in(mx, my, this.btnX(i), y, this.btnW(), 16)) continue;
             UiKit.click();
             switch (i) {
                 case 0: {
-                    String bad = g.check(magic(), Math.max(1, data.getInteger("runes")));
+                    String bad = this.g.check(this.magic(), Math.max(1, data.getInteger("runes")));
                     if (bad != null) {
-                        say("\u00a7c" + bad, 0xFFFFFF);
+                        this.say("\u00a7c" + bad, 0xFFFFFF);
                         break;
                     }
-                    if (slot >= open()) {
-                        say("\u00a77Spell " + (slot + 1) + " is locked.", 0xFFFFFF);
+                    if (this.slot >= this.open()) {
+                        this.say("\u00a77Spell " + (this.slot + 1) + " is locked.", 0xFFFFFF);
                         break;
                     }
-                    SkillNet.NET.sendToServer(new SkillNet.MsgWeaveSave(slot, g.toNBT()));
-                    dirty[slot] = false;
-                    if (pageMode) {
-                        pageMode = false;
-                    }
+                    SkillNet.NET.sendToServer(new SkillNet.MsgWeaveSave(this.slot, this.g.toNBT()));
+                    this.dirty[this.slot] = false;
+                    if (!this.pageMode) break;
+                    this.pageMode = false;
                     break;
                 }
-                case 1:
-                    if (data.hasKey("g" + slot)) {
-                        snapshot();
-                        edit[slot] = SpellGraph.fromNBT(data.getCompoundTag("g" + slot));
-                        g = edit[slot];
-                        name.setText(g.name);
-                        dirty[slot] = false;
-                        sel = -1;
-                    }
+                case 1: {
+                    if (!data.hasKey("g" + this.slot)) break;
+                    this.snapshot();
+                    this.edit[this.slot] = SpellGraph.fromNBT(data.getCompoundTag("g" + this.slot));
+                    this.g = this.edit[this.slot];
+                    this.name.setText(this.g.name);
+                    this.dirty[this.slot] = false;
+                    this.sel = -1;
                     break;
-                case 2:
-                    templates = true;
+                }
+                case 2: {
+                    this.templates = true;
                     break;
+                }
                 case 3: {
-                    String code = g.toCode();
+                    String code = this.g.toCode();
                     if (code.isEmpty()) {
-                        say("\u00a7cCould not encode spell.", 0xFFFFFF);
-                    } else {
-                        setClipboardString(code);
-                        say("\u00a7aCopied UA2: spell code to clipboard!", 0xFFFFFF);
+                        this.say("\u00a7cCould not encode spell.", 0xFFFFFF);
+                        break;
                     }
+                    GuiWeave.setClipboardString((String)code);
+                    this.say("\u00a7aCopied UA2: spell code to clipboard!", 0xFFFFFF);
                     break;
                 }
                 case 4: {
-                    SpellGraph imp = SpellGraph.fromCode(getClipboardString());
+                    SpellGraph imp = SpellGraph.fromCode(GuiWeave.getClipboardString());
                     if (imp == null) {
-                        say("\u00a7cClipboard does not hold a valid UA2: spell code.", 0xFFFFFF);
-                    } else {
-                        snapshot();
-                        edit[slot] = imp;
-                        g = edit[slot];
-                        name.setText(g.name);
-                        sel = -1;
-                        dirty[slot] = true;
-                        say("\u00a7aImported \u00a7f" + g.name + "\u00a7a — press Save to keep.", 0xFFFFFF);
+                        this.say("\u00a7cClipboard does not hold a valid UA2: spell code.", 0xFFFFFF);
+                        break;
                     }
+                    this.snapshot();
+                    this.edit[this.slot] = imp;
+                    this.g = this.edit[this.slot];
+                    this.name.setText(this.g.name);
+                    this.sel = -1;
+                    this.dirty[this.slot] = true;
+                    this.say("\u00a7aImported \u00a7f" + this.g.name + "\u00a7a \u2014 press Save to keep.", 0xFFFFFF);
                     break;
                 }
-                case 5:
-                    if (dirty[slot]) {
-                        say("\u00a7eSave the spell first, then print its blueprint (needs 1 paper).", 0xFFFFFF);
-                    } else {
-                        SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, slot, ""));
+                case 5: {
+                    if (this.dirty[this.slot]) {
+                        this.say("\u00a7eSave the spell first, then print its blueprint (needs 1 paper).", 0xFFFFFF);
+                        break;
                     }
+                    SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, this.slot, ""));
                     break;
-                case 6:
-                    if (g.blocks == null) {
-                        say("\u00a77Edited as nodes: there is no block view (Templates start a new block spell).", 0xFFFFFF);
-                    } else {
-                        mc.displayGuiScreen(GuiBlocks.from(slot, g, dirty[slot]));
+                }
+                case 6: {
+                    if (this.g.blocks == null) {
+                        this.say("\u00a77Edited as nodes: there is no block view (Templates start a new block spell).", 0xFFFFFF);
+                        break;
                     }
+                    this.mc.displayGuiScreen(GuiBlocks.from(this.slot, this.g, this.dirty[this.slot]));
                     break;
-                default:
-                    mc.displayGuiScreen(null);
-                    break;
+                }
+                default: {
+                    this.mc.displayGuiScreen(null);
+                }
             }
             return true;
         }
         return false;
     }
 
-    // ------------------------------------------------------------------ drawing
-    @Override
     public void drawScreen(int mx, int my, float pt) {
-        drawRect(0, 0, width, height, 0xE0100D0A);
-        // top bar
-        for (int t = 0; t < Magic.SPELLS; t++) {
-            boolean locked = t >= open(), cur = t == slot;
-            UiKit.rect(8 + t * 30, 6, 36 + t * 30, 20, locked ? 0xFF120F0B : cur ? 0xFF3A2E18 : 0xFF1E1912);
+        GuiWeave.drawRect((int)0, (int)0, (int)this.width, (int)this.height, (int)-535818998);
+        for (int t = 0; t < 6; ++t) {
+            boolean th;
+            boolean locked = t >= this.open();
+            boolean cur = t == this.slot;
+            boolean bl = th = !locked && UiKit.in(mx, my, 8 + t * 30, 6, 28, 14);
+            GuiWeave.pill(8 + t * 30, 6, 36 + t * 30, 20, cur ? -2052032 : (locked ? -14673390 : (th ? -7704512 : -12832220)));
+            this.drawGradientRect(9 + t * 30, 7, 35 + t * 30, 19, locked ? -15593717 : (cur ? -11912676 : -14015720), locked ? -15988216 : (cur ? -14410738 : -15462131));
             if (cur) {
-                UiKit.rect(8 + t * 30, 19, 36 + t * 30, 20, 0xFFE0B040);
+                GuiWeave.drawRect((int)(12 + t * 30), (int)18, (int)(32 + t * 30), (int)19, (int)-7286);
             }
-            String lab = locked ? "\u00a78" + Magic.SPELL_MAGIC[t] + "M" : (t + 1) + (dirty[t] ? "*" : "");
-            fontRenderer.drawStringWithShadow(lab, 22 + t * 30 - fontRenderer.getStringWidth(lab) / 2, 9, cur ? UiKit.GOLD_TEXT : UiKit.MUTED);
+            String lab = locked ? "\u00a78" + Magic.SPELL_MAGIC[t] + "M" : t + 1 + (this.dirty[t] ? "*" : "");
+            this.fontRenderer.drawStringWithShadow(lab, 22 + t * 30 - this.fontRenderer.getStringWidth(lab) / 2, 9.0f, cur ? 16769930 : 9208688);
         }
-        name.drawTextBox();
-        int max = SpellGraph.maxNodes(magic());
-        int mxn = data.getInteger("mx" + slot), lv = 1;
-        for (int i = 0; i < Magic.MASTERY.length; i++) {
-            if (mxn >= Magic.MASTERY[i]) {
-                lv = i + 1;
-            }
+        this.name.drawTextBox();
+        int max = SpellGraph.maxNodes(this.magic());
+        int mxn = data.getInteger("mx" + this.slot);
+        int lv = 1;
+        for (int i = 0; i < Magic.MASTERY.length; ++i) {
+            if (mxn < Magic.MASTERY[i]) continue;
+            lv = i + 1;
         }
-        int cost = Math.max(1, Math.round(g.cost() * (1F - 0.05F * (lv - 1))));
-        String[] roman = {"I", "II", "III", "IV", "V"};
-        String info = "Blocks " + (g.used() > max ? "\u00a7c" : "\u00a7f") + g.used() + "\u00a77/" + max + "   Mana \u00a7b" + cost
-                + "\u00a77   Cooldown \u00a7f" + String.format("%.1f", g.cooldown() / 20F) + "s\u00a77   Mastery \u00a76" + roman[lv - 1]
-                + (lv < 5 ? "\u00a78 (" + mxn + "/" + Magic.MASTERY[lv] + ")" : "");
-        fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", info, width - 16), 8, 23, 0xB0A890);
-        String title = pageMode ? "\u00a7dSPELL BLUEPRINT" : "\u00a7lSPELL WEAVE";
-        fontRenderer.drawStringWithShadow(title, width - 8 - fontRenderer.getStringWidth(title), 9, UiKit.GOLD_TEXT);
-        // canvas
-        UiKit.inset(cl() - 1, ct() - 1, cw() + 2, ch() + 2, 0xFF0C0B0A);
-        scissor(cl(), ct(), cw(), ch());
+        int cost = Math.max(1, Math.round((float)this.g.cost() * (1.0f - 0.05f * (float)(lv - 1))));
+        String[] roman = new String[]{"I", "II", "III", "IV", "V"};
+        String info = "Blocks " + (this.g.used() > max ? "\u00a7c" : "\u00a7f") + this.g.used() + "\u00a77/" + max + "   Mana \u00a7b" + cost + "\u00a77   Cooldown \u00a7f" + String.format("%.1f", Float.valueOf((float)this.g.cooldown() / 20.0f)) + "s\u00a77   Mastery \u00a76" + roman[lv - 1] + (lv < 5 ? "\u00a78 (" + mxn + "/" + Magic.MASTERY[lv] + ")" : "");
+        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", info, this.width - 16), 8.0f, 23.0f, 11577488);
+        String title = this.pageMode ? "\u00a7dSPELL BLUEPRINT" : "\u00a7lSPELL WEAVE";
+        this.fontRenderer.drawStringWithShadow(title, this.width - 8 - this.fontRenderer.getStringWidth(title), 9.0f, 16769930);
+        UiKit.inset(this.cl() - 1, this.ct() - 1, this.cw() + 2, this.ch() + 2, -15987958);
+        this.scissor(this.cl(), this.ct(), this.cw(), this.ch());
+        float tm = (float)(System.currentTimeMillis() % 3600000L) / 50.0f;
+        float ccx = (float)this.cl() + (float)this.cw() / 2.0f;
+        float ccy = (float)this.ct() + (float)this.ch() / 2.0f;
+        float cr = (float)Math.min(this.cw(), this.ch()) * 0.46f;
+        UiKit.magicCircle(0, ccx, ccy, cr, tm * 0.01f, 383823936);
+        UiKit.magicCircle(1, ccx, ccy, cr * 0.62f, -tm * 0.016f, 311455999);
         GlStateManager.pushMatrix();
-        GlStateManager.translate(cl(), ct(), 0);
-        GlStateManager.scale(zoom, zoom, 1);
-        GlStateManager.translate(-camX, -camY, 0);
-        grid();
-        for (int i = 0; i < g.nodes.size(); i++) {
-            Node n = g.nodes.get(i);
-            for (int k = 0; k < n.link.length; k++) {
+        GlStateManager.translate((float)this.cl(), (float)this.ct(), (float)0.0f);
+        GlStateManager.scale((float)this.zoom, (float)this.zoom, (float)1.0f);
+        GlStateManager.translate((float)(-this.camX), (float)(-this.camY), (float)0.0f);
+        this.grid();
+        for (int i = 0; i < this.g.nodes.size(); ++i) {
+            SpellGraph.Node n = this.g.nodes.get(i);
+            for (int k = 0; k < n.link.length; ++k) {
                 int l = n.link[k];
-                if (l < 0 || l / 16 >= g.nodes.size()) {
-                    continue;
-                }
-                Node s = g.nodes.get(l / 16);
+                if (l < 0 || l / 16 >= this.g.nodes.size()) continue;
+                SpellGraph.Node s = this.g.nodes.get(l / 16);
                 int type = n.def().in[k];
-                wire(s.x + nodeW(s), pinY(s, l % 16), n.x, pinY(n, k), PIN_RGB[type], type == X ? 2.4F : 1.8F);
+                float ax = s.x + this.nodeW(s);
+                float ay = this.pinY(s, l % 16);
+                float bx = n.x;
+                float by = this.pinY(n, k);
+                GuiWeave.wire(ax, ay, bx, by, SpellGraph.PIN_RGB[type], (type == 0 ? 2.4f : 1.8f) * 3.2f, 0.16f);
+                GuiWeave.wire(ax, ay, bx, by, SpellGraph.PIN_RGB[type], type == 0 ? 2.4f : 1.8f, 0.95f);
+                if (type != 0) continue;
+                GuiWeave.flow(ax, ay, bx, by, SpellGraph.PIN_RGB[type]);
             }
         }
-        if (wireFrom >= 0 && wireFrom < g.nodes.size()) {
-            Node s = g.nodes.get(wireFrom);
-            wire(s.x + nodeW(s), pinY(s, wireOut), wx(mx), wy(my), PIN_RGB[s.def().out[wireOut]], 2F);
+        if (this.wireFrom >= 0 && this.wireFrom < this.g.nodes.size()) {
+            SpellGraph.Node s = this.g.nodes.get(this.wireFrom);
+            GuiWeave.wire(s.x + this.nodeW(s), this.pinY(s, this.wireOut), this.wx(mx), this.wy(my), SpellGraph.PIN_RGB[s.def().out[this.wireOut]], 2.0f);
         }
-        int hoverNode = inCanvas(mx, my) ? nodeAt(wx(mx), wy(my)) : -1;
-        for (int i = 0; i < g.nodes.size(); i++) {
-            drawNode(g.nodes.get(i), i == sel, i == hoverNode);
+        int hoverNode = this.inCanvas(mx, my) ? this.nodeAt(this.wx(mx), this.wy(my)) : -1;
+        for (int i = 0; i < this.g.nodes.size(); ++i) {
+            this.drawNode(this.g.nodes.get(i), i == this.sel, i == hoverNode);
         }
         GlStateManager.popMatrix();
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
-        if (g.nodes.isEmpty()) {
+        GL11.glDisable((int)3089);
+        if (this.g.nodes.isEmpty()) {
             String h = "Add an On Cast event (Events list), then a Cast Shape (Actions), and wire them.";
-            fontRenderer.drawString(h, cl() + cw() / 2 - fontRenderer.getStringWidth(h) / 2, ct() + ch() / 2, UiKit.FAINT);
+            this.fontRenderer.drawString(h, this.cl() + this.cw() / 2 - this.fontRenderer.getStringWidth(h) / 2, this.ct() + this.ch() / 2, 8022608);
         }
-        drawRight(mx, my);
-        // bottom bar
-        int by = height - BOTTOM;
-        for (int i = 0; i < BTN.length; i++) {
-            boolean h = UiKit.in(mx, my, btnX(i), by, btnW(), 16);
-            boolean on = i != 0 || dirty[slot];
-            UiKit.button(fontRenderer, btnX(i), by, btnW(), 16, UiKit.fit(fontRenderer, "", i == 0 && !dirty[slot] ? "Saved" : BTN[i], btnW() - 4), on,
-                    h ? 1 : 0,
-                    i == 0 ? 0x7FC83A : i == BTN.length - 1 ? 0xE05050 : i == 3 ? 0xB070FF : 0xE0B040);
+        this.drawRight(mx, my);
+        int by = this.height - 22;
+        for (int i = 0; i < BTN.length; ++i) {
+            boolean h = UiKit.in(mx, my, this.btnX(i), by, this.btnW(), 16);
+            boolean on = i != 0 || this.dirty[this.slot];
+            UiKit.button(this.fontRenderer, this.btnX(i), by, this.btnW(), 16, UiKit.fit(this.fontRenderer, "", i == 0 && !this.dirty[this.slot] ? "Saved" : BTN[i], this.btnW() - 4), on, h ? 1.0f : 0.0f, i == 0 ? 8374330 : (i == BTN.length - 1 ? 0xE05050 : (i == 3 ? 11563263 : 14725184)));
         }
-        int tx = btnX(BTN.length) + 4;
-        String bad = g.check(magic(), Math.max(1, data.getInteger("runes")));
-        String line = Minecraft.getSystemTime() < msgUntil ? msg : bad != null ? "\u00a7c" + bad
-                : "\u00a78Drag pins to wire. Right-click: delete. Wheel: zoom. Ctrl+Z: undo.";
-        fontRenderer.drawString(UiKit.fit(fontRenderer, "", line, width - tx - 6), tx, by + 4, msgColor);
-        if (templates) {
-            int tx2 = width / 2 - 70, ty = height / 2 - TEMPLATE.length * 7 - 8;
-            UiKit.panel(tx2, ty, 140, 22 + TEMPLATE.length * 14);
-            fontRenderer.drawStringWithShadow("Templates", tx2 + 8, ty + 6, UiKit.GOLD_TEXT);
-            for (int i = 0; i < TEMPLATE.length; i++) {
+        int tx = this.btnX(BTN.length) + 4;
+        String bad = this.g.check(this.magic(), Math.max(1, data.getInteger("runes")));
+        String line = Minecraft.getSystemTime() < this.msgUntil ? this.msg : (bad != null ? "\u00a7c" + bad : "\u00a78Drag pins to wire. Right-click: delete. Wheel: zoom. Ctrl+Z: undo.");
+        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", line, this.width - tx - 6), tx, by + 4, this.msgColor);
+        if (this.templates) {
+            int tx2 = this.width / 2 - 70;
+            int ty = this.height / 2 - SpellGraph.TEMPLATE.length * 7 - 8;
+            UiKit.panel(tx2, ty, 140, 22 + SpellGraph.TEMPLATE.length * 14);
+            this.fontRenderer.drawStringWithShadow("Templates", tx2 + 8, ty + 6, 16769930);
+            for (int i = 0; i < SpellGraph.TEMPLATE.length; ++i) {
                 boolean h = UiKit.in(mx, my, tx2 + 4, ty + 18 + i * 14, 132, 13);
-                UiKit.button(fontRenderer, tx2 + 4, ty + 18 + i * 14, 132, 13, TEMPLATE[i], true, h ? 1 : 0, 0xB070FF);
+                UiKit.button(this.fontRenderer, tx2 + 4, ty + 18 + i * 14, 132, 13, SpellGraph.TEMPLATE[i], true, h ? 1.0f : 0.0f, 11563263);
             }
         }
         super.drawScreen(mx, my, pt);
-        tooltips(mx, my, hoverNode);
+        this.tooltips(mx, my, hoverNode);
     }
 
     private void tooltips(int mx, int my, int hoverNode) {
-        if (templates) {
+        if (this.templates) {
             return;
         }
-        if (inCanvas(mx, my)) {
-            float x = wx(mx), y = wy(my);
-            int[] ip = inAt(x, y), op = outAt(x, y);
+        if (this.inCanvas(mx, my)) {
+            float x = this.wx(mx);
+            float y = this.wy(my);
+            int[] ip = this.inAt(x, y);
+            int[] op = this.outAt(x, y);
             if (op != null) {
-                Def d = g.nodes.get(op[0]).def();
-                drawHoveringText(Arrays.asList("\u00a7f" + d.outName[op[1]], "\u00a77" + PIN_NAME[d.out[op[1]]] + " output: drag to an input"), mx, my);
+                SpellGraph.Def d = this.g.nodes.get(op[0]).def();
+                this.drawHoveringText(Arrays.asList("\u00a7f" + d.outName[op[1]], "\u00a77" + SpellGraph.PIN_NAME[d.out[op[1]]] + " output: drag to an input"), mx, my);
             } else if (ip != null) {
-                Def d = g.nodes.get(ip[0]).def();
-                drawHoveringText(Arrays.asList("\u00a7f" + d.inName[ip[1]], "\u00a77" + PIN_NAME[d.in[ip[1]]] + " input"
-                        + (d.in[ip[1]] == X ? "" : " (empty = a sensible default)")), mx, my);
-            } else if (hoverNode >= 0 && dragNode < 0) {
-                Def d = g.nodes.get(hoverNode).def();
-                List<String> t = new ArrayList<>();
+                SpellGraph.Def d = this.g.nodes.get(ip[0]).def();
+                this.drawHoveringText(Arrays.asList("\u00a7f" + d.inName[ip[1]], "\u00a77" + SpellGraph.PIN_NAME[d.in[ip[1]]] + " input" + (d.in[ip[1]] == 0 ? "" : " (empty = a sensible default)")), mx, my);
+            } else if (hoverNode >= 0 && this.dragNode < 0) {
+                SpellGraph.Def d = this.g.nodes.get(hoverNode).def();
+                ArrayList<String> t = new ArrayList<String>();
                 t.add("\u00a7f" + d.name);
-                t.addAll(fontRenderer.listFormattedStringToWidth("\u00a77" + d.desc, 180));
-                drawHoveringText(t, mx, my);
+                t.addAll(this.fontRenderer.listFormattedStringToWidth("\u00a77" + d.desc, 180));
+                this.drawHoveringText(t, mx, my);
             }
             return;
         }
-        if (mx >= px()) {
-            List<Def> l = catList();
-            int rows = listRows();
-            for (int r = 0; r < rows && r + listScroll < l.size(); r++) {
-                if (UiKit.in(mx, my, px(), TOP + 4 + 16 + r * 12, RIGHT, 11)) {
-                    Def d = l.get(r + listScroll);
-                    List<String> t = new ArrayList<>();
-                    t.add("\u00a7f" + d.name);
-                    t.addAll(fontRenderer.listFormattedStringToWidth("\u00a77" + d.desc, 180));
-                    drawHoveringText(t, mx, my);
-                }
+        if (mx >= this.px()) {
+            List<SpellGraph.Def> l = this.catList();
+            int rows = this.listRows();
+            for (int r = 0; r < rows && r + this.listScroll < l.size(); ++r) {
+                if (!UiKit.in(mx, my, this.px(), 54 + r * 12, 140, 11)) continue;
+                SpellGraph.Def d = l.get(r + this.listScroll);
+                ArrayList<String> t = new ArrayList<String>();
+                t.add("\u00a7f" + d.name);
+                t.addAll(this.fontRenderer.listFormattedStringToWidth("\u00a77" + d.desc, 180));
+                this.drawHoveringText(t, mx, my);
             }
         }
     }
 
     private void drawRight(int mx, int my) {
-        int px = px(), py = TOP + 4;
-        UiKit.inset(px - 2, py - 2, RIGHT + 4, height - TOP - BOTTOM - 8, 0xFF0C0B0A);
-        for (int c = 0; c < CAT.length; c++) {
-            boolean cur = c == cat;
-            UiKit.rect(px + c * 35, py, px + c * 35 + 34, py + 13, cur ? 0xFF000000 | darker(CAT_RGB[c]) : 0xFF1A1612);
-            UiKit.rect(px + c * 35, py + 12, px + c * 35 + 34, py + 13, 0xFF000000 | CAT_RGB[c]);
-            String s = CAT[c];
-            fontRenderer.drawString(UiKit.fit(fontRenderer, "", s, 32), px + c * 35 + 17 - Math.min(32, fontRenderer.getStringWidth(s)) / 2, py + 3,
-                    cur ? 0xFFFFFF : UiKit.MUTED);
+        int y;
+        int y2;
+        int px = this.px();
+        int py = 38;
+        UiKit.inset(px - 2, py - 2, 144, this.height - 34 - 22 - 8, -15987958);
+        for (int c = 0; c < SpellGraph.CAT.length; ++c) {
+            boolean cur = c == this.cat;
+            this.drawGradientRect(px + c * 35, py, px + c * 35 + 34, py + 13, cur ? UiKit.blend(0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[c]), 0xFF000000 | SpellGraph.CAT_RGB[c], 0.4f) : -14541803, cur ? 0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[c]) : -15462131);
+            UiKit.rect(px + c * 35, py + (cur ? 11 : 12), px + c * 35 + 34, py + 13, 0xFF000000 | SpellGraph.CAT_RGB[c]);
+            String s = SpellGraph.CAT[c];
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", s, 32), px + c * 35 + 17 - Math.min(32, this.fontRenderer.getStringWidth(s)) / 2, py + 3, cur ? 0xFFFFFF : 9208688);
         }
-        List<Def> l = catList();
-        int rows = listRows();
-        listScroll = Math.min(listScroll, Math.max(0, l.size() - rows));
-        for (int r = 0; r < rows && r + listScroll < l.size(); r++) {
-            Def d = l.get(r + listScroll);
-            int y = py + 16 + r * 12;
-            boolean h = UiKit.in(mx, my, px, y, RIGHT, 11);
-            UiKit.rect(px, y, px + RIGHT, y + 11, h ? 0xFF2E2618 : 0xFF17130F);
-            UiKit.rect(px, y, px + 2, y + 11, 0xFF000000 | CAT_RGB[d.cat]);
-            fontRenderer.drawString("+ " + d.name, px + 5, y + 2, h ? 0xFFFFFF : 0xD6CCB4);
+        List<SpellGraph.Def> l = this.catList();
+        int rows = this.listRows();
+        this.listScroll = Math.min(this.listScroll, Math.max(0, l.size() - rows));
+        for (int r = 0; r < rows && r + this.listScroll < l.size(); ++r) {
+            int y3;
+            SpellGraph.Def d = l.get(r + this.listScroll);
+            boolean h = UiKit.in(mx, my, px, y3 = py + 16 + r * 12, 140, 11);
+            this.drawGradientRect(px, y3, px + 140, y3 + 11, h ? UiKit.blend(-13752808, 0xFF000000 | SpellGraph.CAT_RGB[d.cat], 0.25f) : -14936302, h ? -13752808 : -15462131);
+            UiKit.rect(px, y3, px + 2 + (h ? 1 : 0), y3 + 11, 0xFF000000 | SpellGraph.CAT_RGB[d.cat]);
+            this.fontRenderer.drawString("+ " + d.name, px + 5, y3 + 2, h ? 0xFFFFFF : 14077108);
         }
         if (l.size() > rows) {
-            fontRenderer.drawString("\u00a78wheel: more", px + RIGHT - 52, py + 16 + rows * 12 - 1, 0);
+            this.fontRenderer.drawString("\u00a78wheel: more", px + 140 - 52, py + 16 + rows * 12 - 1, 0);
         }
-        // inspector
-        int iy = inspectorY();
-        UiKit.rect(px, iy - 3, px + RIGHT, iy - 2, UiKit.GOLD_EDGE);
-        if (sel < 0 || sel >= g.nodes.size()) {
-            fontRenderer.drawSplitString("\u00a77Click a node to edit its settings.", px + 2, iy + 2, RIGHT - 4, 0xFFFFFF);
+        int iy = this.inspectorY();
+        UiKit.rect(px, iy - 3, px + 140, iy - 2, -9741770);
+        if (this.sel < 0 || this.sel >= this.g.nodes.size()) {
+            this.fontRenderer.drawSplitString("\u00a77Click a node to edit its settings.", px + 2, iy + 2, 136, 0xFFFFFF);
             return;
         }
-        Node n = g.nodes.get(sel);
-        Def d = n.def();
-        fontRenderer.drawStringWithShadow(d.name, px + 2, iy + 2, 0xFF000000 | CAT_RGB[d.cat]);
-        List<String> desc = fontRenderer.listFormattedStringToWidth(d.desc, RIGHT - 4);
-        for (int i = 0; i < Math.min(1, desc.size()); i++) {
-            fontRenderer.drawString(UiKit.fit(fontRenderer, "", desc.get(i), RIGHT - 4), px + 2, iy + 14, UiKit.FAINT);
+        SpellGraph.Node n = this.g.nodes.get(this.sel);
+        SpellGraph.Def d = n.def();
+        this.fontRenderer.drawStringWithShadow(d.name, px + 2, iy + 2, 0xFF000000 | SpellGraph.CAT_RGB[d.cat]);
+        List desc = this.fontRenderer.listFormattedStringToWidth(d.desc, 136);
+        for (int i = 0; i < Math.min(1, desc.size()); ++i) {
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", (String)desc.get(i), 136), px + 2, iy + 14, 8022608);
         }
         int y0 = iy + 30;
-        for (int i = 0; i < d.params.length; i++) {
-            int y = y0 + i * 13;
-            if (y > height - BOTTOM - 16) {
-                break;
-            }
-            fontRenderer.drawString(UiKit.fit(fontRenderer, "", d.params[i].name, 50), px + 2, y + 2, UiKit.MUTED);
-            String v = show(n, i);
-            fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", v, RIGHT - 88), px + 54, y + 2, 0xFFFFFF);
-            boolean hm = UiKit.in(mx, my, px + RIGHT - 30, y, 12, 11), hp = UiKit.in(mx, my, px + RIGHT - 15, y, 12, 11);
-            UiKit.button(fontRenderer, px + RIGHT - 30, y, 12, 11, "<", true, hm ? 1 : 0, 0xE0B040);
-            UiKit.button(fontRenderer, px + RIGHT - 15, y, 12, 11, ">", true, hp ? 1 : 0, 0xE0B040);
+        for (int i = 0; i < d.params.length && (y2 = y0 + i * 13) <= this.height - 22 - 16; ++i) {
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", d.params[i].name, 50), px + 2, y2 + 2, 9208688);
+            String v = this.show(n, i);
+            this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", v, 52), px + 54, y2 + 2, 0xFFFFFF);
+            boolean hm = UiKit.in(mx, my, px + 140 - 30, y2, 12, 11);
+            boolean hp = UiKit.in(mx, my, px + 140 - 15, y2, 12, 11);
+            UiKit.button(this.fontRenderer, px + 140 - 30, y2, 12, 11, "<", true, hm ? 1.0f : 0.0f, 14725184);
+            UiKit.button(this.fontRenderer, px + 140 - 15, y2, 12, 11, ">", true, hp ? 1.0f : 0.0f, 14725184);
         }
-        if (n.type == SHAPE) {
-            int y = y0 + d.params.length * 13 + 2;
-            if (y < height - BOTTOM - 20) {
-                String sd = Magic.SHAPE_DESC[Math.max(0, Math.min(Magic.SHAPE.length - 1, n.p[0]))];
-                fontRenderer.drawSplitString("\u00a78" + sd, px + 2, y, RIGHT - 4, 0xFFFFFF);
-            }
+        if (n.type == 40 && (y = y0 + d.params.length * 13 + 2) < this.height - 22 - 20) {
+            String sd = Magic.SHAPE_DESC[Math.max(0, Math.min(Magic.SHAPE.length - 1, n.p[0]))];
+            this.fontRenderer.drawSplitString("\u00a78" + sd, px + 2, y, 136, 0xFFFFFF);
         }
     }
 
-    private void drawNode(Node n, boolean selected, boolean hover) {
-        Def d = n.def();
-        int w = nodeW(n), h = nodeH(n);
-        int col = 0xFF000000 | CAT_RGB[d.cat];
-        drawRect(n.x - 1, n.y - 1, n.x + w + 1, n.y + h + 1, selected ? 0xFFFFFFFF : hover ? 0xFF8A7A5A : 0xFF000000);
-        drawRect(n.x, n.y, n.x + w, n.y + h, 0xF01E1A16);
-        drawRect(n.x, n.y, n.x + w, n.y + HEAD - 1, 0xFF000000 | darker(CAT_RGB[d.cat]));
-        drawRect(n.x, n.y + HEAD - 2, n.x + w, n.y + HEAD - 1, col);
-        fontRenderer.drawStringWithShadow(d.name, n.x + 4, n.y + 2, 0xFFFFFF);
-        for (int k = 0; k < d.in.length; k++) {
-            int py = pinY(n, k);
-            pin(n.x, py, PIN_RGB[d.in[k]], d.in[k] == X, n.link[k] >= 0);
-            fontRenderer.drawString(d.inName[k], n.x + 5, py - 4, 0xB0A890);
+    private void drawNode(SpellGraph.Node n, boolean selected, boolean hover) {
+        int py;
+        int k;
+        SpellGraph.Def d = n.def();
+        int w = this.nodeW(n);
+        int h = this.nodeH(n);
+        int col = 0xFF000000 | SpellGraph.CAT_RGB[d.cat];
+        if (selected) {
+            float pu = 0.6f + 0.4f * (float)Math.sin((double)System.currentTimeMillis() / 220.0);
+            GuiWeave.drawRect((int)(n.x - 3), (int)(n.y - 3), (int)(n.x + w + 3), (int)(n.y + h + 3), (int)(Math.round(48.0f * pu) << 24 | 0xFFE070));
         }
-        for (int k = 0; k < d.out.length; k++) {
-            int py = pinY(n, k);
-            pin(n.x + w, py, PIN_RGB[d.out[k]], d.out[k] == X, true);
-            fontRenderer.drawString(d.outName[k], n.x + w - 5 - fontRenderer.getStringWidth(d.outName[k]), py - 4, 0xB0A890);
+        GuiWeave.pill(n.x + 1, n.y + 2, n.x + w + 3, n.y + h + 4, 0x60000000);
+        GuiWeave.pill(n.x - 1, n.y - 1, n.x + w + 1, n.y + h + 1, selected ? -8080 : (hover ? -7701926 : -16777216));
+        this.drawGradientRect(n.x, n.y, n.x + w, n.y + h, -266067943, -267120112);
+        this.drawGradientRect(n.x, n.y, n.x + w, n.y + 13 - 1, UiKit.blend(0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[d.cat]), col, 0.45f), 0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[d.cat]));
+        GuiWeave.drawRect((int)n.x, (int)n.y, (int)(n.x + w), (int)(n.y + 1), (int)UiKit.blend(col, -1, 0.3f));
+        GuiWeave.drawRect((int)n.x, (int)(n.y + 13 - 2), (int)(n.x + w), (int)(n.y + 13 - 1), (int)col);
+        this.fontRenderer.drawStringWithShadow(d.name, n.x + 4, n.y + 2, 0xFFFFFF);
+        for (k = 0; k < d.in.length; ++k) {
+            py = this.pinY(n, k);
+            this.pin(n.x, py, SpellGraph.PIN_RGB[d.in[k]], d.in[k] == 0, n.link[k] >= 0);
+            this.fontRenderer.drawString(d.inName[k], n.x + 5, py - 4, 11577488);
         }
-        int y = n.y + HEAD + Math.max(d.in.length, d.out.length) * ROW + 1;
-        for (String l : summary(n)) {
-            fontRenderer.drawString(l, n.x + 4, y, 0xE8D8A8);
-            y += ROW;
+        for (k = 0; k < d.out.length; ++k) {
+            py = this.pinY(n, k);
+            this.pin(n.x + w, py, SpellGraph.PIN_RGB[d.out[k]], d.out[k] == 0, true);
+            this.fontRenderer.drawString(d.outName[k], n.x + w - 5 - this.fontRenderer.getStringWidth(d.outName[k]), py - 4, 11577488);
+        }
+        int y = n.y + 13 + Math.max(d.in.length, d.out.length) * 10 + 1;
+        for (String l : this.summary(n)) {
+            this.fontRenderer.drawString(l, n.x + 4, y, 15259816);
+            y += 10;
         }
     }
 
     private void pin(int x, int y, int rgb, boolean exec, boolean filled) {
         int c = 0xFF000000 | rgb;
         if (exec) {
-            drawRect(x - 3, y - 3, x + 3, y + 3, 0xFF000000);
-            drawRect(x - 2, y - 2, x + 2, y + 2, filled ? c : 0xFF302A22);
+            GuiWeave.drawRect((int)(x - 3), (int)(y - 3), (int)(x + 3), (int)(y + 3), (int)-16777216);
+            GuiWeave.drawRect((int)(x - 2), (int)(y - 2), (int)(x + 2), (int)(y + 2), (int)(filled ? c : -13620702));
         } else {
-            drawRect(x - 3, y - 2, x + 3, y + 2, 0xFF000000);
-            drawRect(x - 2, y - 3, x + 2, y + 3, 0xFF000000);
-            drawRect(x - 2, y - 1, x + 2, y + 1, filled ? c : 0xFF302A22);
-            drawRect(x - 1, y - 2, x + 1, y + 2, filled ? c : 0xFF302A22);
+            GuiWeave.drawRect((int)(x - 3), (int)(y - 2), (int)(x + 3), (int)(y + 2), (int)-16777216);
+            GuiWeave.drawRect((int)(x - 2), (int)(y - 3), (int)(x + 2), (int)(y + 3), (int)-16777216);
+            GuiWeave.drawRect((int)(x - 2), (int)(y - 1), (int)(x + 2), (int)(y + 1), (int)(filled ? c : -13620702));
+            GuiWeave.drawRect((int)(x - 1), (int)(y - 2), (int)(x + 1), (int)(y + 2), (int)(filled ? c : -13620702));
         }
     }
 
     private void grid() {
+        boolean major;
         int step = 20;
-        float x0 = camX - camX % step - step, y0 = camY - camY % step - step;
-        float x1 = camX + cw() / zoom + step, y1 = camY + ch() / zoom + step;
-        for (float x = x0; x < x1; x += step) {
-            drawRect(Math.round(x), Math.round(y0), Math.round(x) + 1, Math.round(y1), 0x14FFFFFF);
+        float x0 = this.camX - this.camX % (float)step - (float)step;
+        float y0 = this.camY - this.camY % (float)step - (float)step;
+        float x1 = this.camX + (float)this.cw() / this.zoom + (float)step;
+        float y1 = this.camY + (float)this.ch() / this.zoom + (float)step;
+        for (float x = x0; x < x1; x += (float)step) {
+            major = Math.round(x) % (step * 5) == 0;
+            GuiWeave.drawRect((int)Math.round(x), (int)Math.round(y0), (int)(Math.round(x) + 1), (int)Math.round(y1), (int)(major ? 618709120 : 0xFFFFFFF));
         }
-        for (float y = y0; y < y1; y += step) {
-            drawRect(Math.round(x0), Math.round(y), Math.round(x1), Math.round(y) + 1, 0x14FFFFFF);
+        for (float y = y0; y < y1; y += (float)step) {
+            major = Math.round(y) % (step * 5) == 0;
+            GuiWeave.drawRect((int)Math.round(x0), (int)Math.round(y), (int)Math.round(x1), (int)(Math.round(y) + 1), (int)(major ? 618709120 : 0xFFFFFFF));
         }
     }
 
     private static void wire(float x1, float y1, float x2, float y2, int rgb, float width) {
-        float k = Math.max(25, Math.abs(x2 - x1) * 0.5F);
+        GuiWeave.wire(x1, y1, x2, y2, rgb, width, 0.9f);
+    }
+
+    private static float[] bez(float x1, float y1, float x2, float y2, float s) {
+        float k = Math.max(25.0f, Math.abs(x2 - x1) * 0.5f);
+        float u = 1.0f - s;
+        return new float[]{u * u * u * x1 + 3.0f * u * u * s * (x1 + k) + 3.0f * u * s * s * (x2 - k) + s * s * s * x2, u * u * u * y1 + 3.0f * u * u * s * y1 + 3.0f * u * s * s * y2 + s * s * s * y2};
+    }
+
+    private static void flow(float x1, float y1, float x2, float y2, int rgb) {
+        float len = Math.abs(x2 - x1) + Math.abs(y2 - y1) + 1.0f;
+        int n = Math.max(1, Math.round(len / 40.0f));
+        float ph = (float)(System.currentTimeMillis() % 100000L) / 1000.0f * 40.0f / len;
         GlStateManager.disableTexture2D();
         GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        GL11.glEnable(GL11.GL_LINE_SMOOTH);
-        GL11.glLineWidth(width * Math.max(1, new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor() / 2F));
+        GlStateManager.blendFunc((GlStateManager.SourceFactor)GlStateManager.SourceFactor.SRC_ALPHA, (GlStateManager.DestFactor)GlStateManager.DestFactor.ONE);
         Tessellator t = Tessellator.getInstance();
         BufferBuilder b = t.getBuffer();
-        b.begin(GL11.GL_LINE_STRIP, DefaultVertexFormats.POSITION_COLOR);
-        float r = (rgb >> 16 & 255) / 255F, g = (rgb >> 8 & 255) / 255F, bl = (rgb & 255) / 255F;
-        for (int i = 0; i <= 24; i++) {
-            float s = i / 24F, u = 1 - s;
-            float x = u * u * u * x1 + 3 * u * u * s * (x1 + k) + 3 * u * s * s * (x2 - k) + s * s * s * x2;
-            float y = u * u * u * y1 + 3 * u * u * s * y1 + 3 * u * s * s * y2 + s * s * s * y2;
-            b.pos(x, y, 0).color(r, g, bl, 0.9F).endVertex();
+        b.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        float r = Math.min(1.0f, (float)(rgb >> 16 & 0xFF) / 255.0f + 0.3f);
+        float g = Math.min(1.0f, (float)(rgb >> 8 & 0xFF) / 255.0f + 0.3f);
+        float bl = Math.min(1.0f, (float)(rgb & 0xFF) / 255.0f + 0.3f);
+        for (int i = 0; i < n; ++i) {
+            float sp = (ph + (float)i / (float)n) % 1.0f;
+            float[] p = GuiWeave.bez(x1, y1, x2, y2, sp);
+            for (int k = 0; k < 2; ++k) {
+                float rr = k == 0 ? 3.2f : 1.4f;
+                float al = k == 0 ? 0.35f : 1.0f;
+                b.pos(p[0] - rr, p[1] + rr, 0.0).color(r, g, bl, al).endVertex();
+                b.pos(p[0] + rr, p[1] + rr, 0.0).color(r, g, bl, al).endVertex();
+                b.pos(p[0] + rr, p[1] - rr, 0.0).color(r, g, bl, al).endVertex();
+                b.pos(p[0] - rr, p[1] - rr, 0.0).color(r, g, bl, al).endVertex();
+            }
         }
         t.draw();
-        GL11.glDisable(GL11.GL_LINE_SMOOTH);
-        GL11.glLineWidth(1F);
+        GlStateManager.blendFunc((GlStateManager.SourceFactor)GlStateManager.SourceFactor.SRC_ALPHA, (GlStateManager.DestFactor)GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.enableTexture2D();
+    }
+
+    private static void wire(float x1, float y1, float x2, float y2, int rgb, float width, float alpha) {
+        float k = Math.max(25.0f, Math.abs(x2 - x1) * 0.5f);
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+        GL11.glEnable((int)2848);
+        GL11.glLineWidth((float)(width * Math.max(1.0f, (float)new ScaledResolution(Minecraft.getMinecraft()).getScaleFactor() / 2.0f)));
+        Tessellator t = Tessellator.getInstance();
+        BufferBuilder b = t.getBuffer();
+        b.begin(3, DefaultVertexFormats.POSITION_COLOR);
+        float r = (float)(rgb >> 16 & 0xFF) / 255.0f;
+        float g = (float)(rgb >> 8 & 0xFF) / 255.0f;
+        float bl = (float)(rgb & 0xFF) / 255.0f;
+        for (int i = 0; i <= 24; ++i) {
+            float s = (float)i / 24.0f;
+            float u = 1.0f - s;
+            float x = u * u * u * x1 + 3.0f * u * u * s * (x1 + k) + 3.0f * u * s * s * (x2 - k) + s * s * s * x2;
+            float y = u * u * u * y1 + 3.0f * u * u * s * y1 + 3.0f * u * s * s * y2 + s * s * s * y2;
+            b.pos(x, y, 0.0).color(r, g, bl, alpha).endVertex();
+        }
+        t.draw();
+        GL11.glDisable((int)2848);
+        GL11.glLineWidth((float)1.0f);
         GlStateManager.enableTexture2D();
     }
 
     private void scissor(int x, int y, int w, int h) {
-        int sf = new ScaledResolution(mc).getScaleFactor();
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(Math.max(0, x * sf), Math.max(0, mc.displayHeight - (y + h) * sf), Math.max(0, w * sf), Math.max(0, h * sf));
+        int sf = new ScaledResolution(this.mc).getScaleFactor();
+        GL11.glEnable((int)3089);
+        GL11.glScissor((int)Math.max(0, x * sf), (int)Math.max(0, this.mc.displayHeight - (y + h) * sf), (int)Math.max(0, w * sf), (int)Math.max(0, h * sf));
+    }
+
+    private static void pill(int x, int y, int x2, int y2, int col) {
+        GuiWeave.drawRect((int)(x + 1), (int)y, (int)(x2 - 1), (int)y2, (int)col);
+        GuiWeave.drawRect((int)x, (int)(y + 1), (int)(x + 1), (int)(y2 - 1), (int)col);
+        GuiWeave.drawRect((int)(x2 - 1), (int)(y + 1), (int)x2, (int)(y2 - 1), (int)col);
     }
 
     private static int darker(int rgb) {
-        int r = (rgb >> 16 & 255) * 2 / 5, g = (rgb >> 8 & 255) * 2 / 5, b = (rgb & 255) * 2 / 5;
+        int r = (rgb >> 16 & 0xFF) * 2 / 5;
+        int g = (rgb >> 8 & 0xFF) * 2 / 5;
+        int b = (rgb & 0xFF) * 2 / 5;
         return r << 16 | g << 8 | b;
     }
 }
+

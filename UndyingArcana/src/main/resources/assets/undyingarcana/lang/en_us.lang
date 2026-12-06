@@ -227,6 +227,7 @@ item.undyingarcana.blueprint_thunderclap.name=Relic Blueprint: Thunderclap
 
 entity.undyingarcana.zombie.name=Zombie
 entity.undyingarcana.acid_spit.name=Acid Spit
+entity.undyingarcana.arcanist.name=Wandering Mage
 key.undyingarcana.stats=Character (stats and build)
 key.undyingarcana.journal=Quest Journal
 item.undyingarcana.soul_coin.name=Soul Coin
@@ -449,7 +450,8 @@ key.undyingarcana.skill_quick=Skill: Quick
 key.undyingarcana.skill_heavy=Skill: Heavy (hold to charge)
 key.undyingarcana.skill_art=Skill: Art
 key.undyingarcana.parry=Parry / Guard (hold)
-key.undyingarcana.spellcast=Cast spell (hold + 1-6)
+key.undyingarcana.lockon=Target Lock-On (or Middle-Click)
+key.undyingarcana.spellcast=Spell Mode (tap) / Spell Wheel (hold)
 item.undyingarcana.waterskin.name=Waterskin
 item.undyingarcana.iron_canteen.name=Iron Canteen
 item.undyingarcana.purified_water.name=Purified Water
@@ -470,3 +472,7 @@ item.undyingarcana.arcane_scroll.name=Arcane Scroll
 
 tile.undyingarcana.soul_shrine.name=Soul Shrine
 item.undyingarcana.recall_scroll.name=Recall Scroll
+item.undyingarcana.arm_wraps_iron.name=Iron Hand Wraps
+item.undyingarcana.arm_wraps_steel.name=Steel Hand Wraps
+item.undyingarcana.arm_wraps_arcane.name=Arcane Hand Wraps
+item.undyingarcana.arm_wraps_soulforged.name=Soulforged Hand Wraps

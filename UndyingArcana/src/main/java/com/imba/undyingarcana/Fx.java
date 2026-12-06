@@ -1,125 +1,204 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.SkillNet;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.network.play.server.SPacketAnimation;
+import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvent;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 
-/** Server-side VFX / SFX emitter. The client draws every effect itself (FxClient) from one small packet. */
 public final class Fx {
-    // ---- effect kinds
-    public static final int SLASH = 0, XSLASH = 1, RING = 2, NOVA = 3, BEAM = 4, EXPLOSION = 5, PILLAR = 6, SPIRAL = 7,
-            GATHER = 8, DASH = 9, IMPACT = 10, METEOR = 11, RUNES = 12, FIELD = 13, CRESCENT = 14, LIGHTNING = 15,
-            SPIKES = 16, DEBRIS = 17, HEAL = 18, AURA = 19, TIERUP = 20, SPIN = 21, BARRAGE = 22, FLASH = 23;
-    // glow-geometry only kinds (FxMesh)
-    public static final int M_SWORD = 30, M_SPEAR = 31, M_CRACK = 32, M_VORTEX = 33, M_DOME = 34, M_WALL = 35, M_ORB = 36, M_BOLT = 37;
-    // screen effects for nearby players
-    public static final int SCREEN_FLASH = 50, VIGNETTE = 51;
-
-    // ---- elements (colour palettes)
-    public static final int STEEL = 0, FIRE = 1, ICE = 2, LIGHTNING_E = 3, NECRO = 4, EARTH = 5, SORCERY = 6, HEALING = 7,
-            ARCANE = 8, BLOOD = 9, SHADOW = 10, WIND = 11, HOLY = 12, POISON = 13;
+    public static final int SLASH = 0;
+    public static final int XSLASH = 1;
+    public static final int RING = 2;
+    public static final int NOVA = 3;
+    public static final int BEAM = 4;
+    public static final int EXPLOSION = 5;
+    public static final int PILLAR = 6;
+    public static final int SPIRAL = 7;
+    public static final int GATHER = 8;
+    public static final int DASH = 9;
+    public static final int IMPACT = 10;
+    public static final int METEOR = 11;
+    public static final int RUNES = 12;
+    public static final int FIELD = 13;
+    public static final int CRESCENT = 14;
+    public static final int LIGHTNING = 15;
+    public static final int SPIKES = 16;
+    public static final int DEBRIS = 17;
+    public static final int HEAL = 18;
+    public static final int AURA = 19;
+    public static final int TIERUP = 20;
+    public static final int SPIN = 21;
+    public static final int BARRAGE = 22;
+    public static final int FLASH = 23;
+    public static final int SPELL_HIT = 24;
+    public static final int ULTIMATE = 25;
+    public static final int M_SWORD = 30;
+    public static final int M_SPEAR = 31;
+    public static final int M_CRACK = 32;
+    public static final int M_VORTEX = 33;
+    public static final int M_DOME = 34;
+    public static final int M_WALL = 35;
+    public static final int M_ORB = 36;
+    public static final int M_BOLT = 37;
+    public static final int SCREEN_FLASH = 50;
+    public static final int VIGNETTE = 51;
+    public static final int STEEL = 0;
+    public static final int FIRE = 1;
+    public static final int ICE = 2;
+    public static final int LIGHTNING_E = 3;
+    public static final int NECRO = 4;
+    public static final int EARTH = 5;
+    public static final int SORCERY = 6;
+    public static final int HEALING = 7;
+    public static final int ARCANE = 8;
+    public static final int BLOOD = 9;
+    public static final int SHADOW = 10;
+    public static final int WIND = 11;
+    public static final int HOLY = 12;
+    public static final int POISON = 13;
+    public static final int COMBO = 32;
+    public static final int METEOR_TICKS = 30;
 
     private Fx() {
     }
 
-    /** Two-element spell palette id: COMBO + a * 8 + b (a, b = Magic element indices); particles mix both palettes. */
-    public static final int COMBO = 32;
-
     public static int combo(int a, int b) {
-        return COMBO + a * 8 + b;
+        return 32 + a * 8 + b;
     }
 
     public static int primary(int el) {
-        return el >= COMBO && el < COMBO + 64 ? Magic.ELEMENT_FX[(el - COMBO) / 8] : el;
+        return el >= 32 && el < 96 ? Magic.ELEMENT_FX[(el - 32) / 8] : el;
     }
 
     public static int secondary(int el) {
-        return el >= COMBO && el < COMBO + 64 ? Magic.ELEMENT_FX[(el - COMBO) % 8] : el;
+        return el >= 32 && el < 96 ? Magic.ELEMENT_FX[(el - 32) % 8] : el;
     }
 
-    /** True when the palette is this element or a combo containing it. */
     public static boolean is(int el, int x) {
-        return el == x || primary(el) == x || secondary(el) == x;
+        return el == x || Fx.primary(el) == x || Fx.secondary(el) == x;
     }
 
     public static int elementOf(String name) {
         switch (name) {
-            case "fire": return FIRE;
-            case "ice": return ICE;
-            case "lightning": return LIGHTNING_E;
-            case "necromancy": return NECRO;
-            case "earth": return EARTH;
-            case "sorcery": return SORCERY;
-            case "healing": return HEALING;
-            case "magic": return ARCANE;
-            case "blood": return BLOOD;
-            case "shadow": return SHADOW;
-            case "wind": return WIND;
-            case "holy": return HOLY;
-            case "poison": return POISON;
-            default: return STEEL;
+            case "fire": {
+                return 1;
+            }
+            case "ice": {
+                return 2;
+            }
+            case "lightning": {
+                return 3;
+            }
+            case "necromancy": {
+                return 4;
+            }
+            case "earth": {
+                return 5;
+            }
+            case "sorcery": {
+                return 6;
+            }
+            case "healing": {
+                return 7;
+            }
+            case "magic": {
+                return 8;
+            }
+            case "blood": {
+                return 9;
+            }
+            case "shadow": {
+                return 10;
+            }
+            case "wind": {
+                return 11;
+            }
+            case "holy": {
+                return 12;
+            }
+            case "poison": {
+                return 13;
+            }
         }
+        return 0;
     }
 
-    public static void send(World w, int kind, int el, double x, double y, double z, double ax, double ay, double az,
-                            double size, double extra, int dur, int entity) {
+    public static void send(World w, int kind, int el, double x, double y, double z, double ax, double ay, double az, double size, double extra, int dur, int entity) {
+        Fx.sendFar(w, kind, el, x, y, z, ax, ay, az, size, extra, dur, entity, 80.0);
+    }
+
+    public static void sendFar(World w, int kind, int el, double x, double y, double z, double ax, double ay, double az, double size, double extra, int dur, int entity, double range) {
         if (w.isRemote) {
             return;
         }
         SkillNet.MsgFx m = new SkillNet.MsgFx();
         m.kind = kind;
         m.element = el;
-        m.x = (float) x;
-        m.y = (float) y;
-        m.z = (float) z;
-        m.ax = (float) ax;
-        m.ay = (float) ay;
-        m.az = (float) az;
-        m.size = (float) size;
-        m.extra = (float) extra;
+        m.x = (float)x;
+        m.y = (float)y;
+        m.z = (float)z;
+        m.ax = (float)ax;
+        m.ay = (float)ay;
+        m.az = (float)az;
+        m.size = (float)size;
+        m.extra = (float)extra;
         m.seed = w.rand.nextInt();
         m.dur = dur;
         m.entity = entity;
-        SkillNet.NET.sendToAllAround(m, new NetworkRegistry.TargetPoint(w.provider.getDimension(), x, y, z, 80));
+        SkillNet.NET.sendToAllAround(m, new NetworkRegistry.TargetPoint(w.provider.getDimension(), x, y, z, range));
     }
 
-    /** Effect at a point. */
     public static void at(World w, int kind, int el, double x, double y, double z, double size) {
-        send(w, kind, el, x, y, z, 0, 0, 0, size, 0, 20, -1);
+        Fx.send(w, kind, el, x, y, z, 0.0, 0.0, 0.0, size, 0.0, Fx.atDur(kind), -1);
     }
 
-    /** Effect that follows an entity. */
+    static int atDur(int kind) {
+        return kind == 2 ? 7 : 20;
+    }
+
     public static void on(Entity e, int kind, int el, double size, double extra, int dur) {
-        send(e.world, kind, el, e.posX, e.posY, e.posZ, 0, 0, 0, size, extra, dur, e.getEntityId());
+        Fx.send(e.world, kind, el, e.posX, e.posY, e.posZ, 0.0, 0.0, 0.0, size, extra, dur, e.getEntityId());
     }
 
-    /** Camera shake for players within radius, weaker with distance. */
     public static void shake(World w, double x, double y, double z, double radius, float power, int ticks) {
         if (w.isRemote) {
             return;
         }
         for (EntityPlayer pl : w.playerEntities) {
             double d = pl.getDistance(x, y, z);
-            if (d < radius && pl instanceof EntityPlayerMP) {
-                float pw = power * (float) (1.0 - d / radius * 0.7);
-                SkillNet.NET.sendTo(new SkillNet.MsgShake(pw, ticks), (EntityPlayerMP) pl);
-            }
+            if (!(d < radius) || !(pl instanceof EntityPlayerMP)) continue;
+            float pw = power * (float)(1.0 - d / radius * 0.7);
+            SkillNet.NET.sendTo(new SkillNet.MsgShake(pw, ticks), (EntityPlayerMP)pl);
         }
     }
 
     public static void sound(World w, double x, double y, double z, String id, float vol, float pitch) {
-        SoundEvent s = SoundEvent.REGISTRY.getObject(new ResourceLocation(id));
+        SoundEvent s = (SoundEvent)SoundEvent.REGISTRY.getObject(new ResourceLocation(id));
         if (s != null) {
             w.playSound(null, x, y, z, s, SoundCategory.PLAYERS, vol, pitch);
         }
     }
 
     public static void sound(Entity e, String id, float vol, float pitch) {
-        sound(e.world, e.posX, e.posY, e.posZ, id, vol, pitch);
+        Fx.sound(e.world, e.posX, e.posY, e.posZ, id, vol, pitch);
+    }
+
+    public static void swing(EntityPlayer p, EnumHand hand) {
+        p.swingArm(hand);
+        if (p instanceof EntityPlayerMP && ((EntityPlayerMP)p).connection != null) {
+            ((EntityPlayerMP)p).connection.sendPacket(new SPacketAnimation(p, hand == EnumHand.OFF_HAND ? 3 : 0));
+        }
     }
 }
+

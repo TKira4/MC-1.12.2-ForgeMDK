@@ -1,95 +1,104 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.lwjgl.input.Keyboard
+ *  org.lwjgl.input.Mouse
+ *  org.lwjgl.opengl.GL11
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.GuiWeave;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.PowerHud;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.SpellArts;
+import com.imba.undyingarcana.SpellBlocks;
+import com.imba.undyingarcana.SpellGraph;
+import com.imba.undyingarcana.UiKit;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
-
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
 
-import static com.imba.undyingarcana.SpellBlocks.*;
-
-/**
- * Spell Weave, block view (Scratch style): drag blocks from the list into a script, drop them between other blocks or
- * into a block's sections (then / else, do, on hit / on end). Click a chip to pick its value. Right-click deletes;
- * dragging a block back onto the list deletes it too. The right panel reads the spell back in plain words. The
- * graph the server runs is compiled from the blocks; "Node mode" opens the same spell as wired nodes.
- */
-@SideOnly(Side.CLIENT)
-public class GuiBlocks extends GuiScreen {
-    private static final int TOP = 34, BOTTOM = 6, LEFT = 112, RIGHT = 132, HEAD = 12, SEC_INDENT = 10, MAXW = 210;
-    private static final int[] CAT_RGB = {0x4682C8, 0xC89632, 0xBE4646};
-    private static final String[] CAT = {"WHEN", "CONTROL", "DO"};
-
-    private final Tree[] trees = new Tree[Magic.SPELLS];
-    private final String[] names = new String[Magic.SPELLS];
-    private final boolean[] dirty = new boolean[Magic.SPELLS];
-    private final List<NBTTagCompound> undo = new ArrayList<>();
+@SideOnly(value=Side.CLIENT)
+public class GuiBlocks
+extends GuiScreen {
+    private static final int TOP = 34;
+    private static final int BOTTOM = 6;
+    private static final int LEFT = 112;
+    private static final int RIGHT = 132;
+    private static final int HEAD = 12;
+    private static final int SEC_INDENT = 10;
+    private static final int MAXW = 210;
+    private static final int[] CAT_RGB = new int[]{4621000, 13145650, 12469830};
+    private static final String[] CAT = new String[]{"WHEN", "CONTROL", "DO"};
+    private final SpellBlocks.Tree[] trees = new SpellBlocks.Tree[6];
+    private final String[] names = new String[6];
+    private final boolean[] dirty = new boolean[6];
+    private final List<NBTTagCompound> undo = new ArrayList<NBTTagCompound>();
     private int slot;
-    private boolean pageMode, escArmed;
-    private boolean nodesOnly; // the saved spell was edited as nodes: no block view
-    private float camX = -8, camY = -8;
+    private boolean pageMode;
+    private boolean escArmed;
+    private boolean nodesOnly;
+    private float camX = -8.0f;
+    private float camY = -8.0f;
     private GuiTextField name;
     private String msg = "";
     private long msgUntil;
     private int paletteScroll;
-
-    // drag state
-    private Blk drag;
-    private List<Blk> dragFrom;
-    private int dragIndex = -1, pressX, pressY, grabDX, grabDY;
-    private boolean pressing, dragging, panning, fromPalette;
-    private Blk pressed;
-    private List<Blk> pressedList;
+    private SpellBlocks.Blk drag;
+    private List<SpellBlocks.Blk> dragFrom;
+    private int dragIndex = -1;
+    private int pressX;
+    private int pressY;
+    private int grabDX;
+    private int grabDY;
+    private boolean pressing;
+    private boolean dragging;
+    private boolean panning;
+    private boolean fromPalette;
+    private SpellBlocks.Blk pressed;
+    private List<SpellBlocks.Blk> pressedList;
     private int pressedIndex;
-    private int lastMX, lastMY;
-    // chip popup
-    private Blk popBlk;
-    private int popChip = -1, popX, popY;
-
-    // layout results (screen coordinates), rebuilt every frame
-    private final List<BRect> rects = new ArrayList<>();
-    private final List<CRect> chips = new ArrayList<>();
-    private final List<Slot> slots = new ArrayList<>();
-
-    private static final class BRect {
-        Blk b;
-        List<Blk> list;
-        int index, x, y, w, h;
-        int flags;
-    }
-
-    private static final class CRect {
-        Blk b;
-        int k, x, y, w, h, flags;
-    }
-
-    private static final class Slot {
-        List<Blk> list;
-        int index, x, y, w, flags;
-    }
-
-    // context flags for chip choices
-    private static final int IN_HIT = 1, IN_END = 2, IN_EACH = 4, IN_KILL = 8, IN_HURT = 16;
+    private int lastMX;
+    private int lastMY;
+    private SpellBlocks.Blk popBlk;
+    private int popChip = -1;
+    private int popX;
+    private int popY;
+    private final List<BRect> rects = new ArrayList<BRect>();
+    private final List<CRect> chips = new ArrayList<CRect>();
+    private final List<Slot> slots = new ArrayList<Slot>();
+    private static final int IN_HIT = 1;
+    private static final int IN_END = 2;
+    private static final int IN_EACH = 4;
+    private static final int IN_KILL = 8;
+    private static final int IN_HURT = 16;
+    private static final String[] BTN = new String[]{"Templates", "Copy code", "Paste code", "Print blueprint", "Node mode", "Save", "Revert", "Close"};
+    private boolean templates;
 
     public GuiBlocks(int slot) {
         this.slot = slot;
-        for (int i = 0; i < Magic.SPELLS; i++) {
-            loadSlot(i);
+        for (int i = 0; i < 6; ++i) {
+            this.loadSlot(i);
         }
     }
 
-    /** A Spell Blueprint with blocks: pick a slot and save to learn it. */
     public static GuiScreen forPage(NBTTagCompound page) {
         SpellGraph g = SpellGraph.fromNBT(page.getCompoundTag("g"));
         if (g.blocks == null) {
@@ -97,7 +106,7 @@ public class GuiBlocks extends GuiScreen {
         }
         GuiBlocks b = new GuiBlocks(0);
         b.pageMode = true;
-        b.trees[0] = Tree.fromNBT(g.blocks);
+        b.trees[0] = SpellBlocks.Tree.fromNBT(g.blocks);
         b.names[0] = g.name;
         b.dirty[0] = true;
         b.nodesOnly = false;
@@ -105,11 +114,10 @@ public class GuiBlocks extends GuiScreen {
         return b;
     }
 
-    /** Opened from Node mode with a graph that has blocks (or a fresh tree). */
     public static GuiBlocks from(int slot, SpellGraph g, boolean dirty) {
         GuiBlocks b = new GuiBlocks(slot);
         if (g != null && g.blocks != null) {
-            b.trees[slot] = Tree.fromNBT(g.blocks);
+            b.trees[slot] = SpellBlocks.Tree.fromNBT(g.blocks);
             b.names[slot] = g.name;
             b.dirty[slot] = dirty;
             b.nodesOnly = false;
@@ -118,14 +126,13 @@ public class GuiBlocks extends GuiScreen {
     }
 
     void reloadClean() {
-        for (int i = 0; i < Magic.SPELLS; i++) {
-            if (!dirty[i]) {
-                loadSlot(i);
-            }
+        for (int i = 0; i < 6; ++i) {
+            if (this.dirty[i]) continue;
+            this.loadSlot(i);
         }
-        nodesOnly = trees[slot] == null;
-        if (name != null) {
-            name.setText(names[slot]);
+        boolean bl = this.nodesOnly = this.trees[this.slot] == null;
+        if (this.name != null) {
+            this.name.setText(this.names[this.slot]);
         }
     }
 
@@ -134,26 +141,22 @@ public class GuiBlocks extends GuiScreen {
         if (g == null) {
             g = SpellGraph.template(0);
         }
-        names[i] = g.name;
-        if (g.blocks != null) {
-            trees[i] = Tree.fromNBT(g.blocks);
-        } else {
-            trees[i] = null;
-        }
-        if (i == slot) {
-            nodesOnly = trees[i] == null;
+        this.names[i] = g.name;
+        this.trees[i] = g.blocks != null ? SpellBlocks.Tree.fromNBT(g.blocks) : null;
+        if (i == this.slot) {
+            this.nodesOnly = this.trees[i] == null;
         }
     }
 
-    private Tree tree() {
-        if (trees[slot] == null) {
-            trees[slot] = new Tree();
+    private SpellBlocks.Tree tree() {
+        if (this.trees[this.slot] == null) {
+            this.trees[this.slot] = new SpellBlocks.Tree();
         }
-        return trees[slot];
+        return this.trees[this.slot];
     }
 
     private SpellGraph compiled() {
-        return SpellBlocks.compile(tree(), names[slot]);
+        return SpellBlocks.compile(this.tree(), this.names[this.slot]);
     }
 
     private int open() {
@@ -165,71 +168,70 @@ public class GuiBlocks extends GuiScreen {
     }
 
     private void say(String s) {
-        msg = s;
-        msgUntil = Minecraft.getSystemTime() + 5000;
+        this.msg = s;
+        this.msgUntil = Minecraft.getSystemTime() + 5000L;
     }
 
     private void snapshot() {
-        undo.add(tree().toNBT());
-        if (undo.size() > 40) {
-            undo.remove(0);
+        this.undo.add(this.tree().toNBT());
+        if (this.undo.size() > 40) {
+            this.undo.remove(0);
         }
     }
 
     private void changed() {
-        dirty[slot] = true;
+        this.dirty[this.slot] = true;
     }
 
-    // ------------------------------------------------------------------ layout
     private int cl() {
-        return LEFT + 10;
+        return 122;
     }
 
     private int ct() {
-        return TOP + 4;
+        return 38;
     }
 
     private int cw() {
-        return width - LEFT - RIGHT - 20;
+        return this.width - 112 - 132 - 20;
     }
 
     private int ch() {
-        return height - TOP - BOTTOM - 8;
+        return this.height - 34 - 6 - 8;
     }
 
     private boolean inCanvas(int mx, int my) {
-        return mx >= cl() && mx < cl() + cw() && my >= ct() && my < ct() + ch();
+        return mx >= this.cl() && mx < this.cl() + this.cw() && my >= this.ct() && my < this.ct() + this.ch();
     }
 
     private int[] elements() {
         return PowerHud.elements();
     }
 
-    /** Token list of a block header: strings and chip indexes (as -1 - k). */
-    private List<Object> tokens(Blk b) {
-        List<Object> out = new ArrayList<>();
+    private List<Object> tokens(SpellBlocks.Blk b) {
+        ArrayList<Object> out = new ArrayList<Object>();
         String t = b.def().text;
         StringBuilder w = new StringBuilder();
-        for (int i = 0; i < t.length(); i++) {
+        for (int i = 0; i < t.length(); ++i) {
             char c = t.charAt(i);
             if (c == '{') {
+                int k;
                 if (w.length() > 0) {
                     out.add(w.toString());
                     w.setLength(0);
                 }
-                int k = t.charAt(i + 1) - '0';
-                if (!hiddenChip(b, k)) {
+                if (!this.hiddenChip(b, k = t.charAt(i + 1) - 48)) {
                     out.add(-1 - k);
                 }
                 i += 2;
-            } else if (c == ' ') {
-                if (w.length() > 0) {
-                    out.add(w.toString());
-                    w.setLength(0);
-                }
-            } else {
-                w.append(c);
+                continue;
             }
+            if (c == ' ') {
+                if (w.length() <= 0) continue;
+                out.add(w.toString());
+                w.setLength(0);
+                continue;
+            }
+            w.append(c);
         }
         if (w.length() > 0) {
             out.add(w.toString());
@@ -237,50 +239,50 @@ public class GuiBlocks extends GuiScreen {
         return out;
     }
 
-    /** Chips that only show when used: the If's number and subject, a cast's empty 2nd element / runes show as "+". */
-    private boolean hiddenChip(Blk b, int k) {
-        if (b.type == S_IF) {
+    private boolean hiddenChip(SpellBlocks.Blk b, int k) {
+        if (b.type == 12) {
             return k == 2 && !SpellBlocks.predNum(b.v[1]) || k == 0 && SpellBlocks.predWorld(b.v[1]);
         }
-        if (b.type == S_SHAPE && k == 8) {
-            return SpellBlocks.value(b, k, null).isEmpty(); // shapes centred on you have no direction
+        if (b.type == 10 && k == 8) {
+            return SpellBlocks.value(b, k, null).isEmpty();
         }
         return false;
     }
 
-    private String chipLabel(Blk b, int k) {
-        String v = SpellBlocks.value(b, k, elements());
+    private String chipLabel(SpellBlocks.Blk b, int k) {
+        String v = SpellBlocks.value(b, k, this.elements());
         if (v.isEmpty()) {
-            Chip c = b.def().chips[k];
-            return c.kind == ELEM2 ? "+element" : c.kind == PT ? "+from" : "+rune";
+            SpellBlocks.Chip c = b.def().chips[k];
+            return c.kind == 5 ? "+element" : (c.kind == 3 ? "+from" : "+rune");
         }
         return v;
     }
 
-    private int chipW(Blk b, int k) {
-        return fontRenderer.getStringWidth(chipLabel(b, k)) + 8;
+    private int chipW(SpellBlocks.Blk b, int k) {
+        return this.fontRenderer.getStringWidth(this.chipLabel(b, k)) + 8;
     }
 
-    /** Measures (and lays out when draw = true) a block at x, y. Returns its total height. */
-    private int layout(Blk b, List<Blk> list, int index, int x, int y, int flags, boolean record) {
-        BDef d = b.def();
-        // header: flow tokens into lines of at most MAXW
-        List<Object> tk = tokens(b);
-        int lineW = 0, lines = 1, maxLine = 0;
-        List<int[]> pos = new ArrayList<>(); // per token: x offset, line
+    private int layout(SpellBlocks.Blk b, List<SpellBlocks.Blk> list, int index, int x, int y, int flags, boolean record) {
+        SpellBlocks.BDef d = b.def();
+        List<Object> tk = this.tokens(b);
+        int lineW = 0;
+        int lines = 1;
+        int maxLine = 0;
+        ArrayList<int[]> pos = new ArrayList<int[]>();
         for (Object o : tk) {
-            int w = o instanceof String ? fontRenderer.getStringWidth((String) o) : chipW(b, -1 - (Integer) o);
-            if (lineW > 0 && lineW + w > MAXW) {
+            int w;
+            int n = w = o instanceof String ? this.fontRenderer.getStringWidth((String)o) : this.chipW(b, -1 - (Integer)o);
+            if (lineW > 0 && lineW + w > 210) {
                 maxLine = Math.max(maxLine, lineW);
                 lineW = 0;
-                lines++;
+                ++lines;
             }
             pos.add(new int[]{lineW, lines - 1});
             lineW += w + 4;
         }
         maxLine = Math.max(maxLine, lineW);
         int w = Math.max(40, maxLine + 8);
-        int h = lines * HEAD + 2;
+        int h = lines * 12 + 2;
         if (record) {
             BRect r = new BRect();
             r.b = b;
@@ -291,66 +293,64 @@ public class GuiBlocks extends GuiScreen {
             r.w = w;
             r.h = h;
             r.flags = flags;
-            rects.add(r);
-            for (int i = 0; i < tk.size(); i++) {
+            this.rects.add(r);
+            for (int i = 0; i < tk.size(); ++i) {
                 Object o = tk.get(i);
-                if (o instanceof Integer) {
-                    int k = -1 - (Integer) o;
-                    CRect c = new CRect();
-                    c.b = b;
-                    c.k = k;
-                    c.x = x + 4 + pos.get(i)[0];
-                    c.y = y + 1 + pos.get(i)[1] * HEAD;
-                    c.w = chipW(b, k);
-                    c.h = HEAD - 1;
-                    c.flags = flags;
-                    chips.add(c);
-                }
+                if (!(o instanceof Integer)) continue;
+                int k = -1 - (Integer)o;
+                CRect c = new CRect();
+                c.b = b;
+                c.k = k;
+                c.x = x + 4 + ((int[])pos.get(i))[0];
+                c.y = y + 1 + ((int[])pos.get(i))[1] * 12;
+                c.w = this.chipW(b, k);
+                c.h = 11;
+                c.flags = flags;
+                this.chips.add(c);
             }
         }
         int total = h;
         if (d.cat == 0) {
             return total;
         }
-        for (int s = 0; s < d.sections.length; s++) {
-            List<Blk> sec = b.sec.get(s);
+        for (int s = 0; s < d.sections.length; ++s) {
+            boolean label;
+            boolean show;
+            List<SpellBlocks.Blk> sec = b.sec.get(s);
             boolean first = s == 0 && d.cat == 1;
-            boolean show = !sec.isEmpty() || first || dragging;
-            if (!show) {
-                continue;
-            }
-            boolean label = !(first && (b.type == S_IF || b.type == S_REPEAT || b.type == S_FOREACH));
+            boolean bl = show = !sec.isEmpty() || first || this.dragging;
+            if (!show) continue;
+            boolean bl2 = label = !first || b.type != 12 && b.type != 13 && b.type != 14;
             if (label) {
                 total += 10;
             }
             int f = flags;
-            if (b.type == S_SHAPE || b.type == S_ART) {
-                f |= s == 0 ? IN_HIT : IN_END;
-            } else if (b.type == S_FOREACH) {
-                f |= IN_EACH;
+            if (b.type == 10 || b.type == 11) {
+                f |= s == 0 ? 1 : 2;
+            } else if (b.type == 14) {
+                f |= 4;
             }
-            total += stack(sec, x + SEC_INDENT, y + total, f, record);
+            total += this.stack(sec, x + 10, y + total, f, record);
             total += 3;
         }
         return total + 2;
     }
 
-    /** Lays out a statement list; returns its height (at least an empty slot). */
-    private int stack(List<Blk> l, int x, int y, int flags, boolean record) {
+    private int stack(List<SpellBlocks.Blk> l, int x, int y, int flags, boolean record) {
         int h = 0;
-        for (int i = 0; i < l.size(); i++) {
+        for (int i = 0; i < l.size(); ++i) {
             if (record) {
-                addSlot(l, i, x, y + h, flags);
+                this.addSlot(l, i, x, y + h, flags);
             }
-            h += layout(l.get(i), l, i, x, y + h, flags, record) + 1;
+            h += this.layout(l.get(i), l, i, x, y + h, flags, record) + 1;
         }
         if (record) {
-            addSlot(l, l.size(), x, y + h, flags);
+            this.addSlot(l, l.size(), x, y + h, flags);
         }
         return Math.max(h, 8);
     }
 
-    private void addSlot(List<Blk> l, int index, int x, int y, int flags) {
+    private void addSlot(List<SpellBlocks.Blk> l, int index, int x, int y, int flags) {
         Slot s = new Slot();
         s.flags = flags;
         s.list = l;
@@ -358,119 +358,110 @@ public class GuiBlocks extends GuiScreen {
         s.x = x;
         s.y = y;
         s.w = 120;
-        slots.add(s);
+        this.slots.add(s);
     }
 
     private void relayout() {
-        rects.clear();
-        chips.clear();
-        slots.clear();
-        if (nodesOnly) {
+        this.rects.clear();
+        this.chips.clear();
+        this.slots.clear();
+        if (this.nodesOnly) {
             return;
         }
-        for (Blk h : tree().scripts) {
-            int x = Math.round(cl() + h.x - camX), y = Math.round(ct() + h.y - camY);
-            int flags = h.type == H_KILL ? IN_KILL : h.type == H_HURT ? IN_HURT : 0;
-            int hh = layout(h, tree().scripts, -1, x, y, flags, true);
-            stack(h.body(), x, y + hh, flags, true);
+        for (SpellBlocks.Blk h : this.tree().scripts) {
+            int x = Math.round((float)(this.cl() + h.x) - this.camX);
+            int y = Math.round((float)(this.ct() + h.y) - this.camY);
+            int flags = h.type == 1 ? 8 : (h.type == 3 ? 16 : (h.type == 4 ? 1 : (h.type == 5 ? 17 : (h.type == 6 ? 1 : 0))));
+            int hh = this.layout(h, this.tree().scripts, -1, x, y, flags, true);
+            this.stack(h.body(), x, y + hh, flags, true);
         }
     }
 
-    // ------------------------------------------------------------------ init / keys
-    @Override
     public void initGui() {
-        Keyboard.enableRepeatEvents(true);
-        name = new GuiTextField(0, fontRenderer, 8 + Magic.SPELLS * 30 + 8, 6, 110, 12);
-        name.setMaxStringLength(24);
-        name.setText(names[slot]);
+        Keyboard.enableRepeatEvents((boolean)true);
+        this.name = new GuiTextField(0, this.fontRenderer, 196, 6, 110, 12);
+        this.name.setMaxStringLength(24);
+        this.name.setText(this.names[this.slot]);
     }
 
-    @Override
     public void onGuiClosed() {
-        Keyboard.enableRepeatEvents(false);
+        Keyboard.enableRepeatEvents((boolean)false);
     }
 
-    @Override
     public boolean doesGuiPauseGame() {
         return false;
     }
 
-    @Override
     protected void keyTyped(char c, int key) throws IOException {
-        if (name.isFocused()) {
-            if (key == Keyboard.KEY_RETURN || key == Keyboard.KEY_ESCAPE) {
-                name.setFocused(false);
+        if (this.name.isFocused()) {
+            if (key == 28 || key == 1) {
+                this.name.setFocused(false);
                 return;
             }
-            name.textboxKeyTyped(c, key);
-            if (!name.getText().equals(names[slot])) {
-                names[slot] = name.getText();
-                changed();
+            this.name.textboxKeyTyped(c, key);
+            if (!this.name.getText().equals(this.names[this.slot])) {
+                this.names[this.slot] = this.name.getText();
+                this.changed();
             }
             return;
         }
-        if (key == Keyboard.KEY_ESCAPE) {
-            if (popChip >= 0) {
-                popChip = -1;
+        if (key == 1) {
+            if (this.popChip >= 0) {
+                this.popChip = -1;
                 return;
             }
             boolean any = false;
-            for (boolean b : dirty) {
+            for (boolean b : this.dirty) {
                 any |= b;
             }
-            if (any && !escArmed) {
-                escArmed = true;
-                say("\u00a7eUnsaved changes: press Esc again to close without saving.");
+            if (any && !this.escArmed) {
+                this.escArmed = true;
+                this.say("\u00a7eUnsaved changes: press Esc again to close without saving.");
                 return;
             }
-            mc.displayGuiScreen(null);
+            this.mc.displayGuiScreen(null);
             return;
         }
-        escArmed = false;
-        if (key == Keyboard.KEY_Z && isCtrlKeyDown() && !undo.isEmpty()) {
-            trees[slot] = Tree.fromNBT(undo.remove(undo.size() - 1));
-            changed();
+        this.escArmed = false;
+        if (key == 44 && GuiBlocks.isCtrlKeyDown() && !this.undo.isEmpty()) {
+            this.trees[this.slot] = SpellBlocks.Tree.fromNBT(this.undo.remove(this.undo.size() - 1));
+            this.changed();
         }
     }
 
-    // ------------------------------------------------------------------ mouse
-    @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
-        lastMX = mx;
-        lastMY = my;
-        name.mouseClicked(mx, my, button);
-        relayout();
-        if (popChip >= 0) {
-            popupClick(mx, my, button);
+        int i;
+        this.lastMX = mx;
+        this.lastMY = my;
+        this.name.mouseClicked(mx, my, button);
+        this.relayout();
+        if (this.popChip >= 0) {
+            this.popupClick(mx, my, button);
             return;
         }
-        if (topClick(mx, my) || rightPanelClick(mx, my)) {
+        if (this.topClick(mx, my) || this.rightPanelClick(mx, my)) {
             return;
         }
-        if (nodesOnly) {
+        if (this.nodesOnly) {
             return;
         }
-        if (mx < LEFT + 6 && button == 0) {
-            // palette
-            int y = ct() + 2 - paletteScroll;
-            for (int c = 0; c < 3; c++) {
+        if (mx < 118 && button == 0) {
+            int y = this.ct() + 2 - this.paletteScroll;
+            for (int c = 0; c < 3; ++c) {
                 y += 10;
-                for (BDef d : BLIST) {
-                    if (d.cat != c) {
-                        continue;
-                    }
-                    if (UiKit.in(mx, my, 6, y, LEFT - 6, 11) && my > ct()) {
-                        drag = new Blk(d.id);
-                        int first = elements()[0];
-                        for (int k = 0; k < drag.v.length; k++) {
-                            if (drag.def().chips[k].kind == ELEM && first >= 0) {
-                                drag.v[k] = first; // your first element
-                            }
+                for (SpellBlocks.BDef d : SpellBlocks.BLIST) {
+                    if (d.cat != c) continue;
+                    if (UiKit.in(mx, my, 6, y, 106, 11) && my > this.ct()) {
+                        this.drag = new SpellBlocks.Blk(d.id);
+                        int first = this.elements()[0];
+                        for (int k = 0; k < this.drag.v.length; ++k) {
+                            if (this.drag.def().chips[k].kind != 4 || first < 0) continue;
+                            this.drag.v[k] = first;
                         }
-                        fromPalette = true;
-                        dragging = true;
-                        grabDX = 4;
-                        grabDY = 4;
+                        this.fromPalette = true;
+                        this.dragging = true;
+                        this.grabDX = 4;
+                        this.grabDY = 4;
                         UiKit.click();
                         return;
                     }
@@ -480,430 +471,440 @@ public class GuiBlocks extends GuiScreen {
             }
             return;
         }
-        if (!inCanvas(mx, my)) {
+        if (!this.inCanvas(mx, my)) {
             return;
         }
-        // chips first
-        for (int i = chips.size() - 1; i >= 0; i--) {
-            CRect c = chips.get(i);
-            if (UiKit.in(mx, my, c.x, c.y, c.w, c.h) && button == 0) {
-                popBlk = c.b;
-                popChip = c.k;
-                popX = c.x;
-                popY = c.y + c.h + 1;
-                UiKit.click();
-                return;
-            }
+        for (i = this.chips.size() - 1; i >= 0; --i) {
+            CRect c = this.chips.get(i);
+            if (!UiKit.in(mx, my, c.x, c.y, c.w, c.h) || button != 0) continue;
+            this.popBlk = c.b;
+            this.popChip = c.k;
+            this.popX = c.x;
+            this.popY = c.y + c.h + 1;
+            UiKit.click();
+            return;
         }
-        for (int i = rects.size() - 1; i >= 0; i--) {
-            BRect r = rects.get(i);
-            if (!UiKit.in(mx, my, r.x, r.y, r.w, r.h)) {
-                continue;
-            }
+        for (i = this.rects.size() - 1; i >= 0; --i) {
+            BRect r = this.rects.get(i);
+            if (!UiKit.in(mx, my, r.x, r.y, r.w, r.h)) continue;
             if (button == 1) {
-                snapshot();
+                this.snapshot();
                 r.list.remove(r.index >= 0 ? r.index : r.list.indexOf(r.b));
-                changed();
+                this.changed();
                 return;
             }
-            pressed = r.b;
-            pressedList = r.list;
-            pressedIndex = r.index;
-            pressing = true;
-            pressX = mx;
-            pressY = my;
-            grabDX = mx - r.x;
-            grabDY = my - r.y;
+            this.pressed = r.b;
+            this.pressedList = r.list;
+            this.pressedIndex = r.index;
+            this.pressing = true;
+            this.pressX = mx;
+            this.pressY = my;
+            this.grabDX = mx - r.x;
+            this.grabDY = my - r.y;
             return;
         }
         if (button == 0) {
-            panning = true;
+            this.panning = true;
         }
     }
 
-    @Override
     protected void mouseClickMove(int mx, int my, int button, long time) {
-        if (pressing && !dragging && (Math.abs(mx - pressX) > 3 || Math.abs(my - pressY) > 3)) {
-            snapshot();
-            dragging = true;
-            if (pressed.def().cat == 0) {
-                drag = pressed; // a hat moves its whole script
-                dragFrom = null;
+        if (this.pressing && !this.dragging && (Math.abs(mx - this.pressX) > 3 || Math.abs(my - this.pressY) > 3)) {
+            this.snapshot();
+            this.dragging = true;
+            if (this.pressed.def().cat == 0) {
+                this.drag = this.pressed;
+                this.dragFrom = null;
             } else {
-                drag = pressed;
-                dragFrom = pressedList;
-                dragIndex = pressedIndex;
-                pressedList.remove(pressedIndex);
+                this.drag = this.pressed;
+                this.dragFrom = this.pressedList;
+                this.dragIndex = this.pressedIndex;
+                this.pressedList.remove(this.pressedIndex);
             }
-        } else if (panning) {
-            camX -= mx - lastMX;
-            camY -= my - lastMY;
+        } else if (this.panning) {
+            this.camX -= (float)(mx - this.lastMX);
+            this.camY -= (float)(my - this.lastMY);
         }
-        if (dragging && drag != null && drag.def().cat == 0 && !fromPalette) {
-            drag.x = Math.round(mx - grabDX - cl() + camX);
-            drag.y = Math.round(my - grabDY - ct() + camY);
-            changed();
+        if (this.dragging && this.drag != null && this.drag.def().cat == 0 && !this.fromPalette) {
+            this.drag.x = Math.round((float)(mx - this.grabDX - this.cl()) + this.camX);
+            this.drag.y = Math.round((float)(my - this.grabDY - this.ct()) + this.camY);
+            this.changed();
         }
-        lastMX = mx;
-        lastMY = my;
+        this.lastMX = mx;
+        this.lastMY = my;
     }
 
-    @Override
     protected void mouseReleased(int mx, int my, int state) {
-        if (dragging && drag != null) {
-            relayout();
-            boolean hat = drag.def().cat == 0;
-            if (mx < LEFT + 6) {
-                // dropped on the list: delete
-                if (hat && !fromPalette) {
-                    tree().scripts.remove(drag);
+        if (this.dragging && this.drag != null) {
+            boolean hat;
+            this.relayout();
+            boolean bl = hat = this.drag.def().cat == 0;
+            if (mx < 118) {
+                if (hat && !this.fromPalette) {
+                    this.tree().scripts.remove(this.drag);
                 }
-                if (!fromPalette) {
-                    changed();
+                if (!this.fromPalette) {
+                    this.changed();
                 }
             } else if (hat) {
-                if (fromPalette && inCanvas(mx, my)) {
-                    snapshot();
-                    drag.x = Math.round(mx - grabDX - cl() + camX);
-                    drag.y = Math.round(my - grabDY - ct() + camY);
-                    tree().scripts.add(drag);
-                    changed();
+                if (this.fromPalette && this.inCanvas(mx, my)) {
+                    this.snapshot();
+                    this.drag.x = Math.round((float)(mx - this.grabDX - this.cl()) + this.camX);
+                    this.drag.y = Math.round((float)(my - this.grabDY - this.ct()) + this.camY);
+                    this.tree().scripts.add(this.drag);
+                    this.changed();
                 }
             } else {
                 Slot best = null;
                 int bd = 14;
-                int dx = mx - grabDX, dy = my - grabDY;
-                for (Slot s : slots) {
+                int dx = mx - this.grabDX;
+                int dy = my - this.grabDY;
+                for (Slot s : this.slots) {
                     int d = Math.abs(dy - s.y);
-                    if (d < bd && dx >= s.x - 30 && dx <= s.x + s.w) {
-                        bd = d;
-                        best = s;
-                    }
+                    if (d >= bd || dx < s.x - 30 || dx > s.x + s.w) continue;
+                    bd = d;
+                    best = s;
                 }
-                if (best != null && inCanvas(mx, my)) {
-                    if (fromPalette) {
-                        snapshot();
+                if (best != null && this.inCanvas(mx, my)) {
+                    if (this.fromPalette) {
+                        this.snapshot();
                     }
-                    if (tree().count() >= SpellGraph.MAX_BLOCKS) {
-                        say("\u00a7cAt most " + SpellGraph.MAX_BLOCKS + " blocks.");
+                    if (this.tree().count() >= 40) {
+                        this.say("\u00a7cAt most 40 blocks.");
                     } else {
-                        best.list.add(Math.min(best.index, best.list.size()), drag);
-                        if (drag.type == S_SHAPE && drag.v[9] < 0 && (best.flags & (IN_HIT | IN_END)) != 0) {
-                            // a cast dropped into 'on hit' / 'on end' starts where the parent hit / landed
-                            drag.v[9] = (best.flags & IN_HIT) != 0 ? 3 : 4;
+                        best.list.add(Math.min(best.index, best.list.size()), this.drag);
+                        if (this.drag.type == 10 && this.drag.v[9] < 0 && (best.flags & 3) != 0) {
+                            this.drag.v[9] = (best.flags & 1) != 0 ? 3 : 4;
                         }
-                        changed();
+                        this.changed();
                     }
-                } else if (!fromPalette && dragFrom != null) {
-                    dragFrom.add(Math.min(dragIndex, dragFrom.size()), drag); // back where it was
-                } else if (fromPalette) {
-                    say("\u00a77Drop it under a 'when' block (between blocks or inside one).");
+                } else if (!this.fromPalette && this.dragFrom != null) {
+                    this.dragFrom.add(Math.min(this.dragIndex, this.dragFrom.size()), this.drag);
+                } else if (this.fromPalette) {
+                    this.say("\u00a77Drop it under a 'when' block (between blocks or inside one).");
                 }
             }
         }
-        drag = null;
-        dragFrom = null;
-        dragging = false;
-        pressing = false;
-        panning = false;
-        fromPalette = false;
+        this.drag = null;
+        this.dragFrom = null;
+        this.dragging = false;
+        this.pressing = false;
+        this.panning = false;
+        this.fromPalette = false;
     }
 
-    @Override
     public void handleMouseInput() throws IOException {
         super.handleMouseInput();
         int wheel = Mouse.getEventDWheel();
         if (wheel == 0) {
             return;
         }
-        int mx = Mouse.getEventX() * width / mc.displayWidth;
-        if (mx < LEFT + 6) {
-            paletteScroll = Math.max(0, paletteScroll + (wheel > 0 ? -12 : 12));
+        int mx = Mouse.getEventX() * this.width / this.mc.displayWidth;
+        if (mx < 118) {
+            this.paletteScroll = Math.max(0, this.paletteScroll + (wheel > 0 ? -12 : 12));
         } else {
-            camY -= wheel > 0 ? 20 : -20;
+            this.camY -= wheel > 0 ? 20.0f : -20.0f;
         }
     }
 
-    // ------------------------------------------------------------------ chip popup
     private List<int[]> popupOptions() {
-        // {value, enabled}
-        List<int[]> out = new ArrayList<>();
-        Chip c = popBlk.def().chips[popChip];
+        ArrayList<int[]> out = new ArrayList<int[]>();
+        SpellBlocks.Chip c = this.popBlk.def().chips[this.popChip];
         int flags = 0;
-        for (CRect r : chips) {
-            if (r.b == popBlk && r.k == popChip) {
-                flags = r.flags;
-            }
+        for (CRect r : this.chips) {
+            if (r.b != this.popBlk || r.k != this.popChip) continue;
+            flags = r.flags;
         }
-        for (int v = c.min; v <= c.max; v++) {
+        for (int v = c.min; v <= c.max; ++v) {
             boolean ok = true;
-            if (c.kind == ENT) {
-                ok = entOk(v, flags);
-            } else if (c.kind == PT) {
-                ok = ptOk(v, flags);
-            } else if (c.kind == ELEM || c.kind == ELEM2) {
-                ok = v < 0 || learned(v);
+            if (c.kind == 2) {
+                ok = GuiBlocks.entOk(v, flags);
+            } else if (c.kind == 3) {
+                ok = GuiBlocks.ptOk(v, flags);
+            } else if (c.kind == 4 || c.kind == 5) {
+                ok = v < 0 || this.learned(v);
             }
             out.add(new int[]{v, ok ? 1 : 0});
         }
         return out;
     }
 
-    /** Is element id e in one of the player's element slots? */
     private boolean learned(int e) {
-        int[] el = elements();
-        for (int i = 0; i < Magic.MAX_ELEMENTS && i < el.length; i++) {
-            if (el[i] == e) {
-                return true;
-            }
+        int[] el = this.elements();
+        for (int i = 0; i < 8 && i < el.length; ++i) {
+            if (el[i] != e) continue;
+            return true;
         }
         return false;
     }
 
     private static boolean entOk(int v, int f) {
         switch (v) {
-            case 1:
-            case 6: return (f & IN_HIT) != 0;
-            case 2: return (f & IN_EACH) != 0;
-            case 3: return (f & IN_KILL) != 0;
-            case 4: return (f & IN_HURT) != 0;
-            default: return true;
+            case 1: 
+            case 6: {
+                return (f & 1) != 0;
+            }
+            case 2: {
+                return (f & 4) != 0;
+            }
+            case 3: {
+                return (f & 8) != 0;
+            }
+            case 4: {
+                return (f & 0x10) != 0;
+            }
         }
+        return true;
     }
 
     private static boolean ptOk(int v, int f) {
         switch (v) {
-            case 2:
-            case 3:
-            case 8: return (f & IN_HIT) != 0;
-            case 4: return (f & IN_END) != 0;
-            case 5: return (f & IN_EACH) != 0;
-            case 6: return (f & IN_KILL) != 0;
-            case 7: return (f & IN_HURT) != 0;
-            default: return true;
+            case 2: 
+            case 3: 
+            case 8: {
+                return (f & 1) != 0;
+            }
+            case 4: {
+                return (f & 2) != 0;
+            }
+            case 5: {
+                return (f & 4) != 0;
+            }
+            case 6: {
+                return (f & 8) != 0;
+            }
+            case 7: {
+                return (f & 0x10) != 0;
+            }
         }
+        return true;
     }
 
-    private String optionLabel(Chip c, int v) {
+    private String optionLabel(SpellBlocks.Chip c, int v) {
         switch (c.kind) {
-            case ELEM:
-            case ELEM2:
+            case 4: 
+            case 5: {
                 if (v < 0) {
                     return "none";
                 }
                 String fu = "";
-                if (c.kind == ELEM2 && popBlk.type == S_SHAPE) {
-                    int f = SpellArts.fusion(popBlk.v[1], v);
+                if (c.kind == 5 && this.popBlk.type == 10) {
+                    int f = SpellArts.fusion(this.popBlk.v[1], v);
                     fu = f >= 0 ? " \u00a76= " + SpellArts.FUSION[f] + "\u00a7r" : "";
                 }
-                return Magic.ELEMENT_NAME[v] + fu + (learned(v) ? "" : " (not learned)");
-            case ENT:
-                return ENT_NAME[v];
-            case PT:
-                return v < 0 ? "me (default)" : PT_NAME[v];
-            case PREDK:
-                return PRED[v];
-            default:
-                if (c.labels != null) {
-                    String s = c.labels[v - c.min];
-                    if (popBlk.type == S_ART) {
-                        int[] ranks = GuiWeave.data.getIntArray("arts");
-                        int rk = v < ranks.length ? ranks[v] : 0;
-                        return s + (rk > 0 ? " " + new String[]{"I", "II", "III"}[Math.min(2, rk - 1)] : " (not learned)");
-                    }
-                    return s;
-                }
-                return String.valueOf(v);
+                return Magic.ELEMENT_NAME[v] + fu + (this.learned(v) ? "" : " (not learned)");
+            }
+            case 2: {
+                return SpellBlocks.ENT_NAME[v];
+            }
+            case 3: {
+                return v < 0 ? "me (default)" : SpellBlocks.PT_NAME[v];
+            }
+            case 6: {
+                return SpellBlocks.PRED[v];
+            }
         }
+        if (c.labels != null) {
+            String s = c.labels[v - c.min];
+            if (this.popBlk.type == 11) {
+                int[] ranks = GuiWeave.data.getIntArray("arts");
+                int rk = v < ranks.length ? ranks[v] : 0;
+                return s + (rk > 0 ? " " + (new String[]{"I", "II", "III"})[Math.min(2, rk - 1)] : " (not learned)");
+            }
+            return s;
+        }
+        return String.valueOf(v);
     }
 
     private int[] popupGeom(int n) {
-        int rows = Math.max(4, Math.min(n, (height - popY - 8) / 11));
+        int rows = Math.max(4, Math.min(n, (this.height - this.popY - 8) / 11));
         int cols = (n + rows - 1) / rows;
         int cw = 0;
-        Chip c = popBlk.def().chips[popChip];
-        for (int v = c.min; v <= c.max; v++) {
-            cw = Math.max(cw, fontRenderer.getStringWidth(optionLabel(c, v)) + 10);
+        SpellBlocks.Chip c = this.popBlk.def().chips[this.popChip];
+        for (int v = c.min; v <= c.max; ++v) {
+            cw = Math.max(cw, this.fontRenderer.getStringWidth(this.optionLabel(c, v)) + 10);
         }
-        int x = Math.max(2, Math.min(popX, width - cols * cw - 4));
-        int y = popY;
-        if (y + rows * 11 + 4 > height) {
-            y = Math.max(2, height - rows * 11 - 6);
+        int x = Math.max(2, Math.min(this.popX, this.width - cols * cw - 4));
+        int y = this.popY;
+        if (y + rows * 11 + 4 > this.height) {
+            y = Math.max(2, this.height - rows * 11 - 6);
         }
         return new int[]{x, y, rows, cols, cw};
     }
 
     private void popupClick(int mx, int my, int button) {
-        Chip c = popBlk.def().chips[popChip];
-        if (c.kind == NUM) {
-            int[] g = stepperGeom();
-            int[] steps = {-5, -1, 1, 5};
-            for (int i = 0; i < 4; i++) {
+        SpellBlocks.Chip c = this.popBlk.def().chips[this.popChip];
+        if (c.kind == 1) {
+            int[] g = this.stepperGeom();
+            int[] steps = new int[]{-5, -1, 1, 5};
+            for (int i = 0; i < 4; ++i) {
                 int bx = g[0] + (i < 2 ? i * 18 : 54 + (i - 2) * 18);
-                if (UiKit.in(mx, my, bx, g[1], 16, 12)) {
-                    snapshot();
-                    popBlk.v[popChip] = Math.max(c.min, Math.min(c.max, popBlk.v[popChip] + steps[i]));
-                    changed();
-                    UiKit.click();
-                    return;
-                }
-            }
-            popChip = -1;
-            return;
-        }
-        List<int[]> opts = popupOptions();
-        int[] g = popupGeom(opts.size());
-        for (int i = 0; i < opts.size(); i++) {
-            int ox = g[0] + (i / g[2]) * g[4], oy = g[1] + 2 + (i % g[2]) * 11;
-            if (UiKit.in(mx, my, ox, oy, g[4], 11)) {
-                if (opts.get(i)[1] == 1) {
-                    snapshot();
-                    popBlk.v[popChip] = opts.get(i)[0];
-                    changed();
-                    UiKit.click();
-                    popChip = -1;
-                }
+                if (!UiKit.in(mx, my, bx, g[1], 16, 12)) continue;
+                this.snapshot();
+                int mul = c.max > 50 ? (GuiBlocks.isCtrlKeyDown() ? 100 : (GuiBlocks.isShiftKeyDown() ? 10 : 1)) : 1;
+                this.popBlk.v[this.popChip] = Math.max(c.min, Math.min(c.max, this.popBlk.v[this.popChip] + steps[i] * mul));
+                this.changed();
+                UiKit.click();
                 return;
             }
+            this.popChip = -1;
+            return;
         }
-        popChip = -1;
+        List<int[]> opts = this.popupOptions();
+        int[] g = this.popupGeom(opts.size());
+        for (int i = 0; i < opts.size(); ++i) {
+            int ox = g[0] + i / g[2] * g[4];
+            int oy = g[1] + 2 + i % g[2] * 11;
+            if (!UiKit.in(mx, my, ox, oy, g[4], 11)) continue;
+            if (opts.get(i)[1] == 1) {
+                this.snapshot();
+                this.popBlk.v[this.popChip] = opts.get(i)[0];
+                this.changed();
+                UiKit.click();
+                this.popChip = -1;
+            }
+            return;
+        }
+        this.popChip = -1;
     }
 
     private int[] stepperGeom() {
-        return new int[]{Math.min(popX, width - 96), Math.min(popY, height - 16)};
+        return new int[]{Math.min(this.popX, this.width - 96), Math.min(this.popY, this.height - 16)};
     }
 
-    // ------------------------------------------------------------------ top bar / right panel
     private boolean topClick(int mx, int my) {
-        for (int t = 0; t < Magic.SPELLS; t++) {
-            if (UiKit.in(mx, my, 8 + t * 30, 5, 28, 14)) {
-                if (t >= open()) {
-                    say("\u00a77Spell " + (t + 1) + " opens at " + Magic.SPELL_MAGIC[t] + " Magic.");
-                } else if (pageMode) {
-                    Tree bp = trees[slot];
-                    String bn = names[slot];
-                    loadSlot(slot);
-                    dirty[slot] = false;
-                    trees[t] = bp;
-                    names[t] = bn;
-                    dirty[t] = true;
-                    slot = t;
-                    nodesOnly = false;
-                    name.setText(names[slot]);
-                } else {
-                    slot = t;
-                    nodesOnly = trees[t] == null;
-                    name.setText(names[t]);
-                    undo.clear();
-                }
-                UiKit.click();
-                return true;
+        for (int t = 0; t < 6; ++t) {
+            if (!UiKit.in(mx, my, 8 + t * 30, 5, 28, 14)) continue;
+            if (t >= this.open()) {
+                this.say("\u00a77Spell " + (t + 1) + " opens at " + Magic.SPELL_MAGIC[t] + " Magic.");
+            } else if (this.pageMode) {
+                SpellBlocks.Tree bp = this.trees[this.slot];
+                String bn = this.names[this.slot];
+                this.loadSlot(this.slot);
+                this.dirty[this.slot] = false;
+                this.trees[t] = bp;
+                this.names[t] = bn;
+                this.dirty[t] = true;
+                this.slot = t;
+                this.nodesOnly = false;
+                this.name.setText(this.names[this.slot]);
+            } else {
+                this.slot = t;
+                this.nodesOnly = this.trees[t] == null;
+                this.name.setText(this.names[t]);
+                this.undo.clear();
             }
+            UiKit.click();
+            return true;
         }
         return false;
     }
 
-    private static final String[] BTN = {"Templates", "Copy code", "Paste code", "Print blueprint", "Node mode", "Save", "Revert", "Close"};
-    private boolean templates;
-
     private int btnY(int i) {
-        return height - BOTTOM - 8 - (BTN.length - i) * 16;
+        return this.height - 6 - 8 - (BTN.length - i) * 16;
     }
 
     private boolean rightPanelClick(int mx, int my) {
-        int px = width - RIGHT - 4;
-        if (templates) {
-            int tx = width / 2 - 70, ty = height / 2 - SpellBlocks.TEMPLATE.length * 7 - 8;
-            for (int i = 0; i < SpellBlocks.TEMPLATE.length; i++) {
-                if (UiKit.in(mx, my, tx + 4, ty + 18 + i * 14, 132, 13)) {
-                    snapshot();
-                    trees[slot] = SpellBlocks.template(i);
-                    SpellBlocks.fitElements(trees[slot], elements());
-                    names[slot] = SpellBlocks.TEMPLATE[i];
-                    name.setText(names[slot]);
-                    nodesOnly = false;
-                    camX = -8;
-                    camY = -8;
-                    changed();
-                    UiKit.click();
-                }
+        int px = this.width - 132 - 4;
+        if (this.templates) {
+            int rows = (SpellBlocks.TEMPLATE.length + 1) / 2;
+            int tx = this.width / 2 - 140;
+            int ty = this.height / 2 - rows * 7 - 10;
+            for (int i = 0; i < SpellBlocks.TEMPLATE.length; ++i) {
+                int col = i / rows;
+                int row = i % rows;
+                if (!UiKit.in(mx, my, tx + 6 + col * 136, ty + 18 + row * 14, 132, 13)) continue;
+                this.snapshot();
+                this.trees[this.slot] = SpellBlocks.template(i);
+                SpellBlocks.fitElements(this.trees[this.slot], this.elements());
+                this.names[this.slot] = SpellBlocks.TEMPLATE[i];
+                this.name.setText(this.names[this.slot]);
+                this.nodesOnly = false;
+                this.camX = -8.0f;
+                this.camY = -8.0f;
+                this.changed();
+                UiKit.click();
             }
-            templates = false;
+            this.templates = false;
             return true;
         }
         if (mx < px) {
             return false;
         }
-        for (int i = 0; i < BTN.length; i++) {
-            if (!UiKit.in(mx, my, px, btnY(i), RIGHT, 14)) {
-                continue;
-            }
+        for (int i = 0; i < BTN.length; ++i) {
+            if (!UiKit.in(mx, my, px, this.btnY(i), 132, 14)) continue;
             UiKit.click();
             switch (i) {
-                case 0:
-                    templates = true;
+                case 0: {
+                    this.templates = true;
                     break;
+                }
                 case 1: {
-                    SpellGraph g = nodesOnly ? GuiWeave.savedGraph(slot) : compiled();
-                    String code = g == null ? "" : g.toCode();
+                    String code;
+                    SpellGraph g = this.nodesOnly ? GuiWeave.savedGraph(this.slot) : this.compiled();
+                    String string = code = g == null ? "" : g.toCode();
                     if (code.isEmpty()) {
-                        say("\u00a7cCould not encode spell.");
-                    } else {
-                        setClipboardString(code);
-                        say("\u00a7aCopied spell code (UA2:...) to clipboard!");
+                        this.say("\u00a7cCould not encode spell.");
+                        break;
                     }
+                    GuiBlocks.setClipboardString((String)code);
+                    this.say("\u00a7aCopied spell code (UA2:...) to clipboard!");
                     break;
                 }
                 case 2: {
-                    SpellGraph imp = SpellGraph.fromCode(getClipboardString());
+                    SpellGraph imp = SpellGraph.fromCode(GuiBlocks.getClipboardString());
                     if (imp == null) {
-                        say("\u00a7cClipboard does not hold a valid UA2: spell code.");
-                    } else if (imp.blocks != null) {
-                        snapshot();
-                        trees[slot] = Tree.fromNBT(imp.blocks);
-                        SpellBlocks.fitElements(trees[slot], elements());
-                        names[slot] = imp.name;
-                        name.setText(names[slot]);
-                        nodesOnly = false;
-                        changed();
-                        say("\u00a7aImported \u00a7f" + imp.name + "\u00a7a — press Save to keep.");
-                    } else {
-                        mc.displayGuiScreen(GuiWeave.editing(slot, imp, true));
+                        this.say("\u00a7cClipboard does not hold a valid UA2: spell code.");
+                        break;
                     }
+                    if (imp.blocks != null) {
+                        this.snapshot();
+                        this.trees[this.slot] = SpellBlocks.Tree.fromNBT(imp.blocks);
+                        SpellBlocks.fitElements(this.trees[this.slot], this.elements());
+                        this.names[this.slot] = imp.name;
+                        this.name.setText(this.names[this.slot]);
+                        this.nodesOnly = false;
+                        this.changed();
+                        this.say("\u00a7aImported \u00a7f" + imp.name + "\u00a7a \u2014 press Save to keep.");
+                        break;
+                    }
+                    this.mc.displayGuiScreen(GuiWeave.editing(this.slot, imp, true));
                     break;
                 }
-                case 3:
-                    if (dirty[slot]) {
-                        say("\u00a7eSave first, then print the blueprint (1 paper).");
-                    } else {
-                        SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, slot, ""));
+                case 3: {
+                    if (this.dirty[this.slot]) {
+                        this.say("\u00a7eSave first, then print the blueprint (1 paper).");
+                        break;
                     }
+                    SkillNet.NET.sendToServer(new SkillNet.MsgAct(6, this.slot, ""));
                     break;
+                }
                 case 4: {
-                    SpellGraph g = nodesOnly ? GuiWeave.savedGraph(slot) : compiled();
-                    mc.displayGuiScreen(GuiWeave.editing(slot, g, dirty[slot] && !nodesOnly));
+                    SpellGraph g = this.nodesOnly ? GuiWeave.savedGraph(this.slot) : this.compiled();
+                    this.mc.displayGuiScreen(GuiWeave.editing(this.slot, g, this.dirty[this.slot] && !this.nodesOnly));
                     break;
                 }
-                case 5:
-                    save();
+                case 5: {
+                    this.save();
                     break;
-                case 6:
-                    loadSlot(slot);
-                    dirty[slot] = false;
-                    name.setText(names[slot]);
+                }
+                case 6: {
+                    this.loadSlot(this.slot);
+                    this.dirty[this.slot] = false;
+                    this.name.setText(this.names[this.slot]);
                     break;
-                default:
-                    mc.displayGuiScreen(null);
-                    break;
+                }
+                default: {
+                    this.mc.displayGuiScreen(null);
+                }
             }
             return true;
         }
-        if (nodesOnly && UiKit.in(mx, my, px, ct() + 60, RIGHT, 14)) {
-            // start this slot over as blocks
-            trees[slot] = SpellBlocks.template(0);
-            SpellBlocks.fitElements(trees[slot], elements());
-            nodesOnly = false;
-            changed();
+        if (this.nodesOnly && UiKit.in(mx, my, px, this.ct() + 60, 132, 14)) {
+            this.trees[this.slot] = SpellBlocks.template(0);
+            SpellBlocks.fitElements(this.trees[this.slot], this.elements());
+            this.nodesOnly = false;
+            this.changed();
             UiKit.click();
             return true;
         }
@@ -911,373 +912,515 @@ public class GuiBlocks extends GuiScreen {
     }
 
     private void save() {
-        if (nodesOnly) {
-            say("\u00a77This spell is edited in Node mode.");
+        if (this.nodesOnly) {
+            this.say("\u00a77This spell is edited in Node mode.");
             return;
         }
-        if (slot >= open()) {
-            say("\u00a77Spell " + (slot + 1) + " is locked.");
+        if (this.slot >= this.open()) {
+            this.say("\u00a77Spell " + (this.slot + 1) + " is locked.");
             return;
         }
-        SpellGraph g = compiled();
-        String bad = g.check(magic(), Math.max(1, GuiWeave.data.getInteger("runes")));
+        SpellGraph g = this.compiled();
+        String bad = g.check(this.magic(), Math.max(1, GuiWeave.data.getInteger("runes")));
         if (bad != null) {
-            say("\u00a7c" + bad);
+            this.say("\u00a7c" + bad);
             return;
         }
-        SkillNet.NET.sendToServer(new SkillNet.MsgWeaveSave(slot, g.toNBT()));
-        dirty[slot] = false;
-        pageMode = false;
+        SkillNet.NET.sendToServer(new SkillNet.MsgWeaveSave(this.slot, g.toNBT()));
+        this.dirty[this.slot] = false;
+        this.pageMode = false;
     }
 
-    // ------------------------------------------------------------------ drawing
-    @Override
     public void drawScreen(int mx, int my, float pt) {
-        drawRect(0, 0, width, height, 0xE0100D0A);
-        relayout();
-        // top bar
-        for (int t = 0; t < Magic.SPELLS; t++) {
-            boolean locked = t >= open(), cur = t == slot;
-            UiKit.rect(8 + t * 30, 5, 36 + t * 30, 19, locked ? 0xFF120F0B : cur ? 0xFF3A2E18 : 0xFF1E1912);
+        GuiBlocks.drawRect((int)0, (int)0, (int)this.width, (int)this.height, (int)-535818998);
+        this.relayout();
+        for (int t = 0; t < 6; ++t) {
+            boolean th;
+            boolean locked = t >= this.open();
+            boolean cur = t == this.slot;
+            boolean bl = th = !locked && UiKit.in(mx, my, 8 + t * 30, 5, 28, 14);
+            GuiBlocks.pill(8 + t * 30, 5, 36 + t * 30, 19, cur ? -2052032 : (locked ? -14673390 : (th ? -7704512 : -12832220)));
+            this.drawGradientRect(9 + t * 30, 6, 35 + t * 30, 18, locked ? -15593717 : (cur ? -11912676 : -14015720), locked ? -15988216 : (cur ? -14410738 : -15462131));
             if (cur) {
-                UiKit.rect(8 + t * 30, 18, 36 + t * 30, 19, 0xFFE0B040);
+                GuiBlocks.drawRect((int)(12 + t * 30), (int)17, (int)(32 + t * 30), (int)18, (int)-7286);
             }
-            String lab = locked ? "\u00a78" + Magic.SPELL_MAGIC[t] + "M" : (t + 1) + (dirty[t] ? "*" : "");
-            fontRenderer.drawStringWithShadow(lab, 22 + t * 30 - fontRenderer.getStringWidth(lab) / 2, 8, cur ? UiKit.GOLD_TEXT : UiKit.MUTED);
+            String lab = locked ? "\u00a78" + Magic.SPELL_MAGIC[t] + "M" : t + 1 + (this.dirty[t] ? "*" : "");
+            this.fontRenderer.drawStringWithShadow(lab, 22 + t * 30 - this.fontRenderer.getStringWidth(lab) / 2, 8.0f, cur ? 16769930 : 9208688);
         }
-        name.drawTextBox();
-        String title = pageMode ? "\u00a7dSPELL BLUEPRINT" : "\u00a7lSPELL WEAVE";
-        int tw = fontRenderer.getStringWidth(title);
-        if (width - 8 - tw > 8 + Magic.SPELLS * 30 + 8 + 116) {
-            fontRenderer.drawStringWithShadow(title, width - 8 - tw, 8, UiKit.GOLD_TEXT);
+        this.name.drawTextBox();
+        String title = this.pageMode ? "\u00a7dSPELL BLUEPRINT" : "\u00a7lSPELL WEAVE";
+        int tw = this.fontRenderer.getStringWidth(title);
+        if (this.width - 8 - tw > 312) {
+            this.fontRenderer.drawStringWithShadow(title, this.width - 8 - tw, 8.0f, 16769930);
         }
-        SpellGraph g = nodesOnly ? GuiWeave.savedGraph(slot) : compiled();
-        int lv = GuiWeave.masteryOf(slot);
-        String[] roman = {"I", "II", "III", "IV", "V"};
+        SpellGraph g = this.nodesOnly ? GuiWeave.savedGraph(this.slot) : this.compiled();
+        int lv = GuiWeave.masteryOf(this.slot);
+        String[] roman = new String[]{"I", "II", "III", "IV", "V"};
         if (g != null) {
-            int max = SpellGraph.maxNodes(magic());
-            int cost = Math.max(1, Math.round(g.cost() * (1F - 0.05F * (lv - 1))));
-            String info = "Blocks " + (g.used() > max ? "\u00a7c" : "\u00a7f") + g.used() + "\u00a77/" + max + "   Mana \u00a7b" + cost
-                    + "\u00a77   Cooldown \u00a7f" + String.format("%.1f", g.cooldown() / 20F) + "s\u00a77   Mastery \u00a76" + roman[lv - 1];
-            fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", info, width - 16), 8, 22, 0xB0A890);
+            int max = SpellGraph.maxNodes(this.magic());
+            int cost = Math.max(1, Math.round((float)g.cost() * (1.0f - 0.05f * (float)(lv - 1))));
+            String info = "Blocks " + (g.used() > max ? "\u00a7c" : "\u00a7f") + g.used() + "\u00a77/" + max + "   Mana \u00a7b" + cost + "\u00a77   Cooldown \u00a7f" + String.format("%.1f", Float.valueOf((float)g.cooldown() / 20.0f)) + "s\u00a77   Mastery \u00a76" + roman[lv - 1];
+            this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", info, this.width - 16), 8.0f, 22.0f, 11577488);
         }
-        drawPalette(mx, my);
-        // canvas
-        UiKit.inset(cl() - 1, ct() - 1, cw() + 2, ch() + 2, 0xFF0C0B0A);
-        scissor(cl(), ct(), cw(), ch());
-        if (nodesOnly) {
-            fontRenderer.drawSplitString("\u00a77This spell was edited in Node mode. Open it with Node mode, or start it over as blocks"
-                    + " (button on the right).", cl() + 8, ct() + 8, cw() - 16, 0xFFFFFF);
+        this.drawPalette(mx, my);
+        UiKit.inset(this.cl() - 1, this.ct() - 1, this.cw() + 2, this.ch() + 2, -15987958);
+        this.scissor(this.cl(), this.ct(), this.cw(), this.ch());
+        float tm = (float)(System.currentTimeMillis() % 3600000L) / 50.0f;
+        float ccx = (float)this.cl() + (float)this.cw() / 2.0f;
+        float ccy = (float)this.ct() + (float)this.ch() / 2.0f;
+        float cr = (float)Math.min(this.cw(), this.ch()) * 0.46f;
+        UiKit.magicCircle(0, ccx, ccy, cr, tm * 0.01f, 417378368);
+        UiKit.magicCircle(1, ccx, ccy, cr * 0.62f, -tm * 0.016f, 345010431);
+        this.dots(this.cl(), this.ct(), this.cw(), this.ch());
+        if (this.nodesOnly) {
+            this.fontRenderer.drawSplitString("\u00a77This spell was edited in Node mode. Open it with Node mode, or start it over as blocks (button on the right).", this.cl() + 8, this.ct() + 8, this.cw() - 16, 0xFFFFFF);
         } else {
-            if (dragging) {
-                for (Slot s : slots) {
+            if (this.dragging) {
+                for (Slot s : this.slots) {
                     UiKit.rect(s.x, s.y - 1, s.x + 40, s.y, 0x40FFFFFF);
                 }
             }
-            for (BRect r : rects) {
-                drawBlock(r);
+            for (BRect r : this.rects) {
+                this.drawBlock(r);
             }
-            for (CRect c : chips) {
-                drawChip(c, mx, my);
+            for (CRect c : this.chips) {
+                this.drawChip(c, mx, my);
             }
-            if (tree().scripts.isEmpty()) {
+            if (this.tree().scripts.isEmpty()) {
                 String h = "Drag \"when I cast\" here, then blocks under it.";
-                fontRenderer.drawString(h, cl() + cw() / 2 - fontRenderer.getStringWidth(h) / 2, ct() + ch() / 2, UiKit.FAINT);
+                this.fontRenderer.drawString(h, this.cl() + this.cw() / 2 - this.fontRenderer.getStringWidth(h) / 2, this.ct() + this.ch() / 2, 8022608);
             }
-            // insertion marker
-            if (dragging && drag != null && drag.def().cat != 0) {
+            if (this.dragging && this.drag != null && this.drag.def().cat != 0) {
                 Slot best = null;
                 int bd = 14;
-                for (Slot s : slots) {
-                    int d = Math.abs(my - grabDY - s.y);
-                    if (d < bd && mx - grabDX >= s.x - 30 && mx - grabDX <= s.x + s.w) {
-                        bd = d;
-                        best = s;
-                    }
+                for (Slot s : this.slots) {
+                    int d = Math.abs(my - this.grabDY - s.y);
+                    if (d >= bd || mx - this.grabDX < s.x - 30 || mx - this.grabDX > s.x + s.w) continue;
+                    bd = d;
+                    best = s;
                 }
                 if (best != null) {
-                    UiKit.rect(best.x, best.y - 2, best.x + 90, best.y, 0xFFFFE070);
+                    UiKit.rect(best.x, best.y - 2, best.x + 90, best.y, -8080);
                 }
             }
         }
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
-        drawRight(mx, my, g);
-        // dragged block follows the mouse (drawn on top, without its sections)
-        if (dragging && drag != null) {
+        GL11.glDisable((int)3089);
+        this.drawRight(mx, my, g);
+        if (this.dragging && this.drag != null) {
             BRect r = new BRect();
-            r.b = drag;
-            r.x = mx - grabDX;
-            r.y = my - grabDY;
-            List<Object> tk = tokens(drag);
-            r.w = Math.min(MAXW + 8, fontRenderer.getStringWidth(SpellBlocks.chipText(drag, -1, elements())) + 12);
-            r.h = HEAD + 2;
+            r.b = this.drag;
+            r.x = mx - this.grabDX;
+            r.y = my - this.grabDY;
+            List<Object> tk = this.tokens(this.drag);
+            r.w = Math.min(218, this.fontRenderer.getStringWidth(SpellBlocks.chipText(this.drag, -1, this.elements())) + 12);
+            r.h = 14;
             GlStateManager.pushMatrix();
-            GlStateManager.translate(0, 0, 300);
-            int col = 0xFF000000 | CAT_RGB[drag.def().cat];
-            drawRect(r.x, r.y, r.x + r.w, r.y + r.h, 0xE0000000 | darker(CAT_RGB[drag.def().cat]));
-            drawRect(r.x, r.y, r.x + r.w, r.y + 1, col);
-            fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", SpellBlocks.chipText(drag, -1, elements()), r.w - 6), r.x + 3, r.y + 3, 0xFFFFFF);
+            GlStateManager.translate((float)0.0f, (float)0.0f, (float)300.0f);
+            GuiBlocks.pill(r.x + 2, r.y + 3, r.x + r.w + 3, r.y + r.h + 4, 0x50000000);
+            this.face(r.x, r.y, r.x + r.w, r.y + r.h, CAT_RGB[this.drag.def().cat], this.drag.def().cat == 0);
+            this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", SpellBlocks.chipText(this.drag, -1, this.elements()), r.w - 6), r.x + 3, r.y + 3, 0xFFFFFF);
             GlStateManager.popMatrix();
-            if (mx < LEFT + 6 && !fromPalette) {
-                drawHoveringText(java.util.Arrays.asList("\u00a7cDrop to delete"), mx, my);
+            if (mx < 118 && !this.fromPalette) {
+                this.drawHoveringText(Arrays.asList("\u00a7cDrop to delete"), mx, my);
             }
         }
-        if (popChip >= 0) {
-            drawPopup(mx, my);
+        if (this.popChip >= 0) {
+            this.drawPopup(mx, my);
         }
-        if (templates) {
-            int tx2 = width / 2 - 70, ty = height / 2 - SpellBlocks.TEMPLATE.length * 7 - 8;
-            UiKit.panel(tx2, ty, 140, 22 + SpellBlocks.TEMPLATE.length * 14);
-            fontRenderer.drawStringWithShadow("Templates", tx2 + 8, ty + 6, UiKit.GOLD_TEXT);
-            for (int i = 0; i < SpellBlocks.TEMPLATE.length; i++) {
-                boolean h = UiKit.in(mx, my, tx2 + 4, ty + 18 + i * 14, 132, 13);
-                UiKit.button(fontRenderer, tx2 + 4, ty + 18 + i * 14, 132, 13, SpellBlocks.TEMPLATE[i], true, h ? 1 : 0, 0xB070FF);
+        if (this.templates) {
+            int rows = (SpellBlocks.TEMPLATE.length + 1) / 2;
+            int tx2 = this.width / 2 - 140;
+            int ty = this.height / 2 - rows * 7 - 10;
+            UiKit.panel(tx2, ty, 280, 24 + rows * 14);
+            this.fontRenderer.drawStringWithShadow("Templates", tx2 + 8, ty + 6, 16769930);
+            for (int i = 0; i < SpellBlocks.TEMPLATE.length; ++i) {
+                int col = i / rows;
+                int row = i % rows;
+                int bx = tx2 + 6 + col * 136;
+                int by = ty + 18 + row * 14;
+                boolean h = UiKit.in(mx, my, bx, by, 132, 13);
+                UiKit.button(this.fontRenderer, bx, by, 132, 13, SpellBlocks.TEMPLATE[i], true, h ? 1.0f : 0.0f, 11563263);
             }
         }
         super.drawScreen(mx, my, pt);
-        if (!dragging && popChip < 0 && !templates) {
-            tooltips(mx, my);
+        if (!this.dragging && this.popChip < 0 && !this.templates) {
+            this.tooltips(mx, my);
         }
     }
 
     private void tooltips(int mx, int my) {
-        if (mx < LEFT + 6) {
-            int y = ct() + 2 - paletteScroll;
-            for (int c = 0; c < 3; c++) {
-                y += 10;
-                for (BDef d : BLIST) {
-                    if (d.cat != c) {
-                        continue;
+        block6: {
+            block5: {
+                if (mx >= 118) break block5;
+                int y = this.ct() + 2 - this.paletteScroll;
+                for (int c = 0; c < 3; ++c) {
+                    y += 10;
+                    for (SpellBlocks.BDef d : SpellBlocks.BLIST) {
+                        if (d.cat != c) continue;
+                        if (UiKit.in(mx, my, 6, y, 106, 11) && my > this.ct()) {
+                            ArrayList<String> t = new ArrayList<String>();
+                            t.addAll(this.fontRenderer.listFormattedStringToWidth("\u00a77" + d.help, 180));
+                            t.add("\u00a78Drag it into a script.");
+                            this.drawHoveringText(t, mx, my);
+                        }
+                        y += 13;
                     }
-                    if (UiKit.in(mx, my, 6, y, LEFT - 6, 11) && my > ct()) {
-                        List<String> t = new ArrayList<>();
-                        t.addAll(fontRenderer.listFormattedStringToWidth("\u00a77" + d.help, 180));
-                        t.add("\u00a78Drag it into a script.");
-                        drawHoveringText(t, mx, my);
-                    }
-                    y += 13;
+                    y += 4;
                 }
-                y += 4;
+                break block6;
             }
-        } else if (inCanvas(mx, my)) {
-            for (CRect c : chips) {
-                if (UiKit.in(mx, my, c.x, c.y, c.w, c.h)) {
-                    return;
-                }
+            if (!this.inCanvas(mx, my)) break block6;
+            for (CRect c : this.chips) {
+                if (!UiKit.in(mx, my, c.x, c.y, c.w, c.h)) continue;
+                return;
             }
-            for (int i = rects.size() - 1; i >= 0; i--) {
-                BRect r = rects.get(i);
-                if (UiKit.in(mx, my, r.x, r.y, r.w, r.h)) {
-                    List<String> t = new ArrayList<>(fontRenderer.listFormattedStringToWidth("\u00a77" + r.b.def().help, 180));
-                    t.add("\u00a78Drag to move, right-click to delete.");
-                    drawHoveringText(t, mx, my);
-                    return;
-                }
+            for (int i = this.rects.size() - 1; i >= 0; --i) {
+                BRect r = this.rects.get(i);
+                if (!UiKit.in(mx, my, r.x, r.y, r.w, r.h)) continue;
+                ArrayList<String> t = new ArrayList<String>(this.fontRenderer.listFormattedStringToWidth("\u00a77" + r.b.def().help, 180));
+                t.add("\u00a78Drag to move, right-click to delete.");
+                this.drawHoveringText(t, mx, my);
+                return;
             }
         }
     }
 
     private void drawPalette(int mx, int my) {
-        UiKit.inset(4, ct() - 1, LEFT + 2, ch() + 2, 0xFF0C0B0A);
-        scissor(5, ct(), LEFT, ch());
-        int y = ct() + 2 - paletteScroll;
-        for (int c = 0; c < 3; c++) {
-            fontRenderer.drawString(CAT[c], 8, y + 1, CAT_RGB[c]);
+        UiKit.inset(4, this.ct() - 1, 114, this.ch() + 2, -15987958);
+        this.scissor(5, this.ct(), 112, this.ch());
+        int y = this.ct() + 2 - this.paletteScroll;
+        for (int c = 0; c < 3; ++c) {
+            GuiBlocks.drawRect((int)8, (int)(y + 2), (int)12, (int)(y + 6), (int)(0xFF000000 | CAT_RGB[c]));
+            GuiBlocks.drawRect((int)9, (int)(y + 3), (int)11, (int)(y + 5), (int)GuiBlocks.lighter(CAT_RGB[c]));
+            this.fontRenderer.drawString("\u00a7l" + CAT[c], 15, y + 0, GuiBlocks.lighter(CAT_RGB[c]));
+            int lx = 17 + this.fontRenderer.getStringWidth("\u00a7l" + CAT[c]);
+            this.drawGradientRect(lx, y + 4, 110, y + 5, 0x90000000 | CAT_RGB[c], 0 | CAT_RGB[c]);
             y += 10;
-            for (BDef d : BLIST) {
-                if (d.cat != c) {
-                    continue;
+            for (SpellBlocks.BDef d : SpellBlocks.BLIST) {
+                if (d.cat != c) continue;
+                boolean h = UiKit.in(mx, my, 6, y, 106, 11) && my > this.ct();
+                int ox = h ? 2 : 0;
+                this.face(6 + ox, y, 111 + ox, y + 11, CAT_RGB[c], false);
+                if (h) {
+                    GuiBlocks.drawRect((int)(6 + ox), (int)(y + 1), (int)(7 + ox), (int)(y + 10), (int)-7286);
                 }
-                boolean h = UiKit.in(mx, my, 6, y, LEFT - 6, 11) && my > ct();
-                UiKit.rect(6, y, LEFT, y + 11, h ? 0xFF000000 | CAT_RGB[c] : 0xFF000000 | darker(CAT_RGB[c]));
-                fontRenderer.drawString(UiKit.fit(fontRenderer, "", paletteName(d), LEFT - 12), 9, y + 2, 0xFFFFFF);
+                this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", GuiBlocks.paletteName(d), 98), 10 + ox, y + 2, h ? 0xFFFFFF : 15261904);
                 y += 13;
             }
             y += 4;
         }
-        GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        GL11.glDisable((int)3089);
     }
 
-    private static String paletteName(BDef d) {
+    private static String paletteName(SpellBlocks.BDef d) {
         switch (d.id) {
-            case H_EVERY: return "every X s";
-            case S_SHAPE: return "cast a shape";
-            case S_ART: return "arcane art";
-            case S_IF: return "if ... else";
-            case S_REPEAT: return "repeat";
-            case S_FOREACH: return "for each enemy";
-            case S_WAIT: return "wait";
-            case S_STATUS: return "apply status";
-            case S_DAMAGE: return "damage";
-            case S_HEAL: return "heal";
-            case S_SHIELD: return "shield";
-            case S_BLINK: return "blink to";
-            case S_PUSH: return "push / pull";
-            case S_ZONE: return "zone";
-            case S_MANA: return "restore mana";
-            case S_SPELL: return "cast my spell";
-            default: return d.text;
+            case 2: {
+                return "every X s";
+            }
+            case 10: {
+                return "cast a shape";
+            }
+            case 11: {
+                return "arcane art";
+            }
+            case 12: {
+                return "if ... else";
+            }
+            case 13: {
+                return "repeat";
+            }
+            case 14: {
+                return "for each enemy";
+            }
+            case 15: {
+                return "wait";
+            }
+            case 16: {
+                return "apply status";
+            }
+            case 17: {
+                return "damage";
+            }
+            case 18: {
+                return "heal";
+            }
+            case 19: {
+                return "shield";
+            }
+            case 20: {
+                return "blink to";
+            }
+            case 21: {
+                return "push / pull";
+            }
+            case 22: {
+                return "zone";
+            }
+            case 23: {
+                return "restore mana";
+            }
+            case 24: {
+                return "cast my spell";
+            }
         }
+        return d.text;
     }
 
     private void drawBlock(BRect r) {
-        Blk b = r.b;
-        BDef d = b.def();
+        SpellBlocks.Blk b = r.b;
+        SpellBlocks.BDef d = b.def();
         int base = CAT_RGB[d.cat];
-        int col = 0xFF000000 | base, dark = 0xFF000000 | darker(base);
-        // sections: a rail on the left down to the end of the block
-        int total = layoutHeight(b);
+        int total = this.layoutHeight(b);
         if (d.cat != 0 && total > r.h + 1) {
-            drawRect(r.x, r.y, r.x + SEC_INDENT - 2, r.y + total - 2, dark);
-            drawRect(r.x, r.y, r.x + 1, r.y + total - 2, col);
-            drawRect(r.x, r.y + total - 5, r.x + 40, r.y + total - 2, dark);
-            drawRect(r.x, r.y + total - 3, r.x + 40, r.y + total - 2, col);
-            // section labels
+            GuiBlocks.drawRect((int)(r.x + 1), (int)(r.y + 1), (int)(r.x + 10 - 1), (int)(r.y + total - 1), (int)0x60000000);
+            this.drawGradientRect(r.x, r.y, r.x + 10 - 2, r.y + total - 2, GuiBlocks.shade(base, 0.55f), GuiBlocks.shade(base, 0.35f));
+            GuiBlocks.drawRect((int)r.x, (int)r.y, (int)(r.x + 1), (int)(r.y + total - 2), (int)GuiBlocks.lighter(base));
+            this.face(r.x, r.y + total - 6, r.x + 40, r.y + total - 2, base, false);
             int yy = r.y + r.h;
-            for (int s = 0; s < d.sections.length; s++) {
-                List<Blk> sec = b.sec.get(s);
-                boolean first = s == 0 && d.cat == 1;
-                if (sec.isEmpty() && !first && !dragging) {
-                    continue;
-                }
-                boolean label = !(first && (b.type == S_IF || b.type == S_REPEAT || b.type == S_FOREACH));
+            for (int s = 0; s < d.sections.length; ++s) {
+                boolean label;
+                boolean first;
+                List<SpellBlocks.Blk> sec = b.sec.get(s);
+                boolean bl = first = s == 0 && d.cat == 1;
+                if (sec.isEmpty() && !first && !this.dragging) continue;
+                boolean bl2 = label = !first || b.type != 12 && b.type != 13 && b.type != 14;
                 if (label) {
-                    drawRect(r.x, yy, r.x + fontRenderer.getStringWidth(d.sections[s]) + 8, yy + 10, dark);
-                    fontRenderer.drawString(d.sections[s], r.x + 4, yy + 1, 0xFFE0D8C8);
+                    GuiBlocks.pill(r.x, yy, r.x + this.fontRenderer.getStringWidth(d.sections[s]) + 8, yy + 10, GuiBlocks.shade(base, 0.45f));
+                    this.fontRenderer.drawString(d.sections[s], r.x + 4, yy + 1, -2041656);
                     yy += 10;
                 }
-                yy += stackHeight(sec, b, s) + 3;
+                yy += this.stackHeight(sec, b, s) + 3;
             }
         }
-        drawRect(r.x, r.y, r.x + r.w, r.y + r.h, dark);
-        drawRect(r.x, r.y, r.x + r.w, r.y + 1, col);
-        drawRect(r.x, r.y + r.h - 1, r.x + r.w, r.y + r.h, 0xFF000000);
-        // words
-        List<Object> tk = tokens(b);
-        int lineW = 0, line = 0;
+        this.face(r.x, r.y, r.x + r.w, r.y + r.h, base, d.cat == 0);
+        if (d.cat != 0) {
+            GuiBlocks.drawRect((int)(r.x + 6), (int)r.y, (int)(r.x + 14), (int)(r.y + 1), (int)-15987958);
+        }
+        List<Object> tk = this.tokens(b);
+        int lineW = 0;
+        int line = 0;
         for (Object o : tk) {
-            int w = o instanceof String ? fontRenderer.getStringWidth((String) o) : chipW(b, -1 - (Integer) o);
-            if (lineW > 0 && lineW + w > MAXW) {
+            int w;
+            int n = w = o instanceof String ? this.fontRenderer.getStringWidth((String)o) : this.chipW(b, -1 - (Integer)o);
+            if (lineW > 0 && lineW + w > 210) {
                 lineW = 0;
-                line++;
+                ++line;
             }
             if (o instanceof String) {
-                fontRenderer.drawStringWithShadow((String) o, r.x + 4 + lineW, r.y + 3 + line * HEAD, 0xFFFFFF);
+                this.fontRenderer.drawStringWithShadow((String)o, r.x + 4 + lineW, r.y + 3 + line * 12, 0xFFFFFF);
             }
             lineW += w + 4;
         }
     }
 
-    private int layoutHeight(Blk b) {
-        return layout(b, null, 0, 0, 0, 0, false);
+    private int layoutHeight(SpellBlocks.Blk b) {
+        return this.layout(b, null, 0, 0, 0, 0, false);
     }
 
-    private int stackHeight(List<Blk> l, Blk parent, int s) {
-        return stack(l, 0, 0, 0, false);
+    private int stackHeight(List<SpellBlocks.Blk> l, SpellBlocks.Blk parent, int s) {
+        return this.stack(l, 0, 0, 0, false);
     }
 
     private void drawChip(CRect c, int mx, int my) {
-        Chip ch = c.b.def().chips[c.k];
+        boolean bad;
+        SpellBlocks.Chip ch = c.b.def().chips[c.k];
         boolean h = UiKit.in(mx, my, c.x, c.y, c.w, c.h);
-        String lab = chipLabel(c.b, c.k);
-        boolean empty = SpellBlocks.value(c.b, c.k, elements()).isEmpty();
-        boolean bad = ch.kind == ENT && !entOk(c.b.v[c.k], c.flags) || ch.kind == PT && !ptOk(c.b.v[c.k], c.flags)
-                || (ch.kind == ELEM || ch.kind == ELEM2) && c.b.v[c.k] >= 0 && !learned(c.b.v[c.k]);
-        int edge = bad ? 0xFFE04040 : ch.kind == ENT || ch.kind == PT ? 0xFF6CCB5A : ch.kind == ELEM || ch.kind == ELEM2 ? 0xFFF0D060
-                : ch.kind == NUM ? 0xFF9A9080 : 0xFFC0A0FF;
-        drawRect(c.x, c.y, c.x + c.w, c.y + c.h, edge);
-        drawRect(c.x + 1, c.y + 1, c.x + c.w - 1, c.y + c.h - 1, h ? 0xFF3A342C : 0xFF181512);
-        fontRenderer.drawString(lab, c.x + 4, c.y + 2, empty ? 0xFF8A8070 : 0xFFFFFFFF);
+        String lab = this.chipLabel(c.b, c.k);
+        boolean empty = SpellBlocks.value(c.b, c.k, this.elements()).isEmpty();
+        boolean bl = bad = ch.kind == 2 && !GuiBlocks.entOk(c.b.v[c.k], c.flags) || ch.kind == 3 && !GuiBlocks.ptOk(c.b.v[c.k], c.flags) || (ch.kind == 4 || ch.kind == 5) && c.b.v[c.k] >= 0 && !this.learned(c.b.v[c.k]);
+        int edge = bad ? -2080704 : (ch.kind == 2 || ch.kind == 3 ? -9647270 : (ch.kind == 4 || ch.kind == 5 ? -995232 : (ch.kind == 1 ? -6647680 : -4153089)));
+        int fill = h ? -12962772 : -15198958;
+        int ev = c.b.v[c.k];
+        if (!(ch.kind != 4 && ch.kind != 5 || ev < 0 || ev >= Magic.ELEMENT_RGB.length || bad)) {
+            int er = Magic.ELEMENT_RGB[ev];
+            edge = 0xFF000000 | er;
+            fill = UiKit.blend(-15462131, 0xFF000000 | er, h ? 0.45f : 0.28f);
+        }
+        GuiBlocks.pill(c.x, c.y, c.x + c.w, c.y + c.h, edge);
+        GuiBlocks.pill(c.x + 1, c.y + 1, c.x + c.w - 1, c.y + c.h - 1, fill);
+        GuiBlocks.drawRect((int)(c.x + 2), (int)(c.y + 1), (int)(c.x + c.w - 2), (int)(c.y + 2), (int)(h ? 0x40FFFFFF : 0x18FFFFFF));
+        this.fontRenderer.drawString(lab, c.x + 4, c.y + 2, empty ? -7700368 : -1);
     }
 
     private void drawPopup(int mx, int my) {
-        Chip c = popBlk.def().chips[popChip];
+        SpellBlocks.Chip c = this.popBlk.def().chips[this.popChip];
         GlStateManager.pushMatrix();
-        GlStateManager.translate(0, 0, 300);
-        if (c.kind == NUM) {
-            int[] g = stepperGeom();
-            drawRect(g[0] - 2, g[1] - 2, g[0] + 92, g[1] + 14, 0xF0201C18);
-            String[] lab = {"-5", "-1", "+1", "+5"};
-            for (int i = 0; i < 4; i++) {
+        GlStateManager.translate((float)0.0f, (float)0.0f, (float)300.0f);
+        if (c.kind == 1) {
+            int[] g = this.stepperGeom();
+            GuiBlocks.drawRect((int)(g[0] - 2), (int)(g[1] - 2), (int)(g[0] + 92), (int)(g[1] + 14), (int)-266331112);
+            int mul = c.max > 50 ? (GuiBlocks.isCtrlKeyDown() ? 100 : (GuiBlocks.isShiftKeyDown() ? 10 : 1)) : 1;
+            String[] lab = new String[]{"-" + 5 * mul, "-" + mul, "+" + mul, "+" + 5 * mul};
+            for (int i = 0; i < 4; ++i) {
                 int bx = g[0] + (i < 2 ? i * 18 : 54 + (i - 2) * 18);
                 boolean h = UiKit.in(mx, my, bx, g[1], 16, 12);
-                UiKit.button(fontRenderer, bx, g[1], 16, 12, lab[i], true, h ? 1 : 0, 0xE0B040);
+                UiKit.button(this.fontRenderer, bx, g[1], 16, 12, lab[i], true, h ? 1.0f : 0.0f, 14725184);
             }
-            String v = String.valueOf(popBlk.v[popChip]);
-            fontRenderer.drawStringWithShadow(v, g[0] + 45 - fontRenderer.getStringWidth(v) / 2, g[1] + 2, 0xFFFFFF);
+            String v = String.valueOf(this.popBlk.v[this.popChip]);
+            this.fontRenderer.drawStringWithShadow(v, g[0] + 45 - this.fontRenderer.getStringWidth(v) / 2, g[1] + 2, 0xFFFFFF);
+            if (c.max > 50) {
+                this.fontRenderer.drawStringWithShadow("\u00a78Shift x10  Ctrl x100", g[0], g[1] + 16, 0xFFFFFF);
+            }
         } else {
-            List<int[]> opts = popupOptions();
-            int[] g = popupGeom(opts.size());
-            drawRect(g[0] - 1, g[1] - 1, g[0] + g[3] * g[4] + 1, g[1] + g[2] * 11 + 5, 0xFF6CCB5A);
-            drawRect(g[0], g[1], g[0] + g[3] * g[4], g[1] + g[2] * 11 + 4, 0xF81C1916);
-            for (int i = 0; i < opts.size(); i++) {
-                int ox = g[0] + (i / g[2]) * g[4], oy = g[1] + 2 + (i % g[2]) * 11;
-                boolean cur = popBlk.v[popChip] == opts.get(i)[0], on = opts.get(i)[1] == 1;
+            List<int[]> opts = this.popupOptions();
+            int[] g = this.popupGeom(opts.size());
+            GuiBlocks.drawRect((int)(g[0] - 1), (int)(g[1] - 1), (int)(g[0] + g[3] * g[4] + 1), (int)(g[1] + g[2] * 11 + 5), (int)-9647270);
+            GuiBlocks.drawRect((int)g[0], (int)g[1], (int)(g[0] + g[3] * g[4]), (int)(g[1] + g[2] * 11 + 4), (int)-132376298);
+            for (int i = 0; i < opts.size(); ++i) {
+                int ox = g[0] + i / g[2] * g[4];
+                int oy = g[1] + 2 + i % g[2] * 11;
+                boolean cur = this.popBlk.v[this.popChip] == opts.get(i)[0];
+                boolean on = opts.get(i)[1] == 1;
                 boolean h = UiKit.in(mx, my, ox, oy, g[4], 11);
                 if (cur || h && on) {
-                    drawRect(ox + 1, oy, ox + g[4] - 1, oy + 11, cur ? 0xFF3A5A3A : 0xFF33302A);
+                    GuiBlocks.drawRect((int)(ox + 1), (int)oy, (int)(ox + g[4] - 1), (int)(oy + 11), (int)(cur ? -12953030 : -13422550));
                 }
-                fontRenderer.drawString(UiKit.fit(fontRenderer, "", optionLabel(c, opts.get(i)[0]), g[4] - 6), ox + 4, oy + 2,
-                        on ? 0xFFFFFF : 0x5A5048);
+                this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", this.optionLabel(c, opts.get(i)[0]), g[4] - 6), ox + 4, oy + 2, on ? 0xFFFFFF : 5918792);
             }
         }
         GlStateManager.popMatrix();
     }
 
     private void drawRight(int mx, int my, SpellGraph g) {
-        int px = width - RIGHT - 4;
-        UiKit.inset(px - 2, ct() - 1, RIGHT + 4, ch() + 2, 0xFF0C0B0A);
-        fontRenderer.drawStringWithShadow(UiKit.fit(fontRenderer, "", names[slot], RIGHT - 4), px + 2, ct() + 3, UiKit.GOLD_TEXT);
-        int top = ct() + 16, bottom = btnY(0) - 6;
-        if (nodesOnly) {
-            fontRenderer.drawSplitString("\u00a77Made in Node mode.", px + 2, top, RIGHT - 4, 0xFFFFFF);
-            boolean h = UiKit.in(mx, my, px, ct() + 60, RIGHT, 14);
-            UiKit.button(fontRenderer, px, ct() + 60, RIGHT, 14, "Start over as blocks", true, h ? 1 : 0, 0xE0B040);
+        int px = this.width - 132 - 4;
+        UiKit.inset(px - 2, this.ct() - 1, 136, this.ch() + 2, -15987958);
+        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", this.names[this.slot], 128), px + 2, this.ct() + 3, 16769930);
+        int top = this.ct() + 16;
+        int bottom = this.btnY(0) - 6;
+        if (this.nodesOnly) {
+            this.fontRenderer.drawSplitString("\u00a77Made in Node mode.", px + 2, top, 128, 0xFFFFFF);
+            boolean h = UiKit.in(mx, my, px, this.ct() + 60, 132, 14);
+            UiKit.button(this.fontRenderer, px, this.ct() + 60, 132, 14, "Start over as blocks", true, h ? 1.0f : 0.0f, 14725184);
         } else {
-            fontRenderer.drawString("Reads like:", px + 2, top, 0xC8A050);
-            String text = SpellBlocks.describe(tree(), elements());
+            this.fontRenderer.drawString("Reads like:", px + 2, top, 13148240);
+            String text = SpellBlocks.describe(this.tree(), this.elements());
             int y = top + 11;
-            List<String> lines = fontRenderer.listFormattedStringToWidth("\u00a77" + text, RIGHT - 4);
-            for (int i = 0; i < lines.size(); i++) {
-                if (y + 9 > bottom) {
-                    break;
-                }
+            List lines = this.fontRenderer.listFormattedStringToWidth("\u00a77" + text, 128);
+            for (int i = 0; i < lines.size() && y + 9 <= bottom; ++i) {
                 boolean last = y + 18 > bottom && i < lines.size() - 1;
-                fontRenderer.drawString(last ? UiKit.fit(fontRenderer, "", lines.get(i), RIGHT - 16) + "..." : lines.get(i), px + 2, y, 0xFFFFFF);
+                this.fontRenderer.drawString(last ? UiKit.fit(this.fontRenderer, "", (String)lines.get(i), 116) + "..." : (String)lines.get(i), px + 2, y, 0xFFFFFF);
                 y += 9;
-                if (last) {
-                    break;
-                }
+                if (last) break;
             }
         }
-        for (int i = 0; i < BTN.length; i++) {
-            boolean h = UiKit.in(mx, my, px, btnY(i), RIGHT, 14);
-            boolean on = i != 3 || dirty[slot];
-            int accent = i == 1 ? 0xB070FF : i == 3 ? 0x7FC83A : i == 5 ? 0xE05050 : 0xE0B040;
-            UiKit.button(fontRenderer, px, btnY(i), RIGHT, 14, i == 3 && !dirty[slot] ? "Saved" : BTN[i], on, h ? 1 : 0, accent);
+        for (int i = 0; i < BTN.length; ++i) {
+            boolean on;
+            boolean h = UiKit.in(mx, my, px, this.btnY(i), 132, 14);
+            boolean bl = on = i != 3 || this.dirty[this.slot];
+            int accent = i == 1 ? 11563263 : (i == 3 ? 8374330 : (i == 5 ? 0xE05050 : 14725184));
+            UiKit.button(this.fontRenderer, px, this.btnY(i), 132, 14, i == 3 && !this.dirty[this.slot] ? "Saved" : BTN[i], on, h ? 1.0f : 0.0f, accent);
         }
-        // message line above the buttons (never over other text)
-        if (Minecraft.getSystemTime() < msgUntil || g != null && g.check(magic(), Math.max(1, GuiWeave.data.getInteger("runes"))) != null) {
-            String m = Minecraft.getSystemTime() < msgUntil ? msg
-                    : "\u00a7c" + g.check(magic(), Math.max(1, GuiWeave.data.getInteger("runes")));
-            List<String> ml = fontRenderer.listFormattedStringToWidth(m, cw() - 8);
-            int y = ct() + ch() - 4 - ml.size() * 9;
-            drawRect(cl(), y - 2, cl() + cw(), ct() + ch(), 0xE0100D0A);
+        if (Minecraft.getSystemTime() < this.msgUntil || g != null && g.check(this.magic(), Math.max(1, GuiWeave.data.getInteger("runes"))) != null) {
+            String m = Minecraft.getSystemTime() < this.msgUntil ? this.msg : "\u00a7c" + g.check(this.magic(), Math.max(1, GuiWeave.data.getInteger("runes")));
+            List<String> ml = this.fontRenderer.listFormattedStringToWidth(m, this.cw() - 8);
+            int y = this.ct() + this.ch() - 4 - ml.size() * 9;
+            GuiBlocks.drawRect((int)this.cl(), (int)(y - 2), (int)(this.cl() + this.cw()), (int)(this.ct() + this.ch()), (int)-535818998);
             for (String l : ml) {
-                fontRenderer.drawString(l, cl() + 4, y, 0xFFFFFF);
+                this.fontRenderer.drawString(l, this.cl() + 4, y, 0xFFFFFF);
                 y += 9;
             }
         }
     }
 
     private void scissor(int x, int y, int w, int h) {
-        int sf = new ScaledResolution(mc).getScaleFactor();
-        GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(x * sf, mc.displayHeight - (y + h) * sf, Math.max(0, w * sf), Math.max(0, h * sf));
+        int sf = new ScaledResolution(this.mc).getScaleFactor();
+        GL11.glEnable((int)3089);
+        GL11.glScissor((int)(x * sf), (int)(this.mc.displayHeight - (y + h) * sf), (int)Math.max(0, w * sf), (int)Math.max(0, h * sf));
     }
 
     private static int darker(int rgb) {
-        int r = (rgb >> 16 & 255) * 2 / 5, g = (rgb >> 8 & 255) * 2 / 5, b = (rgb & 255) * 2 / 5;
+        int r = (rgb >> 16 & 0xFF) * 2 / 5;
+        int g = (rgb >> 8 & 0xFF) * 2 / 5;
+        int b = (rgb & 0xFF) * 2 / 5;
         return r << 16 | g << 8 | b;
     }
+
+    private static int shade(int rgb, float k) {
+        int d = GuiBlocks.darker(rgb);
+        return UiKit.blend(0xFF000000 | d, 0xFF000000 | rgb, k);
+    }
+
+    private static int lighter(int rgb) {
+        int r = Math.min(255, (rgb >> 16 & 0xFF) + 60);
+        int g = Math.min(255, (rgb >> 8 & 0xFF) + 60);
+        int b = Math.min(255, (rgb & 0xFF) + 60);
+        return 0xFF000000 | r << 16 | g << 8 | b;
+    }
+
+    private static void pill(int x, int y, int x2, int y2, int col) {
+        GuiBlocks.drawRect((int)(x + 1), (int)y, (int)(x2 - 1), (int)y2, (int)col);
+        GuiBlocks.drawRect((int)x, (int)(y + 1), (int)(x + 1), (int)(y2 - 1), (int)col);
+        GuiBlocks.drawRect((int)(x2 - 1), (int)(y + 1), (int)x2, (int)(y2 - 1), (int)col);
+    }
+
+    private void face(int x, int y, int x2, int y2, int base, boolean hat) {
+        GuiBlocks.pill(x + 1, y + 1, x2 + 1, y2 + 1, 0x70000000);
+        if (hat) {
+            GuiBlocks.pill(x + 2, y - 3, x + 30, y + 1, GuiBlocks.shade(base, 0.85f));
+            GuiBlocks.drawRect((int)(x + 3), (int)(y - 3), (int)(x + 29), (int)(y - 2), (int)GuiBlocks.lighter(base));
+        }
+        GuiBlocks.pill(x, y, x2, y2, GuiBlocks.shade(base, 0.55f));
+        this.drawGradientRect(x + 1, y + 1, x2 - 1, y2 - 1, GuiBlocks.shade(base, 0.75f), GuiBlocks.shade(base, 0.4f));
+        GuiBlocks.drawRect((int)(x + 1), (int)y, (int)(x2 - 1), (int)(y + 1), (int)GuiBlocks.lighter(base));
+        GuiBlocks.drawRect((int)(x + 1), (int)(y2 - 1), (int)(x2 - 1), (int)y2, (int)(0xFF000000 | GuiBlocks.darker(GuiBlocks.darker(base))));
+    }
+
+    private void dots(int x, int y, int w, int h) {
+        Tessellator t = Tessellator.getInstance();
+        BufferBuilder b = t.getBuffer();
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
+        b.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        for (int yy = y + 6; yy < y + h; yy += 12) {
+            for (int xx = x + 6; xx < x + w; xx += 12) {
+                b.pos(xx, yy + 1, 0.0).color(1.0f, 1.0f, 1.0f, 0.09f).endVertex();
+                b.pos(xx + 1, yy + 1, 0.0).color(1.0f, 1.0f, 1.0f, 0.09f).endVertex();
+                b.pos(xx + 1, yy, 0.0).color(1.0f, 1.0f, 1.0f, 0.09f).endVertex();
+                b.pos(xx, yy, 0.0).color(1.0f, 1.0f, 1.0f, 0.09f).endVertex();
+            }
+        }
+        t.draw();
+        GlStateManager.enableTexture2D();
+    }
+
+    private static final class Slot {
+        List<SpellBlocks.Blk> list;
+        int index;
+        int x;
+        int y;
+        int w;
+        int flags;
+
+        private Slot() {
+        }
+    }
+
+    private static final class CRect {
+        SpellBlocks.Blk b;
+        int k;
+        int x;
+        int y;
+        int w;
+        int h;
+        int flags;
+
+        private CRect() {
+        }
+    }
+
+    private static final class BRect {
+        SpellBlocks.Blk b;
+        List<SpellBlocks.Blk> list;
+        int index;
+        int x;
+        int y;
+        int w;
+        int h;
+        int flags;
+
+        private BRect() {
+        }
+    }
 }
+

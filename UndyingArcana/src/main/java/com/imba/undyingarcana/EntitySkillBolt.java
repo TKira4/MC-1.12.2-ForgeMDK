@@ -1,12 +1,24 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.SkillCtx;
+import com.imba.undyingarcana.SkillMoves;
+import com.imba.undyingarcana.SkillShapes;
+import com.imba.undyingarcana.UndyingArcana;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
-
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializer;
 import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.math.AxisAlignedBB;
@@ -14,20 +26,14 @@ import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-/**
- * Flying skill projectile (wand bolts, skill arrows, bullets). Look 3 is drawn as a glowing arrow (RenderSkillBolt);
- * the other looks are invisible and drawn with trail particles only.
- * What happens on hit is decided by SkillMoves (kind string + numbers carried here). Never saved with the chunk.
- */
-public class EntitySkillBolt extends Entity {
-    private static final DataParameter<Byte> ELEMENT = EntityDataManager.createKey(EntitySkillBolt.class, DataSerializers.BYTE);
-    private static final DataParameter<Byte> LOOK = EntityDataManager.createKey(EntitySkillBolt.class, DataSerializers.BYTE);
-    private static final DataParameter<Float> SIZE = EntityDataManager.createKey(EntitySkillBolt.class, DataSerializers.FLOAT);
-    /** Item drawn by looks 4 (spinning end over end) and 5 (spinning flat): thrown armory weapons. */
-    private static final DataParameter<net.minecraft.item.ItemStack> ITEM = EntityDataManager.createKey(EntitySkillBolt.class, DataSerializers.ITEM_STACK);
-
-    public SkillCtx ctx;      // server only
-    public String move = "";  // what to do on hit (SkillMoves.boltHit / boltEnd)
+public class EntitySkillBolt
+extends Entity {
+    private static final DataParameter<Byte> ELEMENT = EntityDataManager.createKey(EntitySkillBolt.class, (DataSerializer)DataSerializers.BYTE);
+    private static final DataParameter<Byte> LOOK = EntityDataManager.createKey(EntitySkillBolt.class, (DataSerializer)DataSerializers.BYTE);
+    private static final DataParameter<Float> SIZE = EntityDataManager.createKey(EntitySkillBolt.class, (DataSerializer)DataSerializers.FLOAT);
+    private static final DataParameter<ItemStack> ITEM = EntityDataManager.createKey(EntitySkillBolt.class, (DataSerializer)DataSerializers.ITEM_STACK);
+    public SkillCtx ctx;
+    public String move = "";
     public float damage;
     public int pierce;
     public int maxLife = 40;
@@ -35,17 +41,18 @@ public class EntitySkillBolt extends Entity {
     public double radius;
     public int fire;
     public EntityLivingBase target;
-    public java.util.function.BiConsumer<EntitySkillBolt, EntityLivingBase> onHit; // custom hit (legend Arts), replaces the move's
-    public java.util.function.BiConsumer<EntitySkillBolt, Vec3d> onEnd;            // custom end // preferred homing target (falls back to the nearest enemy ahead)
-    /** Called every server tick before moving (returning / orbiting weapons steer here). */
-    public java.util.function.Consumer<EntitySkillBolt> onTick;
-    /** Flies through blocks (returning and orbiting weapons). */
+    public BiConsumer<EntitySkillBolt, EntityLivingBase> onHit;
+    public BiConsumer<EntitySkillBolt, Vec3d> onEnd;
+    public Consumer<EntitySkillBolt> onTick;
     public boolean ghost;
-    final Set<Integer> hit = new HashSet<>();
+    final Set<Integer> hit = new HashSet<Integer>();
+    private boolean spent;
+    private EntityLivingBase seek;
+    private Vec3d sentDir;
 
     public EntitySkillBolt(World w) {
         super(w);
-        setSize(0.4F, 0.4F);
+        this.setSize(0.4f, 0.4f);
         this.noClip = true;
     }
 
@@ -53,25 +60,24 @@ public class EntitySkillBolt extends Entity {
         this(c.w);
         this.ctx = c;
         this.move = move;
-        setPosition(x, y, z);
+        this.setPosition(x, y, z);
         this.motionX = vel.x;
         this.motionY = vel.y;
         this.motionZ = vel.z;
-        dataManager.set(ELEMENT, (byte) c.el);
-        dataManager.set(LOOK, (byte) look);
-        dataManager.set(SIZE, size);
+        this.dataManager.set(ELEMENT, (byte)c.el);
+        this.dataManager.set(LOOK, (byte)look);
+        this.dataManager.set(SIZE, Float.valueOf(size));
     }
 
-    @Override
     protected void entityInit() {
-        dataManager.register(ELEMENT, (byte) 0);
-        dataManager.register(LOOK, (byte) 0);
-        dataManager.register(SIZE, 0.5F);
-        dataManager.register(ITEM, net.minecraft.item.ItemStack.EMPTY);
+        this.dataManager.register(ELEMENT, (byte)0);
+        this.dataManager.register(LOOK, (byte)0);
+        this.dataManager.register(SIZE, Float.valueOf(0.5f));
+        this.dataManager.register(ITEM, ItemStack.EMPTY);
     }
 
-    @Override
     public void onUpdate() {
+        RayTraceResult block;
         this.lastTickPosX = this.posX;
         this.lastTickPosY = this.posY;
         this.lastTickPosZ = this.posZ;
@@ -79,47 +85,45 @@ public class EntitySkillBolt extends Entity {
         this.prevPosY = this.posY;
         this.prevPosZ = this.posZ;
         super.onUpdate();
-        if (world.isRemote) {
-            UndyingArcana.proxy.boltTrail(this, dataManager.get(ELEMENT), dataManager.get(SIZE), dataManager.get(LOOK));
-            setPosition(posX + motionX, posY + motionY, posZ + motionZ);
+        if (this.world.isRemote) {
+            UndyingArcana.proxy.boltTrail(this, ((Byte)this.dataManager.get(ELEMENT)).byteValue(), ((Float)this.dataManager.get(SIZE)).floatValue(), ((Byte)this.dataManager.get(LOOK)).byteValue());
+            this.setPosition(this.posX + this.motionX, this.posY + this.motionY, this.posZ + this.motionZ);
             return;
         }
-        if (spent) {
-            if (ticksExisted >= 3) {
-                setDead();
+        if (this.spent) {
+            if (this.ticksExisted >= 3) {
+                this.setDead();
             }
             return;
         }
-        if (ctx == null || ctx.p.isDead || ticksExisted > maxLife) {
-            if (ctx != null) {
-                SkillMoves.boltEnd(this, new Vec3d(posX, posY, posZ));
+        if (this.ctx == null || this.ctx.p.isDead || this.ticksExisted > this.maxLife) {
+            if (this.ctx != null) {
+                SkillMoves.boltEnd(this, new Vec3d(this.posX, this.posY, this.posZ));
             }
-            retire();
+            this.retire();
             return;
         }
-        if (onTick != null) {
-            onTick.accept(this);
-            if (isDead || spent) {
+        if (this.onTick != null) {
+            this.onTick.accept(this);
+            if (this.isDead || this.spent) {
                 return;
             }
         }
-        if (homing > 0 && ticksExisted > 2) {
-            steer();
+        if (this.homing > 0.0 && this.ticksExisted > 2) {
+            this.steer();
         }
-        Vec3d from = new Vec3d(posX, posY, posZ);
-        Vec3d to = from.addVector(motionX, motionY, motionZ);
-        RayTraceResult block = ghost ? null : world.rayTraceBlocks(from, to, false, true, false);
+        Vec3d from = new Vec3d(this.posX, this.posY, this.posZ);
+        Vec3d to = from.addVector(this.motionX, this.motionY, this.motionZ);
+        RayTraceResult rayTraceResult = block = this.ghost ? null : this.world.rayTraceBlocks(from, to, false, true, false);
         if (block != null) {
             to = block.hitVec;
         }
-        float s = dataManager.get(SIZE);
-        AxisAlignedBB box = getEntityBoundingBox().expand(motionX, motionY, motionZ).grow(s + 0.5);
-        java.util.List<Object[]> hits = new java.util.ArrayList<>();
-        for (Entity e : world.getEntitiesWithinAABBExcludingEntity(this, box)) {
-            if (!SkillShapes.isTarget(e) || hit.contains(e.getEntityId())) {
-                continue;
-            }
-            AxisAlignedBB eb = e.getEntityBoundingBox().grow(s * 0.5 + 0.2);
+        float s = ((Float)this.dataManager.get(SIZE)).floatValue();
+        AxisAlignedBB box = this.getEntityBoundingBox().expand(this.motionX, this.motionY, this.motionZ).grow((double)s + 0.5);
+        ArrayList<Object[]> hits = new ArrayList<Object[]>();
+        for (Entity e : this.world.getEntitiesWithinAABBExcludingEntity(this, box)) {
+            if (!SkillShapes.isTarget(e) || this.hit.contains(e.getEntityId())) continue;
+            AxisAlignedBB eb = e.getEntityBoundingBox().grow((double)s * 0.5 + 0.2);
             Vec3d hitPos = null;
             if (eb.contains(from)) {
                 hitPos = from;
@@ -129,146 +133,126 @@ public class EntitySkillBolt extends Entity {
                     hitPos = r.hitVec;
                 }
             }
-            if (hitPos != null) {
-                hits.add(new Object[]{e, hitPos, from.squareDistanceTo(hitPos)});
-            }
+            if (hitPos == null) continue;
+            hits.add(new Object[]{e, hitPos, from.squareDistanceTo(hitPos)});
         }
         if (hits.size() > 1) {
-            hits.sort((a, b) -> Double.compare((Double) a[2], (Double) b[2]));
+            hits.sort((a, b) -> Double.compare((Double)a[2], (Double)b[2]));
         }
         for (Object[] h : hits) {
-            Entity e = (Entity) h[0];
-            Vec3d hp = (Vec3d) h[1];
-            hit.add(e.getEntityId());
-            setPosition(hp.x, hp.y, hp.z);
-            SkillMoves.boltHit(this, (EntityLivingBase) e);
-            if (pierce-- <= 0) {
-                SkillMoves.boltEnd(this, new Vec3d(e.posX, e.posY + e.height * 0.5, e.posZ));
-                retire();
-                return;
-            }
+            Entity e = (Entity)h[0];
+            Vec3d hp = (Vec3d)h[1];
+            this.hit.add(e.getEntityId());
+            this.setPosition(hp.x, hp.y, hp.z);
+            SkillMoves.boltHit(this, (EntityLivingBase)e);
+            if (this.pierce-- > 0) continue;
+            SkillMoves.boltEnd(this, new Vec3d(e.posX, e.posY + (double)e.height * 0.5, e.posZ));
+            this.retire();
+            return;
         }
         if (block != null) {
             SkillMoves.boltEnd(this, block.hitVec);
-            retire();
+            this.retire();
             return;
         }
-        setPosition(posX + motionX, posY + motionY, posZ + motionZ);
+        this.setPosition(this.posX + this.motionX, this.posY + this.motionY, this.posZ + this.motionZ);
     }
 
-    private boolean spent;
-
-    /**
-     * Ends the bolt. A bolt that ends in its first ticks (point-blank hit) is kept as an invisible, inert entity until
-     * tick 3, so the entity tracker never builds a spawn packet for an already-removed entity (log spam, wasted work).
-     */
     private void retire() {
-        if (ticksExisted >= 3) {
-            setDead();
+        if (this.ticksExisted >= 3) {
+            this.setDead();
             return;
         }
-        spent = true;
-        motionX = motionY = motionZ = 0;
-        velocityChanged = true;
-        setInvisible(true);
+        this.spent = true;
+        this.motionZ = 0.0;
+        this.motionY = 0.0;
+        this.motionX = 0.0;
+        this.velocityChanged = true;
+        this.setInvisible(true);
     }
 
-    /** Item shown by looks 4 / 5. */
-    public void setItem(net.minecraft.item.ItemStack s) {
-        net.minecraft.item.ItemStack c = s.copy();
+    public void setItem(ItemStack s) {
+        ItemStack c = s.copy();
         c.setCount(1);
         c.setTagCompound(null);
-        dataManager.set(ITEM, c);
+        this.dataManager.set(ITEM, c);
     }
 
-    public net.minecraft.item.ItemStack item() {
-        return dataManager.get(ITEM);
+    public ItemStack item() {
+        return (ItemStack)this.dataManager.get(ITEM);
     }
 
-    /** The bolt passes through this entity (shards leaving the enemy they burst from). */
-    public void skip(net.minecraft.entity.Entity e) {
-        hit.add(e.getEntityId());
+    public void skip(Entity e) {
+        this.hit.add(e.getEntityId());
     }
 
-    /** Lets the bolt hit the same enemies again (returning weapons, orbits). */
     public void clearHits() {
-        hit.clear();
+        this.hit.clear();
     }
 
-    /** Ends the bolt now (no end effect). */
     public void finish() {
-        retire();
+        this.retire();
     }
 
     public int look() {
-        return dataManager.get(LOOK);
+        return ((Byte)this.dataManager.get(LOOK)).byteValue();
     }
 
     public int element() {
-        return dataManager.get(ELEMENT);
+        return ((Byte)this.dataManager.get(ELEMENT)).byteValue();
     }
 
     public float size() {
-        return dataManager.get(SIZE);
+        return ((Float)this.dataManager.get(SIZE)).floatValue();
     }
-
-    private EntityLivingBase seek;  // fallback target, re-scanned every 3 ticks
-    private Vec3d sentDir;          // last direction sent to clients
 
     private void steer() {
         EntityLivingBase best = null;
-        if (target != null && !target.isDead && target.getHealth() > 0 && !hit.contains(target.getEntityId())) {
-            best = target;
-        } else if (seek != null && !seek.isDead && seek.getHealth() > 0 && !hit.contains(seek.getEntityId()) && ticksExisted % 3 != 0) {
-            best = seek;
+        if (this.target != null && !this.target.isDead && this.target.getHealth() > 0.0f && !this.hit.contains(this.target.getEntityId())) {
+            best = this.target;
+        } else if (this.seek != null && !this.seek.isDead && this.seek.getHealth() > 0.0f && !this.hit.contains(this.seek.getEntityId()) && this.ticksExisted % 3 != 0) {
+            best = this.seek;
         }
-        double bd = 18;
-        for (EntityLivingBase t : best != null ? java.util.Collections.<EntityLivingBase>emptyList() : SkillShapes.around(world, posX, posY, posZ, 9, 16, 6)) {
-            if (hit.contains(t.getEntityId())) {
-                continue;
-            }
-            Vec3d to = new Vec3d(t.posX - posX, t.posY + t.height * 0.5 - posY, t.posZ - posZ);
-            Vec3d v = new Vec3d(motionX, motionY, motionZ);
+        double bd = 18.0;
+        for (EntityLivingBase entityLivingBase : best != null ? Collections.<EntityLivingBase>emptyList() : SkillShapes.around(this.world, this.posX, this.posY, this.posZ, 9.0, 16.0, 6.0)) {
+            if (this.hit.contains(entityLivingBase.getEntityId())) continue;
+            Vec3d to = new Vec3d(entityLivingBase.posX - this.posX, entityLivingBase.posY + (double)entityLivingBase.height * 0.5 - this.posY, entityLivingBase.posZ - this.posZ);
+            Vec3d v = new Vec3d(this.motionX, this.motionY, this.motionZ);
             double d = to.lengthVector();
-            if (d < 18 && d < bd && v.normalize().dotProduct(to.normalize()) > 0.3) {
-                bd = d;
-                best = t;
-            }
+            if (!(d < 18.0) || !(d < bd) || !(v.normalize().dotProduct(to.normalize()) > 0.3)) continue;
+            bd = d;
+            best = entityLivingBase;
         }
-        seek = best == target ? seek : best;
+        EntityLivingBase entityLivingBase = this.seek = best == this.target ? this.seek : best;
         if (best == null) {
             return;
         }
-        Vec3d v = new Vec3d(motionX, motionY, motionZ);
-        double speed = v.lengthVector();
-        Vec3d want = new Vec3d(best.posX - posX, best.posY + best.height * 0.5 - posY, best.posZ - posZ).normalize().scale(speed);
-        Vec3d nv = v.add(want.subtract(v).scale(homing)).normalize().scale(speed);
-        motionX = nv.x;
-        motionY = nv.y;
-        motionZ = nv.z;
-        // only resync clients when the heading really changed (saves a velocity packet per arrow per tick)
+        Vec3d v = new Vec3d(this.motionX, this.motionY, this.motionZ);
+        double d = v.lengthVector();
+        Vec3d want = new Vec3d(best.posX - this.posX, best.posY + (double)best.height * 0.5 - this.posY, best.posZ - this.posZ).normalize().scale(d);
+        Vec3d nv = v.add(want.subtract(v).scale(this.homing)).normalize().scale(d);
+        this.motionX = nv.x;
+        this.motionY = nv.y;
+        this.motionZ = nv.z;
         Vec3d dir = nv.normalize();
-        if (sentDir == null || sentDir.dotProduct(dir) < 0.9986 || ticksExisted % 4 == 0) {
-            sentDir = dir;
-            velocityChanged = true;
+        if (this.sentDir == null || this.sentDir.dotProduct(dir) < 0.9986 || this.ticksExisted % 4 == 0) {
+            this.sentDir = dir;
+            this.velocityChanged = true;
         }
     }
 
-    @Override
     public boolean writeToNBTOptional(NBTTagCompound c) {
         return false;
     }
 
-    @Override
     protected void readEntityFromNBT(NBTTagCompound c) {
     }
 
-    @Override
     protected void writeEntityToNBT(NBTTagCompound c) {
     }
 
-    @Override
     public boolean isInRangeToRenderDist(double d) {
-        return d < 128 * 128;
+        return d < 16384.0;
     }
 }
+

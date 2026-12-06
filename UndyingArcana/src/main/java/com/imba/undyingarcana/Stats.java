@@ -1,11 +1,33 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.Builds;
+import com.imba.undyingarcana.Coins;
+import com.imba.undyingarcana.DamageMeter;
+import com.imba.undyingarcana.Econ;
+import com.imba.undyingarcana.EntityLSBoss;
+import com.imba.undyingarcana.EntityUAZombie;
+import com.imba.undyingarcana.Fx;
+import com.imba.undyingarcana.Gear;
+import com.imba.undyingarcana.Martial;
+import com.imba.undyingarcana.PackSystems;
+import com.imba.undyingarcana.Pierce;
+import com.imba.undyingarcana.Power;
+import com.imba.undyingarcana.Relics;
+import com.imba.undyingarcana.Signatures;
+import com.imba.undyingarcana.SkillCatalog;
+import com.imba.undyingarcana.SkillCtx;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.SpellArts;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
-
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
+import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.Entity;
@@ -35,40 +57,34 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
-/**
- * Character level (1-100), 2 stat points per level into Vitality / Magic / Strength / Weapons, and the build they make
- * (rules in Builds). Data lives in PlayerPersisted (kept through death).
- *
- * Only active when the game rule uaBuilds is true (default: true unless Reskillable is installed). While it is off,
- * every helper here falls back to the old script data (za_class, za_lv_*, za_*rank), so the current world plays as before.
- */
-@Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
+@Mod.EventBusSubscriber(modid="undyingarcana")
 public final class Stats {
-    public static final String RULE = "uaBuilds", RULE_XP = "uaXpRate";
+    public static final String RULE = "uaBuilds";
+    public static final String RULE_XP = "uaXpRate";
     private static final UUID HEALTH_ID = UUID.fromString("6f1d2c0e-6a8b-4b4e-9d61-5a0c1f3b7e21");
     private static final UUID KB_ID = UUID.fromString("0b7e5a34-1c9d-4f2a-8e63-2d4c9b1a6f58");
     private static final UUID SPEED_ID = UUID.fromString("3c51e0a2-7d4b-4c19-b8e2-91f0d6a4c7b3");
     private static final UUID ARMOR_ID = UUID.fromString("a7e2c4d1-5b38-4f6a-9c0e-2b1d8f4e6a95");
     private static final UUID TOUGH_ID = UUID.fromString("e4b9d0c3-2a71-4e58-8f16-7c3a5d9b0e24");
     private static final UUID LUCK_ID = UUID.fromString("5f0a8c6e-9d23-4b17-a4e5-0c8b2f7d1e36");
-    private static final Set<UUID> DIRTY = new HashSet<>();
+    private static final Set<UUID> DIRTY = new HashSet<UUID>();
+    private static final String[] STAT_KEY = new String[7];
 
     private Stats() {
     }
 
-    // ------------------------------------------------------------------ data
     public static boolean on(World w) {
         GameRules r = w.getGameRules();
         return r.hasRule(RULE) && r.getBoolean(RULE);
     }
 
     static NBTTagCompound data(EntityPlayer p) {
+        NBTTagCompound pp;
         NBTTagCompound root = p.getEntityData();
         if (!root.hasKey("PlayerPersisted")) {
             root.setTag("PlayerPersisted", new NBTTagCompound());
         }
-        NBTTagCompound pp = root.getCompoundTag("PlayerPersisted");
-        if (!pp.hasKey("ua_stats")) {
+        if (!(pp = root.getCompoundTag("PlayerPersisted")).hasKey("ua_stats")) {
             NBTTagCompound s = new NBTTagCompound();
             s.setInteger("lvl", 1);
             pp.setTag("ua_stats", s);
@@ -77,221 +93,210 @@ public final class Stats {
     }
 
     public static int level(EntityPlayer p) {
-        return Math.max(1, data(p).getInteger("lvl"));
+        return Math.max(1, Stats.data(p).getInteger("lvl"));
     }
 
     public static int xp(EntityPlayer p) {
-        return data(p).getInteger("xp");
+        return Stats.data(p).getInteger("xp");
     }
 
     public static int[] stats(EntityPlayer p) {
-        NBTTagCompound d = data(p);
-        int[] s = new int[Builds.COUNT];
-        for (int i = 0; i < s.length; i++) {
-            s[i] = d.getInteger("s" + i);
+        NBTTagCompound d = Stats.data(p);
+        int[] s = new int[7];
+        for (int i = 0; i < s.length; ++i) {
+            s[i] = d.getInteger(STAT_KEY[i]);
         }
         return s;
     }
 
     public static int unspent(EntityPlayer p) {
         int used = 0;
-        for (int v : stats(p)) {
+        for (int v : Stats.stats(p)) {
             used += v;
         }
-        return Builds.points(level(p)) - used;
+        return Builds.points(Stats.level(p)) - used;
     }
 
     public static int build(EntityPlayer p) {
-        return Builds.build(level(p), stats(p));
+        return Builds.build(Stats.level(p), Stats.stats(p));
     }
 
-    // ------------------------------------------------------------------ helpers used by the skill system
     public static boolean isMage(EntityPlayer p) {
-        return on(p.world) ? Builds.uses(build(p), Builds.MAG) : "mage".equals(p.getEntityData().getString("za_class"));
+        return Stats.on(p.world) ? Builds.uses(Stats.build(p), 1) : "mage".equals(p.getEntityData().getString("za_class"));
     }
 
     public static boolean isWarrior(EntityPlayer p) {
-        return on(p.world) ? Builds.uses(build(p), Builds.WPN) : "warrior".equals(p.getEntityData().getString("za_class"));
+        return Stats.on(p.world) ? Builds.uses(Stats.build(p), 3) : "warrior".equals(p.getEntityData().getString("za_class"));
     }
 
-    /** Bows and guns: in the new system any Weapons build is a ranger too. */
     public static boolean isRanger(EntityPlayer p) {
-        return on(p.world) ? Builds.uses(build(p), Builds.WPN) || Builds.uses(build(p), Builds.AGI) : "ranger".equals(p.getEntityData().getString("za_class"));
+        return Stats.on(p.world) ? Builds.uses(Stats.build(p), 3) || Builds.uses(Stats.build(p), 4) : "ranger".equals(p.getEntityData().getString("za_class"));
     }
 
     public static boolean isClass(EntityPlayer p, String cls) {
         switch (cls) {
-            case "mage": return isMage(p);
-            case "warrior": return isWarrior(p);
-            case "ranger": return isRanger(p);
-            default: return cls.equals(p.getEntityData().getString("za_class"));
+            case "mage": {
+                return Stats.isMage(p);
+            }
+            case "warrior": {
+                return Stats.isWarrior(p);
+            }
+            case "ranger": {
+                return Stats.isRanger(p);
+            }
         }
+        return cls.equals(p.getEntityData().getString("za_class"));
     }
 
     public static String className(EntityPlayer p) {
-        if (on(p.world)) {
-            return Builds.NAME[build(p)];
+        if (Stats.on(p.world)) {
+            return Builds.NAME[Stats.build(p)];
         }
         String c = p.getEntityData().getString("za_class");
         return c.isEmpty() ? "no class" : c;
     }
 
-    /** Rank 0..5 for 'w' warrior (melee), 'r' ranger (ranged), 'm' mage (wands). */
     public static int rank(EntityPlayer p, char kind) {
-        if (!on(p.world)) {
+        if (!Stats.on(p.world)) {
             NBTTagCompound d = p.getEntityData();
-            return kind == 'r' ? d.getInteger("za_rrank") : kind == 'm' ? d.getInteger("za_mrank") : d.getInteger("za_wrank");
+            return kind == 'r' ? d.getInteger("za_rrank") : (kind == 'm' ? d.getInteger("za_mrank") : d.getInteger("za_wrank"));
         }
-        return Builds.rank(stats(p)[kind == 'm' ? Builds.MAG : Builds.WPN]);
+        return Builds.rank(Stats.stats(p)[kind == 'm' ? 1 : 3]);
     }
 
     public static int skillLevel(EntityPlayer p, SkillCatalog.Info in) {
-        if (!on(p.world)) {
+        if (!Stats.on(p.world)) {
             NBTTagCompound d = p.getEntityData();
             String k = in.isRanged() ? "za_lv_arc" : (in.isWand() ? "za_lv_mag" : "za_lv_atk");
             return Math.max(1, d.getInteger(k));
         }
-        return Builds.skillLevel(stats(p)[in.isWand() ? Builds.MAG : "fist".equals(in.family) ? Builds.STR : Builds.WPN]);
+        return Builds.skillLevel(Stats.stats(p)[in.isWand() ? 1 : ("fist".equals(in.family) ? 2 : 3)]);
     }
 
-    /** Build signatures that change a skill cast (Weapon Master, Overcharge). */
     public static void skillBonus(SkillCtx c) {
         Signatures.onSkill(c);
         Gear.onSkill(c);
         Power.onSkill(c);
     }
 
-    /** Conjurer imbues weapon skills with the carried wand's element (old Spellblade / Arcane Archer). */
     public static boolean imbues(EntityPlayer p) {
-        int b = build(p);
-        return b == Builds.CONJURER;
+        int b = Stats.build(p);
+        return b == 15;
     }
 
-    // ------------------------------------------------------------------ changes
     public static void addXp(EntityPlayer p, int amount) {
-        if (amount <= 0 || !on(p.world)) {
+        if (amount <= 0 || !Stats.on(p.world)) {
             return;
         }
-        NBTTagCompound d = data(p);
-        amount = Math.round(amount * (1.0F + 0.01F * stats(p)[Builds.LUCK]) * (Econ.blessed(p.world, 0) ? 1.25F : 1F));
-        int lvl = level(p), xp = d.getInteger("xp") + amount;
+        NBTTagCompound d = Stats.data(p);
+        amount = Math.round((float)amount * (1.0f + 0.01f * (float)Stats.stats(p)[6]) * (Econ.blessed(p.world, 0) ? 1.25f : 1.0f));
+        int lvl = Stats.level(p);
+        int xp = d.getInteger("xp") + amount;
         int gained = 0;
-        while (lvl < Builds.MAX_LEVEL && xp >= Builds.need(lvl)) {
+        while (lvl < 100 && xp >= Builds.need(lvl)) {
             xp -= Builds.need(lvl);
-            lvl++;
-            gained++;
+            ++lvl;
+            ++gained;
         }
-        if (lvl >= Builds.MAX_LEVEL) {
+        if (lvl >= 100) {
             xp = 0;
         }
         d.setInteger("lvl", lvl);
         d.setInteger("xp", xp);
         if (gained > 0) {
-            p.sendMessage(new TextComponentString("\u00a7e\u00a7lLevel " + lvl + "! \u00a77+" + (2 * gained)
-                    + " stat points. Press \u00a7fK\u00a77 to spend them."));
-            Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.levelup", 1.0F, 0.8F);
-            Fx.at(p.world, Fx.TIERUP, Fx.HOLY, p.posX, p.posY + 1, p.posZ, 1.2);
-            if (lvl == Builds.BUILD_LEVEL) {
+            p.sendMessage(new TextComponentString("\u00a7e\u00a7lLevel " + lvl + "! \u00a77+" + 2 * gained + " stat points. Press \u00a7fK\u00a77 to spend them."));
+            Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.levelup", 1.0f, 0.8f);
+            Fx.at(p.world, 20, 12, p.posX, p.posY + 1.0, p.posZ, 1.2);
+            if (lvl == 16) {
                 p.sendMessage(new TextComponentString("\u00a76Your build now counts. Changing it from here needs a Scroll of Rebirth."));
             }
         }
         DIRTY.add(p.getUniqueID());
     }
 
-    /** Soul Coins to refund all stat points without a Scroll of Rebirth. */
     public static int respecCost(int level) {
         return 5 * level;
     }
 
-    /** True if the player carries a Scroll of Rebirth (client: the Character screen label). */
     public static boolean hasRebirthScroll(EntityPlayer p) {
-        return !findScroll(p).isEmpty();
+        return !Stats.findScroll(p).isEmpty();
     }
 
-    /** op 0 = add points, 1 = take back (only before level 16), 2 = respec: Scroll of Rebirth or Soul Coins (refund all). */
     public static void act(EntityPlayerMP p, int op, int stat, int amount) {
-        if (!on(p.world)) {
+        if (!Stats.on(p.world)) {
             return;
         }
-        NBTTagCompound d = data(p);
+        NBTTagCompound d = Stats.data(p);
         if (op == 2) {
             int spent = 0;
-            for (int i = 0; i < Builds.COUNT; i++) {
+            for (int i = 0; i < 7; ++i) {
                 spent += d.getInteger("s" + i);
             }
             if (spent <= 0) {
                 p.sendMessage(new TextComponentString("\u00a77You have no stat points to refund."));
                 return;
             }
-            ItemStack scroll = findScroll(p);
-            if (level(p) >= Builds.BUILD_LEVEL) {
+            ItemStack scroll = Stats.findScroll(p);
+            if (Stats.level(p) >= 16) {
                 if (!scroll.isEmpty()) {
                     if (!p.capabilities.isCreativeMode) {
                         scroll.shrink(1);
                     }
-                } else if (!p.capabilities.isCreativeMode && !Coins.spend(p, respecCost(level(p)))) {
-                    p.sendMessage(new TextComponentString("\u00a7cRespec needs a Scroll of Rebirth or " + respecCost(level(p)) + " Soul Coins."));
+                } else if (!p.capabilities.isCreativeMode && !Coins.spend(p, Stats.respecCost(Stats.level(p)))) {
+                    p.sendMessage(new TextComponentString("\u00a7cRespec needs a Scroll of Rebirth or " + Stats.respecCost(Stats.level(p)) + " Soul Coins."));
                     return;
                 }
             }
-            for (int i = 0; i < Builds.COUNT; i++) {
+            for (int i = 0; i < 7; ++i) {
                 d.setInteger("s" + i, 0);
             }
             p.sendMessage(new TextComponentString("\u00a7dYour stat points are free to spend again."));
-            Fx.at(p.world, Fx.HEAL, Fx.ARCANE, p.posX, p.posY + 1, p.posZ, 1.0);
-        } else if (stat >= 0 && stat < Builds.COUNT) {
+            Fx.at(p.world, 18, 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
+        } else if (stat >= 0 && stat < 7) {
             int n = Math.max(1, Math.min(10, amount));
             if (op == 0) {
-                n = Math.max(0, Math.min(n, unspent(p)));
-                if (n > 0) {
+                if ((n = Math.max(0, Math.min(n, Stats.unspent(p)))) > 0) {
                     d.setInteger("s" + stat, d.getInteger("s" + stat) + n);
                 }
-            } else if (op == 1 && level(p) < Builds.BUILD_LEVEL) {
+            } else if (op == 1 && Stats.level(p) < 16) {
                 d.setInteger("s" + stat, Math.max(0, d.getInteger("s" + stat) - n));
             }
         }
-        apply(p);
-        sync(p); // answer at once so the Character screen feels instant
+        Stats.apply(p);
+        Stats.sync(p);
     }
 
     private static ItemStack findScroll(EntityPlayer p) {
-        for (int i = 0; i < p.inventory.getSizeInventory(); i++) {
+        for (int i = 0; i < p.inventory.getSizeInventory(); ++i) {
             ItemStack s = p.inventory.getStackInSlot(i);
-            if (!s.isEmpty() && s.getItem().getRegistryName() != null
-                    && "scroll_rebirth".equals(s.getItem().getRegistryName().getResourcePath())) {
-                return s;
-            }
+            if (s.isEmpty() || s.getItem().getRegistryName() == null || !"scroll_rebirth".equals(s.getItem().getRegistryName().getResourcePath())) continue;
+            return s;
         }
         return ItemStack.EMPTY;
     }
 
-    /** Health and knockback modifiers, build tag (team prefix) above the head and in chat / tab list. */
     public static void apply(EntityPlayerMP p) {
-        boolean on = on(p.world);
-        int[] s = stats(p);
-        int b = build(p);
-        setModifier(p.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH), HEALTH_ID, "UA Vitality", on ? 0.5D * s[Builds.VIT] : 0);
-        setModifier(p.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE), KB_ID, "UA build",
-                !on ? 0 : b == Builds.JUGGERNAUT ? 1.0D : b == Builds.GUARDIAN ? 0.5D : 0);
-        setModifier(p.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED), SPEED_ID, "UA Agility", on ? 0.004D * s[Builds.AGI] : 0, 1);
-        setModifier(p.getEntityAttribute(SharedMonsterAttributes.ARMOR), ARMOR_ID, "UA Defense", on ? 0.15D * s[Builds.DEF] : 0);
-        setModifier(p.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS), TOUGH_ID, "UA Defense", on ? 0.05D * s[Builds.DEF] : 0);
-        setModifier(p.getEntityAttribute(SharedMonsterAttributes.LUCK), LUCK_ID, "UA Luck", on ? 0.05D * s[Builds.LUCK] : 0);
+        boolean on = Stats.on(p.world);
+        int[] s = Stats.stats(p);
+        int b = Stats.build(p);
+        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH), HEALTH_ID, "UA Vitality", on ? 0.5 * (double)s[0] : 0.0);
+        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE), KB_ID, "UA build", !on ? 0.0 : (b == 9 ? 1.0 : (b == 6 ? 0.5 : 0.0)));
+        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED), SPEED_ID, "UA Agility", on ? 0.004 * (double)s[4] : 0.0, 1);
+        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.ARMOR), ARMOR_ID, "UA Defense", on ? 0.15 * (double)s[5] : 0.0);
+        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS), TOUGH_ID, "UA Defense", on ? 0.05 * (double)s[5] : 0.0);
+        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.LUCK), LUCK_ID, "UA Luck", on ? 0.05 * (double)s[6] : 0.0);
         if (p.getHealth() > p.getMaxHealth()) {
             p.setHealth(p.getMaxHealth());
         }
         if (on) {
-            team(p, b);
-            // Compatibility for pack scripts that still read the old za_class tag (legend passives, mythic gear):
-            // the strongest of Weapons / Agility / Magic among the build's stats picks warrior / ranger / mage.
+            int[][] map;
+            Stats.team(p, b);
             String cls = "";
             int best = 0;
-            int[][] map = {{Builds.WPN, 0}, {Builds.AGI, 1}, {Builds.MAG, 2}};
-            for (int[] m : map) {
-                if (Builds.uses(b, m[0]) && s[m[0]] > best) {
-                    best = s[m[0]];
-                    cls = new String[]{"warrior", "ranger", "mage"}[m[1]];
-                }
+            for (int[] m : map = new int[][]{{3, 0}, {4, 1}, {1, 2}}) {
+                if (!Builds.uses(b, m[0]) || s[m[0]] <= best) continue;
+                best = s[m[0]];
+                cls = (new String[]{"warrior", "ranger", "mage"})[m[1]];
             }
             if (cls.isEmpty()) {
                 p.getEntityData().removeTag("za_class");
@@ -302,7 +307,7 @@ public final class Stats {
     }
 
     private static void setModifier(IAttributeInstance a, UUID id, String name, double v) {
-        setModifier(a, id, name, v, 0);
+        Stats.setModifier(a, id, name, v, 0);
     }
 
     static void setModifier(IAttributeInstance a, UUID id, String name, double v, int op) {
@@ -316,7 +321,7 @@ public final class Stats {
         if (m != null) {
             a.removeModifier(m);
         }
-        if (v != 0) {
+        if (v != 0.0) {
             a.applyModifier(new AttributeModifier(id, name, v, op));
         }
     }
@@ -324,9 +329,8 @@ public final class Stats {
     private static TextFormatting teamColor(int b) {
         char c = Builds.COLOR[b].charAt(1);
         for (TextFormatting f : TextFormatting.values()) {
-            if (f.isColor() && f.toString().charAt(1) == c) {
-                return f;
-            }
+            if (!f.isColor() || f.toString().charAt(1) != c) continue;
+            return f;
         }
         return TextFormatting.WHITE;
     }
@@ -334,7 +338,7 @@ public final class Stats {
     private static void team(EntityPlayerMP p, int b) {
         Scoreboard sb = p.getServerWorld().getScoreboard();
         ScorePlayerTeam cur = sb.getPlayersTeam(p.getName());
-        if (b == Builds.ADVENTURER) {
+        if (b == 0) {
             if (cur != null && cur.getName().startsWith("ua_b")) {
                 sb.removePlayerFromTeam(p.getName(), cur);
             }
@@ -345,7 +349,7 @@ public final class Stats {
             return;
         }
         if (cur != null && !cur.getName().startsWith("ua_b")) {
-            return; // the player is on a team of someone else's; leave it alone
+            return;
         }
         ScorePlayerTeam t = sb.getTeam(name);
         String prefix = Builds.COLOR[b] + "[" + Builds.NAME[b] + "] ";
@@ -355,7 +359,7 @@ public final class Stats {
         if (t == null) {
             t = sb.createTeam(name);
             t.setPrefix(prefix);
-            t.setColor(teamColor(b));
+            t.setColor(Stats.teamColor(b));
         } else if (t.getPrefix().length() > 16) {
             t.setPrefix(prefix);
         }
@@ -363,11 +367,10 @@ public final class Stats {
     }
 
     public static void sync(EntityPlayerMP p) {
-        int[] s = stats(p);
-        SkillNet.NET.sendTo(new SkillNet.MsgStats(on(p.world), level(p), xp(p), s, build(p)), p);
+        int[] s = Stats.stats(p);
+        SkillNet.NET.sendTo(new SkillNet.MsgStats(Stats.on(p.world), Stats.level(p), Stats.xp(p), s, Stats.build(p)), p);
     }
 
-    // ------------------------------------------------------------------ events
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load e) {
         World w = e.getWorld();
@@ -386,14 +389,13 @@ public final class Stats {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.player instanceof EntityPlayerMP) {
-            EntityPlayerMP p = (EntityPlayerMP) e.player;
-            apply(p);
-            sync(p);
-            NBTTagCompound d = data(p);
+            EntityPlayerMP p = (EntityPlayerMP)e.player;
+            Stats.apply(p);
+            Stats.sync(p);
+            NBTTagCompound d = Stats.data(p);
             if (!d.getBoolean("guide_tip")) {
                 d.setBoolean("guide_tip", true);
-                p.sendMessage(new TextComponentString(
-                        "\u00a76[Undying Arcana] \u00a77Press \u00a7eU\u00a77 for Quests & the full \u00a7bGuide\u00a77, \u00a7eK\u00a77 for Stats, \u00a7eLeft Alt\u00a77 to Parry, \u00a7eDouble-Tap WASD\u00a77 to Dodge!"));
+                p.sendMessage(new TextComponentString("\u00a76[Undying Arcana] \u00a77Press \u00a7eU\u00a77 for Quests & the full \u00a7bGuide\u00a77, \u00a7eK\u00a77 for Stats, \u00a7eLeft Alt\u00a77 to Parry, \u00a7eDouble-Tap WASD\u00a77 to Dodge!"));
             }
         }
     }
@@ -401,9 +403,9 @@ public final class Stats {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent e) {
         if (e.player instanceof EntityPlayerMP) {
-            apply((EntityPlayerMP) e.player);
+            Stats.apply((EntityPlayerMP)e.player);
             e.player.setHealth(e.player.getMaxHealth());
-            sync((EntityPlayerMP) e.player);
+            Stats.sync((EntityPlayerMP)e.player);
         }
     }
 
@@ -415,193 +417,182 @@ public final class Stats {
     @SubscribeEvent
     public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (e.player instanceof EntityPlayerMP) {
-            sync((EntityPlayerMP) e.player);
+            Stats.sync((EntityPlayerMP)e.player);
         }
     }
 
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
-        if (e.phase != TickEvent.Phase.END || e.player.world.isRemote || e.player.ticksExisted % 20 != 0
-                || !(e.player instanceof EntityPlayerMP)) {
+        if (e.phase != TickEvent.Phase.END || e.player.world.isRemote || e.player.ticksExisted % 20 != 0 || !(e.player instanceof EntityPlayerMP)) {
             return;
         }
         if (DIRTY.remove(e.player.getUniqueID())) {
-            apply((EntityPlayerMP) e.player);
-            sync((EntityPlayerMP) e.player);
+            Stats.apply((EntityPlayerMP)e.player);
+            Stats.sync((EntityPlayerMP)e.player);
         }
     }
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent e) {
+        int xp;
+        EntityPlayerMP killer;
         EntityLivingBase dead = e.getEntityLiving();
-        if (dead.world.isRemote || dead instanceof EntityPlayer || !on(dead.world)) {
+        if (dead.world.isRemote || dead instanceof EntityPlayer || !Stats.on(dead.world)) {
             return;
         }
         Entity src = e.getSource().getTrueSource();
-        EntityPlayerMP killer = src instanceof EntityPlayerMP ? (EntityPlayerMP) src : PackSystems.lastHitPlayer(dead);
+        EntityPlayerMP entityPlayerMP = killer = src instanceof EntityPlayerMP ? (EntityPlayerMP)src : PackSystems.lastHitPlayer(dead);
         if (killer == null) {
             return;
         }
-        int xp;
         if (dead instanceof EntityUAZombie) {
-            EntityUAZombie z = (EntityUAZombie) dead;
+            EntityUAZombie z = (EntityUAZombie)dead;
             if (z.owner != null) {
-                return; // raised minions give nothing
+                return;
             }
             xp = z.type().xp * 2 * (z.isElite() ? 3 : 1);
         } else if (dead instanceof EntityLSBoss) {
             xp = 400;
         } else if (dead instanceof IMob) {
-            xp = Math.max(2, (int) (dead.getMaxHealth() / 5));
+            xp = Math.max(2, (int)(dead.getMaxHealth() / 5.0f));
         } else {
             return;
         }
         xp = xp * Math.max(0, dead.world.getGameRules().getInt(RULE_XP)) / 100;
-        addXp(killer, xp);
+        Stats.addXp(killer, xp);
         for (EntityPlayer other : dead.world.playerEntities) {
-            if (other != killer && other.getDistanceSq(dead) < 32 * 32 && other.isEntityAlive()) {
-                addXp(other, xp / 2);
-            }
+            if (other == killer || !(other.getDistanceSq(dead) < 1024.0) || !other.isEntityAlive()) continue;
+            Stats.addXp(other, xp / 2);
         }
     }
 
-    /** Everyone online and alive when a Blood Moon sets. */
     public static void bloodMoonSurvived(World w) {
-        if (!on(w)) {
+        if (!Stats.on(w)) {
             return;
         }
         int xp = 150 * Math.max(0, w.getGameRules().getInt(RULE_XP)) / 100;
         for (EntityPlayer p : w.playerEntities) {
-            if (p.isEntityAlive()) {
-                p.sendMessage(new TextComponentString("\u00a76You survived the Blood Moon. \u00a77+" + xp + " XP, +15 Soul Coins"));
-                addXp(p, xp);
-                Coins.give(p, 15);
-                java.util.List<ItemStack> gifts = new java.util.ArrayList<>();
-                gifts.add(Coins.randomGem(p.getRNG()));
-                if (p.getRNG().nextFloat() < 0.30F) {
-                    gifts.add(Coins.rareScroll(p.getRNG()));
-                }
-                if (p.getRNG().nextFloat() < 0.10F) {
-                    gifts.add(SpellArts.randomScroll(p.getRNG()));
-                }
-                if (p.getRNG().nextFloat() < 0.10F) {
-                    gifts.add(Relics.random(p.getRNG()));
-                }
-                if (p.getRNG().nextFloat() < 0.08F) {
-                    gifts.add(Martial.randomManual(p.getRNG()));
-                }
-                if (p.getRNG().nextFloat() < 0.10F) {
-                    gifts.add(Coins.legendGem(p.getRNG()));
-                }
-                for (ItemStack gift : gifts) {
-                    if (!p.inventory.addItemStackToInventory(gift)) {
-                        p.dropItem(gift, false);
-                    }
-                }
+            if (!p.isEntityAlive()) continue;
+            p.sendMessage(new TextComponentString("\u00a76You survived the Blood Moon. \u00a77+" + xp + " XP, +15 Soul Coins"));
+            Stats.addXp(p, xp);
+            Coins.give(p, 15);
+            ArrayList<ItemStack> gifts = new ArrayList<ItemStack>();
+            gifts.add(Coins.randomGem(p.getRNG()));
+            if (p.getRNG().nextFloat() < 0.3f) {
+                gifts.add(Coins.rareScroll(p.getRNG()));
+            }
+            if (p.getRNG().nextFloat() < 0.1f) {
+                gifts.add(SpellArts.randomScroll(p.getRNG()));
+            }
+            if (p.getRNG().nextFloat() < 0.1f) {
+                gifts.add(Relics.random(p.getRNG()));
+            }
+            if (p.getRNG().nextFloat() < 0.08f) {
+                gifts.add(Martial.randomManual(p.getRNG()));
+            }
+            if (p.getRNG().nextFloat() < 0.1f) {
+                gifts.add(Coins.legendGem(p.getRNG()));
+            }
+            for (ItemStack gift : gifts) {
+                if (p.inventory.addItemStackToInventory(gift)) continue;
+                p.dropItem(gift, false);
             }
         }
     }
 
-    /** Per-point effects only; build signatures live in Signatures. */
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent e) {
+        Entity src;
         EntityLivingBase t = e.getEntityLiving();
-        if (t.world.isRemote || !on(t.world)) {
+        if (t.world.isRemote || !Stats.on(t.world)) {
             return;
         }
         DamageSource s = e.getSource();
         if (t instanceof EntityPlayer && !s.canHarmInCreative()) {
-            int[] st = stats((EntityPlayer) t);
-            float m = Builds.damageTaken(st[Builds.VIT]);
+            int[] st = Stats.stats((EntityPlayer)t);
+            float m = Builds.damageTaken(st[0]);
             if (s == DamageSource.FALL) {
-                m *= 1.0F - Math.min(0.5F, 0.01F * st[Builds.AGI]);
+                m *= 1.0f - Math.min(0.5f, 0.01f * (float)st[4]);
             }
             e.setAmount(e.getAmount() * m);
         }
-        Entity src = s.getTrueSource();
-        if (!(src instanceof EntityPlayer) || src == t || DamageMeter.current != null) {
-            return; // skill damage scales through the skill level instead
+        if (!((src = s.getTrueSource()) instanceof EntityPlayer) || src == t || DamageMeter.current != null) {
+            return;
         }
-        EntityPlayer p = (EntityPlayer) src;
-        int[] st = stats(p);
-        float m;
-        if (Pierce.isMagic(s)) {
-            m = 1.0F + 0.006F * st[Builds.MAG];
-        } else if (s.getImmediateSource() == p && p.getHeldItemMainhand().isEmpty()) {
-            m = 1.0F + 0.02F * st[Builds.STR];
-        } else if (s.getImmediateSource() == p && Martial.isMartial(p.getHeldItemMainhand())) {
-            m = 1.0F + 0.012F * st[Builds.STR]; // fist weapons scale with Strength
-        } else {
-            m = 1.0F + 0.006F * st[Builds.WPN] + (s.getImmediateSource() == p ? 0.003F * st[Builds.STR] : 0);
-        }
+        EntityPlayer p = (EntityPlayer)src;
+        int[] st = Stats.stats(p);
+        float m = Pierce.isMagic(s) ? 1.0f + 0.006f * (float)st[1] : (s.getImmediateSource() == p && Martial.bareOrWraps(p) ? 1.0f + 0.02f * (float)st[2] : (s.getImmediateSource() == p && Martial.isMartial(p.getHeldItemMainhand()) ? 1.0f + 0.015f * (float)st[2] : 1.0f + 0.006f * (float)st[3] + (s.getImmediateSource() == p ? 0.003f * (float)st[2] : 0.0f)));
         e.setAmount(e.getAmount() * m);
     }
 
-    // ------------------------------------------------------------------ command
-    public static class Command extends CommandBase {
-        @Override
+    static {
+        for (int i = 0; i < STAT_KEY.length; ++i) {
+            Stats.STAT_KEY[i] = "s" + i;
+        }
+    }
+
+    public static class Command
+    extends CommandBase {
         public String getName() {
             return "uastats";
         }
 
-        @Override
         public String getUsage(ICommandSender sender) {
             return "/uastats [player] | /uastats xp <amount> [player] | /uastats level <1-100> [player] | /uastats reset [player]";
         }
 
-        @Override
         public int getRequiredPermissionLevel() {
             return 0;
         }
 
-        @Override
         public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
             return true;
         }
 
-        @Override
         public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
             boolean admin = sender.canUseCommand(2, "uastats");
-            if (args.length == 0 || args.length == 1 && !isOp(args[0])) {
-                EntityPlayerMP p = args.length == 1 ? getPlayer(server, sender, args[0]) : getCommandSenderAsPlayer(sender);
-                int[] s = stats(p);
-                int b = build(p);
-                sender.sendMessage(new TextComponentString(String.format("\u00a76%s: level %d (%d/%d XP), %s%s\u00a77, unspent %d",
-                        p.getName(), level(p), xp(p), Builds.need(level(p)), Builds.COLOR[b], Builds.NAME[b], unspent(p))));
+            if (args.length == 0 || args.length == 1 && !Command.isOp(args[0])) {
+                EntityPlayerMP p = args.length == 1 ? Command.getPlayer((MinecraftServer)server, (ICommandSender)sender, (String)args[0]) : Command.getCommandSenderAsPlayer((ICommandSender)sender);
+                int[] s = Stats.stats(p);
+                int b = Stats.build(p);
+                sender.sendMessage(new TextComponentString(String.format("\u00a76%s: level %d (%d/%d XP), %s%s\u00a77, unspent %d", p.getName(), Stats.level(p), Stats.xp(p), Builds.need(Stats.level(p)), Builds.COLOR[b], Builds.NAME[b], Stats.unspent(p))));
                 StringBuilder sb = new StringBuilder("\u00a77");
-                for (int i = 0; i < Builds.COUNT; i++) {
-                    sb.append(Builds.STAT[i]).append(' ').append(s[i]).append(i < Builds.COUNT - 1 ? ", " : "");
+                for (int i = 0; i < 7; ++i) {
+                    sb.append(Builds.STAT[i]).append(' ').append(s[i]).append(i < 6 ? ", " : "");
                 }
-                sender.sendMessage(new TextComponentString(sb + (on(p.world) ? "" : " \u00a78(system off: /gamerule uaBuilds true)")));
+                sender.sendMessage(new TextComponentString(sb + (Stats.on(p.world) ? "" : " \u00a78(system off: /gamerule uaBuilds true)")));
                 return;
             }
             if (!admin) {
-                throw new CommandException("commands.generic.permission");
+                throw new CommandException("commands.generic.permission", new Object[0]);
             }
-            EntityPlayerMP p = args.length > 2 || "reset".equalsIgnoreCase(args[0]) && args.length > 1
-                    ? getPlayer(server, sender, args[args.length - 1]) : getCommandSenderAsPlayer(sender);
-            NBTTagCompound d = data(p);
+            EntityPlayerMP p = args.length > 2 || "reset".equalsIgnoreCase(args[0]) && args.length > 1 ? Command.getPlayer((MinecraftServer)server, (ICommandSender)sender, (String)args[args.length - 1]) : Command.getCommandSenderAsPlayer((ICommandSender)sender);
+            NBTTagCompound d = Stats.data(p);
             switch (args[0].toLowerCase()) {
-                case "xp":
-                    addXp(p, parseInt(args[1], 1, 1000000));
+                case "xp": {
+                    Stats.addXp(p, Command.parseInt((String)args[1], (int)1, (int)1000000));
                     break;
-                case "level":
-                    d.setInteger("lvl", parseInt(args[1], 1, Builds.MAX_LEVEL));
+                }
+                case "level": {
+                    d.setInteger("lvl", Command.parseInt((String)args[1], (int)1, (int)100));
                     d.setInteger("xp", 0);
                     break;
-                case "reset":
+                }
+                case "reset": {
                     d.setInteger("lvl", 1);
                     d.setInteger("xp", 0);
-                    for (int i = 0; i < Builds.COUNT; i++) {
+                    for (int i = 0; i < 7; ++i) {
                         d.setInteger("s" + i, 0);
                     }
                     break;
-                default:
-                    throw new WrongUsageException(getUsage(sender));
+                }
+                default: {
+                    throw new WrongUsageException(this.getUsage(sender), new Object[0]);
+                }
             }
-            apply(p);
-            sync(p);
-            notifyCommandListener(sender, this, "Stats of " + p.getName() + " updated");
+            Stats.apply(p);
+            Stats.sync(p);
+            Command.notifyCommandListener((ICommandSender)sender, (ICommand)this, (String)("Stats of " + p.getName() + " updated"), (Object[])new Object[0]);
         }
 
         private static boolean isOp(String a) {
@@ -609,3 +600,4 @@ public final class Stats {
         }
     }
 }
+

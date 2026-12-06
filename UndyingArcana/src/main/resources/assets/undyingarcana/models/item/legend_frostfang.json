@@ -1,5 +1,5 @@
 {
-  "parent": "spartanweaponry:item/rapier_wood",
+  "parent": "item/handheld",
   "textures": {
     "layer0": "undyingarcana:items/legend_frostfang"
   }

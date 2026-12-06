@@ -1,3 +1,6 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
 import net.minecraft.client.particle.Particle;
@@ -5,55 +8,62 @@ import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Tintable particle drawn from the vanilla particle sheet (no new textures):
- * SPARK (firework sparkle), GLOW (end rod), SMOKE, SPELL swirl, FLAME, CRIT, RUNE glyphs, BUBBLE, HEART.
- * Options: full-bright glow, fade-out, shrink / grow, gravity, drag, colour shift towards a second colour.
- */
-@SideOnly(Side.CLIENT)
-public class FxParticle extends Particle {
-    public static final int SPARK = 0, GLOW = 1, SMOKE = 2, SPELL = 3, FLAME = 4, CRIT = 5, RUNE = 6, BUBBLE = 7, HEART = 8, DOT = 9;
-
+@SideOnly(value=Side.CLIENT)
+public class FxParticle
+extends Particle {
+    public static final int SPARK = 0;
+    public static final int GLOW = 1;
+    public static final int SMOKE = 2;
+    public static final int SPELL = 3;
+    public static final int FLAME = 4;
+    public static final int CRIT = 5;
+    public static final int RUNE = 6;
+    public static final int BUBBLE = 7;
+    public static final int HEART = 8;
+    public static final int DOT = 9;
     private final int sheet;
     private boolean glow = true;
     private boolean fade = true;
-    private float shrink = 1.0F; // scale multiplier reached at end of life
+    private float shrink = 1.0f;
     private float baseScale;
-    private float drag = 0.91F;
-    private float r2 = -1, g2, b2;
-    private float r1, g1, b1;
-    private float alpha0 = 1.0F;
+    private float drag = 0.91f;
+    private float r2 = -1.0f;
+    private float g2;
+    private float b2;
+    private float r1;
+    private float g1;
+    private float b1;
+    private float alpha0 = 1.0f;
 
     public FxParticle(World w, double x, double y, double z, double vx, double vy, double vz, int sheet) {
-        super(w, x, y, z, 0, 0, 0);
+        super(w, x, y, z, 0.0, 0.0, 0.0);
         this.motionX = vx;
         this.motionY = vy;
         this.motionZ = vz;
         this.sheet = sheet;
-        this.particleGravity = 0.0F;
+        this.particleGravity = 0.0f;
         this.canCollide = false;
-        this.baseScale = 1.0F;
-        this.particleScale = 1.0F;
+        this.baseScale = 1.0f;
+        this.particleScale = 1.0f;
         this.particleMaxAge = 10;
-        setFrame(0.0F);
-        if (sheet == RUNE) {
-            setParticleTextureIndex(208 + rand.nextInt(26));
+        this.setFrame(0.0f);
+        if (sheet == 6) {
+            this.setParticleTextureIndex(208 + this.rand.nextInt(26));
         }
     }
 
     public FxParticle color(float[] c) {
-        return color(c[0], c[1], c[2]);
+        return this.color(c[0], c[1], c[2]);
     }
 
     public FxParticle color(float r, float g, float b) {
         this.r1 = r;
         this.g1 = g;
         this.b1 = b;
-        setRBGColorF(r, g, b);
+        this.setRBGColorF(r, g, b);
         return this;
     }
 
-    /** Colour drifts towards this one over the particle's life. */
     public FxParticle toColor(float[] c) {
         this.r2 = c[0];
         this.g2 = c[1];
@@ -99,7 +109,7 @@ public class FxParticle extends Particle {
 
     public FxParticle alpha(float a) {
         this.alpha0 = a;
-        setAlphaF(a);
+        this.setAlphaF(a);
         return this;
     }
 
@@ -109,40 +119,46 @@ public class FxParticle extends Particle {
     }
 
     private void setFrame(float t) {
-        switch (sheet) {
-            case SPARK:
-                setParticleTextureIndex(160 + Math.min(7, (int) (t * 8)));
+        switch (this.sheet) {
+            case 0: {
+                this.setParticleTextureIndex(160 + Math.min(7, (int)(t * 8.0f)));
                 break;
-            case GLOW:
-                setParticleTextureIndex(176 + Math.min(7, (int) (t * 8)));
+            }
+            case 1: {
+                this.setParticleTextureIndex(176 + Math.min(7, (int)(t * 8.0f)));
                 break;
-            case SMOKE:
-                setParticleTextureIndex(7 - Math.min(7, (int) (t * 8)));
+            }
+            case 2: {
+                this.setParticleTextureIndex(7 - Math.min(7, (int)(t * 8.0f)));
                 break;
-            case SPELL:
-                setParticleTextureIndex(128 + Math.min(7, (int) (t * 8)));
+            }
+            case 3: {
+                this.setParticleTextureIndex(128 + Math.min(7, (int)(t * 8.0f)));
                 break;
-            case FLAME:
-                setParticleTextureIndex(48);
+            }
+            case 4: {
+                this.setParticleTextureIndex(48);
                 break;
-            case CRIT:
-                setParticleTextureIndex(65);
+            }
+            case 5: {
+                this.setParticleTextureIndex(65);
                 break;
-            case BUBBLE:
-                setParticleTextureIndex(32);
+            }
+            case 7: {
+                this.setParticleTextureIndex(32);
                 break;
-            case HEART:
-                setParticleTextureIndex(80);
+            }
+            case 8: {
+                this.setParticleTextureIndex(80);
                 break;
-            case DOT:
-                setParticleTextureIndex(0);
+            }
+            case 9: {
+                this.setParticleTextureIndex(0);
                 break;
-            default:
-                break;
+            }
         }
     }
 
-    @Override
     public void onUpdate() {
         this.prevPosX = this.posX;
         this.prevPosY = this.posY;
@@ -151,25 +167,25 @@ public class FxParticle extends Particle {
             this.setExpired();
             return;
         }
-        float t = (float) this.particleAge / (float) this.particleMaxAge;
-        setFrame(t);
-        this.motionY -= 0.04D * (double) this.particleGravity;
+        float t = (float)this.particleAge / (float)this.particleMaxAge;
+        this.setFrame(t);
+        this.motionY -= 0.04 * (double)this.particleGravity;
         this.move(this.motionX, this.motionY, this.motionZ);
-        this.motionX *= drag;
-        this.motionY *= drag;
-        this.motionZ *= drag;
-        this.particleScale = baseScale * (1.0F + (shrink - 1.0F) * t);
-        if (fade) {
-            float a = t < 0.6F ? 1.0F : 1.0F - (t - 0.6F) / 0.4F;
-            setAlphaF(alpha0 * Math.max(0.0F, a));
+        this.motionX *= (double)this.drag;
+        this.motionY *= (double)this.drag;
+        this.motionZ *= (double)this.drag;
+        this.particleScale = this.baseScale * (1.0f + (this.shrink - 1.0f) * t);
+        if (this.fade) {
+            float a = t < 0.6f ? 1.0f : 1.0f - (t - 0.6f) / 0.4f;
+            this.setAlphaF(this.alpha0 * Math.max(0.0f, a));
         }
-        if (r2 >= 0) {
-            setRBGColorF(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t);
+        if (this.r2 >= 0.0f) {
+            this.setRBGColorF(this.r1 + (this.r2 - this.r1) * t, this.g1 + (this.g2 - this.g1) * t, this.b1 + (this.b2 - this.b1) * t);
         }
     }
 
-    @Override
     public int getBrightnessForRender(float partialTicks) {
-        return glow ? 0xF000F0 : super.getBrightnessForRender(partialTicks);
+        return this.glow ? 0xF000F0 : super.getBrightnessForRender(partialTicks);
     }
 }
+

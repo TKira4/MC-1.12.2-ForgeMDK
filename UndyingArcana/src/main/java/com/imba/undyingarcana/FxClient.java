@@ -1,9 +1,16 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.DebugToggles;
+import com.imba.undyingarcana.Fx;
+import com.imba.undyingarcana.FxMesh;
+import com.imba.undyingarcana.FxParticle;
+import com.imba.undyingarcana.SkillNet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -11,6 +18,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -18,109 +26,88 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/**
- * Client-side renderer of every skill effect. Effects are built from FxParticle (tinted vanilla particle sprites)
- * plus a few vanilla particles (sweep, explosion, block debris). Multi-tick effects run in the "running" list.
- * Every effect uses its element's three-colour palette: core (bright), main, dark.
- */
-@SideOnly(Side.CLIENT)
+@SideOnly(value=Side.CLIENT)
 public class FxClient {
     private static final Random RNG = new Random();
     private static float shakePower;
     private static int shakeLeft;
-    private static int shakeTotal = 1;
-
-    private interface Running {
-        /** Returns true when the effect is finished. */
-        boolean tick(int age);
-    }
-
-    private static final class Job {
-        final Running r;
-        int age;
-
-        Job(Running r) {
-            this.r = r;
-        }
-    }
-
-    private static final List<Job> JOBS = new ArrayList<>();
+    private static int shakeTotal;
+    private static final List<Job> JOBS;
     private static World lastWorld;
-
-    // ------------------------------------------------------------------ palettes
-    private static final float[][][] PAL = {
-            {{1F, 1F, 1F}, {0.82F, 0.9F, 1F}, {0.5F, 0.56F, 0.68F}},          // steel
-            {{1F, 0.95F, 0.6F}, {1F, 0.48F, 0.08F}, {0.35F, 0.1F, 0.04F}},    // fire
-            {{1F, 1F, 1F}, {0.55F, 0.86F, 1F}, {0.22F, 0.48F, 0.95F}},        // ice
-            {{1F, 1F, 1F}, {1F, 0.95F, 0.45F}, {0.5F, 0.6F, 1F}},            // lightning
-            {{0.75F, 1F, 0.65F}, {0.32F, 0.85F, 0.4F}, {0.22F, 0.05F, 0.28F}}, // necromancy
-            {{1F, 0.9F, 0.6F}, {0.72F, 0.56F, 0.34F}, {0.34F, 0.24F, 0.14F}}, // earth
-            {{1F, 0.8F, 1F}, {0.75F, 0.33F, 1F}, {0.2F, 0.04F, 0.35F}},       // sorcery
-            {{1F, 1F, 0.85F}, {1F, 0.85F, 0.35F}, {0.5F, 1F, 0.5F}},          // healing
-            {{0.95F, 0.85F, 1F}, {0.58F, 0.45F, 1F}, {0.24F, 0.14F, 0.6F}},   // arcane
-            {{1F, 0.6F, 0.6F}, {0.9F, 0.08F, 0.1F}, {0.35F, 0F, 0F}},         // blood
-            {{0.72F, 0.6F, 0.92F}, {0.35F, 0.24F, 0.5F}, {0.05F, 0.03F, 0.1F}}, // shadow
-            {{1F, 1F, 1F}, {0.78F, 1F, 0.95F}, {0.45F, 0.75F, 0.7F}},         // wind
-            {{1F, 1F, 0.9F}, {1F, 0.88F, 0.45F}, {1F, 0.66F, 0.18F}},         // holy
-            {{0.85F, 1F, 0.5F}, {0.45F, 0.85F, 0.15F}, {0.15F, 0.35F, 0.05F}}, // poison
-    };
+    private static final float[][][] PAL;
+    private static final float[][] PAL_RING;
+    private static int palNext;
+    private static int spawnedThisTick;
+    private static double distMul;
+    private static final int LIVE_CAP = 3000;
+    private static int live;
+    private static int quietTicks;
+    private static FxParticle dummy;
+    private static World dummyWorld;
+    static final Vec3d METEOR_FROM;
+    static final double METEOR_EASE = 1.8;
 
     private static float[] pal(int el, int which) {
         el = RNG.nextBoolean() ? Fx.primary(el) : Fx.secondary(el);
         float[][] p = PAL[el >= 0 && el < PAL.length ? el : 0];
         float[] c = p[which];
-        float j = 0.08F;
-        return new float[]{clamp(c[0] + (RNG.nextFloat() - 0.5F) * j), clamp(c[1] + (RNG.nextFloat() - 0.5F) * j),
-                clamp(c[2] + (RNG.nextFloat() - 0.5F) * j)};
+        float j = 0.08f;
+        float[] out = PAL_RING[palNext];
+        palNext = palNext + 1 & 7;
+        out[0] = FxClient.clamp(c[0] + (RNG.nextFloat() - 0.5f) * j);
+        out[1] = FxClient.clamp(c[1] + (RNG.nextFloat() - 0.5f) * j);
+        out[2] = FxClient.clamp(c[2] + (RNG.nextFloat() - 0.5f) * j);
+        return out;
     }
 
-    /** Palette colour without jitter (0 core, 1 main, 2 dark) - used by the glow meshes. */
     public static float[] palette(int el, int which) {
         el = which == 1 ? Fx.secondary(el) : Fx.primary(el);
         return PAL[el >= 0 && el < PAL.length ? el : 0][which];
     }
 
     private static float clamp(float v) {
-        return v < 0 ? 0 : (v > 1 ? 1 : v);
+        return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
     }
 
     private static float[] core(int el) {
-        return pal(el, 0);
+        return FxClient.pal(el, 0);
     }
 
     private static float[] main(int el) {
-        return pal(el, 1);
+        return FxClient.pal(el, 1);
     }
 
     private static float[] dark(int el) {
-        return pal(el, 2);
+        return FxClient.pal(el, 2);
     }
 
-    // ------------------------------------------------------------------ helpers
     private static World world() {
         return Minecraft.getMinecraft().world;
     }
 
-    /** Particle density from the video setting (All / Decreased / Minimal). */
     private static float dens() {
         int s = Minecraft.getMinecraft().gameSettings.particleSetting;
-        return s == 0 ? 1.0F : (s == 1 ? 0.55F : 0.25F);
+        return s == 0 ? 1.0f : (s == 1 ? 0.55f : 0.25f);
     }
 
     private static int n(double count) {
-        return Math.max(1, (int) Math.round(count * dens() * distMul));
+        return Math.max(1, (int)Math.round(count * (double)FxClient.dens() * distMul));
     }
 
-    // ---- performance guards: a per-tick particle budget and distance falloff for far effects
-    private static int spawnedThisTick;
-    private static double distMul = 1.0;
-
     private static int budget() {
-        return (int) (900 * dens());
+        return (int)(350.0f * FxClient.dens());
     }
 
     private static boolean overBudget() {
-        return ++spawnedThisTick > budget();
+        return ++spawnedThisTick > FxClient.budget();
+    }
+
+    private static FxParticle dummy(World w) {
+        if (dummy == null || dummyWorld != w) {
+            dummy = new FxParticle(w, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0);
+            dummyWorld = w;
+        }
+        return dummy;
     }
 
     private static double rnd(double s) {
@@ -128,149 +115,253 @@ public class FxClient {
     }
 
     private static FxParticle P(double x, double y, double z, double vx, double vy, double vz, int sheet) {
-        World w = world();
-        FxParticle p = new FxParticle(w, x, y, z, vx, vy, vz, sheet);
+        World w = FxClient.world();
         if (!Double.isFinite(x + y + z + vx + vy + vz)) {
             DebugToggles.report("non-finite particle at " + x + " " + y + " " + z);
-            return p;
+            return FxClient.dummy(w);
         }
-        if (DebugToggles.skipParticle(sheet == FxParticle.GLOW, x, y, z)) {
-            return p;
+        if (DebugToggles.skipParticle(sheet == 1, x, y, z)) {
+            return FxClient.dummy(w);
         }
-        if (!overBudget()) {
-            Minecraft.getMinecraft().effectRenderer.addEffect(p);
+        if (live >= 3000 || FxClient.overBudget()) {
+            return FxClient.dummy(w);
         }
+        Counted p = new Counted(w, x, y, z, vx, vy, vz, sheet);
+        ++live;
+        quietTicks = 0;
+        Minecraft.getMinecraft().effectRenderer.addEffect(p);
         return p;
     }
 
-    private static void vanilla(EnumParticleTypes t, double x, double y, double z, double vx, double vy, double vz, int... args) {
-        if (DebugToggles.noVanilla || DebugToggles.skipParticle(false, x, y, z) || overBudget()) {
+    private static void vanilla(EnumParticleTypes t, double x, double y, double z, double vx, double vy, double vz, int ... args) {
+        if (DebugToggles.noVanilla || DebugToggles.skipParticle(false, x, y, z) || FxClient.overBudget()) {
             return;
         }
-        world().spawnParticle(t, true, x, y, z, vx, vy, vz, args);
+        FxClient.world().spawnParticle(t, true, x, y, z, vx, vy, vz, args);
     }
 
-    /** Element-flavoured secondary particle (flames for fire, swirls for necromancy, dust for earth...). */
     private static void puff(int el, double x, double y, double z, double vx, double vy, double vz, float scale) {
         switch (RNG.nextBoolean() ? Fx.primary(el) : Fx.secondary(el)) {
-            case Fx.FIRE:
+            case 1: {
                 if (RNG.nextInt(3) == 0) {
-                    P(x, y, z, vx * 0.5, vy * 0.5 + 0.02, vz * 0.5, FxParticle.SMOKE).color(dark(el)).scale(scale * 1.6F).life(18 + RNG.nextInt(10)).glow(false).alpha(0.7F).drag(0.92F);
-                } else {
-                    P(x, y, z, vx, vy + 0.01, vz, FxParticle.FLAME).color(1F, 1F, 1F).scale(scale).life(10 + RNG.nextInt(8)).shrink(0.2F);
+                    FxClient.P(x, y, z, vx * 0.5, vy * 0.5 + 0.02, vz * 0.5, 2).color(FxClient.dark(el)).scale(scale * 1.6f).life(18 + RNG.nextInt(10)).glow(false).alpha(0.7f).drag(0.92f);
+                    break;
                 }
+                FxClient.P(x, y, z, vx, vy + 0.01, vz, 4).color(1.0f, 1.0f, 1.0f).scale(scale).life(10 + RNG.nextInt(8)).shrink(0.2f);
                 break;
-            case Fx.ICE:
-                P(x, y, z, vx, vy, vz, FxParticle.SPARK).color(core(el)).toColor(main(el)).scale(scale * 0.9F).life(14 + RNG.nextInt(8)).gravity(0.15F);
+            }
+            case 2: {
+                FxClient.P(x, y, z, vx, vy, vz, 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(scale * 0.9f).life(14 + RNG.nextInt(8)).gravity(0.15f);
                 break;
-            case Fx.NECRO:
-            case Fx.POISON:
-                P(x, y, z, vx, vy + 0.01, vz, Fx.is(el, Fx.POISON) && RNG.nextBoolean() ? FxParticle.BUBBLE : FxParticle.SPELL).color(main(el)).toColor(dark(el)).scale(scale).life(16 + RNG.nextInt(8));
+            }
+            case 4: 
+            case 13: {
+                FxClient.P(x, y, z, vx, vy + 0.01, vz, Fx.is(el, 13) && RNG.nextBoolean() ? 7 : 3).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(scale).life(16 + RNG.nextInt(8));
                 break;
-            case Fx.EARTH:
-                P(x, y, z, vx, vy, vz, FxParticle.SMOKE).color(main(el)).toColor(dark(el)).scale(scale * 1.5F).life(18 + RNG.nextInt(10)).glow(false).gravity(0.05F);
+            }
+            case 5: {
+                FxClient.P(x, y, z, vx, vy, vz, 2).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(scale * 1.5f).life(18 + RNG.nextInt(10)).glow(false).gravity(0.05f);
                 break;
-            case Fx.SHADOW:
-                P(x, y, z, vx, vy, vz, FxParticle.SMOKE).color(dark(el)).scale(scale * 1.6F).life(16 + RNG.nextInt(8)).glow(false).alpha(0.85F);
+            }
+            case 10: {
+                FxClient.P(x, y, z, vx, vy, vz, 2).color(FxClient.dark(el)).scale(scale * 1.6f).life(16 + RNG.nextInt(8)).glow(false).alpha(0.85f);
                 break;
-            case Fx.WIND:
-                P(x, y, z, vx, vy, vz, FxParticle.SMOKE).color(core(el)).scale(scale * 1.3F).life(10 + RNG.nextInt(6)).alpha(0.6F);
+            }
+            case 11: {
+                FxClient.P(x, y, z, vx, vy, vz, 2).color(FxClient.core(el)).scale(scale * 1.3f).life(10 + RNG.nextInt(6)).alpha(0.6f);
                 break;
-            case Fx.SORCERY:
-            case Fx.ARCANE:
-                P(x, y, z, vx, vy, vz, RNG.nextInt(4) == 0 ? FxParticle.RUNE : FxParticle.SPELL).color(main(el)).toColor(core(el)).scale(scale).life(14 + RNG.nextInt(8));
+            }
+            case 6: 
+            case 8: {
+                FxClient.P(x, y, z, vx, vy, vz, RNG.nextInt(4) == 0 ? 6 : 3).color(FxClient.main(el)).toColor(FxClient.core(el)).scale(scale).life(14 + RNG.nextInt(8));
                 break;
-            case Fx.HEALING:
-            case Fx.HOLY:
-                P(x, y, z, vx, vy + 0.015, vz, FxParticle.SPARK).color(core(el)).toColor(main(el)).scale(scale).life(16 + RNG.nextInt(8));
+            }
+            case 7: 
+            case 12: {
+                FxClient.P(x, y, z, vx, vy + 0.015, vz, 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(scale).life(16 + RNG.nextInt(8));
                 break;
-            case Fx.BLOOD:
-                P(x, y, z, vx, vy, vz, FxParticle.DOT).color(main(el)).toColor(dark(el)).scale(scale * 0.8F).life(14 + RNG.nextInt(6)).gravity(0.6F).glow(false);
+            }
+            case 9: {
+                FxClient.P(x, y, z, vx, vy, vz, 9).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(scale * 0.8f).life(14 + RNG.nextInt(6)).gravity(0.6f).glow(false);
                 break;
-            default:
-                P(x, y, z, vx, vy, vz, FxParticle.SPARK).color(main(el)).toColor(dark(el)).scale(scale).life(10 + RNG.nextInt(6));
-                break;
+            }
+            default: {
+                FxClient.P(x, y, z, vx, vy, vz, 0).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(scale).life(10 + RNG.nextInt(6));
+            }
         }
     }
 
-    /** Bright glowing point (the "core" of every effect). */
     private static FxParticle glow(int el, double x, double y, double z, float scale, int life) {
-        return P(x, y, z, 0, 0, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(scale).life(life).shrink(0.3F);
+        return FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(scale).life(life).shrink(0.3f);
     }
 
     private static void spark(int el, double x, double y, double z, double vx, double vy, double vz, float scale, int life) {
-        P(x, y, z, vx, vy, vz, FxParticle.SPARK).color(main(el)).toColor(dark(el)).scale(scale).life(life);
+        FxClient.P(x, y, z, vx, vy, vz, 0).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(scale).life(life);
     }
 
     private static void debrisAt(double x, double y, double z, double r, int count) {
-        World w = world();
-        BlockPos bp = new BlockPos(x, y - 0.5, z);
-        IBlockState st = w.getBlockState(bp);
+        BlockPos bp;
+        World w = FxClient.world();
+        IBlockState st = w.getBlockState(bp = new BlockPos(x, y - 0.5, z));
         if (st.getMaterial() == Material.AIR) {
             st = w.getBlockState(bp.down());
         }
         if (st.getMaterial() == Material.AIR) {
             return;
         }
-        int id = Block.getStateId(st);
-        for (int i = 0; i < n(count); i++) {
-            double a = RNG.nextDouble() * Math.PI * 2;
+        int id = Block.getStateId((IBlockState)st);
+        for (int i = 0; i < FxClient.n(count); ++i) {
+            double a = RNG.nextDouble() * Math.PI * 2.0;
             double d = RNG.nextDouble() * r;
-            vanilla(EnumParticleTypes.BLOCK_CRACK, x + Math.cos(a) * d, y + 0.1, z + Math.sin(a) * d,
-                    Math.cos(a) * 0.15, 0.3 + RNG.nextDouble() * 0.4, Math.sin(a) * 0.15, id);
+            FxClient.vanilla(EnumParticleTypes.BLOCK_CRACK, x + Math.cos(a) * d, y + 0.1, z + Math.sin(a) * d, Math.cos(a) * 0.15, 0.3 + RNG.nextDouble() * 0.4, Math.sin(a) * 0.15, id);
         }
     }
 
-    // ------------------------------------------------------------------ entry points
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
     public static void play(SkillNet.MsgFx m) {
-        if (world() == null || DebugToggles.noFx) {
+        if (FxClient.world() == null || DebugToggles.noFx) {
             return;
         }
         Entity view = Minecraft.getMinecraft().getRenderViewEntity();
-        double far = view == null ? 0 : view.getDistance(m.x, m.y, m.z);
-        if (far > 72 && m.kind != Fx.SCREEN_FLASH) {
-            return; // too far to matter: skip geometry and particles
+        double far = view == null ? 0.0 : view.getDistance(m.x, m.y, m.z);
+        int n = m.kind == 25 ? 220 : 72;
+        if (far > (double)n && m.kind != 50) {
+            return;
         }
-        distMul = far > 36 ? 0.5 : 1.0;
-        Entity follow = m.entity >= 0 ? world().getEntityByID(m.entity) : null;
+        double before = distMul;
+        distMul = far > 36.0 ? 0.5 : 1.0;
+        try {
+            FxClient.playAt(m);
+        }
+        finally {
+            distMul = before;
+        }
+    }
+
+    private static void playAt(SkillNet.MsgFx m) {
+        Entity follow;
+        Entity entity = follow = m.entity >= 0 ? FxClient.world().getEntityByID(m.entity) : null;
         if (!DebugToggles.noMeshFx) {
             FxMesh.fromMsg(m, follow);
         }
         RNG.setSeed(m.seed);
-        double x = m.x, y = m.y, z = m.z;
+        double x = m.x;
+        double y = m.y;
+        double z = m.z;
         int el = m.element;
         switch (m.kind) {
-            case Fx.SLASH: slash(el, x, y, z, m.ax, m.az, m.size, m.extra > 0 ? m.extra : 2.4, (m.seed & 1) == 0 ? 0.35 : -0.35); break;
-            case Fx.XSLASH: xslash(el, x, y, z, m.ax, m.az, m.size); break;
-            case Fx.RING: ring(el, x, y, z, m.size, Math.max(3, m.dur)); break;
-            case Fx.NOVA: nova(el, x, y, z, m.size); break;
-            case Fx.BEAM: beam(el, x, y, z, m.ax, m.ay, m.az, m.size, Math.max(2, m.dur)); break;
-            case Fx.EXPLOSION: explosion(el, x, y, z, m.size); break;
-            case Fx.PILLAR: pillar(el, x, y, z, m.size, m.extra > 0 ? m.extra : 1.0); break;
-            case Fx.SPIRAL: spiral(el, x, y, z, m.size, m.extra > 0 ? m.extra : 2.5, Math.max(4, m.dur)); break;
-            case Fx.GATHER: gather(el, follow, x, y, z, m.size, (int) m.extra); break;
-            case Fx.DASH: dash(el, x, y, z, m.ax, m.ay, m.az); break;
-            case Fx.IMPACT: impact(el, x, y, z, m.size); break;
-            case Fx.METEOR: meteor(el, x, y, z, m.size, Math.max(4, m.dur)); break;
-            case Fx.RUNES: runes(el, x, y, z, m.size, Math.max(4, m.dur)); break;
-            case Fx.FIELD: field(el, x, y, z, m.size, Math.max(4, m.dur)); break;
-            case Fx.CRESCENT: crescent(el, x, y, z, m.ax, m.az, m.size, m.extra > 0 ? m.extra : 0.8, Math.max(2, m.dur)); break;
-            case Fx.LIGHTNING: lightning(el, x, y, z, m.ax, m.ay, m.az, m.size > 0 ? m.size : 1.0); break;
-            case Fx.SPIKES: spikes(el, x, y, z, m.ax, m.az, m.size, m.extra, Math.max(1, m.dur)); break;
-            case Fx.DEBRIS: debrisAt(x, y, z, m.size, (int) (12 * m.size)); break;
-            case Fx.HEAL: heal(el, x, y, z, m.size); break;
-            case Fx.AURA: aura(el, follow, m.size, Math.max(4, m.dur)); break;
-            case Fx.TIERUP: tierUp(el, follow, x, y, z, (int) m.extra); break;
-            case Fx.SPIN: spin(el, follow, x, y, z, m.size, Math.max(4, m.dur)); break;
-            case Fx.BARRAGE: barrage(el, x, y, z, m.size); break;
-            case Fx.FLASH: flash(el, x, y, z, m.size); break;
-            default: break;
+            case 0: {
+                FxClient.slash(el, x, y, z, m.ax, m.az, m.size, m.extra > 0.0f ? (double)m.extra : 2.4, (m.seed & 1) == 0 ? 0.35 : -0.35);
+                break;
+            }
+            case 1: {
+                FxClient.xslash(el, x, y, z, m.ax, m.az, m.size);
+                break;
+            }
+            case 2: {
+                FxClient.ring(el, x, y, z, m.size, Math.max(3, m.dur));
+                break;
+            }
+            case 3: {
+                FxClient.nova(el, x, y, z, m.size);
+                break;
+            }
+            case 4: {
+                FxClient.beam(el, x, y, z, m.ax, m.ay, m.az, m.size, Math.max(2, m.dur));
+                break;
+            }
+            case 5: {
+                FxClient.explosion(el, x, y, z, m.size);
+                break;
+            }
+            case 6: {
+                FxClient.pillar(el, x, y, z, m.size, m.extra > 0.0f ? (double)m.extra : 1.0);
+                break;
+            }
+            case 7: {
+                FxClient.spiral(el, x, y, z, m.size, m.extra > 0.0f ? (double)m.extra : 2.5, Math.max(4, m.dur));
+                break;
+            }
+            case 8: {
+                FxClient.gather(el, follow, x, y, z, m.size, (int)m.extra);
+                break;
+            }
+            case 9: {
+                FxClient.dash(el, x, y, z, m.ax, m.ay, m.az);
+                break;
+            }
+            case 10: {
+                FxClient.impact(el, x, y, z, m.size, m.ax, m.ay, m.az);
+                break;
+            }
+            case 11: {
+                FxClient.meteor(el, x, y, z, m.size, Math.max(4, m.dur));
+                break;
+            }
+            case 12: {
+                FxClient.runes(el, x, y, z, m.size, Math.max(4, m.dur));
+                break;
+            }
+            case 13: {
+                FxClient.field(el, x, y, z, m.size, Math.max(4, m.dur));
+                break;
+            }
+            case 14: {
+                FxClient.crescent(el, x, y, z, m.ax, m.az, m.size, m.extra > 0.0f ? (double)m.extra : 0.8, Math.max(2, m.dur));
+                break;
+            }
+            case 15: {
+                FxClient.lightning(el, x, y, z, m.ax, m.ay, m.az, m.size > 0.0f ? (double)m.size : 1.0);
+                break;
+            }
+            case 16: {
+                FxClient.spikes(el, x, y, z, m.ax, m.az, m.size, m.extra, Math.max(1, m.dur));
+                break;
+            }
+            case 17: {
+                FxClient.debrisAt(x, y, z, m.size, (int)(12.0f * m.size));
+                break;
+            }
+            case 18: {
+                FxClient.heal(el, x, y, z, m.size);
+                break;
+            }
+            case 19: {
+                FxClient.aura(el, follow, m.size, Math.max(4, m.dur));
+                break;
+            }
+            case 20: {
+                FxClient.tierUp(el, follow, x, y, z, (int)m.extra);
+                break;
+            }
+            case 21: {
+                FxClient.spin(el, follow, x, y, z, m.size, Math.max(4, m.dur));
+                break;
+            }
+            case 22: {
+                FxClient.barrage(el, x, y, z, m.size);
+                break;
+            }
+            case 23: {
+                FxClient.flash(el, x, y, z, m.size);
+                break;
+            }
+            case 24: {
+                FxClient.spellHit(el, x, y, z, m.size);
+                break;
+            }
+            case 25: {
+                FxClient.nuke(el, x, y, z, Math.max(4.0f, m.size));
+                break;
+            }
         }
     }
 
     public static void shake(float power, int ticks) {
-        if (power > shakePower * ((float) shakeLeft / shakeTotal)) {
-            shakePower = Math.min(power, 5.0F);
+        if (power > shakePower * ((float)shakeLeft / (float)shakeTotal)) {
+            shakePower = Math.min(power, 5.0f);
             shakeLeft = ticks;
             shakeTotal = Math.max(1, ticks);
         }
@@ -285,6 +376,7 @@ public class FxClient {
         if (mc.world == null || mc.world != lastWorld) {
             JOBS.clear();
             shakeLeft = 0;
+            live = 0;
             lastWorld = mc.world;
             if (mc.world == null) {
                 return;
@@ -294,23 +386,27 @@ public class FxClient {
             return;
         }
         spawnedThisTick = 0;
-        distMul = 1.0;
-        if (shakeLeft > 0) {
-            shakeLeft--;
+        if (++quietTicks > 200) {
+            live = 0;
         }
-        List<Job> snapshot = new ArrayList<>(JOBS);
+        if (shakeLeft > 0) {
+            --shakeLeft;
+        }
+        ArrayList<Job> snapshot = new ArrayList<Job>(JOBS);
         JOBS.clear();
         for (Job j : snapshot) {
             boolean done;
+            distMul = j.distMul;
             try {
                 done = j.r.tick(j.age++);
-            } catch (RuntimeException ex) {
+            }
+            catch (RuntimeException ex) {
                 done = true;
             }
-            if (!done) {
-                JOBS.add(j);
-            }
+            if (done) continue;
+            JOBS.add(j);
         }
+        distMul = 1.0;
     }
 
     @SubscribeEvent
@@ -318,580 +414,850 @@ public class FxClient {
         if (shakeLeft <= 0 || DebugToggles.noShake) {
             return;
         }
-        float s = shakePower * ((float) shakeLeft / (float) shakeTotal);
-        e.setPitch(e.getPitch() + (RNG.nextFloat() - 0.5F) * 2.0F * s);
-        e.setYaw(e.getYaw() + (RNG.nextFloat() - 0.5F) * 2.0F * s);
-        e.setRoll(e.getRoll() + (RNG.nextFloat() - 0.5F) * s);
+        float s = shakePower * ((float)shakeLeft / (float)shakeTotal);
+        e.setPitch(e.getPitch() + (RNG.nextFloat() - 0.5f) * 2.0f * s);
+        e.setYaw(e.getYaw() + (RNG.nextFloat() - 0.5f) * 2.0f * s);
+        e.setRoll(e.getRoll() + (RNG.nextFloat() - 0.5f) * s);
     }
 
     private static void run(Running r) {
         if (!DebugToggles.noJobs && JOBS.size() < 200) {
-            JOBS.add(new Job(r));
+            JOBS.add(new Job(r, distMul));
         }
     }
 
-    // ------------------------------------------------------------------ effects
-    /** Sweeping crescent slash drawn over 3 ticks. (dx, dz) = facing, span = arc width in radians, tilt = diagonal lean. */
-    private static void slash(final int el, final double x, final double y, final double z, double dx, double dz,
-                              final double r, final double span, final double tilt) {
+    private static void slash(int el, double x, double y, double z, double dx, double dz, double r, double span, double tilt) {
         double len = Math.sqrt(dx * dx + dz * dz);
-        final double fx = len < 1e-4 ? 0 : dx / len;
-        final double fz = len < 1e-4 ? 1 : dz / len;
-        final int steps = 3;
-        final int per = n(10 + r * 5);
-        run(age -> {
-            if (age >= steps) {
+        double fx = len < 1.0E-4 ? 0.0 : dx / len;
+        double fz = len < 1.0E-4 ? 1.0 : dz / len;
+        int steps = 3;
+        int per = FxClient.n(10.0 + r * 5.0);
+        FxClient.run(age -> {
+            if (age >= 3) {
                 return true;
             }
-            for (int i = 0; i < per; i++) {
-                double t = (age + (double) i / per) / steps;
-                double a = -span / 2 + span * t;
-                double ca = Math.cos(a), sa = Math.sin(a);
+            for (int i = 0; i < per; ++i) {
+                double t = ((double)age + (double)i / (double)per) / 3.0;
+                double a = -span / 2.0 + span * t;
+                double ca = Math.cos(a);
+                double sa = Math.sin(a);
                 double ox = fx * ca - fz * sa;
                 double oz = fz * ca + fx * sa;
                 double py = y + sa * tilt * r;
-                double px = x + ox * r, pz = z + oz * r;
-                P(px, py, pz, ox * 0.02, 0, oz * 0.02, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(1.4F).life(5 + RNG.nextInt(3)).shrink(0.2F);
-                spark(el, x + ox * r * 0.86, py, z + oz * r * 0.86, ox * 0.06, 0.01, oz * 0.06, 0.9F, 8 + RNG.nextInt(4));
+                double px = x + ox * r;
+                double pz = z + oz * r;
+                FxClient.P(px, py, pz, ox * 0.02, 0.0, oz * 0.02, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.4f).life(5 + RNG.nextInt(3)).shrink(0.2f);
+                FxClient.spark(el, x + ox * r * 0.86, py, z + oz * r * 0.86, ox * 0.06, 0.01, oz * 0.06, 0.9f, 8 + RNG.nextInt(4));
                 if (RNG.nextInt(3) == 0) {
-                    puff(el, px, py, pz, ox * 0.05, 0.02, oz * 0.05, 0.9F);
+                    FxClient.puff(el, px, py, pz, ox * 0.05, 0.02, oz * 0.05, 0.9f);
                 }
-                if (Fx.is(el, Fx.STEEL) && i % 4 == 0) {
-                    vanilla(EnumParticleTypes.SWEEP_ATTACK, x + ox * r * 0.7, py, z + oz * r * 0.7, 0, 0, 0);
-                }
+                if (!Fx.is(el, 0) || i % 4 != 0) continue;
+                FxClient.vanilla(EnumParticleTypes.SWEEP_ATTACK, x + ox * r * 0.7, py, z + oz * r * 0.7, 0.0, 0.0, 0.0, new int[0]);
             }
             return false;
         });
     }
 
-    /** Two crossing diagonal cuts in front of (x, y, z). */
-    private static void xslash(final int el, final double x, final double y, final double z, double dx, double dz, final double s) {
+    private static void xslash(int el, double x, double y, double z, double dx, double dz, double s) {
         double len = Math.sqrt(dx * dx + dz * dz);
-        final double rx = len < 1e-4 ? 1 : -dz / len;
-        final double rz = len < 1e-4 ? 0 : dx / len;
-        run(age -> {
+        double rx = len < 1.0E-4 ? 1.0 : -dz / len;
+        double rz = len < 1.0E-4 ? 0.0 : dx / len;
+        FxClient.run(age -> {
             if (age == 0 || age == 2) {
-                double sign = age == 0 ? 1 : -1;
-                int c = Math.max(2, n(18 * s));
-                for (int i = 0; i < c; i++) {
-                    double t = (double) i / (c - 1) * 2 - 1;
-                    double px = x + rx * t * s, pz = z + rz * t * s, py = y + sign * t * s;
-                    P(px, py, pz, 0, 0, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(1.5F).life(6).shrink(0.2F);
-                    spark(el, px, py, pz, rnd(0.05), rnd(0.05), rnd(0.05), 0.8F, 10);
+                double sign = age == 0 ? 1.0 : -1.0;
+                int c = Math.max(2, FxClient.n(18.0 * s));
+                for (int i = 0; i < c; ++i) {
+                    double t = (double)i / (double)(c - 1) * 2.0 - 1.0;
+                    double px = x + rx * t * s;
+                    double pz = z + rz * t * s;
+                    double py = y + sign * t * s;
+                    FxClient.P(px, py, pz, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.5f).life(6).shrink(0.2f);
+                    FxClient.spark(el, px, py, pz, FxClient.rnd(0.05), FxClient.rnd(0.05), FxClient.rnd(0.05), 0.8f, 10);
                 }
             }
             if (age == 3) {
-                flash(el, x, y, z, s * 0.8);
+                FxClient.flash(el, x, y, z, s * 0.8);
                 return true;
             }
             return false;
         });
     }
 
-    /** Expanding ground shockwave ring. */
-    private static void ring(final int el, final double x, final double y, final double z, final double rMax, final int dur) {
-        run(age -> {
+    private static void ring(int el, double x, double y, double z, double rMax, int dur) {
+        FxClient.run(age -> {
+            double a;
+            int i;
             if (age > dur) {
                 return true;
             }
-            double t = (double) (age + 1) / (dur + 1);
-            double r = rMax * (1 - (1 - t) * (1 - t));
-            int c = n(10 + r * 7);
-            for (int i = 0; i < c; i++) {
-                double a = Math.PI * 2 * i / c + RNG.nextDouble() * 0.1;
-                double ca = Math.cos(a), sa = Math.sin(a);
-                puff(el, x + ca * r, y + 0.15, z + sa * r, ca * 0.08, 0.04, sa * 0.08, 1.1F);
-                if (i % 2 == 0) {
-                    P(x + ca * r, y + 0.35, z + sa * r, ca * 0.05, 0.02, sa * 0.05, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(1.1F).life(5).shrink(0.2F);
-                }
+            double t = (double)(age + 1) / (double)(dur + 1);
+            double r = rMax * (1.0 - (1.0 - t) * (1.0 - t));
+            int c = FxClient.n(10.0 + r * 7.0);
+            for (i = 0; i < c; ++i) {
+                a = Math.PI * 2 * (double)i / (double)c + RNG.nextDouble() * 0.1;
+                double ca = Math.cos(a);
+                double sa = Math.sin(a);
+                FxClient.puff(el, x + ca * r, y + 0.15, z + sa * r, ca * 0.08, 0.04, sa * 0.08, 1.1f);
+                if (i % 2 != 0) continue;
+                FxClient.P(x + ca * r, y + 0.35, z + sa * r, ca * 0.05, 0.02, sa * 0.05, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.1f).life(5).shrink(0.2f);
             }
-            if ((Fx.is(el, Fx.STEEL) || Fx.is(el, Fx.EARTH)) && age % 2 == 0) {
-                for (int i = 0; i < n(r * 1.5); i++) {
-                    double a = RNG.nextDouble() * Math.PI * 2;
-                    debrisAt(x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.3, 1);
+            if ((Fx.is(el, 0) || Fx.is(el, 5)) && age % 2 == 0) {
+                for (i = 0; i < FxClient.n(r * 1.5); ++i) {
+                    a = RNG.nextDouble() * Math.PI * 2.0;
+                    FxClient.debrisAt(x + Math.cos(a) * r, y, z + Math.sin(a) * r, 0.3, 1);
                 }
             }
             return false;
         });
     }
 
-    /** Spherical burst. */
     private static void nova(int el, double x, double y, double z, double r) {
-        int c = n(30 + r * 14);
-        for (int i = 0; i < c; i++) {
-            double u = RNG.nextDouble() * 2 - 1;
-            double a = RNG.nextDouble() * Math.PI * 2;
-            double s = Math.sqrt(1 - u * u);
-            double vx = s * Math.cos(a), vy = u * 0.6, vz = s * Math.sin(a);
+        int c = FxClient.n(30.0 + r * 14.0);
+        for (int i = 0; i < c; ++i) {
+            double u = RNG.nextDouble() * 2.0 - 1.0;
+            double a = RNG.nextDouble() * Math.PI * 2.0;
+            double s = Math.sqrt(1.0 - u * u);
+            double vx = s * Math.cos(a);
+            double vy = u * 0.6;
+            double vz = s * Math.sin(a);
             double sp = r * 0.1 * (0.6 + RNG.nextDouble() * 0.5);
-            P(x, y, z, vx * sp, vy * sp, vz * sp, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(1.2F).life(8 + RNG.nextInt(4)).drag(0.86F);
-            if (i % 2 == 0) {
-                puff(el, x, y, z, vx * sp * 0.8, vy * sp * 0.8, vz * sp * 0.8, 1.2F);
-            }
+            FxClient.P(x, y, z, vx * sp, vy * sp, vz * sp, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.2f).life(8 + RNG.nextInt(4)).drag(0.86f);
+            if (i % 2 != 0) continue;
+            FxClient.puff(el, x, y, z, vx * sp * 0.8, vy * sp * 0.8, vz * sp * 0.8, 1.2f);
         }
-        flash(el, x, y, z, r * 0.5);
+        FxClient.flash(el, x, y, z, r * 0.5);
     }
 
-    /** Beam from (x, y, z) to (tx, ty, tz): glowing core, two twisting strands, impact sparks at the end. */
-    private static void beam(final int el, final double x, final double y, final double z, final double tx, final double ty,
-                             final double tz, final double width, final int dur) {
-        final double dx = tx - x, dy = ty - y, dz = tz - z;
-        final double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    private static void beam(int el, double x, double y, double z, double tx, double ty, double tz, double width, int dur) {
+        double dx = tx - x;
+        double dy = ty - y;
+        double dz = tz - z;
+        double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len < 0.1) {
             return;
         }
-        final double ux = dx / len, uy = dy / len, uz = dz / len;
-        // perpendicular basis
-        double px0 = -uz, pz0 = ux, py0 = 0;
+        double ux = dx / len;
+        double uy = dy / len;
+        double uz = dz / len;
+        double px0 = -uz;
+        double pz0 = ux;
+        double py0 = 0.0;
         double pl = Math.sqrt(px0 * px0 + pz0 * pz0);
-        if (pl < 1e-3) {
-            px0 = 1;
-            pz0 = 0;
-            pl = 1;
+        if (pl < 0.001) {
+            px0 = 1.0;
+            pz0 = 0.0;
+            pl = 1.0;
         }
-        final double ax = px0 / pl, ay = py0, az = pz0 / pl;
-        final double bx = uy * az - uz * ay, by = uz * ax - ux * az, bz = ux * ay - uy * ax;
-        flash(el, x, y, z, width);
-        run(age -> {
+        double ax = px0 / pl;
+        double ay = py0;
+        double az = pz0 / pl;
+        double bx = uy * az - uz * ay;
+        double by = uz * ax - ux * az;
+        double bz = ux * ay - uy * ax;
+        FxClient.flash(el, x, y, z, width);
+        FxClient.run(age -> {
             if (age >= dur) {
-                // dissipate
-                for (int i = 0; i < n(len * 3); i++) {
+                for (int i = 0; i < FxClient.n(len * 3.0); ++i) {
                     double d = RNG.nextDouble() * len;
-                    puff(el, x + ux * d, y + uy * d, z + uz * d, rnd(0.05), rnd(0.05), rnd(0.05), 0.9F);
+                    FxClient.puff(el, x + ux * d, y + uy * d, z + uz * d, FxClient.rnd(0.05), FxClient.rnd(0.05), FxClient.rnd(0.05), 0.9f);
                 }
                 return true;
             }
             double step = 0.4;
-            for (double d = 0; d < len; d += step) {
-                double cx = x + ux * d, cy = y + uy * d, cz = z + uz * d;
-                P(cx, cy, cz, 0, 0, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale((float) (1.6 * width)).life(3).shrink(0.5F);
-                double ang = d * 1.6 + age * 0.9;
-                for (int s = 0; s < 2; s++) {
-                    double a = ang + s * Math.PI;
+            for (double d = 0.0; d < len; d += step) {
+                double cx = x + ux * d;
+                double cy = y + uy * d;
+                double cz = z + uz * d;
+                FxClient.P(cx, cy, cz, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale((float)(1.6 * width)).life(3).shrink(0.5f);
+                double ang = d * 1.6 + (double)age * 0.9;
+                for (int s = 0; s < 2; ++s) {
+                    double a = ang + (double)s * Math.PI;
                     double ox = (ax * Math.cos(a) + bx * Math.sin(a)) * width * 0.55;
                     double oy = (ay * Math.cos(a) + by * Math.sin(a)) * width * 0.55;
                     double oz = (az * Math.cos(a) + bz * Math.sin(a)) * width * 0.55;
-                    if (RNG.nextInt(2) == 0) {
-                        spark(el, cx + ox, cy + oy, cz + oz, 0, 0, 0, 0.7F, 4);
-                    }
+                    if (RNG.nextInt(2) != 0) continue;
+                    FxClient.spark(el, cx + ox, cy + oy, cz + oz, 0.0, 0.0, 0.0, 0.7f, 4);
                 }
             }
-            for (int i = 0; i < n(4); i++) {
-                puff(el, tx, ty, tz, rnd(0.15), rnd(0.15), rnd(0.15), 1.0F);
+            for (int i = 0; i < FxClient.n(4.0); ++i) {
+                FxClient.puff(el, tx, ty, tz, FxClient.rnd(0.15), FxClient.rnd(0.15), FxClient.rnd(0.15), 1.0f);
             }
             return false;
         });
     }
 
-    private static void explosion(final int el, final double x, final double y, final double z, final double r) {
-        P(x, y, z, 0, 0, 0, FxParticle.GLOW).color(core(el)).scale((float) (4 + r * 2)).life(5).shrink(0.1F);
-        int c = n(20 + r * 10);
-        for (int i = 0; i < c; i++) {
+    private static void explosion(int el, double x, double y, double z, double r) {
+        int i;
+        FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).scale((float)(4.0 + r * 2.0)).life(5).shrink(0.1f);
+        int c = FxClient.n(20.0 + r * 10.0);
+        for (i = 0; i < c; ++i) {
             double u = RNG.nextDouble() * 1.4 - 0.4;
-            double a = RNG.nextDouble() * Math.PI * 2;
-            double s = Math.sqrt(Math.max(0, 1 - u * u));
+            double a = RNG.nextDouble() * Math.PI * 2.0;
+            double s = Math.sqrt(Math.max(0.0, 1.0 - u * u));
             double sp = r * 0.09 * (0.5 + RNG.nextDouble());
-            double vx = s * Math.cos(a) * sp, vy = Math.abs(u) * sp, vz = s * Math.sin(a) * sp;
-            puff(el, x, y + 0.3, z, vx, vy, vz, 2.0F);
-            if (i % 2 == 0) {
-                P(x, y + 0.3, z, vx * 1.6, vy * 1.6 + 0.1, vz * 1.6, FxParticle.SPARK).color(core(el)).toColor(main(el)).scale(0.9F).life(16 + RNG.nextInt(10)).gravity(0.5F).drag(0.95F);
-            }
+            double vx = s * Math.cos(a) * sp;
+            double vy = Math.abs(u) * sp;
+            double vz = s * Math.sin(a) * sp;
+            FxClient.puff(el, x, y + 0.3, z, vx, vy, vz, 2.0f);
+            if (i % 2 != 0) continue;
+            FxClient.P(x, y + 0.3, z, vx * 1.6, vy * 1.6 + 0.1, vz * 1.6, 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(0.9f).life(16 + RNG.nextInt(10)).gravity(0.5f).drag(0.95f);
         }
-        for (int i = 0; i < n(8 + r * 3); i++) {
-            P(x + rnd(r * 0.4), y + 0.3 + RNG.nextDouble(), z + rnd(r * 0.4), rnd(0.02), 0.04 + RNG.nextDouble() * 0.03, rnd(0.02), FxParticle.SMOKE)
-                    .color(dark(el)).scale((float) (2.5 + r * 0.4)).life(30 + RNG.nextInt(20)).glow(false).alpha(0.75F).drag(0.96F);
+        for (i = 0; i < FxClient.n(8.0 + r * 3.0); ++i) {
+            FxClient.P(x + FxClient.rnd(r * 0.4), y + 0.3 + RNG.nextDouble(), z + FxClient.rnd(r * 0.4), FxClient.rnd(0.02), 0.04 + RNG.nextDouble() * 0.03, FxClient.rnd(0.02), 2).color(FxClient.dark(el)).scale((float)(2.5 + r * 0.4)).life(30 + RNG.nextInt(20)).glow(false).alpha(0.75f).drag(0.96f);
         }
-        if (Fx.is(el, Fx.STEEL) || Fx.is(el, Fx.FIRE) || Fx.is(el, Fx.EARTH)) {
-            vanilla(EnumParticleTypes.EXPLOSION_LARGE, x, y + 0.5, z, 0, 0, 0);
+        if (Fx.is(el, 0) || Fx.is(el, 1) || Fx.is(el, 5)) {
+            FxClient.vanilla(EnumParticleTypes.EXPLOSION_LARGE, x, y + 0.5, z, 0.0, 0.0, 0.0, new int[0]);
         }
-        ring(el, x, y, z, r * 1.3, 6);
-        debrisAt(x, y, z, r * 0.8, (int) (10 + r * 6));
+        FxClient.ring(el, x, y, z, r * 1.3, 6);
+        FxClient.debrisAt(x, y, z, r * 0.8, (int)(10.0 + r * 6.0));
     }
 
-    private static void pillar(final int el, final double x, final double y, final double z, final double h, final double w) {
-        run(age -> {
+    private static void pillar(int el, double x, double y, double z, double h, double w) {
+        FxClient.run(age -> {
             if (age > 8) {
                 return true;
             }
-            double top = h * Math.min(1.0, (age + 1) / 4.0);
-            for (double d = 0; d < top; d += 0.35) {
-                double a = d * 2.2 + age * 0.6;
-                P(x + Math.cos(a) * w * 0.4, y + d, z + Math.sin(a) * w * 0.4, 0, 0.03, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale((float) (1.2 * w)).life(4).shrink(0.3F);
-                if (RNG.nextInt(3) == 0) {
-                    puff(el, x + rnd(w * 0.5), y + d, z + rnd(w * 0.5), rnd(0.03), 0.06, rnd(0.03), 1.0F);
-                }
+            double top = h * Math.min(1.0, (double)(age + 1) / 4.0);
+            for (double d = 0.0; d < top; d += 0.35) {
+                double a = d * 2.2 + (double)age * 0.6;
+                FxClient.P(x + Math.cos(a) * w * 0.4, y + d, z + Math.sin(a) * w * 0.4, 0.0, 0.03, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale((float)(1.2 * w)).life(4).shrink(0.3f);
+                if (RNG.nextInt(3) != 0) continue;
+                FxClient.puff(el, x + FxClient.rnd(w * 0.5), y + d, z + FxClient.rnd(w * 0.5), FxClient.rnd(0.03), 0.06, FxClient.rnd(0.03), 1.0f);
             }
             return false;
         });
     }
 
-    private static void spiral(final int el, final double x, final double y, final double z, final double r, final double h, final int dur) {
-        run(age -> {
+    private static void spiral(int el, double x, double y, double z, double r, double h, int dur) {
+        FxClient.run(age -> {
             if (age >= dur) {
                 return true;
             }
-            for (int s = 0; s < 2; s++) {
-                for (int k = 0; k < 3; k++) {
-                    double t = (age * 3 + k) / (dur * 3.0);
-                    double a = t * Math.PI * 6 + s * Math.PI;
-                    double rr = r * (1 - t * 0.5);
-                    P(x + Math.cos(a) * rr, y + t * h, z + Math.sin(a) * rr, 0, 0.01, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(1.1F).life(10).shrink(0.2F);
-                    if (RNG.nextBoolean()) {
-                        puff(el, x + Math.cos(a) * rr, y + t * h, z + Math.sin(a) * rr, 0, 0.02, 0, 0.8F);
-                    }
+            for (int s = 0; s < 2; ++s) {
+                for (int k = 0; k < 3; ++k) {
+                    double t = (double)(age * 3 + k) / ((double)dur * 3.0);
+                    double a = t * Math.PI * 6.0 + (double)s * Math.PI;
+                    double rr = r * (1.0 - t * 0.5);
+                    FxClient.P(x + Math.cos(a) * rr, y + t * h, z + Math.sin(a) * rr, 0.0, 0.01, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.1f).life(10).shrink(0.2f);
+                    if (!RNG.nextBoolean()) continue;
+                    FxClient.puff(el, x + Math.cos(a) * rr, y + t * h, z + Math.sin(a) * rr, 0.0, 0.02, 0.0, 0.8f);
                 }
             }
             return false;
         });
     }
 
-    /** Charge-up: particles stream into the caster's hands; tier brightens it. */
     private static void gather(int el, Entity e, double x, double y, double z, double r, int tier) {
-        double cx = e != null ? e.posX : x, cy = (e != null ? e.posY : y) + 1.1, cz = e != null ? e.posZ : z;
-        int c = n(6 + tier * 4);
-        for (int i = 0; i < c; i++) {
-            double u = RNG.nextDouble() * 2 - 1;
-            double a = RNG.nextDouble() * Math.PI * 2;
-            double s = Math.sqrt(1 - u * u);
-            double ox = s * Math.cos(a) * r, oy = u * r * 0.7, oz = s * Math.sin(a) * r;
+        double cx = e != null ? e.posX : x;
+        double cy = (e != null ? e.posY : y) + 1.1;
+        double cz = e != null ? e.posZ : z;
+        int c = FxClient.n(6 + tier * 4);
+        for (int i = 0; i < c; ++i) {
+            double u = RNG.nextDouble() * 2.0 - 1.0;
+            double a = RNG.nextDouble() * Math.PI * 2.0;
+            double s = Math.sqrt(1.0 - u * u);
+            double ox = s * Math.cos(a) * r;
+            double oy = u * r * 0.7;
+            double oz = s * Math.sin(a) * r;
             int life = 7;
-            P(cx + ox, cy + oy, cz + oz, -ox / life, -oy / life, -oz / life, tier >= 2 ? FxParticle.GLOW : FxParticle.SPARK)
-                    .color(tier >= 3 ? core(el) : main(el)).scale(0.9F + tier * 0.2F).life(life).drag(1.0F).shrink(0.4F);
+            FxClient.P(cx + ox, cy + oy, cz + oz, -ox / (double)life, -oy / (double)life, -oz / (double)life, tier >= 2 ? 1 : 0).color(tier >= 3 ? FxClient.core(el) : FxClient.main(el)).scale(0.9f + (float)tier * 0.2f).life(life).drag(1.0f).shrink(0.4f);
         }
         if (tier >= 1) {
-            double a0 = RNG.nextDouble() * Math.PI * 2;
+            double a0 = RNG.nextDouble() * Math.PI * 2.0;
             double gy = e != null ? e.posY + 0.05 : y;
-            for (int i = 0; i < n(6); i++) {
-                double a = a0 + Math.PI * 2 * i / 6;
-                P(cx + Math.cos(a) * 1.2, gy, cz + Math.sin(a) * 1.2, 0, 0.005, 0, FxParticle.RUNE).color(main(el)).scale(1.0F).life(10);
+            for (int i = 0; i < FxClient.n(6.0); ++i) {
+                double a = a0 + Math.PI * 2 * (double)i / 6.0;
+                FxClient.P(cx + Math.cos(a) * 1.2, gy, cz + Math.sin(a) * 1.2, 0.0, 0.005, 0.0, 6).color(FxClient.main(el)).scale(1.0f).life(10);
             }
         }
     }
 
     private static void dash(int el, double x, double y, double z, double tx, double ty, double tz) {
-        double dx = tx - x, dy = ty - y, dz = tz - z;
+        double dx = tx - x;
+        double dy = ty - y;
+        double dz = tz - z;
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len < 0.1) {
             return;
         }
-        for (double d = 0; d < len; d += 0.3) {
+        for (double d = 0.0; d < len; d += 0.3) {
             double t = d / len;
-            double px = x + dx * t, py = y + dy * t, pz = z + dz * t;
-            for (int k = 0; k < 2; k++) {
-                P(px + rnd(0.3), py + 0.3 + RNG.nextDouble() * 1.4, pz + rnd(0.3), dx / len * 0.05, 0, dz / len * 0.05, FxParticle.GLOW)
-                        .color(main(el)).toColor(dark(el)).scale(0.8F).life(6 + RNG.nextInt(5)).shrink(0.2F);
+            double px = x + dx * t;
+            double py = y + dy * t;
+            double pz = z + dz * t;
+            for (int k = 0; k < 2; ++k) {
+                FxClient.P(px + FxClient.rnd(0.3), py + 0.3 + RNG.nextDouble() * 1.4, pz + FxClient.rnd(0.3), dx / len * 0.05, 0.0, dz / len * 0.05, 1).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(0.8f).life(6 + RNG.nextInt(5)).shrink(0.2f);
             }
-            if (RNG.nextInt(2) == 0) {
-                puff(el, px, py + 0.2, pz, 0, 0.01, 0, 1.0F);
-            }
+            if (RNG.nextInt(2) != 0) continue;
+            FxClient.puff(el, px, py + 0.2, pz, 0.0, 0.01, 0.0, 1.0f);
         }
     }
 
     private static void impact(int el, double x, double y, double z, double s) {
-        P(x, y, z, 0, 0, 0, FxParticle.GLOW).color(core(el)).scale((float) (2.0 * Math.max(0.6, s))).life(3).shrink(0.2F);
-        for (int i = 0; i < n(8 * Math.max(0.6, s)); i++) {
-            spark(el, x, y, z, rnd(0.25), rnd(0.2) + 0.05, rnd(0.25), 0.8F, 8 + RNG.nextInt(4));
+        FxClient.impact(el, x, y, z, s, 0.0, 0.0, 0.0);
+    }
+
+    private static void impact(int el, double x, double y, double z, double s, double dx, double dy, double dz) {
+        FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).scale((float)(2.0 * Math.max(0.6, s))).life(3).shrink(0.2f);
+        boolean dir = dx * dx + dy * dy + dz * dz > 1.0E-4;
+        for (int i = 0; i < FxClient.n(8.0 * Math.max(0.6, s)); ++i) {
+            double sp = dir ? 0.18 + RNG.nextDouble() * 0.25 * s : 0.0;
+            FxClient.spark(el, x, y, z, FxClient.rnd(0.25) + dx * sp, FxClient.rnd(0.2) + 0.05 + dy * sp, FxClient.rnd(0.25) + dz * sp, 0.8f, 8 + RNG.nextInt(4));
         }
-        vanilla(EnumParticleTypes.CRIT, x, y, z, rnd(0.3), 0.2, rnd(0.3));
+        FxClient.vanilla(EnumParticleTypes.CRIT, x, y, z, FxClient.rnd(0.3), 0.2, FxClient.rnd(0.3), new int[0]);
     }
 
-    /** A meteor falls from the sky onto (x, y, z) over dur ticks, then explodes. */
-    private static void meteor(final int el, final double x, final double y, final double z, final double r, final int dur) {
-        final double sx = x - 6, sy = y + 22, sz = z - 3;
-        run(age -> {
-            double t = (double) age / dur;
+    private static void meteor(int el, double x, double y, double z, double r, int dur) {
+        double sx = x + FxClient.METEOR_FROM.x;
+        double sy = y + FxClient.METEOR_FROM.y;
+        double sz = z + FxClient.METEOR_FROM.z;
+        FxClient.run(age -> {
+            double t = Math.pow((double)age / (double)dur, 1.8);
             if (age >= dur) {
-                explosion(el, x, y, z, r);
+                FxClient.explosion(el, x, y, z, r);
+                FxClient.afterglow(el, x, y, z, r);
                 return true;
             }
-            double hx = sx + (x - sx) * t, hy = sy + (y - sy) * t, hz = sz + (z - sz) * t;
-            P(hx, hy, hz, 0, 0, 0, FxParticle.GLOW).color(core(el)).scale(5.0F).life(3).shrink(0.4F);
-            for (int i = 0; i < n(10); i++) {
-                puff(el, hx + rnd(0.6), hy + rnd(0.6), hz + rnd(0.6), rnd(0.05), 0.05, rnd(0.05), 1.8F);
+            double hx = sx + (x - sx) * t;
+            double hy = sy + (y - sy) * t;
+            double hz = sz + (z - sz) * t;
+            FxClient.P(hx, hy, hz, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).scale(5.0f).life(3).shrink(0.4f);
+            for (int i = 0; i < FxClient.n(10.0); ++i) {
+                FxClient.puff(el, hx + FxClient.rnd(0.6), hy + FxClient.rnd(0.6), hz + FxClient.rnd(0.6), FxClient.rnd(0.05), 0.05, FxClient.rnd(0.05), 1.8f);
             }
-            // warning circle on the ground
-            int c = n(14);
+            int c = FxClient.n(14.0);
             double rr = r * (1.0 - t * 0.3);
-            for (int i = 0; i < c; i++) {
-                double a = Math.PI * 2 * i / c + age * 0.2;
-                P(x + Math.cos(a) * rr, y + 0.1, z + Math.sin(a) * rr, 0, 0, 0, FxParticle.SPARK).color(main(el)).scale(0.8F).life(3);
+            for (int i = 0; i < c; ++i) {
+                double a = Math.PI * 2 * (double)i / (double)c + (double)age * 0.2;
+                FxClient.P(x + Math.cos(a) * rr, y + 0.1, z + Math.sin(a) * rr, 0.0, 0.0, 0.0, 0).color(FxClient.main(el)).scale(0.8f).life(3);
             }
             return false;
         });
     }
 
-    /** Rotating rune circle on the ground. */
-    private static void runes(final int el, final double x, final double y, final double z, final double r, final int dur) {
-        run(age -> {
-            if (age >= dur) {
+    private static void afterglow(int el, double x, double y, double z, double r) {
+        int dur = 60;
+        FxClient.run(age -> {
+            if (age >= 60) {
                 return true;
             }
-            int c = n(10 + r * 3);
-            for (int i = 0; i < c; i++) {
-                double a = Math.PI * 2 * i / c + age * 0.12;
-                P(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, 0, 0.004, 0, FxParticle.SPARK).color(main(el)).scale(0.7F).life(3);
-                if (i % 3 == 0) {
-                    double b = -a * 1.3;
-                    P(x + Math.cos(b) * r * 0.6, y + 0.1, z + Math.sin(b) * r * 0.6, 0, 0.01, 0, FxParticle.RUNE).color(core(el)).scale(1.1F).life(6);
+            double left = 1.0 - (double)age / 60.0;
+            if (age % 2 == 0) {
+                for (int i = 0; i < FxClient.n(3.0 * left + 0.5); ++i) {
+                    double a = RNG.nextDouble() * Math.PI * 2.0;
+                    double rr = Math.sqrt(RNG.nextDouble()) * r * 0.7;
+                    FxClient.spark(el, x + Math.cos(a) * rr, y + 0.15, z + Math.sin(a) * rr, FxClient.rnd(0.02), 0.03 + RNG.nextDouble() * 0.06, FxClient.rnd(0.02), 0.7f, 16 + RNG.nextInt(10));
                 }
             }
+            if (age % 3 == 0) {
+                FxClient.P(x + FxClient.rnd(r * 0.4), y + 0.4, z + FxClient.rnd(r * 0.4), FxClient.rnd(0.01), 0.05 + 0.03 * left, FxClient.rnd(0.01), 2).color(0.16f, 0.15f, 0.15f).scale((float)(2.2 + r * 0.4)).life(34 + RNG.nextInt(12)).glow(false).alpha((float)(0.6 * left + 0.15)).drag(0.96f);
+            }
             return false;
         });
     }
 
-    /** Lingering area (snares, auras, burning ground): edge ring and element ambience. */
-    private static void field(final int el, final double x, final double y, final double z, final double r, final int dur) {
-        run(age -> {
+    private static void runes(int el, double x, double y, double z, double r, int dur) {
+        FxClient.run(age -> {
             if (age >= dur) {
                 return true;
             }
-            int c = n(4 + r * 2);
-            for (int i = 0; i < c; i++) {
-                double a = RNG.nextDouble() * Math.PI * 2;
+            int c = FxClient.n(10.0 + r * 3.0);
+            for (int i = 0; i < c; ++i) {
+                double a = Math.PI * 2 * (double)i / (double)c + (double)age * 0.12;
+                FxClient.P(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, 0.0, 0.004, 0.0, 0).color(FxClient.main(el)).scale(0.7f).life(3);
+                if (i % 3 != 0) continue;
+                double b = -a * 1.3;
+                FxClient.P(x + Math.cos(b) * r * 0.6, y + 0.1, z + Math.sin(b) * r * 0.6, 0.0, 0.01, 0.0, 6).color(FxClient.core(el)).scale(1.1f).life(6);
+            }
+            return false;
+        });
+    }
+
+    private static void field(int el, double x, double y, double z, double r, int dur) {
+        FxClient.run(age -> {
+            if (age >= dur) {
+                return true;
+            }
+            int c = FxClient.n(4.0 + r * 2.0);
+            for (int i = 0; i < c; ++i) {
+                double a = RNG.nextDouble() * Math.PI * 2.0;
                 double d = Math.sqrt(RNG.nextDouble()) * r;
-                double px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
-                if (Fx.is(el, Fx.ICE)) {
-                    P(px, y + 2.5 + RNG.nextDouble(), pz, rnd(0.01), -0.08, rnd(0.01), FxParticle.SPARK).color(core(el)).scale(0.7F).life(30);
-                } else if (Fx.is(el, Fx.SORCERY) || Fx.is(el, Fx.ARCANE)) {
-                    P(px, y + 0.2 + RNG.nextDouble() * 1.5, pz, (x - px) * 0.05, 0, (z - pz) * 0.05, FxParticle.SPELL).color(main(el)).toColor(core(el)).scale(1.0F).life(18);
-                } else {
-                    puff(el, px, y + 0.1, pz, rnd(0.01), 0.03 + RNG.nextDouble() * 0.04, rnd(0.01), 1.1F);
+                double px = x + Math.cos(a) * d;
+                double pz = z + Math.sin(a) * d;
+                if (Fx.is(el, 2)) {
+                    FxClient.P(px, y + 2.5 + RNG.nextDouble(), pz, FxClient.rnd(0.01), -0.08, FxClient.rnd(0.01), 0).color(FxClient.core(el)).scale(0.7f).life(30);
+                    continue;
                 }
+                if (Fx.is(el, 6) || Fx.is(el, 8)) {
+                    FxClient.P(px, y + 0.2 + RNG.nextDouble() * 1.5, pz, (x - px) * 0.05, 0.0, (z - pz) * 0.05, 3).color(FxClient.main(el)).toColor(FxClient.core(el)).scale(1.0f).life(18);
+                    continue;
+                }
+                FxClient.puff(el, px, y + 0.1, pz, FxClient.rnd(0.01), 0.03 + RNG.nextDouble() * 0.04, FxClient.rnd(0.01), 1.1f);
             }
             if (age % 4 == 0) {
-                int e = n(12 + r * 4);
-                for (int i = 0; i < e; i++) {
-                    double a = Math.PI * 2 * i / e + age * 0.05;
-                    P(x + Math.cos(a) * r, y + 0.12, z + Math.sin(a) * r, 0, 0.02, 0, FxParticle.GLOW).color(main(el)).scale(0.9F).life(8).shrink(0.3F);
+                int e = FxClient.n(12.0 + r * 4.0);
+                for (int i = 0; i < e; ++i) {
+                    double a = Math.PI * 2 * (double)i / (double)e + (double)age * 0.05;
+                    FxClient.P(x + Math.cos(a) * r, y + 0.12, z + Math.sin(a) * r, 0.0, 0.02, 0.0, 1).color(FxClient.main(el)).scale(0.9f).life(8).shrink(0.3f);
                 }
             }
-            if (Fx.is(el, Fx.LIGHTNING_E) && age % 6 == 0) {
-                double a = RNG.nextDouble() * Math.PI * 2, b = a + 1 + RNG.nextDouble() * 2;
-                lightning(el, x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r, x + Math.cos(b) * r * 0.5, y + 1.2, z + Math.sin(b) * r * 0.5, 0.7);
+            if (Fx.is(el, 3) && age % 6 == 0) {
+                double a = RNG.nextDouble() * Math.PI * 2.0;
+                double b = a + 1.0 + RNG.nextDouble() * 2.0;
+                FxClient.lightning(el, x + Math.cos(a) * r, y + 0.2, z + Math.sin(a) * r, x + Math.cos(b) * r * 0.5, y + 1.2, z + Math.sin(b) * r * 0.5, 0.7);
             }
             return false;
         });
     }
 
-    /** Travelling crescent wave (sword beams, ground waves). */
-    private static void crescent(final int el, final double x, final double y, final double z, double dx, double dz,
-                                 final double width, final double speed, final int dur) {
+    private static void crescent(int el, double x, double y, double z, double dx, double dz, double width, double speed, int dur) {
         double len = Math.sqrt(dx * dx + dz * dz);
-        final double fx = len < 1e-4 ? 0 : dx / len;
-        final double fz = len < 1e-4 ? 1 : dz / len;
-        final double rx = -fz, rz = fx;
-        run(age -> {
+        double fx = len < 1.0E-4 ? 0.0 : dx / len;
+        double fz = len < 1.0E-4 ? 1.0 : dz / len;
+        double rx = -fz;
+        double rz = fx;
+        FxClient.run(age -> {
             if (age >= dur) {
                 return true;
             }
-            double cx = x + fx * speed * age, cz = z + fz * speed * age;
-            int c = Math.max(2, n(10 + width * 5));
-            for (int i = 0; i < c; i++) {
-                double t = (double) i / (c - 1) * 2 - 1;
+            double cx = x + fx * speed * (double)age;
+            double cz = z + fz * speed * (double)age;
+            int c = Math.max(2, FxClient.n(10.0 + width * 5.0));
+            for (int i = 0; i < c; ++i) {
+                double t = (double)i / (double)(c - 1) * 2.0 - 1.0;
                 double back = -t * t * width * 0.35;
-                double px = cx + rx * t * width / 2 + fx * back, pz = cz + rz * t * width / 2 + fz * back;
-                double py = y + (1 - t * t) * 0.4;
-                P(px, py, pz, fx * 0.1, 0, fz * 0.1, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale((float) (1.5 - Math.abs(t) * 0.6)).life(4).shrink(0.3F);
-                if (RNG.nextInt(3) == 0) {
-                    puff(el, px, py - 0.3, pz, fx * 0.04, 0.02, fz * 0.04, 1.0F);
-                }
+                double px = cx + rx * t * width / 2.0 + fx * back;
+                double pz = cz + rz * t * width / 2.0 + fz * back;
+                double py = y + (1.0 - t * t) * 0.4;
+                FxClient.P(px, py, pz, fx * 0.1, 0.0, fz * 0.1, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale((float)(1.5 - Math.abs(t) * 0.6)).life(4).shrink(0.3f);
+                if (RNG.nextInt(3) != 0) continue;
+                FxClient.puff(el, px, py - 0.3, pz, fx * 0.04, 0.02, fz * 0.04, 1.0f);
             }
-            if (Fx.is(el, Fx.STEEL) && age % 2 == 0) {
-                vanilla(EnumParticleTypes.SWEEP_ATTACK, cx, y, cz, 0, 0, 0);
+            if (Fx.is(el, 0) && age % 2 == 0) {
+                FxClient.vanilla(EnumParticleTypes.SWEEP_ATTACK, cx, y, cz, 0.0, 0.0, 0.0, new int[0]);
             }
-            if ((Fx.is(el, Fx.EARTH) || Fx.is(el, Fx.STEEL)) && age % 2 == 0) {
-                debrisAt(cx, y - 1.0, cz, width * 0.4, 4);
+            if ((Fx.is(el, 5) || Fx.is(el, 0)) && age % 2 == 0) {
+                FxClient.debrisAt(cx, y - 1.0, cz, width * 0.4, 4);
             }
             return false;
         });
     }
 
-    /** Jagged lightning bolt with a fork. */
     private static void lightning(int el, double x, double y, double z, double tx, double ty, double tz, double thick) {
         int segs = 8 + RNG.nextInt(5);
-        double px = x, py = y, pz = z;
-        double dx = tx - x, dy = ty - y, dz = tz - z;
+        double px = x;
+        double py = y;
+        double pz = z;
+        double dx = tx - x;
+        double dy = ty - y;
+        double dz = tz - z;
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
         double jit = Math.min(1.2, len * 0.12);
-        for (int i = 1; i <= segs; i++) {
-            double t = (double) i / segs;
-            double nx = x + dx * t + (i < segs ? rnd(jit) : 0);
-            double ny = y + dy * t + (i < segs ? rnd(jit) : 0);
-            double nz = z + dz * t + (i < segs ? rnd(jit) : 0);
-            line(el, px, py, pz, nx, ny, nz, thick);
+        for (int i = 1; i <= segs; ++i) {
+            double t = (double)i / (double)segs;
+            double nx = x + dx * t + (i < segs ? FxClient.rnd(jit) : 0.0);
+            double ny = y + dy * t + (i < segs ? FxClient.rnd(jit) : 0.0);
+            double nz = z + dz * t + (i < segs ? FxClient.rnd(jit) : 0.0);
+            FxClient.line(el, px, py, pz, nx, ny, nz, thick);
             if (i == segs / 2 && RNG.nextBoolean()) {
-                line(el, nx, ny, nz, nx + rnd(1.5), ny + rnd(1.0), nz + rnd(1.5), thick * 0.6);
+                FxClient.line(el, nx, ny, nz, nx + FxClient.rnd(1.5), ny + FxClient.rnd(1.0), nz + FxClient.rnd(1.5), thick * 0.6);
             }
             px = nx;
             py = ny;
             pz = nz;
         }
-        impact(el, tx, ty, tz, 1.0);
+        FxClient.impact(el, tx, ty, tz, 1.0);
     }
 
     private static void line(int el, double x, double y, double z, double tx, double ty, double tz, double thick) {
-        double dx = tx - x, dy = ty - y, dz = tz - z;
+        double dx = tx - x;
+        double dy = ty - y;
+        double dz = tz - z;
         double len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        for (double d = 0; d <= len; d += 0.22) {
-            double t = len < 1e-4 ? 0 : d / len;
-            P(x + dx * t, y + dy * t, z + dz * t, 0, 0, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale((float) (0.9 * thick)).life(4 + RNG.nextInt(2)).shrink(0.4F);
+        for (double d = 0.0; d <= len; d += 0.22) {
+            double t = len < 1.0E-4 ? 0.0 : d / len;
+            FxClient.P(x + dx * t, y + dy * t, z + dz * t, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale((float)(0.9 * thick)).life(4 + RNG.nextInt(2)).shrink(0.4f);
         }
     }
 
-    /** Stone / ice spikes erupting in a ring (len <= 0) or along a line of length len (appearing over dur ticks). */
-    private static void spikes(final int el, final double x, final double y, final double z, double dx, double dz,
-                               final double r, final double lineLen, final int dur) {
+    private static void spikes(int el, double x, double y, double z, double dx, double dz, double r, double lineLen, int dur) {
+        double fz;
         double l = Math.sqrt(dx * dx + dz * dz);
-        final double fx = l < 1e-4 ? 0 : dx / l, fz = l < 1e-4 ? 1 : dz / l;
-        if (lineLen > 0) {
-            run(age -> {
+        double fx = l < 1.0E-4 ? 0.0 : dx / l;
+        double d = fz = l < 1.0E-4 ? 1.0 : dz / l;
+        if (lineLen > 0.0) {
+            FxClient.run(age -> {
                 if (age >= dur) {
                     return true;
                 }
-                double from = lineLen * age / dur, to = lineLen * (age + 1) / dur;
-                for (double d = from; d < to; d += 1.0) {
-                    spike(el, x + fx * d, y, z + fz * d, 1.0 + RNG.nextDouble() * 0.8);
+                double from = lineLen * (double)age / (double)dur;
+                double to = lineLen * (double)(age + 1) / (double)dur;
+                for (double step = from; step < to; step += 1.0) {
+                    FxClient.spike(el, x + fx * step, y, z + fz * step, 1.0 + RNG.nextDouble() * 0.8);
                 }
                 return false;
             });
         } else {
-            int c = Math.max(5, (int) (r * 3));
-            for (int i = 0; i < c; i++) {
-                double a = Math.PI * 2 * i / c + rnd(0.15);
-                spike(el, x + Math.cos(a) * r, y, z + Math.sin(a) * r, 1.2 + RNG.nextDouble());
+            int c = Math.max(5, (int)(r * 3.0));
+            for (int i = 0; i < c; ++i) {
+                double a = Math.PI * 2 * (double)i / (double)c + FxClient.rnd(0.15);
+                FxClient.spike(el, x + Math.cos(a) * r, y, z + Math.sin(a) * r, 1.2 + RNG.nextDouble());
             }
         }
     }
 
     private static void spike(int el, double x, double y, double z, double h) {
-        for (double d = 0; d < h; d += 0.2) {
-            double w = (1 - d / h) * 0.35;
-            P(x + rnd(w), y + d, z + rnd(w), 0, 0.02, 0, Fx.is(el, Fx.ICE) ? FxParticle.GLOW : FxParticle.SMOKE)
-                    .color(Fx.is(el, Fx.ICE) ? core(el) : main(el)).toColor(dark(el)).scale((float) (1.4 * (1 - d / h) + 0.4)).life(12 + RNG.nextInt(6))
-                    .glow(Fx.is(el, Fx.ICE)).drag(0.8F);
+        for (double d = 0.0; d < h; d += 0.2) {
+            double w = (1.0 - d / h) * 0.35;
+            FxClient.P(x + FxClient.rnd(w), y + d, z + FxClient.rnd(w), 0.0, 0.02, 0.0, Fx.is(el, 2) ? 1 : 2).color(Fx.is(el, 2) ? FxClient.core(el) : FxClient.main(el)).toColor(FxClient.dark(el)).scale((float)(1.4 * (1.0 - d / h) + 0.4)).life(12 + RNG.nextInt(6)).glow(Fx.is(el, 2)).drag(0.8f);
         }
-        debrisAt(x, y, z, 0.5, 5);
+        FxClient.debrisAt(x, y, z, 0.5, 5);
     }
 
     private static void heal(int el, double x, double y, double z, double r) {
-        for (int i = 0; i < n(16 + r * 4); i++) {
-            double a = RNG.nextDouble() * Math.PI * 2, d = RNG.nextDouble() * r;
-            P(x + Math.cos(a) * d, y + RNG.nextDouble() * 0.5, z + Math.sin(a) * d, 0, 0.05 + RNG.nextDouble() * 0.04, 0, FxParticle.SPARK)
-                    .color(core(el)).toColor(main(el)).scale(1.0F).life(20 + RNG.nextInt(10)).drag(0.95F);
+        int i;
+        for (i = 0; i < FxClient.n(16.0 + r * 4.0); ++i) {
+            double a = RNG.nextDouble() * Math.PI * 2.0;
+            double d = RNG.nextDouble() * r;
+            FxClient.P(x + Math.cos(a) * d, y + RNG.nextDouble() * 0.5, z + Math.sin(a) * d, 0.0, 0.05 + RNG.nextDouble() * 0.04, 0.0, 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.0f).life(20 + RNG.nextInt(10)).drag(0.95f);
         }
-        for (int i = 0; i < n(4); i++) {
-            P(x + rnd(r * 0.5), y + 1 + RNG.nextDouble(), z + rnd(r * 0.5), 0, 0.03, 0, FxParticle.HEART).color(1F, 1F, 1F).scale(1.2F).life(16).glow(false);
+        for (i = 0; i < FxClient.n(4.0); ++i) {
+            FxClient.P(x + FxClient.rnd(r * 0.5), y + 1.0 + RNG.nextDouble(), z + FxClient.rnd(r * 0.5), 0.0, 0.03, 0.0, 8).color(1.0f, 1.0f, 1.0f).scale(1.2f).life(16).glow(false);
         }
     }
 
-    /** Spiral aura that follows an entity. */
-    private static void aura(final int el, final Entity e, final double r, final int dur) {
+    private static void aura(int el, Entity e, double r, int dur) {
         if (e == null) {
             return;
         }
-        run(age -> {
+        FxClient.run(age -> {
             if (age >= dur || e.isDead) {
                 return true;
             }
-            for (int s = 0; s < 3; s++) {
-                double a = age * 0.35 + s * Math.PI * 2 / 3;
-                double h = (age % 20) / 20.0 * 2.0;
-                P(e.posX + Math.cos(a) * r, e.posY + h, e.posZ + Math.sin(a) * r, 0, 0.01, 0, FxParticle.GLOW).color(main(el)).toColor(core(el)).scale(0.9F).life(8).shrink(0.2F);
+            for (int s = 0; s < 3; ++s) {
+                double a = (double)age * 0.35 + (double)s * Math.PI * 2.0 / 3.0;
+                double h = (double)(age % 20) / 20.0 * 2.0;
+                FxClient.P(e.posX + Math.cos(a) * r, e.posY + h, e.posZ + Math.sin(a) * r, 0.0, 0.01, 0.0, 1).color(FxClient.main(el)).toColor(FxClient.core(el)).scale(0.9f).life(8).shrink(0.2f);
             }
             if (age % 3 == 0) {
-                puff(el, e.posX + rnd(r), e.posY + 0.1, e.posZ + rnd(r), 0, 0.04, 0, 1.0F);
+                FxClient.puff(el, e.posX + FxClient.rnd(r), e.posY + 0.1, e.posZ + FxClient.rnd(r), 0.0, 0.04, 0.0, 1.0f);
             }
             return false;
         });
     }
 
     private static void tierUp(int el, Entity e, double x, double y, double z, int tier) {
-        double cx = e != null ? e.posX : x, cy = (e != null ? e.posY : y) + 1.0, cz = e != null ? e.posZ : z;
-        float[] col = tier <= 1 ? new float[]{1F, 1F, 1F} : (tier == 2 ? new float[]{1F, 0.85F, 0.3F} : core(el));
-        int c = n(16 + tier * 6);
-        for (int i = 0; i < c; i++) {
-            double a = Math.PI * 2 * i / c;
-            P(cx, cy, cz, Math.cos(a) * 0.35, 0, Math.sin(a) * 0.35, FxParticle.GLOW).color(col).toColor(main(el)).scale(1.0F + tier * 0.2F).life(7).drag(0.8F).shrink(0.2F);
+        float[] fArray;
+        double cz;
+        double cx = e != null ? e.posX : x;
+        double cy = (e != null ? e.posY : y) + 1.0;
+        double d = cz = e != null ? e.posZ : z;
+        if (tier <= 1) {
+            float[] fArray2 = new float[3];
+            fArray2[0] = 1.0f;
+            fArray2[1] = 1.0f;
+            fArray = fArray2;
+            fArray2[2] = 1.0f;
+        } else if (tier == 2) {
+            float[] fArray3 = new float[3];
+            fArray3[0] = 1.0f;
+            fArray3[1] = 0.85f;
+            fArray = fArray3;
+            fArray3[2] = 0.3f;
+        } else {
+            fArray = FxClient.core(el);
         }
-        P(cx, cy, cz, 0, 0, 0, FxParticle.GLOW).color(col).scale(3.0F + tier).life(4).shrink(0.2F);
+        float[] col = fArray;
+        int c = FxClient.n(16 + tier * 6);
+        for (int i = 0; i < c; ++i) {
+            double a = Math.PI * 2 * (double)i / (double)c;
+            FxClient.P(cx, cy, cz, Math.cos(a) * 0.35, 0.0, Math.sin(a) * 0.35, 1).color(col).toColor(FxClient.main(el)).scale(1.0f + (float)tier * 0.2f).life(7).drag(0.8f).shrink(0.2f);
+        }
+        FxClient.P(cx, cy, cz, 0.0, 0.0, 0.0, 1).color(col).scale(3.0f + (float)tier).life(4).shrink(0.2f);
     }
 
-    /** Whirlwind of blades around an entity. */
-    private static void spin(final int el, final Entity e, final double x, final double y, final double z, final double r, final int dur) {
-        run(age -> {
+    private static void spin(int el, Entity e, double x, double y, double z, double r, int dur) {
+        FxClient.run(age -> {
             if (age >= dur) {
                 return true;
             }
-            double cx = e != null ? e.posX : x, cy = (e != null ? e.posY : y) + 1.0, cz = e != null ? e.posZ : z;
-            for (int s = 0; s < 2; s++) {
-                double base = age * 1.1 + s * Math.PI;
-                for (int k = 0; k < n(8); k++) {
-                    double a = base + k * 0.18;
-                    double tilt = Math.sin(a * 0.5 + s) * 0.4;
-                    P(cx + Math.cos(a) * r, cy + tilt, cz + Math.sin(a) * r, 0, 0, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale((float) (1.3 - k * 0.1)).life(4).shrink(0.2F);
+            double cx = e != null ? e.posX : x;
+            double cy = (e != null ? e.posY : y) + 1.0;
+            double cz = e != null ? e.posZ : z;
+            for (int s = 0; s < 2; ++s) {
+                double base = (double)age * 1.1 + (double)s * Math.PI;
+                for (int k = 0; k < FxClient.n(8.0); ++k) {
+                    double a = base + (double)k * 0.18;
+                    double tilt = Math.sin(a * 0.5 + (double)s) * 0.4;
+                    FxClient.P(cx + Math.cos(a) * r, cy + tilt, cz + Math.sin(a) * r, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale((float)(1.3 - (double)k * 0.1)).life(4).shrink(0.2f);
                 }
             }
             if (age % 2 == 0) {
-                double a = age * 1.1;
-                if (Fx.is(el, Fx.STEEL)) {
-                    vanilla(EnumParticleTypes.SWEEP_ATTACK, cx + Math.cos(a) * r * 0.7, cy, cz + Math.sin(a) * r * 0.7, 0, 0, 0);
+                double a = (double)age * 1.1;
+                if (Fx.is(el, 0)) {
+                    FxClient.vanilla(EnumParticleTypes.SWEEP_ATTACK, cx + Math.cos(a) * r * 0.7, cy, cz + Math.sin(a) * r * 0.7, 0.0, 0.0, 0.0, new int[0]);
                 } else {
-                    puff(el, cx + Math.cos(a) * r, cy, cz + Math.sin(a) * r, 0, 0.02, 0, 1.2F);
+                    FxClient.puff(el, cx + Math.cos(a) * r, cy, cz + Math.sin(a) * r, 0.0, 0.02, 0.0, 1.2f);
                 }
             }
             return false;
         });
     }
 
-    /** Three quick random cuts through a point (barrage hits). */
     private static void barrage(int el, double x, double y, double z, double s) {
-        for (int k = 0; k < 3; k++) {
-            double a = RNG.nextDouble() * Math.PI, b = RNG.nextDouble() * Math.PI * 2;
-            double dx = Math.cos(b) * Math.sin(a), dy = Math.cos(a), dz = Math.sin(b) * Math.sin(a);
-            line(el, x - dx * s, y - dy * s, z - dz * s, x + dx * s, y + dy * s, z + dz * s, 1.0);
+        for (int k = 0; k < 3; ++k) {
+            double a = RNG.nextDouble() * Math.PI;
+            double b = RNG.nextDouble() * Math.PI * 2.0;
+            double dx = Math.cos(b) * Math.sin(a);
+            double dy = Math.cos(a);
+            double dz = Math.sin(b) * Math.sin(a);
+            FxClient.line(el, x - dx * s, y - dy * s, z - dz * s, x + dx * s, y + dy * s, z + dz * s, 1.0);
         }
-        impact(el, x, y, z, 0.8);
+        FxClient.impact(el, x, y, z, 0.8);
     }
 
     private static void flash(int el, double x, double y, double z, double s) {
-        P(x, y, z, 0, 0, 0, FxParticle.GLOW).color(core(el)).scale((float) (3.0 + s * 2.0)).life(3).shrink(0.1F);
-        for (int i = 0; i < n(6 + s * 4); i++) {
-            P(x, y, z, rnd(0.3), rnd(0.3), rnd(0.3), FxParticle.SPARK).color(core(el)).toColor(main(el)).scale(0.8F).life(8).drag(0.85F);
+        FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).scale((float)(3.0 + s * 2.0)).life(3).shrink(0.1f);
+        for (int i = 0; i < FxClient.n(6.0 + s * 4.0); ++i) {
+            FxClient.P(x, y, z, FxClient.rnd(0.3), FxClient.rnd(0.3), FxClient.rnd(0.3), 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(0.8f).life(8).drag(0.85f);
         }
     }
 
-    /** Trail of a flying skill bolt (kind 0 orb, 1 arrow / needle, 2 big orb). */
     public static void boltTrail(Entity b, int el, float size, int kind) {
-        if (world() == null) {
+        if (FxClient.world() == null) {
             return;
         }
         if (b.isInvisible()) {
             return;
         }
-        double x = b.posX, y = b.posY, z = b.posZ;
+        double x = b.posX;
+        double y = b.posY;
+        double z = b.posZ;
         Entity view = Minecraft.getMinecraft().getRenderViewEntity();
-        if (view != null && view.getDistanceSq(x, y, z) > 48 * 48) {
+        if (view != null && view.getDistanceSq(x, y, z) > 2304.0) {
             return;
         }
         if (kind >= 3) {
-            // skill arrow / thrown weapon: the renderer draws the arrow and its streak, particles only add a light sparkle
             if (b.ticksExisted % 2 == 0) {
-                spark(el, x - b.motionX * 0.5, y - b.motionY * 0.5, z - b.motionZ * 0.5, rnd(0.03), rnd(0.03), rnd(0.03), 0.5F, 5);
+                FxClient.spark(el, x - b.motionX * 0.5, y - b.motionY * 0.5, z - b.motionZ * 0.5, FxClient.rnd(0.03), FxClient.rnd(0.03), FxClient.rnd(0.03), 0.5f, 5);
             }
             return;
         }
         if (kind == 1) {
-            P(x, y, z, 0, 0, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(size * 1.5F).life(4).shrink(0.3F);
-            double mx = b.motionX, my = b.motionY, mz = b.motionZ;
-            for (int i = 1; i <= 3; i++) {
-                double t = i / 3.0;
-                spark(el, x - mx * t, y - my * t, z - mz * t, rnd(0.02), rnd(0.02), rnd(0.02), 0.6F, 6);
+            FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(size * 1.5f).life(4).shrink(0.3f);
+            double mx = b.motionX;
+            double my = b.motionY;
+            double mz = b.motionZ;
+            for (int i = 1; i <= 3; ++i) {
+                double t = (double)i / 3.0;
+                FxClient.spark(el, x - mx * t, y - my * t, z - mz * t, FxClient.rnd(0.02), FxClient.rnd(0.02), FxClient.rnd(0.02), 0.6f, 6);
             }
             return;
         }
-        P(x, y, z, 0, 0, 0, FxParticle.GLOW).color(core(el)).toColor(main(el)).scale(size * (kind == 2 ? 4.5F : 3.0F)).life(3).shrink(0.5F);
-        for (int i = 0; i < n(kind == 2 ? 6 : 3); i++) {
-            puff(el, x + rnd(size * 0.3), y + rnd(size * 0.3), z + rnd(size * 0.3), rnd(0.03), rnd(0.03), rnd(0.03), size * (kind == 2 ? 1.8F : 1.2F));
+        if (FxMesh.trackBolt(b, el, size, kind)) {
+            if (b.ticksExisted % 2 == 0) {
+                FxClient.spark(el, x + FxClient.rnd((double)size * 0.4), y + FxClient.rnd((double)size * 0.4), z + FxClient.rnd((double)size * 0.4), FxClient.rnd(0.04) - b.motionX * 0.1, FxClient.rnd(0.04) - b.motionY * 0.1, FxClient.rnd(0.04) - b.motionZ * 0.1, 0.6f, 8);
+            }
+            FxClient.puff(el, x - b.motionX * 0.6 + FxClient.rnd((double)size * 0.3), y - b.motionY * 0.6 + FxClient.rnd((double)size * 0.3), z - b.motionZ * 0.6 + FxClient.rnd((double)size * 0.3), FxClient.rnd(0.02), FxClient.rnd(0.02), FxClient.rnd(0.02), size * (kind == 2 ? 1.5f : 1.0f));
+            return;
+        }
+        FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(size * (kind == 2 ? 4.5f : 3.0f)).life(3).shrink(0.5f);
+        for (int i = 0; i < FxClient.n(kind == 2 ? 6.0 : 3.0); ++i) {
+            FxClient.puff(el, x + FxClient.rnd((double)size * 0.3), y + FxClient.rnd((double)size * 0.3), z + FxClient.rnd((double)size * 0.3), FxClient.rnd(0.03), FxClient.rnd(0.03), FxClient.rnd(0.03), size * (kind == 2 ? 1.8f : 1.2f));
         }
     }
+
+    private static void spellHit(int el, double x, double y, double z, double r) {
+        if (r >= 2.0) {
+            FxClient.explosion(el, x, y, z, r);
+        } else {
+            FxClient.impact(el, x, y, z, Math.max(0.8, r));
+            FxClient.ring(el, x, y, z, Math.max(1.0, r * 1.2), 3);
+        }
+        double rr = Math.max(0.8, r);
+        int c = FxClient.n(10.0 + rr * 6.0);
+        int kind = RNG.nextBoolean() ? Fx.primary(el) : Fx.secondary(el);
+        block10: for (int i = 0; i < c; ++i) {
+            double a = RNG.nextDouble() * Math.PI * 2.0;
+            double sp = 0.08 + RNG.nextDouble() * 0.12 * rr;
+            double vx = Math.cos(a) * sp;
+            double vz = Math.sin(a) * sp;
+            switch (kind) {
+                case 1: {
+                    FxClient.P(x + FxClient.rnd(rr * 0.5), y + 0.2, z + FxClient.rnd(rr * 0.5), vx * 0.4, 0.08 + RNG.nextDouble() * 0.12, vz * 0.4, 4).color(1.0f, 1.0f, 1.0f).scale(1.2f + RNG.nextFloat()).life(14 + RNG.nextInt(10)).shrink(0.3f).drag(0.93f);
+                    continue block10;
+                }
+                case 2: {
+                    FxClient.P(x, y + 0.4, z, vx * 1.5, 0.15 + RNG.nextDouble() * 0.2, vz * 1.5, 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.0f).life(18 + RNG.nextInt(8)).gravity(0.8f);
+                    continue block10;
+                }
+                case 3: {
+                    FxClient.P(x, y + 0.4, z, vx * 3.0, FxClient.rnd(0.25), vz * 3.0, 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(0.7f).life(6 + RNG.nextInt(5)).drag(0.8f);
+                    continue block10;
+                }
+                case 4: 
+                case 10: {
+                    double d = rr * (1.0 + RNG.nextDouble());
+                    FxClient.P(x + Math.cos(a) * d, y + 0.2 + RNG.nextDouble(), z + Math.sin(a) * d, -Math.cos(a) * d * 0.09, 0.01, -Math.sin(a) * d * 0.09, 2).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(1.6f).life(11).alpha(0.8f);
+                    continue block10;
+                }
+                case 11: {
+                    FxClient.P(x + Math.cos(a) * 0.4, y + 0.3, z + Math.sin(a) * 0.4, vx * 2.0 - vz, 0.03, vz * 2.0 + vx, 2).color(FxClient.core(el)).scale(1.4f).life(12).alpha(0.55f).drag(0.9f);
+                    continue block10;
+                }
+                case 7: 
+                case 12: {
+                    FxClient.P(x + FxClient.rnd(rr * 0.6), y + 0.1, z + FxClient.rnd(rr * 0.6), 0.0, 0.06 + RNG.nextDouble() * 0.08, 0.0, 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.0f).life(20 + RNG.nextInt(10));
+                    continue block10;
+                }
+                case 13: {
+                    FxClient.P(x + FxClient.rnd(rr * 0.7), y + 0.1, z + FxClient.rnd(rr * 0.7), vx * 0.3, 0.03 + RNG.nextDouble() * 0.05, vz * 0.3, RNG.nextBoolean() ? 7 : 3).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(1.3f).life(24 + RNG.nextInt(12)).drag(0.95f);
+                    continue block10;
+                }
+                case 5: {
+                    FxClient.P(x, y + 0.2, z, vx * 1.5, 0.2 + RNG.nextDouble() * 0.2, vz * 1.5, 9).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(1.2f).life(20).gravity(1.0f).glow(false);
+                    continue block10;
+                }
+                default: {
+                    FxClient.P(x, y + 0.4, z, vx * 1.6, FxClient.rnd(0.15), vz * 1.6, RNG.nextInt(3) == 0 ? 6 : 0).color(FxClient.main(el)).toColor(FxClient.core(el)).scale(0.9f).life(12 + RNG.nextInt(6)).drag(0.88f);
+                }
+            }
+        }
+        if (Fx.is(el, 5) || r >= 2.0) {
+            FxClient.debrisAt(x, y, z, rr, (int)(8.0 + rr * 4.0));
+        }
+        if (Fx.is(el, 2)) {
+            FxClient.vanilla(EnumParticleTypes.SNOW_SHOVEL, x, y + 0.3, z, 0.0, 0.1, 0.0, new int[0]);
+        }
+    }
+
+    public static void chargeMote(int el, double x, double y, double z, float charge, boolean near) {
+        if (FxClient.world() == null || DebugToggles.noFx) {
+            return;
+        }
+        float s = near ? 0.45f : 1.0f;
+        FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(s * (0.6f + charge * 1.6f)).life(2).shrink(0.2f);
+        int c = 1 + (int)(charge * 2.5f);
+        for (int i = 0; i < c; ++i) {
+            double d = (near ? 0.35 : 0.8) * (0.7 + RNG.nextDouble() * 0.6);
+            double a = RNG.nextDouble() * Math.PI * 2.0;
+            double b = (RNG.nextDouble() - 0.5) * Math.PI;
+            double ox = Math.cos(a) * Math.cos(b) * d;
+            double oy = Math.sin(b) * d;
+            double oz = Math.sin(a) * Math.cos(b) * d;
+            FxClient.P(x + ox, y + oy, z + oz, -ox / 7.0, -oy / 7.0, -oz / 7.0, RNG.nextInt(4) == 0 ? 6 : 0).color(FxClient.main(el)).toColor(FxClient.core(el)).scale(s * 0.7f).life(7).drag(1.0f);
+        }
+        if (!near && RNG.nextInt(3) == 0) {
+            FxClient.puff(el, x + FxClient.rnd(0.2), y + FxClient.rnd(0.2), z + FxClient.rnd(0.2), FxClient.rnd(0.02), 0.01, FxClient.rnd(0.02), 0.8f);
+        }
+    }
+
+    public static void handBurst(int el, double x, double y, double z, double dx, double dy, double dz, boolean near) {
+        int i;
+        if (FxClient.world() == null || DebugToggles.noFx) {
+            return;
+        }
+        float s = near ? 0.5f : 1.0f;
+        FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(s * 3.2f).life(4).shrink(0.1f);
+        for (i = 0; i < FxClient.n(12.0); ++i) {
+            double sp = 0.15 + RNG.nextDouble() * 0.35;
+            FxClient.P(x, y, z, dx * sp + FxClient.rnd(0.12), dy * sp + FxClient.rnd(0.12), dz * sp + FxClient.rnd(0.12), 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(s * 0.8f).life(6 + RNG.nextInt(5)).drag(0.82f);
+        }
+        for (i = 0; i < FxClient.n(4.0); ++i) {
+            FxClient.puff(el, x, y, z, dx * 0.1 + FxClient.rnd(0.05), dy * 0.1 + FxClient.rnd(0.05), dz * 0.1 + FxClient.rnd(0.05), s * 1.0f);
+        }
+    }
+
+    private static void nuke(int el, double x, double y, double z, double R) {
+        FxClient.P(x, y + R * 0.3, z, 0.0, 0.0, 0.0, 1).color(1.0f, 1.0f, 1.0f).scale((float)(R * 8.0)).life(6).shrink(0.1f);
+        for (int i = 0; i < FxClient.n(140.0); ++i) {
+            double a = RNG.nextDouble() * Math.PI * 2.0;
+            double u = RNG.nextDouble();
+            double sp = R * (0.06 + RNG.nextDouble() * 0.1);
+            FxClient.P(x, y + 1.0, z, Math.cos(a) * sp * (1.0 - u * 0.5), u * sp * 1.2 + 0.2, Math.sin(a) * sp * (1.0 - u * 0.5), 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.6f).life(30 + RNG.nextInt(25)).gravity(0.35f).drag(0.96f);
+        }
+        FxClient.debrisAt(x, y, z, R * 0.7, (int)(40.0 + R * 4.0));
+        float[] smoke = new float[]{0.33f, 0.31f, 0.3f};
+        float[] dk = FxClient.dark(el);
+        float[] mix = new float[]{(smoke[0] * 2.0f + dk[0]) / 3.0f, (smoke[1] * 2.0f + dk[1]) / 3.0f, (smoke[2] * 2.0f + dk[2]) / 3.0f};
+        FxClient.run(age -> {
+            double a;
+            int i;
+            if (age > 60) {
+                return true;
+            }
+            double k = Math.min(1.0, (double)age / 45.0);
+            double e = 1.0 - (1.0 - k) * (1.0 - k);
+            double capY = y + R * 0.6 + R * 2.3 * e;
+            double capR = R * (0.6 + 0.8 * e);
+            if (age < 48) {
+                for (i = 0; i < FxClient.n(4.0); ++i) {
+                    FxClient.P(x + FxClient.rnd(R * 0.22), y + RNG.nextDouble() * (capY - y), z + FxClient.rnd(R * 0.22), FxClient.rnd(0.02), 0.06 + RNG.nextDouble() * 0.04, FxClient.rnd(0.02), 2).color(mix).scale((float)(R * 3.2)).life(60 + RNG.nextInt(30)).glow(false).alpha(0.85f).drag(0.95f);
+                }
+            }
+            for (i = 0; i < FxClient.n(age < 45 ? 7.0 : 2.0); ++i) {
+                a = RNG.nextDouble() * Math.PI * 2.0;
+                double rr = capR * (0.6 + RNG.nextDouble() * 0.5);
+                FxClient.P(x + Math.cos(a) * rr, capY + FxClient.rnd(R * 0.35), z + Math.sin(a) * rr, Math.cos(a) * 0.04, 0.02, Math.sin(a) * 0.04, 2).color(mix).scale((float)(R * 4.5)).life(70 + RNG.nextInt(40)).glow(false).alpha(0.9f).drag(0.97f);
+            }
+            if (age < 42) {
+                for (i = 0; i < FxClient.n(3.0); ++i) {
+                    a = RNG.nextDouble() * Math.PI * 2.0;
+                    FxClient.P(x + Math.cos(a) * capR * 0.7, capY - R * 0.35, z + Math.sin(a) * capR * 0.7, 0.0, 0.02, 0.0, 1).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale((float)(R * 2.6)).life(22).shrink(0.2f);
+                }
+            }
+            if (age < 32) {
+                double kk = (double)age / 36.0;
+                double fr = R * (0.6 + 4.6 * (1.0 - (1.0 - kk) * (1.0 - kk)));
+                for (int i2 = 0; i2 < FxClient.n(10.0); ++i2) {
+                    double a2 = RNG.nextDouble() * Math.PI * 2.0;
+                    FxClient.P(x + Math.cos(a2) * fr, y + 0.4, z + Math.sin(a2) * fr, Math.cos(a2) * 0.35, 0.05, Math.sin(a2) * 0.35, 2).color(0.72f, 0.66f, 0.56f).scale((float)(R * 2.6)).life(26 + RNG.nextInt(10)).glow(false).alpha(0.7f).drag(0.88f);
+                }
+            }
+            return false;
+        });
+    }
+
+    static {
+        shakeTotal = 1;
+        JOBS = new ArrayList<Job>();
+        PAL = new float[][][]{new float[][]{{1.0f, 1.0f, 1.0f}, {0.82f, 0.9f, 1.0f}, {0.5f, 0.56f, 0.68f}}, new float[][]{{1.0f, 0.95f, 0.6f}, {1.0f, 0.48f, 0.08f}, {0.35f, 0.1f, 0.04f}}, new float[][]{{1.0f, 1.0f, 1.0f}, {0.55f, 0.86f, 1.0f}, {0.22f, 0.48f, 0.95f}}, new float[][]{{1.0f, 1.0f, 1.0f}, {1.0f, 0.95f, 0.45f}, {0.5f, 0.6f, 1.0f}}, new float[][]{{0.75f, 1.0f, 0.65f}, {0.32f, 0.85f, 0.4f}, {0.22f, 0.05f, 0.28f}}, new float[][]{{1.0f, 0.9f, 0.6f}, {0.72f, 0.56f, 0.34f}, {0.34f, 0.24f, 0.14f}}, new float[][]{{1.0f, 0.8f, 1.0f}, {0.75f, 0.33f, 1.0f}, {0.2f, 0.04f, 0.35f}}, new float[][]{{1.0f, 1.0f, 0.85f}, {1.0f, 0.85f, 0.35f}, {0.5f, 1.0f, 0.5f}}, new float[][]{{0.95f, 0.85f, 1.0f}, {0.58f, 0.45f, 1.0f}, {0.24f, 0.14f, 0.6f}}, new float[][]{{1.0f, 0.6f, 0.6f}, {0.9f, 0.08f, 0.1f}, {0.35f, 0.0f, 0.0f}}, new float[][]{{0.72f, 0.6f, 0.92f}, {0.35f, 0.24f, 0.5f}, {0.05f, 0.03f, 0.1f}}, new float[][]{{1.0f, 1.0f, 1.0f}, {0.78f, 1.0f, 0.95f}, {0.45f, 0.75f, 0.7f}}, new float[][]{{1.0f, 1.0f, 0.9f}, {1.0f, 0.88f, 0.45f}, {1.0f, 0.66f, 0.18f}}, new float[][]{{0.85f, 1.0f, 0.5f}, {0.45f, 0.85f, 0.15f}, {0.15f, 0.35f, 0.05f}}};
+        PAL_RING = new float[8][3];
+        distMul = 1.0;
+        METEOR_FROM = new Vec3d(-8.0, 28.0, -4.0);
+    }
+
+    private static final class Counted
+    extends FxParticle {
+        private boolean counted = true;
+
+        Counted(World w, double x, double y, double z, double vx, double vy, double vz, int sheet) {
+            super(w, x, y, z, vx, vy, vz, sheet);
+        }
+
+        public void setExpired() {
+            if (this.counted) {
+                this.counted = false;
+                live = Math.max(0, live - 1);
+                quietTicks = 0;
+            }
+            super.setExpired();
+        }
+    }
+
+    private static final class Job {
+        final Running r;
+        final double distMul;
+        int age;
+
+        Job(Running r, double distMul) {
+            this.r = r;
+            this.distMul = distMul;
+        }
+    }
+
+    private static interface Running {
+        public boolean tick(int var1);
+    }
 }
+

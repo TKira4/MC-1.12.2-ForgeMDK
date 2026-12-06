@@ -1,33 +1,35 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.DamageMeter;
+import com.imba.undyingarcana.Fx;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.Pierce;
+import com.imba.undyingarcana.SkillCatalog;
+import com.imba.undyingarcana.SkillCtx;
+import com.imba.undyingarcana.SkillServer;
+import com.imba.undyingarcana.SkillShapes;
 import java.util.List;
-
+import java.util.function.Consumer;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.MobEffects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.text.TextComponentString;
 
-/**
- * Element statuses put on enemies by elemental skills (wands, imbued weapons, elemental legends), and the combos
- * that trigger when two elements meet on the same enemy - from any player:
- *   Fire  -> Charred: +15% skill damage taken, burning.          Ice -> Chill (+5% per stack); 3 Chill = Frozen (+15%, 1.5s).
- *   Lightning -> Shock: +10%, the next skill hit arcs.           Necromancy -> Drain: +10%, skill hits on it heal 20%.
- *   Earth -> Stagger: +15% (and the team combo mark).  Poison -> Poison II.  Sorcery / Shadow / Magic -> Weakness, +10%.
- *   Combos: Fire + Ice (either order) = Steam burst (blinds), Lightning or Earth on Frozen = Shatter (x1.5),
- *           Lightning on Charred = Overload explosion. A plain Heavy hit on Frozen also Shatters.
- *           Wind on Charred = Firestorm (fire spreads), Wind on poisoned = Miasma, Poison on Charred = Toxic Burst,
- *           Light on Exposed / Shadow on Radiant = Eclipse (armor-ignoring burst). Light marks Radiant (+10%).
- * Statuses live in the mob's ForgeData as expiry ticks.
- */
 public final class SkillStatus {
     private static boolean chaining;
+    public static final int DUR = 200;
 
     private SkillStatus() {
     }
 
-    /** Applies a Magic element status (and triggers any elemental reactions) from Arcane Parry or Off-Hand Catalyst Imbue. */
-    public static void applyElement(net.minecraft.entity.player.EntityPlayerMP p, EntityLivingBase t, int magicEl, float dmg) {
+    public static void applyElement(EntityPlayerMP p, EntityLivingBase t, int magicEl, float dmg) {
         if (p == null || t == null || magicEl < 0 || magicEl >= Magic.ELEMENT.length || t.isDead) {
             return;
         }
@@ -37,18 +39,13 @@ public final class SkillStatus {
         c.status = Magic.ELEMENT[magicEl];
         c.el = Magic.ELEMENT_FX[magicEl];
         c.magic = true;
-        afterHit(c, t, Math.max(4.0F, dmg), false);
+        SkillStatus.afterHit(c, t, Math.max(4.0f, dmg), false);
     }
 
-    /** How long an element status stays on an enemy (ticks). */
-    public static final int DUR = 200;
-
-    /** Burning counts as Charred for reactions (lava, fire aspect, burning ground...). */
     private static boolean charred(NBTTagCompound nd, EntityLivingBase t, long now) {
         return nd.getLong("za_st_char") > now || t.isBurning();
     }
 
-    /** In water or rain. */
     private static boolean wet(EntityLivingBase t) {
         return t.isWet();
     }
@@ -58,218 +55,241 @@ public final class SkillStatus {
     }
 
     private static boolean has(EntityLivingBase t, String key, long now) {
-        return d(t).getLong(key) > now;
+        return SkillStatus.d(t).getLong(key) > now;
     }
 
-    /** Spell Weave "Has Status": SpellGraph.STATUS order. */
     public static boolean is(EntityLivingBase t, int which) {
         long now = t.world.getTotalWorldTime();
-        NBTTagCompound nd = d(t);
+        NBTTagCompound nd = SkillStatus.d(t);
         switch (which) {
-            case 0: return charred(nd, t, now);
-            case 1: return nd.getLong("za_st_chillT") > now && nd.getInteger("za_st_chill") > 0;
-            case 2: return nd.getLong("za_st_frozen") > now;
-            case 3: return nd.getLong("za_st_shock") > now;
-            case 4: return wet(t);
-            case 5: return nd.getLong("za_st_drain") > now;
-            case 6: return nd.getLong("za_st_stagger") > now;
-            case 7: return nd.getLong("za_st_expose") > now;
-            case 8: return nd.getLong("za_st_radiant") > now;
-            default: return t.isPotionActive(net.minecraft.init.MobEffects.POISON);
+            case 0: {
+                return SkillStatus.charred(nd, t, now);
+            }
+            case 1: {
+                return nd.getLong("za_st_chillT") > now && nd.getInteger("za_st_chill") > 0;
+            }
+            case 2: {
+                return nd.getLong("za_st_frozen") > now;
+            }
+            case 3: {
+                return nd.getLong("za_st_shock") > now;
+            }
+            case 4: {
+                return SkillStatus.wet(t);
+            }
+            case 5: {
+                return nd.getLong("za_st_drain") > now;
+            }
+            case 6: {
+                return nd.getLong("za_st_stagger") > now;
+            }
+            case 7: {
+                return nd.getLong("za_st_expose") > now;
+            }
+            case 8: {
+                return nd.getLong("za_st_radiant") > now;
+            }
         }
+        return t.isPotionActive(MobEffects.POISON);
     }
 
     public static float damageMult(SkillCtx c, EntityLivingBase t) {
-        float m = 1.0F;
+        float m = 1.0f;
         long now = c.w.getTotalWorldTime();
-        if (has(t, "za_st_char", now)) {
-            m *= 1.15F;
+        if (SkillStatus.has(t, "za_st_char", now)) {
+            m *= 1.15f;
         }
-        // Every element's status amplifies skill damage, so no element is strictly better than fire's Charred.
-        if (has(t, "za_st_frozen", now)) {
-            m *= 1.15F;
-        } else if (has(t, "za_st_chillT", now)) {
-            m *= 1.0F + 0.05F * Math.min(2, d(t).getInteger("za_st_chill"));
+        if (SkillStatus.has(t, "za_st_frozen", now)) {
+            m *= 1.15f;
+        } else if (SkillStatus.has(t, "za_st_chillT", now)) {
+            m *= 1.0f + 0.05f * (float)Math.min(2, SkillStatus.d(t).getInteger("za_st_chill"));
         }
-        if (has(t, "za_st_shock", now)) {
-            m *= 1.10F;
+        if (SkillStatus.has(t, "za_st_shock", now)) {
+            m *= 1.1f;
         }
-        if (has(t, "za_st_drain", now)) {
-            m *= 1.10F;
+        if (SkillStatus.has(t, "za_st_drain", now)) {
+            m *= 1.1f;
         }
-        if (has(t, "za_st_stagger", now)) {
-            m *= 1.15F;
+        if (SkillStatus.has(t, "za_st_stagger", now)) {
+            m *= 1.15f;
         }
-        if (has(t, "za_st_expose", now)) {
-            m *= 1.10F;
+        if (SkillStatus.has(t, "za_st_expose", now)) {
+            m *= 1.1f;
         }
-        if (has(t, "za_st_radiant", now)) {
-            m *= 1.10F;
+        if (SkillStatus.has(t, "za_st_radiant", now)) {
+            m *= 1.1f;
         }
-        // Shatter: lightning or a heavy blow on a frozen enemy
-        if (has(t, "za_st_frozen", now) && ("lightning".equals(c.status) || "earth".equals(c.status) || (c.slot == 1 && c.status.isEmpty()))) {
-            m *= 1.5F;
-            d(t).setLong("za_st_frozen", 0);
+        if (SkillStatus.has(t, "za_st_frozen", now) && ("lightning".equals(c.status) || "earth".equals(c.status) || c.slot == 1 && c.status.isEmpty())) {
+            m *= 1.5f;
+            SkillStatus.d(t).setLong("za_st_frozen", 0L);
             t.removePotionEffect(MobEffects.SLOWNESS);
-            Fx.at(c.w, Fx.NOVA, Fx.ICE, t.posX, t.posY + t.height * 0.5, t.posZ, 2.5);
-            Fx.sound(t, "minecraft:block.glass.break", 1.2F, 0.7F);
-            banner(c, "\u00a7bShatter!");
+            Fx.at(c.w, 3, 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
+            Fx.sound(t, "minecraft:block.glass.break", 1.2f, 0.7f);
+            SkillStatus.banner(c, "\u00a7bShatter!");
         }
         return m;
     }
 
-    /** Status, combos, drain and shock chaining after a successful skill hit. */
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
     public static void afterHit(SkillCtx c, EntityLivingBase t, float amount, boolean noStatus) {
         long now = c.w.getTotalWorldTime();
-        NBTTagCompound nd = d(t);
-        // Sunder (physical) / Hex (magic): stacking armor and magic-resist shred, see Pierce.
+        NBTTagCompound nd = SkillStatus.d(t);
         if (c.magic) {
             Pierce.addHex(t, now, 1);
         } else {
             Pierce.addSunder(t, now, "steel".equals(c.element) ? 2 : 1);
         }
-        // Drain: hits on a drained enemy heal the attacker.
         if (nd.getLong("za_st_drain") > now) {
-            c.p.heal(amount * 0.2F);
+            c.p.heal(amount * 0.2f);
         }
-        // Shock: the next skill hit arcs to 2 more enemies for 50%.
         if (nd.getLong("za_st_shock") > now && !chaining) {
-            nd.setLong("za_st_shock", 0);
+            nd.setLong("za_st_shock", 0L);
             chaining = true;
             try {
                 int arcs = 0;
-                for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 6)) {
-                    if (o == t || arcs >= 2) {
-                        continue;
-                    }
-                    arcs++;
-                    Fx.send(c.w, Fx.LIGHTNING, Fx.LIGHTNING_E, t.posX, t.posY + t.height * 0.6, t.posZ, o.posX, o.posY + o.height * 0.6, o.posZ, 0.8, 0, 4, -1);
-                    SkillShapes.damage(c, o, amount * 0.5F, SkillShapes.hit().noStatus().noFx());
+                for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 6.0)) {
+                    if (o == t || arcs >= 2) continue;
+                    ++arcs;
+                    Fx.send(c.w, 15, 3, t.posX, t.posY + (double)t.height * 0.6, t.posZ, o.posX, o.posY + (double)o.height * 0.6, o.posZ, 0.8, 0.0, 4, -1);
+                    SkillShapes.damage(c, o, amount * 0.5f, SkillShapes.hit().noStatus().noFx());
                 }
                 if (arcs > 0) {
-                    Fx.sound(t, "minecraft:entity.lightning.impact", 0.5F, 1.8F);
+                    Fx.sound(t, "minecraft:entity.lightning.impact", 0.5f, 1.8f);
                 }
-            } finally {
+            }
+            finally {
                 chaining = false;
             }
         }
         if (noStatus) {
             return;
         }
-        addStatus(c, t, amount);
+        SkillStatus.addStatus(c, t, amount);
     }
 
-    /** Puts the caster's element status on the target (and triggers element combos). */
     public static void addStatus(SkillCtx c, EntityLivingBase t, float amount) {
         if (c.status.isEmpty() || t.isDead) {
             return;
         }
         long now = c.w.getTotalWorldTime();
-        NBTTagCompound nd = d(t);
+        NBTTagCompound nd = SkillStatus.d(t);
         switch (c.status) {
-            case "fire":
-                if (nd.getLong("za_st_frozen") > now || nd.getInteger("za_st_chill") > 0 && nd.getLong("za_st_chillT") > now || wet(t)) {
-                    steam(c, t, amount);
-                } else {
-                    nd.setLong("za_st_char", now + DUR);
-                    t.setFire(3);
+            case "fire": {
+                if (nd.getLong("za_st_frozen") > now || nd.getInteger("za_st_chill") > 0 && nd.getLong("za_st_chillT") > now || SkillStatus.wet(t)) {
+                    SkillStatus.steam(c, t, amount);
+                    break;
                 }
+                nd.setLong("za_st_char", now + 200L);
+                t.setFire(3);
                 break;
-            case "ice":
-                if (charred(nd, t, now)) {
-                    steam(c, t, amount);
+            }
+            case "ice": {
+                if (SkillStatus.charred(nd, t, now)) {
+                    SkillStatus.steam(c, t, amount);
                     break;
                 }
                 int stacks = nd.getLong("za_st_chillT") > now ? nd.getInteger("za_st_chill") : 0;
-                stacks += wet(t) ? 3 : 1; // a wet enemy freezes at once
-                if (stacks >= 3) {
+                if ((stacks += SkillStatus.wet(t) ? 3 : 1) >= 3) {
                     nd.setInteger("za_st_chill", 0);
-                    nd.setLong("za_st_frozen", now + 30);
+                    nd.setLong("za_st_frozen", now + 30L);
                     t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 6, false, false));
                     t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 30, 1, false, false));
-                    Fx.send(c.w, Fx.PILLAR, Fx.ICE, t.posX, t.posY, t.posZ, 0, 0, 0, t.height + 0.4, t.width + 0.4, 10, -1);
-                    Fx.sound(t, "minecraft:block.glass.place", 1.0F, 0.6F);
-                } else {
-                    nd.setInteger("za_st_chill", stacks);
-                    nd.setLong("za_st_chillT", now + DUR);
-                    t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 60, stacks - 1, false, false));
+                    Fx.send(c.w, 6, 2, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.4, (double)t.width + 0.4, 10, -1);
+                    Fx.sound(t, "minecraft:block.glass.place", 1.0f, 0.6f);
+                    break;
                 }
+                nd.setInteger("za_st_chill", stacks);
+                nd.setLong("za_st_chillT", now + 200L);
+                t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 60, stacks - 1, false, false));
                 break;
-            case "lightning":
-                if (charred(nd, t, now) || wet(t)) {
-                    overload(c, t, amount);
-                } else {
-                    nd.setLong("za_st_shock", now + DUR);
+            }
+            case "lightning": {
+                if (SkillStatus.charred(nd, t, now) || SkillStatus.wet(t)) {
+                    SkillStatus.overload(c, t, amount);
+                    break;
                 }
+                nd.setLong("za_st_shock", now + 200L);
                 break;
-            case "necromancy":
-                nd.setLong("za_st_drain", now + DUR);
+            }
+            case "necromancy": {
+                nd.setLong("za_st_drain", now + 200L);
                 t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 60, 0, false, false));
                 break;
-            case "earth":
-                SkillShapes.mark(t, "za_stg_", String.valueOf(now + DUR), true);
-                nd.setLong("za_st_stagger", now + DUR);
+            }
+            case "earth": {
+                SkillShapes.mark(t, "za_stg_", String.valueOf(now + 200L), true);
+                nd.setLong("za_st_stagger", now + 200L);
                 break;
-            case "poison":
-                if (charred(nd, t, now)) {
-                    toxicBurst(c, t, amount);
-                } else {
-                    t.addPotionEffect(new PotionEffect(MobEffects.POISON, 80, 1, false, false));
+            }
+            case "poison": {
+                if (SkillStatus.charred(nd, t, now)) {
+                    SkillStatus.toxicBurst(c, t, amount);
+                    break;
                 }
+                t.addPotionEffect(new PotionEffect(MobEffects.POISON, 80, 1, false, false));
                 break;
-            case "wind":
-                if (charred(nd, t, now)) {
-                    firestorm(c, t, amount);
-                } else if (t.isPotionActive(MobEffects.POISON)) {
-                    miasma(c, t);
-                } else {
-                    t.motionY = Math.max(t.motionY, 0.35);
-                    t.velocityChanged = true;
+            }
+            case "wind": {
+                if (SkillStatus.charred(nd, t, now)) {
+                    SkillStatus.firestorm(c, t, amount);
+                    break;
                 }
+                if (t.isPotionActive(MobEffects.POISON)) {
+                    SkillStatus.miasma(c, t);
+                    break;
+                }
+                t.motionY = Math.max(t.motionY, 0.35);
+                t.velocityChanged = true;
                 break;
-            case "shadow":
+            }
+            case "shadow": {
                 if (nd.getLong("za_st_radiant") > now) {
-                    eclipse(c, t, amount);
+                    SkillStatus.eclipse(c, t, amount);
                     break;
                 }
                 t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 60, 0, false, false));
-                nd.setLong("za_st_expose", now + DUR);
+                nd.setLong("za_st_expose", now + 200L);
                 break;
-            case "sorcery":
-            case "magic":
+            }
+            case "sorcery": 
+            case "magic": {
                 t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 60, 0, false, false));
-                nd.setLong("za_st_expose", now + DUR);
+                nd.setLong("za_st_expose", now + 200L);
                 break;
-            case "holy":
+            }
+            case "holy": {
                 if (nd.getLong("za_st_expose") > now) {
-                    eclipse(c, t, amount);
+                    SkillStatus.eclipse(c, t, amount);
                     break;
                 }
-                nd.setLong("za_st_radiant", now + DUR);
-                if (t.isEntityUndead()) {
-                    t.setFire(2);
-                }
+                nd.setLong("za_st_radiant", now + 200L);
+                if (!t.isEntityUndead()) break;
+                t.setFire(2);
                 break;
-            case "healing":
-                if (t.isEntityUndead()) {
-                    t.setFire(2);
-                }
+            }
+            case "healing": {
+                if (!t.isEntityUndead()) break;
+                t.setFire(2);
                 break;
-            default:
-                break;
+            }
         }
     }
 
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
     private static void steam(SkillCtx c, EntityLivingBase t, float amount) {
         t.extinguish();
-        NBTTagCompound nd = d(t);
-        nd.setLong("za_st_char", 0);
-        nd.setLong("za_st_frozen", 0);
+        NBTTagCompound nd = SkillStatus.d(t);
+        nd.setLong("za_st_char", 0L);
+        nd.setLong("za_st_frozen", 0L);
         nd.setInteger("za_st_chill", 0);
-        Fx.at(c.w, Fx.EXPLOSION, Fx.WIND, t.posX, t.posY + 0.5, t.posZ, 3.0);
-        Fx.sound(t, "minecraft:block.fire.extinguish", 1.2F, 0.7F);
-        Fx.sound(t, "minecraft:entity.generic.explode", 0.6F, 1.4F);
-        float boom = amount * 0.5F + 4.0F;
+        Fx.at(c.w, 5, 11, t.posX, t.posY + 0.5, t.posZ, 3.0);
+        Fx.sound(t, "minecraft:block.fire.extinguish", 1.2f, 0.7f);
+        Fx.sound(t, "minecraft:entity.generic.explode", 0.6f, 1.4f);
+        float boom = amount * 0.5f + 4.0f;
         String prev = DamageMeter.current;
         DamageMeter.current = c.name;
         chaining = true;
@@ -277,109 +297,121 @@ public final class SkillStatus {
             List<EntityLivingBase> list = SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 3.0);
             for (EntityLivingBase o : list) {
                 o.hurtResistantTime = 0;
-                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(c.p, c.p), boom);
+                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)c.p, (Entity)c.p), boom);
                 o.addPotionEffect(new PotionEffect(MobEffects.BLINDNESS, 60, 0, false, false));
                 o.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 60, 1, false, false));
             }
-        } finally {
+        }
+        finally {
             chaining = false;
             DamageMeter.current = prev;
         }
-        banner(c, "\u00a7fSteam Burst!");
+        SkillStatus.banner(c, "\u00a7fSteam Burst!");
     }
 
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
     private static void overload(SkillCtx c, EntityLivingBase t, float amount) {
-        d(t).setLong("za_st_char", 0);
-        Fx.at(c.w, Fx.EXPLOSION, Fx.LIGHTNING_E, t.posX, t.posY + 0.5, t.posZ, 3.0);
-        Fx.sound(t, "minecraft:entity.lightning.impact", 1.0F, 1.0F);
-        Fx.sound(t, "minecraft:entity.generic.explode", 0.8F, 1.1F);
-        float boom = amount * 0.6F + 4.0F;
+        SkillStatus.d(t).setLong("za_st_char", 0L);
+        Fx.at(c.w, 5, 3, t.posX, t.posY + 0.5, t.posZ, 3.0);
+        Fx.sound(t, "minecraft:entity.lightning.impact", 1.0f, 1.0f);
+        Fx.sound(t, "minecraft:entity.generic.explode", 0.8f, 1.1f);
+        float boom = amount * 0.6f + 4.0f;
         String prev = DamageMeter.current;
         DamageMeter.current = c.name;
         chaining = true;
         try {
             for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 3.0)) {
                 o.hurtResistantTime = 0;
-                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(c.p, c.p), boom);
-                double dx = o.posX - t.posX, dz = o.posZ - t.posZ, dd = Math.max(0.3, Math.sqrt(dx * dx + dz * dz));
+                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)c.p, (Entity)c.p), boom);
+                double dx = o.posX - t.posX;
+                double dz = o.posZ - t.posZ;
+                double dd = Math.max(0.3, Math.sqrt(dx * dx + dz * dz));
                 o.motionX = dx / dd * 0.9;
                 o.motionZ = dz / dd * 0.9;
                 o.motionY = 0.35;
                 o.velocityChanged = true;
             }
-        } finally {
+        }
+        finally {
             chaining = false;
             DamageMeter.current = prev;
         }
-        banner(c, "\u00a7eOverload!");
+        SkillStatus.banner(c, "\u00a7eOverload!");
     }
 
-    /** Wind on a burning enemy: the fire spreads to everything around it. */
     private static void firestorm(SkillCtx c, EntityLivingBase t, float amount) {
-        d(t).setLong("za_st_char", 0);
-        Fx.at(c.w, Fx.SPIRAL, Fx.FIRE, t.posX, t.posY, t.posZ, 3.5);
-        Fx.sound(t, "minecraft:item.firecharge.use", 1.0F, 0.6F);
-        burst(c, t, 4.0, amount * 0.5F + 3.0F, o -> {
+        SkillStatus.d(t).setLong("za_st_char", 0L);
+        Fx.at(c.w, 7, 1, t.posX, t.posY, t.posZ, 3.5);
+        Fx.sound(t, "minecraft:item.firecharge.use", 1.0f, 0.6f);
+        SkillStatus.burst(c, t, 4.0, amount * 0.5f + 3.0f, o -> {
             o.setFire(5);
-            d(o).setLong("za_st_char", c.w.getTotalWorldTime() + 100);
+            SkillStatus.d(o).setLong("za_st_char", c.w.getTotalWorldTime() + 100L);
         });
-        banner(c, "\u00a76Firestorm!");
+        SkillStatus.banner(c, "\u00a76Firestorm!");
     }
 
-    /** Wind on a poisoned enemy: the poison spreads. */
     private static void miasma(SkillCtx c, EntityLivingBase t) {
-        Fx.at(c.w, Fx.FIELD, Fx.POISON, t.posX, t.posY, t.posZ, 3.5);
-        burst(c, t, 4.5, 2.0F, o -> o.addPotionEffect(new PotionEffect(MobEffects.POISON, 120, 1, false, false)));
-        banner(c, "\u00a72Miasma!");
+        Fx.at(c.w, 13, 13, t.posX, t.posY, t.posZ, 3.5);
+        SkillStatus.burst(c, t, 4.5, 2.0f, o -> o.addPotionEffect(new PotionEffect(MobEffects.POISON, 120, 1, false, false)));
+        SkillStatus.banner(c, "\u00a72Miasma!");
     }
 
-    /** Poison on a burning enemy: a toxic explosion. */
     private static void toxicBurst(SkillCtx c, EntityLivingBase t, float amount) {
-        d(t).setLong("za_st_char", 0);
-        Fx.at(c.w, Fx.EXPLOSION, Fx.POISON, t.posX, t.posY + 0.5, t.posZ, 3.0);
-        Fx.sound(t, "minecraft:entity.generic.explode", 0.7F, 1.6F);
-        burst(c, t, 3.5, amount * 0.6F + 4.0F, o -> o.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 2, false, false)));
-        banner(c, "\u00a7aToxic Burst!");
+        SkillStatus.d(t).setLong("za_st_char", 0L);
+        Fx.at(c.w, 5, 13, t.posX, t.posY + 0.5, t.posZ, 3.0);
+        Fx.sound(t, "minecraft:entity.generic.explode", 0.7f, 1.6f);
+        SkillStatus.burst(c, t, 3.5, amount * 0.6f + 4.0f, o -> o.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 2, false, false)));
+        SkillStatus.banner(c, "\u00a7aToxic Burst!");
     }
 
-    /** Light meets Shadow: a big burst of damage that ignores armor. */
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
     private static void eclipse(SkillCtx c, EntityLivingBase t, float amount) {
-        d(t).setLong("za_st_expose", 0);
-        d(t).setLong("za_st_radiant", 0);
-        Fx.at(c.w, Fx.M_ORB, Fx.SHADOW, t.posX, t.posY + t.height * 0.5, t.posZ, 2.0);
-        Fx.at(c.w, Fx.FLASH, Fx.HOLY, t.posX, t.posY + t.height * 0.5, t.posZ, 2.5);
-        Fx.sound(t, "minecraft:block.end_portal.spawn", 0.5F, 1.8F);
+        SkillStatus.d(t).setLong("za_st_expose", 0L);
+        SkillStatus.d(t).setLong("za_st_radiant", 0L);
+        Fx.at(c.w, 36, 10, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.0);
+        Fx.at(c.w, 23, 12, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
+        Fx.sound(t, "minecraft:block.end_portal.spawn", 0.5f, 1.8f);
         String prev = DamageMeter.current;
         DamageMeter.current = c.name;
         chaining = true;
         try {
             t.hurtResistantTime = 0;
-            t.attackEntityFrom(DamageSource.causeIndirectMagicDamage(c.p, c.p).setDamageBypassesArmor(), amount + 6.0F);
-        } finally {
+            t.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)c.p, (Entity)c.p).setDamageBypassesArmor(), amount + 6.0f);
+        }
+        finally {
             chaining = false;
             DamageMeter.current = prev;
         }
-        banner(c, "\u00a75Eclipse!");
+        SkillStatus.banner(c, "\u00a75Eclipse!");
     }
 
-    private static void burst(SkillCtx c, EntityLivingBase t, double r, float dmg, java.util.function.Consumer<EntityLivingBase> extra) {
+    /*
+     * WARNING - Removed try catching itself - possible behaviour change.
+     */
+    private static void burst(SkillCtx c, EntityLivingBase t, double r, float dmg, Consumer<EntityLivingBase> extra) {
         String prev = DamageMeter.current;
         DamageMeter.current = c.name;
         chaining = true;
         try {
             for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, r)) {
                 o.hurtResistantTime = 0;
-                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage(c.p, c.p), dmg);
+                o.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)c.p, (Entity)c.p), dmg);
                 extra.accept(o);
             }
-        } finally {
+        }
+        finally {
             chaining = false;
             DamageMeter.current = prev;
         }
     }
 
     private static void banner(SkillCtx c, String s) {
-        c.p.sendStatusMessage(new net.minecraft.util.text.TextComponentString(s), true);
+        c.p.sendStatusMessage(new TextComponentString(s), true);
         SkillServer.score(c.p, "za_wa_combo", 1);
     }
 }
+

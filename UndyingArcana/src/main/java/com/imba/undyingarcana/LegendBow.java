@@ -1,34 +1,40 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.EnumRarity;
+import net.minecraft.item.IItemPropertyGetter;
 import net.minecraft.item.ItemBow;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-/** Legendary bow: vanilla bow behaviour (pull animation included); its skill and arrow bonus live in the pack scripts. */
-public class LegendBow extends ItemBow {
+public class LegendBow
+extends ItemBow {
     public LegendBow() {
-        setMaxDamage(1200);
-        addPropertyOverride(new net.minecraft.util.ResourceLocation("pull"), new net.minecraft.item.IItemPropertyGetter() {
-            @Override
-            public float apply(ItemStack stack, net.minecraft.world.World world, net.minecraft.entity.EntityLivingBase e) {
+        this.setMaxDamage(1200);
+        this.addPropertyOverride(new ResourceLocation("pull"), new IItemPropertyGetter(){
+
+            public float apply(ItemStack stack, World world, EntityLivingBase e) {
                 if (e == null || e.getActiveItemStack() != stack) {
-                    return 0.0F;
+                    return 0.0f;
                 }
-                return (stack.getMaxItemUseDuration() - e.getItemInUseCount()) / 20.0F;
+                return (float)(stack.getMaxItemUseDuration() - e.getItemInUseCount()) / 20.0f;
             }
         });
     }
 
-    @Override
     public EnumRarity getRarity(ItemStack stack) {
         return EnumRarity.EPIC;
     }
 
-    @Override
-    @SideOnly(Side.CLIENT)
+    @SideOnly(value=Side.CLIENT)
     public boolean hasEffect(ItemStack stack) {
         return true;
     }
 }
+

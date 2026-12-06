@@ -1,10 +1,48 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package com.imba.undyingarcana;
 
+import com.imba.undyingarcana.CatalystClient;
+import com.imba.undyingarcana.CombatClient;
+import com.imba.undyingarcana.CommonProxy;
+import com.imba.undyingarcana.DebugToggles;
+import com.imba.undyingarcana.FxClient;
+import com.imba.undyingarcana.FxMesh;
+import com.imba.undyingarcana.GearTooltips;
+import com.imba.undyingarcana.GuiBlocks;
+import com.imba.undyingarcana.GuiForge;
+import com.imba.undyingarcana.GuiGrimoire;
+import com.imba.undyingarcana.GuiJeweler;
+import com.imba.undyingarcana.GuiJournal;
+import com.imba.undyingarcana.GuiShop;
+import com.imba.undyingarcana.GuiShrine;
+import com.imba.undyingarcana.GuiStats;
+import com.imba.undyingarcana.GuiWeave;
+import com.imba.undyingarcana.LockOnClient;
+import com.imba.undyingarcana.MartialAnim;
+import com.imba.undyingarcana.PackSystems;
+import com.imba.undyingarcana.PairRender;
+import com.imba.undyingarcana.ParryAnim;
+import com.imba.undyingarcana.PowerHud;
+import com.imba.undyingarcana.RelicClient;
+import com.imba.undyingarcana.SkillHud;
+import com.imba.undyingarcana.SkillKeys;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.SkillTooltips;
+import com.imba.undyingarcana.SpellAnim;
+import com.imba.undyingarcana.SpellKeys;
+import com.imba.undyingarcana.SpellWheel;
+import com.imba.undyingarcana.SurvivalClient;
+import com.imba.undyingarcana.ZombieClient;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.entity.Entity;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.common.MinecraftForge;
 
-public class ClientProxy extends CommonProxy {
+public class ClientProxy
+extends CommonProxy {
     @Override
     public void init() {
         SkillKeys.register();
@@ -21,10 +59,13 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new GearTooltips());
         PowerHud.registerKey();
         CombatClient.registerKey();
+        LockOnClient.registerKey();
         SpellKeys.register();
         MinecraftForge.EVENT_BUS.register(new SpellKeys());
+        MinecraftForge.EVENT_BUS.register(new SpellWheel());
         MinecraftForge.EVENT_BUS.register(new PowerHud());
         MinecraftForge.EVENT_BUS.register(new CombatClient());
+        MinecraftForge.EVENT_BUS.register(new LockOnClient());
         MinecraftForge.EVENT_BUS.register(new SurvivalClient());
         SurvivalClient.init();
         RelicClient.init();
@@ -32,87 +73,92 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new CatalystClient());
         PairRender.init();
         MinecraftForge.EVENT_BUS.register(new MartialAnim());
+        MinecraftForge.EVENT_BUS.register(new SpellAnim());
+        MinecraftForge.EVENT_BUS.register(new ParryAnim());
         MinecraftForge.EVENT_BUS.register(new PackSystems.ClientTooltips());
         DebugToggles.init();
     }
 
     @Override
-    public void onHud(final SkillNet.MsgHud msg) {
+    public void onHud(SkillNet.MsgHud msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> SkillHud.receive(msg));
     }
 
     @Override
-    public void onFx(final SkillNet.MsgFx msg) {
+    public void onFx(SkillNet.MsgFx msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> FxClient.play(msg));
     }
 
     @Override
-    public void onPose(final SkillNet.MsgPose msg) {
+    public void onPose(SkillNet.MsgPose msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> MartialAnim.receive(msg));
     }
 
     @Override
-    public void onShake(final SkillNet.MsgShake msg) {
+    public void onShake(SkillNet.MsgShake msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> FxClient.shake(msg.power, msg.ticks));
     }
 
     @Override
-    public void onMoon(final boolean on) {
-        Minecraft.getMinecraft().addScheduledTask(() -> ZombieClient.bloodMoon = on);
+    public void onMoon(boolean on) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            ZombieClient.bloodMoon = on;
+            return ZombieClient.bloodMoon;
+        });
     }
 
     @Override
-    public void onStats(final SkillNet.MsgStats msg) {
-        Minecraft.getMinecraft().addScheduledTask(() -> GuiStats.data = msg);
+    public void onStats(SkillNet.MsgStats msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            GuiStats.data = msg;
+            return GuiStats.data;
+        });
     }
 
     @Override
-    public void onQuestDefs(final SkillNet.MsgQuestDefs msg) {
+    public void onQuestDefs(SkillNet.MsgQuestDefs msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> GuiJournal.receiveDefs(msg));
     }
 
     @Override
-    public void onQuestProg(final SkillNet.MsgQuestProg msg) {
+    public void onQuestProg(SkillNet.MsgQuestProg msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> GuiJournal.receiveProgress(msg.json));
     }
 
     @Override
-    public void onOpen(final SkillNet.MsgOpen msg) {
-        Minecraft.getMinecraft().addScheduledTask(() -> Minecraft.getMinecraft().displayGuiScreen(
-                msg.kind == 2 ? new GuiGrimoire() : msg.kind == UABlock.JEWELER ? new GuiJeweler()
-                        : msg.kind == UABlock.SHRINE ? new GuiShrine(msg.json) : msg.kind == UABlock.FORGE ? new GuiForge()
-                        : new GuiShop(msg.json)));
+    public void onOpen(SkillNet.MsgOpen msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> Minecraft.getMinecraft().displayGuiScreen(msg.kind == 2 ? new GuiGrimoire() : (msg.kind == 0 ? new GuiJeweler() : (msg.kind == 3 ? new GuiShrine(msg.json) : (msg.kind == 4 ? new GuiForge() : new GuiShop(msg.json))))));
     }
 
     @Override
-    public void onEcon(final SkillNet.MsgEcon msg) {
+    public void onEcon(SkillNet.MsgEcon msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
-            net.minecraft.client.gui.GuiScreen s = Minecraft.getMinecraft().currentScreen;
+            GuiScreen s = Minecraft.getMinecraft().currentScreen;
             if (s instanceof GuiShop) {
-                ((GuiShop) s).econ(msg.json);
+                ((GuiShop)s).econ(msg.json);
             } else if (s instanceof GuiShrine) {
-                ((GuiShrine) s).econ(msg.json);
+                ((GuiShrine)s).econ(msg.json);
             }
         });
     }
 
     @Override
-    public void onWeave(final SkillNet.MsgWeave msg) {
+    public void onWeave(SkillNet.MsgWeave msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> GuiWeave.receive(msg.tag));
     }
 
     @Override
-    public void openPage(final net.minecraft.nbt.NBTTagCompound page) {
+    public void openPage(NBTTagCompound page) {
         Minecraft.getMinecraft().displayGuiScreen(GuiBlocks.forPage(page));
     }
 
     @Override
-    public void onSurv(final SkillNet.MsgSurv msg) {
-        net.minecraft.client.Minecraft.getMinecraft().addScheduledTask(() -> SurvivalClient.onMsg(msg));
+    public void onSurv(SkillNet.MsgSurv msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> SurvivalClient.onMsg(msg));
     }
 
     @Override
-    public void onPower(final SkillNet.MsgPower msg) {
+    public void onPower(SkillNet.MsgPower msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> PowerHud.receive(msg));
     }
 
@@ -123,7 +169,7 @@ public class ClientProxy extends CommonProxy {
 
     @Override
     public boolean hasGrainBoost() {
-        return SurvivalClient.on && SurvivalClient.nutrition != null
-                && SurvivalClient.nutrition.length > Food.GRAIN && SurvivalClient.nutrition[Food.GRAIN] >= 60;
+        return SurvivalClient.on && SurvivalClient.nutrition != null && SurvivalClient.nutrition.length > 1 && SurvivalClient.nutrition[1] >= 60;
     }
 }
+

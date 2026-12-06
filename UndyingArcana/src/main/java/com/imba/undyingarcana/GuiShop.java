@@ -1,93 +1,128 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  com.google.gson.Gson
+ *  org.lwjgl.input.Mouse
+ */
 package com.imba.undyingarcana;
 
+import com.google.gson.Gson;
+import com.imba.undyingarcana.Coins;
+import com.imba.undyingarcana.Econ;
+import com.imba.undyingarcana.Jewelry;
+import com.imba.undyingarcana.ModItems;
+import com.imba.undyingarcana.Power;
+import com.imba.undyingarcana.Relics;
+import com.imba.undyingarcana.Shop;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.UiKit;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
-
-import com.google.gson.Gson;
-
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.input.Mouse;
 
-/**
- * Soul Exchange: three tabs (Shop, Black Market, Services) and the coin balance. The shop grid shows icon + price only;
- * names, stats and hints live in tooltips. Shop offers come from config/undyingarcana/shop.json (MsgOpen), the Black
- * Market and services from Econ.state (MsgEcon, refreshed after every action).
- */
-@SideOnly(Side.CLIENT)
-public class GuiShop extends GuiScreen {
-    private static final String[] TABS = {"Shop", "Black Market", "Services"};
-    private static final String[] FILTER = {"All", "Gems", "Scrolls", "Weapons", "Relics", "Other"};
-    private static final int W = 300, H = 212, COLS = 7, CW = 39, CELL = 38, GX = 14, GY = 74, ROWS = 3, ROW_H = 42;
-    private static final int[] RARITY_RGB = {0x6EA0FF, 0xC878FF, 0xFFAA3C};
-    private static final String[] SERVICE = {"Repair held item", "Repair all gear", "Soul Ward", "Recall Scroll", "Cleanse curse"};
-    private static final String[][] SERVICE_TIP = {{"Restores the held item's durability."}, {"Restores the held item and all worn armor."},
-            {"Your next death keeps your hotbar, relics and coins.", "\u00a7cWithout it, death costs 10% of your coins."},
-            {"Read it for 2 s to return to your bed (Overworld)."}, {"Removes a cursed enchant from the held item."}};
-    private final UiKit.Anim a = new UiKit.Anim();
-    private final List<Shop.Offer> offers = new ArrayList<>();
-    private final List<ItemStack> stacks = new ArrayList<>();
-    private final List<Integer> view = new ArrayList<>();
-    private final ItemStack[] filterIcon = new ItemStack[FILTER.length];
+@SideOnly(value=Side.CLIENT)
+public class GuiShop
+extends GuiScreen {
+    private static final String[] TABS = new String[]{"Shop", "Black Market", "Services"};
+    private static final String[] FILTER = new String[]{"All", "Gems", "Scrolls", "Weapons", "Relics", "Other"};
+    private static final int W = 300;
+    private static final int H = 212;
+    private static final int COLS = 7;
+    private static final int CW = 39;
+    private static final int CELL = 38;
+    private static final int GX = 14;
+    private static final int GY = 74;
+    private static final int ROWS = 3;
+    private static final int ROW_H = 42;
+    private static final int[] RARITY_RGB = new int[]{7250175, 13138175, 16755260};
+    private static final String[] SERVICE = new String[]{"Repair held item", "Repair all gear", "Soul Ward", "Recall Scroll", "Cleanse curse"};
+    private static final String[][] SERVICE_TIP = new String[][]{{"Restores the held item's durability."}, {"Restores the held item and all worn armor."}, {"Your next death keeps your hotbar, relics and coins.", "\u00a7cWithout it, death costs 10% of your coins."}, {"Read it for 2 s to return to your bed (Overworld)."}, {"Removes a cursed enchant from the held item."}};
+    private final UiKit.Anim a;
+    private final List<Shop.Offer> offers;
+    private final List<ItemStack> stacks;
+    private final List<Integer> view;
+    private final ItemStack[] filterIcon;
     private Econ.State econ;
-    private final List<ItemStack> market = new ArrayList<>();
+    private final List<ItemStack> market;
     private long econAt;
-    private int x0, y0, scroll, flash = -1, tab, filter;
+    private int x0;
+    private int y0;
+    private int scroll;
+    private int flash;
+    private int tab;
+    private int filter;
     private long flashAt;
+    private boolean restockSent;
 
     public GuiShop(String json) {
-        try {
-            Shop.Offers o = new Gson().fromJson(json, Shop.Offers.class);
-            if (o != null && o.offers != null) {
+        block5: {
+            this.a = new UiKit.Anim();
+            this.offers = new ArrayList<Shop.Offer>();
+            this.stacks = new ArrayList<ItemStack>();
+            this.view = new ArrayList<Integer>();
+            this.filterIcon = new ItemStack[FILTER.length];
+            this.market = new ArrayList<ItemStack>();
+            this.flash = -1;
+            try {
+                Shop.Offers o = (Shop.Offers)new Gson().fromJson(json, Shop.Offers.class);
+                if (o == null || o.offers == null) break block5;
                 for (Shop.Offer f : o.offers) {
                     ItemStack s;
                     try {
                         s = Shop.stack(f.item);
-                    } catch (RuntimeException e) {
+                    }
+                    catch (RuntimeException e) {
                         s = ItemStack.EMPTY;
                     }
-                    offers.add(f);
-                    stacks.add(s);
+                    this.offers.add(f);
+                    this.stacks.add(s);
                 }
             }
-        } catch (RuntimeException ignored) {
-            // bad JSON from the server: show an empty shop
+            catch (RuntimeException runtimeException) {
+                // empty catch block
+            }
         }
-        filterIcon[0] = new ItemStack(ModItems.SOUL_COIN);
-        filterIcon[1] = new ItemStack(Jewelry.GEMS[0]);
-        filterIcon[2] = new ItemStack(Jewelry.SCROLL);
-        filterIcon[3] = new ItemStack(Items.IRON_SWORD);
-        filterIcon[4] = new ItemStack(Relics.ITEMS[Relics.RING_FIRST]);
-        filterIcon[5] = new ItemStack(Power.MANA_POTION);
-        setFilter(0);
+        this.filterIcon[0] = new ItemStack(ModItems.SOUL_COIN);
+        this.filterIcon[1] = new ItemStack(Jewelry.GEMS[0]);
+        this.filterIcon[2] = new ItemStack(Jewelry.SCROLL);
+        this.filterIcon[3] = new ItemStack(Items.IRON_SWORD);
+        this.filterIcon[4] = new ItemStack(Relics.ITEMS[32]);
+        this.filterIcon[5] = new ItemStack(Power.MANA_POTION);
+        this.setFilter(0);
     }
 
-    private boolean restockSent;
-
-    /** New Black Market / services state from the server. */
     public void econ(String json) {
-        try {
-            econ = new Gson().fromJson(json, Econ.State.class);
-            econAt = System.currentTimeMillis();
-            restockSent = false;
-            market.clear();
-            if (econ != null && econ.market != null) {
-                for (Econ.MarketOffer o : econ.market) {
+        block5: {
+            try {
+                this.econ = (Econ.State)new Gson().fromJson(json, Econ.State.class);
+                this.econAt = System.currentTimeMillis();
+                this.restockSent = false;
+                this.market.clear();
+                if (this.econ == null || this.econ.market == null) break block5;
+                for (Econ.MarketOffer o : this.econ.market) {
                     ItemStack s;
                     try {
                         s = Shop.stack(o.item);
-                    } catch (RuntimeException e) {
+                    }
+                    catch (RuntimeException e) {
                         s = ItemStack.EMPTY;
                     }
-                    market.add(s);
+                    this.market.add(s);
                 }
             }
-        } catch (RuntimeException ignored) {
-            econ = null;
+            catch (RuntimeException ignored) {
+                this.econ = null;
+            }
         }
     }
 
@@ -98,7 +133,7 @@ public class GuiShop extends GuiScreen {
         if (spec.contains(":arm_")) {
             return 3;
         }
-        if (spec.startsWith("relic:") || isRelicId(spec)) {
+        if (spec.startsWith("relic:") || GuiShop.isRelicId(spec)) {
             return 4;
         }
         return spec.contains(":gem_") ? 1 : 5;
@@ -106,140 +141,135 @@ public class GuiShop extends GuiScreen {
 
     private static boolean isRelicId(String spec) {
         for (Relics.Def d : Relics.DEFS) {
-            if (spec.equals(UndyingArcana.MODID + ":" + d.id)) {
-                return true;
-            }
+            if (!spec.equals("undyingarcana:" + d.id)) continue;
+            return true;
         }
         return false;
     }
 
     private void setFilter(int f) {
-        filter = f;
-        scroll = 0;
-        view.clear();
-        for (int i = 0; i < offers.size(); i++) {
-            if (f == 0 || category(offers.get(i).item) == f) {
-                view.add(i);
-            }
+        this.filter = f;
+        this.scroll = 0;
+        this.view.clear();
+        for (int i = 0; i < this.offers.size(); ++i) {
+            if (f != 0 && GuiShop.category(this.offers.get((int)i).item) != f) continue;
+            this.view.add(i);
         }
     }
 
-    @Override
     public void initGui() {
-        x0 = (width - W) / 2;
-        y0 = (height - H) / 2;
+        this.x0 = (this.width - 300) / 2;
+        this.y0 = (this.height - 212) / 2;
     }
 
     private int maxScroll() {
-        return Math.max(0, (view.size() + COLS - 1) / COLS - ROWS);
+        return Math.max(0, (this.view.size() + 7 - 1) / 7 - 3);
     }
 
     private int tabX(int t) {
-        int x = x0 + 12;
-        for (int i = 0; i < t; i++) {
-            x += fontRenderer.getStringWidth(TABS[i]) + 16;
+        int x = this.x0 + 12;
+        for (int i = 0; i < t; ++i) {
+            x += this.fontRenderer.getStringWidth(TABS[i]) + 16;
         }
         return x;
     }
 
     private int cellAt(int mx, int my) {
-        for (int v = 0; v < view.size(); v++) {
-            int row = v / COLS - scroll;
-            if (row < 0 || row >= ROWS) {
-                continue;
-            }
-            int cx = x0 + GX + (v % COLS) * CW, cy = y0 + GY + row * ROW_H;
-            if (UiKit.in(mx, my, cx, cy, CW - 3, CELL)) {
-                return v;
-            }
+        for (int v = 0; v < this.view.size(); ++v) {
+            int cy;
+            int cx;
+            int row = v / 7 - this.scroll;
+            if (row < 0 || row >= 3 || !UiKit.in(mx, my, cx = this.x0 + 14 + v % 7 * 39, cy = this.y0 + 74 + row * 42, 36, 38)) continue;
+            return v;
         }
         return -1;
     }
 
     private int cardX(int i) {
-        return x0 + 12 + i * 70;
+        return this.x0 + 12 + i * 70;
     }
 
     private int rowY(int i) {
-        return y0 + 50 + i * 28;
+        return this.y0 + 50 + i * 28;
     }
 
-    // ------------------------------------------------------------------ input
-    @Override
     protected void mouseClicked(int mx, int my, int button) throws IOException {
-        super.mouseClicked(mx, my, button);
-        if (button != 0 || a.openT(0.28F) < 1) {
-            return;
-        }
-        for (int t = 0; t < TABS.length; t++) {
-            if (UiKit.in(mx, my, tabX(t) - 2, y0 + 27, fontRenderer.getStringWidth(TABS[t]) + 4, 15) && t != tab) {
-                tab = t;
-                UiKit.click();
-                return;
-            }
-        }
-        boolean creative = mc.player.capabilities.isCreativeMode;
-        int coins = Coins.count(mc.player);
-        if (tab == 0) {
-            for (int f = 0; f < FILTER.length; f++) {
-                if (UiKit.in(mx, my, x0 + 12 + f * 21, y0 + 48, 18, 18) && f != filter) {
-                    setFilter(f);
+        block8: {
+            int coins;
+            boolean creative;
+            block9: {
+                block7: {
+                    int times;
+                    super.mouseClicked(mx, my, button);
+                    if (button != 0 || this.a.openT(0.28f) < 1.0f) {
+                        return;
+                    }
+                    for (int t = 0; t < TABS.length; ++t) {
+                        if (!UiKit.in(mx, my, this.tabX(t) - 2, this.y0 + 27, this.fontRenderer.getStringWidth(TABS[t]) + 4, 15) || t == this.tab) continue;
+                        this.tab = t;
+                        UiKit.click();
+                        return;
+                    }
+                    creative = this.mc.player.capabilities.isCreativeMode;
+                    coins = Coins.count(this.mc.player);
+                    if (this.tab != 0) break block7;
+                    for (int f = 0; f < FILTER.length; ++f) {
+                        if (!UiKit.in(mx, my, this.x0 + 12 + f * 21, this.y0 + 48, 18, 18) || f == this.filter) continue;
+                        this.setFilter(f);
+                        UiKit.click();
+                        return;
+                    }
+                    int v = this.cellAt(mx, my);
+                    if (v < 0) {
+                        return;
+                    }
+                    int i = this.view.get(v);
+                    int n = times = GuiShop.isShiftKeyDown() ? 5 : 1;
+                    if (coins < this.offers.get((int)i).price * times && !creative) {
+                        this.flash = i;
+                        this.flashAt = System.currentTimeMillis();
+                        return;
+                    }
+                    SkillNet.NET.sendToServer(new SkillNet.MsgBuy(i, times));
                     UiKit.click();
-                    return;
+                    break block8;
                 }
-            }
-            int v = cellAt(mx, my);
-            if (v < 0) {
-                return;
-            }
-            int i = view.get(v);
-            int times = isShiftKeyDown() ? 5 : 1;
-            if (coins < offers.get(i).price * times && !creative) {
-                flash = i;
-                flashAt = System.currentTimeMillis();
-                return;
-            }
-            SkillNet.NET.sendToServer(new SkillNet.MsgBuy(i, times));
-            UiKit.click();
-        } else if (tab == 1 && econ != null) {
-            for (int i = 0; i < econ.market.size(); i++) {
-                Econ.MarketOffer o = econ.market.get(i);
-                if (UiKit.in(mx, my, cardX(i) + 6, y0 + 162, 54, 15) && !o.owned && (coins >= o.price || creative)) {
+                if (this.tab != 1 || this.econ == null) break block9;
+                for (int i = 0; i < this.econ.market.size(); ++i) {
+                    Econ.MarketOffer o = this.econ.market.get(i);
+                    if (!UiKit.in(mx, my, this.cardX(i) + 6, this.y0 + 162, 54, 15) || o.owned || coins < o.price && !creative) continue;
                     SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(1, i, 0));
                     UiKit.click();
                 }
+                break block8;
             }
-        } else if (tab == 2 && econ != null) {
-            for (int i = 0; i < SERVICE.length; i++) {
-                int c = econ.svc[i];
-                if (UiKit.in(mx, my, x0 + W - 70, rowY(i) + 5, 53, 14) && c > 0 && (coins >= c || creative)) {
-                    SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(2, i, 0));
-                    UiKit.click();
-                }
+            if (this.tab != 2 || this.econ == null) break block8;
+            for (int i = 0; i < SERVICE.length; ++i) {
+                int c = this.econ.svc[i];
+                if (!UiKit.in(mx, my, this.x0 + 300 - 70, this.rowY(i) + 5, 53, 14) || c <= 0 || coins < c && !creative) continue;
+                SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(2, i, 0));
+                UiKit.click();
             }
         }
     }
 
-    @Override
     public void handleMouseInput() throws IOException {
         super.handleMouseInput();
-        int d = org.lwjgl.input.Mouse.getEventDWheel();
-        if (d != 0 && tab == 0) {
-            scroll = Math.max(0, Math.min(maxScroll(), scroll + (d > 0 ? -1 : 1)));
+        int d = Mouse.getEventDWheel();
+        if (d != 0 && this.tab == 0) {
+            this.scroll = Math.max(0, Math.min(this.maxScroll(), this.scroll + (d > 0 ? -1 : 1)));
         }
     }
 
-    @Override
     public boolean doesGuiPauseGame() {
         return false;
     }
 
-    // ------------------------------------------------------------------ drawing
     private void bigItem(ItemStack s, int x, int y) {
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x, y, 0);
-        GlStateManager.scale(2F, 2F, 1F);
-        UiKit.item(itemRender, s, 0, 0);
+        GlStateManager.translate((float)x, (float)y, (float)0.0f);
+        GlStateManager.scale((float)2.0f, (float)2.0f, (float)1.0f);
+        UiKit.item(this.itemRender, s, 0, 0);
         GlStateManager.popMatrix();
     }
 
@@ -251,188 +281,203 @@ public class GuiShop extends GuiScreen {
     }
 
     private void coinButton(int x, int y, int w, int h, String label, boolean enabled, boolean hover) {
-        UiKit.button(fontRenderer, x, y, w, h, "  " + label, enabled, hover ? 1F : 0F, 0xE0B040);
-        int tw = fontRenderer.getStringWidth("  " + label);
+        UiKit.button(this.fontRenderer, x, y, w, h, "  " + label, enabled, hover ? 1.0f : 0.0f, 14725184);
+        int tw = this.fontRenderer.getStringWidth("  " + label);
         GlStateManager.pushMatrix();
-        GlStateManager.translate(x + (w - tw) / 2 + 1, y + (h - 8) / 2 - (hover ? 1 : 0), 0);
-        GlStateManager.scale(0.5F, 0.5F, 1F);
-        UiKit.item(itemRender, new ItemStack(ModItems.SOUL_COIN), 0, 0);
+        GlStateManager.translate((float)(x + (w - tw) / 2 + 1), (float)(y + (h - 8) / 2 - (hover ? 1 : 0)), (float)0.0f);
+        GlStateManager.scale((float)0.5f, (float)0.5f, (float)1.0f);
+        UiKit.item(this.itemRender, new ItemStack(ModItems.SOUL_COIN), 0, 0);
         GlStateManager.popMatrix();
     }
 
-    @Override
     public void drawScreen(int mx, int my, float pt) {
-        a.frame();
-        float open = UiKit.easeOutCubic(a.openT(0.22F));
-        int dim = Math.round(0x90 * open);
-        drawGradientRect(0, 0, width, height, dim << 24, (dim + 0x10) << 24);
-        UiKit.beginOpen(a, x0 + W / 2, y0 + H / 2);
-        UiKit.panel(x0, y0, W, H);
-        UiKit.header(fontRenderer, x0, y0, W, "SOUL EXCHANGE");
-        int coins = Coins.count(mc.player);
+        this.a.frame();
+        float open = UiKit.easeOutCubic(this.a.openT(0.22f));
+        int dim = Math.round(144.0f * open);
+        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        UiKit.beginOpen(this.a, this.x0 + 150, this.y0 + 106);
+        UiKit.panel(this.x0, this.y0, 300, 212);
+        UiKit.header(this.fontRenderer, this.x0, this.y0, 300, "SOUL EXCHANGE");
+        int coins = Coins.count(this.mc.player);
         String cs = String.format("%,d", coins);
-        int cw = fontRenderer.getStringWidth(cs);
-        UiKit.item(itemRender, new ItemStack(ModItems.SOUL_COIN), x0 + W - 30 - cw, y0 + 4);
-        fontRenderer.drawStringWithShadow(cs, x0 + W - 12 - cw, y0 + 9, UiKit.GOLD);
+        int cw = this.fontRenderer.getStringWidth(cs);
+        UiKit.item(this.itemRender, new ItemStack(ModItems.SOUL_COIN), this.x0 + 300 - 30 - cw, this.y0 + 4);
+        this.fontRenderer.drawStringWithShadow(cs, this.x0 + 300 - 12 - cw, this.y0 + 9, 16765008);
         GlStateManager.enableBlend();
-        // tabs: text with a gold underline under the open one
-        for (int t = 0; t < TABS.length; t++) {
-            int tx = tabX(t);
-            boolean h = UiKit.in(mx, my, tx - 2, y0 + 27, fontRenderer.getStringWidth(TABS[t]) + 4, 15);
-            fontRenderer.drawStringWithShadow(TABS[t], tx, y0 + 30, t == tab ? UiKit.GOLD_TEXT : h ? 0xD8C8A0 : UiKit.MUTED);
-            if (t == tab) {
-                UiKit.rect(tx - 1, y0 + 40, tx + fontRenderer.getStringWidth(TABS[t]), y0 + 42, 0xFFE0B040);
-            }
+        for (int t = 0; t < TABS.length; ++t) {
+            int tx = this.tabX(t);
+            boolean h = UiKit.in(mx, my, tx - 2, this.y0 + 27, this.fontRenderer.getStringWidth(TABS[t]) + 4, 15);
+            this.fontRenderer.drawStringWithShadow(TABS[t], tx, this.y0 + 30, t == this.tab ? 16769930 : (h ? 14207136 : 9208688));
         }
+        float ux = this.a.to("tabx", this.tabX(this.tab) - 1, 18.0f);
+        float uw = this.a.to("tabw", this.fontRenderer.getStringWidth(TABS[this.tab]) + 1, 18.0f);
+        int ux0 = Math.round(ux);
+        int ux1 = Math.round(ux + uw);
+        UiKit.rect(ux0, this.y0 + 40, ux1, this.y0 + 42, -2052032);
+        UiKit.rect(ux0 + 1, this.y0 + 40, ux1 - 1, this.y0 + 41, -7286);
+        this.drawGradientRect(ux0, this.y0 + 34, ux1, this.y0 + 40, 14725184, 820031552);
         List<String> tip = null;
-        if (tab == 0) {
-            tip = drawShop(mx, my, coins);
-        } else if (econ == null) {
-            fontRenderer.drawString("Loading...", x0 + 14, y0 + 54, UiKit.FAINT);
-        } else if (tab == 1) {
-            tip = drawMarket(mx, my, coins);
+        if (this.tab == 0) {
+            tip = this.drawShop(mx, my, coins);
+        } else if (this.econ == null) {
+            this.fontRenderer.drawString("Loading...", this.x0 + 14, this.y0 + 54, 8022608);
         } else {
-            tip = drawServices(mx, my, coins);
+            tip = this.tab == 1 ? this.drawMarket(mx, my, coins) : this.drawServices(mx, my, coins);
         }
         UiKit.endOpen();
         if (tip != null) {
-            drawHoveringText(tip, mx, my);
+            this.drawHoveringText(tip, mx, my);
         }
         super.drawScreen(mx, my, pt);
     }
 
     private List<String> drawShop(int mx, int my, int coins) {
         List<String> tip = null;
-        for (int f = 0; f < FILTER.length; f++) {
-            int fx = x0 + 12 + f * 21, fy = y0 + 48;
+        for (int f = 0; f < FILTER.length; ++f) {
+            int fx = this.x0 + 12 + f * 21;
+            int fy = this.y0 + 48;
             boolean h = UiKit.in(mx, my, fx, fy, 18, 18);
-            UiKit.inset(fx, fy, 18, 18, f == filter ? 0xFF1E180E : 0xE60C0A08);
-            if (f == filter || h) {
-                frame(fx, fy, 18, 18, f == filter ? 0xFFE0B040 : 0xFF6B5A36);
+            UiKit.inset(fx, fy, 18, 18, f == this.filter ? -14804978 : -435418616);
+            if (f == this.filter || h) {
+                this.frame(fx, fy, 18, 18, f == this.filter ? -2052032 : -9741770);
             }
-            UiKit.item(itemRender, filterIcon[f], fx + 1, fy + 1);
-            if (h) {
-                tip = java.util.Collections.singletonList(FILTER[f]);
-            }
+            UiKit.item(this.itemRender, this.filterIcon[f], fx + 1, fy + 1);
+            if (!h) continue;
+            tip = Collections.singletonList(FILTER[f]);
         }
-        UiKit.inset(x0 + 10, y0 + 70, W - 20, ROWS * ROW_H + 6, 0xD80E0C0A);
-        int hover = cellAt(mx, my);
-        boolean creative = mc.player.capabilities.isCreativeMode;
-        for (int v = 0; v < view.size(); v++) {
-            int row = v / COLS - scroll;
-            if (row < 0 || row >= ROWS) {
-                continue;
+        UiKit.inset(this.x0 + 10, this.y0 + 70, 280, 132, -670168054);
+        int hover = this.cellAt(mx, my);
+        boolean creative = this.mc.player.capabilities.isCreativeMode;
+        for (int v = 0; v < this.view.size(); ++v) {
+            ItemStack s;
+            int row = v / 7 - this.scroll;
+            if (row < 0 || row >= 3) continue;
+            int i = this.view.get(v);
+            int cx = this.x0 + 14 + v % 7 * 39;
+            int cy = this.y0 + 74 + row * 42;
+            float h = this.a.to("h" + i, v == hover ? 1.0f : 0.0f, 20.0f);
+            int bg = UiKit.blend(-15067890, -12964328, h);
+            if (i == this.flash && System.currentTimeMillis() - this.flashAt < 400L) {
+                bg = -10872300;
             }
-            int i = view.get(v);
-            int cx = x0 + GX + (v % COLS) * CW, cy = y0 + GY + row * ROW_H;
-            float h = a.to("h" + i, v == hover ? 1 : 0, 20);
-            int bg = UiKit.blend(0xFF1A150E, 0xFF3A2E18, h);
-            if (i == flash && System.currentTimeMillis() - flashAt < 400) {
-                bg = 0xFF5A1A14;
+            this.drawGradientRect(cx, cy, cx + 39 - 3, cy + 38, UiKit.blend(bg, -11912672, 0.35f + 0.4f * h), bg);
+            UiKit.rect(cx, cy, cx + 39 - 3, cy + 1, h > 0.5f ? -2052032 : -12963808);
+            UiKit.rect(cx, cy + 38 - 1, cx + 39 - 3, cy + 38, -16119802);
+            if (h > 0.02f) {
+                UiKit.magicCircle(1, (float)cx + 18.0f, cy + 12, 11.0f + 2.0f * h, this.a.time() * 1.2f, Math.round(112.0f * h) << 24 | 0xE0B040);
             }
-            UiKit.rect(cx, cy, cx + CW - 3, cy + CELL, bg);
-            UiKit.rect(cx, cy, cx + CW - 3, cy + 1, h > 0.5F ? 0xFFE0B040 : 0xFF3A3020);
-            ItemStack s = stacks.get(i);
-            if (!s.isEmpty()) {
-                UiKit.item(itemRender, s, cx + (CW - 3) / 2 - 8, cy + 4 - Math.round(h * 2));
+            if (!(s = this.stacks.get(i)).isEmpty()) {
+                UiKit.item(this.itemRender, s, cx + 18 - 8, cy + 4 - Math.round(h * 2.0f));
                 if (s.getCount() > 1) {
                     String n = "x" + s.getCount();
-                    fontRenderer.drawStringWithShadow(n, cx + CW - 4 - fontRenderer.getStringWidth(n), cy + 14, 0xFFFFFF);
+                    this.fontRenderer.drawStringWithShadow(n, cx + 39 - 4 - this.fontRenderer.getStringWidth(n), cy + 14, 0xFFFFFF);
                 }
             }
-            String p = String.valueOf(offers.get(i).price);
-            boolean afford = coins >= offers.get(i).price || creative;
-            fontRenderer.drawStringWithShadow(p, cx + (CW - 3) / 2 - fontRenderer.getStringWidth(p) / 2, cy + 26, afford ? UiKit.GOLD : 0x8A4A3A);
-            if (v == hover && !s.isEmpty()) {
-                tip = new ArrayList<>(getItemToolTip(s));
-                int pr = offers.get(i).price;
-                tip.add((afford ? "\u00a76" : "\u00a7c") + pr + " Soul Coins \u00a78- shift-click: buy 5 (" + pr * 5 + ")");
-            }
+            String p = String.valueOf(this.offers.get((int)i).price);
+            boolean afford = coins >= this.offers.get((int)i).price || creative;
+            this.fontRenderer.drawStringWithShadow(p, cx + 18 - this.fontRenderer.getStringWidth(p) / 2, cy + 26, afford ? 16765008 : 9062970);
+            if (v != hover || s.isEmpty()) continue;
+            tip = new ArrayList<String>(this.getItemToolTip(s));
+            int pr = this.offers.get((int)i).price;
+            tip.add((afford ? "\u00a76" : "\u00a7c") + pr + " Soul Coins \u00a78- shift-click: buy 5 (" + pr * 5 + ")");
         }
-        int ms = maxScroll();
+        int ms = this.maxScroll();
         if (ms > 0) {
-            int th = ROWS * ROW_H, bh = Math.max(12, th * ROWS / (ROWS + ms));
-            int by = y0 + GY + Math.round((float) (th - bh) * scroll / ms);
-            UiKit.rect(x0 + W - 14, y0 + GY, x0 + W - 12, y0 + GY + th, 0x40000000);
-            UiKit.rect(x0 + W - 14, by, x0 + W - 12, by + bh, 0xFFB08A3A);
+            int th = 126;
+            int bh = Math.max(12, th * 3 / (3 + ms));
+            int by = this.y0 + 74 + Math.round((float)(th - bh) * (float)this.scroll / (float)ms);
+            UiKit.rect(this.x0 + 300 - 14, this.y0 + 74, this.x0 + 300 - 12, this.y0 + 74 + th, 0x40000000);
+            UiKit.rect(this.x0 + 300 - 14, by, this.x0 + 300 - 12, by + bh, -5207494);
         }
         return tip;
     }
 
     private List<String> drawMarket(int mx, int my, int coins) {
-        List<String> tip = null;
-        long leftTicks = econ.restock - (System.currentTimeMillis() - econAt) / 50;
-        if (leftTicks <= 0 && !restockSent) {
-            restockSent = true;
+        List tip = null;
+        long leftTicks = (long)this.econ.restock - (System.currentTimeMillis() - this.econAt) / 50L;
+        if (leftTicks <= 0L && !this.restockSent) {
+            this.restockSent = true;
             SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(4, 0, 0));
         }
-        long left = Math.max(0, leftTicks) / 20;
-        String t = String.format("%d:%02d", left / 60, left % 60);
-        fontRenderer.drawStringWithShadow(t, x0 + W - 12 - fontRenderer.getStringWidth(t), y0 + 30, 0xC878FF);
-        if (UiKit.in(mx, my, x0 + W - 12 - fontRenderer.getStringWidth(t), y0 + 28, fontRenderer.getStringWidth(t), 12)) {
-            tip = java.util.Arrays.asList("New stock at the next dawn.", "\u00a78One of each per player.");
+        long left = Math.max(0L, leftTicks) / 20L;
+        String t = String.format("%d:%02d", left / 60L, left % 60L);
+        this.fontRenderer.drawStringWithShadow(t, this.x0 + 300 - 12 - this.fontRenderer.getStringWidth(t), this.y0 + 30, 13138175);
+        if (UiKit.in(mx, my, this.x0 + 300 - 12 - this.fontRenderer.getStringWidth(t), this.y0 + 28, this.fontRenderer.getStringWidth(t), 12)) {
+            tip = Arrays.asList("New stock at the next dawn.", "\u00a78One of each per player.");
         }
-        boolean creative = mc.player.capabilities.isCreativeMode;
-        for (int i = 0; i < econ.market.size() && i < 4; i++) {
-            Econ.MarketOffer o = econ.market.get(i);
-            int x = cardX(i), y = y0 + 52;
+        boolean creative = this.mc.player.capabilities.isCreativeMode;
+        for (int i = 0; i < this.econ.market.size() && i < 4; ++i) {
+            ItemStack s;
+            Econ.MarketOffer o = this.econ.market.get(i);
+            int x = this.cardX(i);
+            int y = this.y0 + 52;
             boolean h = UiKit.in(mx, my, x, y, 66, 130);
-            UiKit.inset(x, y, 66, 130, 0xEB14100B);
-            UiKit.rect(x + 1, y + 1, x + 65, y + 3, 0xFF000000 | RARITY_RGB[Math.max(0, Math.min(2, o.rarity))]);
+            float hv = this.a.to("card" + i, h ? 1.0f : 0.0f, 16.0f);
+            int rar = RARITY_RGB[Math.max(0, Math.min(2, o.rarity))];
+            UiKit.inset(x, y, 66, 130, -351006709);
+            this.drawGradientRect(x + 1, y + 3, x + 65, y + 60, Math.round(64.0f + 48.0f * hv) << 24 | rar, 0 | rar);
+            UiKit.rect(x + 1, y + 1, x + 65, y + 3, 0xFF000000 | rar);
             if (h) {
-                frame(x, y, 66, 130, 0xFFE0B040);
+                this.frame(x, y, 66, 130, -2052032);
             }
-            ItemStack s = i < market.size() ? market.get(i) : ItemStack.EMPTY;
+            ItemStack itemStack = s = i < this.market.size() ? this.market.get(i) : ItemStack.EMPTY;
             if (!s.isEmpty()) {
-                bigItem(s, x + 17, y + 20);
-                List<String> lines = fontRenderer.listFormattedStringToWidth(s.getDisplayName().replaceAll("\u00a7.", ""), 60);
-                for (int k = 0; k < Math.min(2, lines.size()); k++) {
-                    String ln = lines.get(k);
-                    fontRenderer.drawStringWithShadow(ln, x + 33 - fontRenderer.getStringWidth(ln) / 2, y + 64 + k * 10, 0xFFFFFF);
+                float tm = this.a.time();
+                UiKit.magicCircle(0, x + 33, y + 36, 26.0f + 3.0f * hv, tm * (0.25f + 0.5f * hv), 80 + Math.round(80.0f * hv) << 24 | rar);
+                UiKit.magicCircle(1, x + 33, y + 36, 15.0f, -tm * 0.4f, 48 + Math.round(64.0f * hv) << 24 | rar);
+                GlStateManager.enableBlend();
+                this.bigItem(s, x + 17, y + 20 - Math.round(2.0f * hv));
+                List lines = this.fontRenderer.listFormattedStringToWidth(s.getDisplayName().replaceAll("\u00a7.", ""), 60);
+                for (int k = 0; k < Math.min(2, lines.size()); ++k) {
+                    String ln = (String)lines.get(k);
+                    this.fontRenderer.drawStringWithShadow(ln, x + 33 - this.fontRenderer.getStringWidth(ln) / 2, y + 64 + k * 10, 0xFFFFFF);
                 }
                 if (h && !UiKit.in(mx, my, x + 6, y + 110, 54, 15)) {
-                    tip = getItemToolTip(s);
+                    tip = this.getItemToolTip(s);
                 }
             }
             boolean can = !o.owned && (coins >= o.price || creative);
             boolean bh = UiKit.in(mx, my, x + 6, y + 110, 54, 15);
             if (o.owned) {
-                UiKit.button(fontRenderer, x + 6, y + 110, 54, 15, "Owned", false, 0F, 0xE0B040);
-            } else {
-                coinButton(x + 6, y + 110, 54, 15, String.valueOf(o.price), can, bh && can);
+                UiKit.button(this.fontRenderer, x + 6, y + 110, 54, 15, "Owned", false, 0.0f, 14725184);
+                continue;
             }
+            this.coinButton(x + 6, y + 110, 54, 15, String.valueOf(o.price), can, bh && can);
         }
         return tip;
     }
 
     private List<String> drawServices(int mx, int my, int coins) {
-        List<String> tip = null;
-        boolean creative = mc.player.capabilities.isCreativeMode;
-        ItemStack[] icons = {mc.player.getHeldItemMainhand().isEmpty() ? new ItemStack(Items.IRON_SWORD) : mc.player.getHeldItemMainhand(),
-                new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Relics.ITEMS[Relics.SANCTUARY]), new ItemStack(Econ.RECALL_SCROLL),
-                new ItemStack(Jewelry.SCROLL)};
-        for (int i = 0; i < SERVICE.length; i++) {
-            int y = rowY(i), c = econ.svc[i];
-            boolean usable = c > 0 || i == Econ.WARD && c == 0;
-            UiKit.inset(x0 + 12, y, W - 24, 24, 0xEB14100B);
-            UiKit.item(itemRender, icons[i], x0 + 17, y + 4);
-            fontRenderer.drawStringWithShadow(SERVICE[i], x0 + 40, y + 8, usable ? 0xFFFFFF : UiKit.FAINT);
-            boolean bh = UiKit.in(mx, my, x0 + W - 70, y + 5, 53, 14);
-            if (i == Econ.WARD && c == 0) {
-                UiKit.rect(x0 + W - 70, y + 5, x0 + W - 17, y + 19, 0xFF1E461E);
+        ArrayList<String> tip = null;
+        boolean creative = this.mc.player.capabilities.isCreativeMode;
+        ItemStack[] icons = new ItemStack[]{this.mc.player.getHeldItemMainhand().isEmpty() ? new ItemStack(Items.IRON_SWORD) : this.mc.player.getHeldItemMainhand(), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Relics.ITEMS[48]), new ItemStack(Econ.RECALL_SCROLL), new ItemStack(Jewelry.SCROLL)};
+        for (int i = 0; i < SERVICE.length; ++i) {
+            int y = this.rowY(i);
+            int c = this.econ.svc[i];
+            boolean usable = c > 0 || i == 2 && c == 0;
+            float rh = this.a.to("svc" + i, UiKit.in(mx, my, this.x0 + 12, y, 276, 24) ? 1.0f : 0.0f, 16.0f);
+            UiKit.inset(this.x0 + 12, y, 276, 24, UiKit.blend(-351006709, -299228652, rh));
+            UiKit.rect(this.x0 + 13, y + 1, this.x0 + 15 + Math.round(rh), y + 23, usable ? -2052032 : -12832220);
+            if (rh > 0.02f) {
+                UiKit.magicCircle(1, this.x0 + 25, y + 12, 11.0f, this.a.time() * 1.0f, Math.round(96.0f * rh) << 24 | 0xE0B040);
+            }
+            UiKit.item(this.itemRender, icons[i], this.x0 + 17, y + 4);
+            this.fontRenderer.drawStringWithShadow(SERVICE[i], this.x0 + 40, y + 8, usable ? 0xFFFFFF : 8022608);
+            boolean bh = UiKit.in(mx, my, this.x0 + 300 - 70, y + 5, 53, 14);
+            if (i == 2 && c == 0) {
+                UiKit.rect(this.x0 + 300 - 70, y + 5, this.x0 + 300 - 17, y + 19, -14793186);
                 String s = "Active";
-                fontRenderer.drawStringWithShadow(s, x0 + W - 43 - fontRenderer.getStringWidth(s) / 2, y + 8, 0x8CFF8C);
+                this.fontRenderer.drawStringWithShadow(s, this.x0 + 300 - 43 - this.fontRenderer.getStringWidth(s) / 2, y + 8, 0x8CFF8C);
             } else {
                 boolean can = c > 0 && (coins >= c || creative);
-                coinButton(x0 + W - 70, y + 5, 53, 14, c > 0 ? String.valueOf(c) : "-", can, bh && can);
+                this.coinButton(this.x0 + 300 - 70, y + 5, 53, 14, c > 0 ? String.valueOf(c) : "-", can, bh && can);
             }
-            if (UiKit.in(mx, my, x0 + 12, y, W - 24, 24)) {
-                tip = new ArrayList<>(java.util.Arrays.asList(SERVICE_TIP[i]));
-                if (c < 0 || c == 0 && i != Econ.WARD) {
-                    tip.add("\u00a78" + (i == Econ.CLEANSE ? "Nothing cursed in your hand." : "Nothing to repair."));
-                }
-            }
+            if (!UiKit.in(mx, my, this.x0 + 12, y, 276, 24)) continue;
+            tip = new ArrayList<String>(Arrays.asList(SERVICE_TIP[i]));
+            if (c >= 0 && (c != 0 || i == 2)) continue;
+            tip.add("\u00a78" + (i == 4 ? "Nothing cursed in your hand." : "Nothing to repair."));
         }
         return tip;
     }
 }
+

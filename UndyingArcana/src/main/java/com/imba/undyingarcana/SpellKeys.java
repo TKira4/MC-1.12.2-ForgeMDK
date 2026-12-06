@@ -1,35 +1,71 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  org.lwjgl.input.Keyboard
+ *  org.lwjgl.input.Mouse
+ *  org.lwjgl.opengl.GL11
+ */
 package com.imba.undyingarcana;
 
-import org.lwjgl.input.Keyboard;
-
+import com.imba.undyingarcana.Catalyst;
+import com.imba.undyingarcana.ItemGun;
+import com.imba.undyingarcana.Magic;
+import com.imba.undyingarcana.PowerHud;
+import com.imba.undyingarcana.RelicClient;
+import com.imba.undyingarcana.SkillNet;
+import com.imba.undyingarcana.SkillShapes;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.renderer.BufferBuilder;
+import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.init.SoundEvents;
+import net.minecraft.item.EnumAction;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraftforge.client.event.MouseEvent;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
 
-/**
- * Grimoire spells: hold the spell key (V by default, Controls > Undying Arcana) and press hotbar key 1-6 to cast spell
- * 1-6. While the spell key is held those hotbar presses are swallowed, so the selected slot does not change; release it
- * and 1-9 switch slots as usual. Works whenever a Grimoire is anywhere in the inventory.
- */
-@SideOnly(Side.CLIENT)
+@SideOnly(value=Side.CLIENT)
 public class SpellKeys {
     public static KeyBinding KEY;
-    /** Client tick of the last cast press (the HUD shows the spell bar for a moment after it). */
-    public static long lastCast = -1000;
+    public static long lastCast;
+    public static boolean spellMode;
+    public static final int HOLD_TICKS = 5;
+    private static long vDownTick;
+    private static boolean vUsed;
+    private static boolean vWasDown;
+    public static int chargeSlot;
+    public static int activeSlot;
+    public static boolean comboChain;
+    private static long chainResetTick;
+    public static boolean quickCastCharging;
+    public static long chargeStart;
+    public static long clientTick;
+    private static int ringSound;
 
     public static void register() {
-        KEY = new KeyBinding("key.undyingarcana.spellcast", KeyConflictContext.IN_GAME, KeyModifier.NONE, Keyboard.KEY_V,
-                "key.categories.undyingarcana");
+        KEY = new KeyBinding("key.undyingarcana.spellcast", KeyConflictContext.IN_GAME, KeyModifier.NONE, 47, "key.categories.undyingarcana");
         ClientRegistry.registerKeyBinding(KEY);
     }
 
-    /** Spell key physically held right now (no screen open). */
     public static boolean held() {
         Minecraft mc = Minecraft.getMinecraft();
         if (KEY == null || mc.player == null || mc.currentScreen != null) {
@@ -38,83 +74,136 @@ public class SpellKeys {
         int code = KEY.getKeyCode();
         if (code < 0) {
             int b = code + 100;
-            return b >= 0 && b < org.lwjgl.input.Mouse.getButtonCount() && org.lwjgl.input.Mouse.isButtonDown(b);
+            return b >= 0 && b < Mouse.getButtonCount() && Mouse.isButtonDown((int)b);
         }
-        return code > 0 && code < Keyboard.KEYBOARD_SIZE && Keyboard.isKeyDown(code);
+        return code > 0 && code < 256 && Keyboard.isKeyDown((int)code);
     }
 
-    /** HUD label of spell slot i: the hotbar key ("1".."6"). */
     public static String label(int i) {
+        String key;
         KeyBinding k = Minecraft.getMinecraft().gameSettings.keyBindsHotbar[i];
-        String key = k.getKeyCode() > 0 ? Keyboard.getKeyName(k.getKeyCode()) : "?";
-        return key == null ? "?" : key.length() > 3 ? key.substring(0, 3) : key;
+        String string = key = k.getKeyCode() > 0 ? Keyboard.getKeyName((int)k.getKeyCode()) : "?";
+        return key == null ? "?" : (key.length() > 3 ? key.substring(0, 3) : key);
     }
 
-    /** Short name of the spell key for hints ("V"). */
     public static String keyName() {
-        String n = KEY == null || KEY.getKeyCode() <= 0 ? null : Keyboard.getKeyName(KEY.getKeyCode());
+        String n = KEY == null || KEY.getKeyCode() <= 0 ? null : Keyboard.getKeyName((int)KEY.getKeyCode());
         return n == null ? "?" : n;
     }
 
-    /** Slot being charged (hotbar key or Catalyst right-click), or -1; start tick. */
-    public static int chargeSlot = -1;
-    public static int activeSlot = 0;
-    public static boolean quickCastCharging;
-    public static long chargeStart;
-    public static long clientTick;
+    public static boolean heldLong() {
+        return SpellKeys.held() && vDownTick >= 0L && clientTick - vDownTick >= 5L;
+    }
 
-    private static int ringSound;
+    public static void markUsed() {
+        vUsed = true;
+    }
 
-    /** Ticks per magic ring for this player (Spellweaver Gloves make it shorter). */
+    private static boolean canSpell() {
+        return RelicClient.on() && PowerHud.data != null && PowerHud.data.grimoire;
+    }
+
+    private static int openSlots() {
+        return Math.max(1, Math.min(6, PowerHud.elements()[10]));
+    }
+
+    private static void setMode(Minecraft mc, boolean on) {
+        spellMode = on;
+        if (mc.player != null) {
+            mc.player.playSound(SoundEvents.UI_BUTTON_CLICK, 0.4f, on ? 1.4f : 0.9f);
+            mc.player.sendStatusMessage(new TextComponentString(on ? "\u00a7d\u2726 Spell mode \u00a7f- keys 1-" + SpellKeys.openSlots() + " cast, tap \u00a7e" + SpellKeys.keyName() + "\u00a7f to leave" : "\u00a77Spell mode off"), true);
+        }
+    }
+
+    private static void press(int i, boolean byMouse) {
+        activeSlot = i;
+        if (PowerHud.spells()[i].rings <= 0) {
+            lastCast = clientTick;
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, i, "0"));
+            return;
+        }
+        chargeSlot = i;
+        quickCastCharging = byMouse;
+        chargeStart = clientTick;
+        ringSound = 0;
+    }
+
+    private static void release() {
+        int ticks = (int)Math.max(0L, clientTick - chargeStart);
+        lastCast = clientTick;
+        SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, chargeSlot, String.valueOf(ticks)));
+        chargeSlot = -1;
+    }
+
     static int ringTicks() {
         SkillNet.MsgPower d = PowerHud.data;
-        return d == null || d.ringTicks <= 0 ? Magic.RING_TICKS : d.ringTicks;
+        return d == null || d.ringTicks <= 0 ? 12 : d.ringTicks;
     }
 
-    /** Most rings the charging spell can build. */
     public static int maxRings() {
-        return chargeSlot < 0 ? 0 : Math.max(0, Math.min(6, PowerHud.spells()[chargeSlot].rings));
+        return chargeSlot < 0 ? 0 : Math.max(0, Math.min(10, PowerHud.spells()[SpellKeys.chargeSlot].rings));
     }
 
-    /** Full rings built so far by the charging spell. */
     public static int rings() {
         if (chargeSlot < 0) {
             return 0;
         }
-        return (int) Math.max(0, Math.min(maxRings(), (clientTick - chargeStart) / ringTicks()));
+        return (int)Math.max(0L, Math.min((long)SpellKeys.maxRings(), (clientTick - chargeStart) / (long)SpellKeys.ringTicks()));
     }
 
-    /** Progress 0..1 of the ring being built (1 when all rings are done). */
     public static float ringProgress() {
-        if (chargeSlot < 0 || rings() >= maxRings()) {
-            return 1F;
+        if (chargeSlot < 0 || SpellKeys.rings() >= SpellKeys.maxRings()) {
+            return 1.0f;
         }
-        return Math.max(0, clientTick - chargeStart) % ringTicks() / (float) ringTicks();
+        return (float)(Math.max(0L, clientTick - chargeStart) % (long)SpellKeys.ringTicks()) / (float)SpellKeys.ringTicks();
     }
 
-    /** Charge 0..1 of the held spell (rings built / max rings). */
     public static float charge() {
-        int m = maxRings();
-        return m <= 0 ? 0 : Math.min(1F, (rings() + (rings() < m ? ringProgress() : 0)) / m);
+        int m = SpellKeys.maxRings();
+        return m <= 0 ? 0.0f : Math.min(1.0f, ((float)SpellKeys.rings() + (SpellKeys.rings() < m ? SpellKeys.ringProgress() : 0.0f)) / (float)m);
     }
 
     @SubscribeEvent
-    public void onTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent e) {
-        if (e.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END) {
+    public void onTick(TickEvent.ClientTickEvent e) {
+        boolean v;
+        if (e.phase != TickEvent.Phase.END) {
             return;
         }
-        clientTick++;
+        ++clientTick;
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player == null || mc.player.isDead || mc.currentScreen != null) {
             chargeSlot = -1;
             quickCastCharging = false;
+            vWasDown = false;
+            vDownTick = -1L;
+            if (mc.player == null || mc.player.isDead) {
+                spellMode = false;
+            }
             return;
         }
+        if (spellMode && !SpellKeys.canSpell()) {
+            spellMode = false;
+        }
+        if ((v = SpellKeys.held()) && !vWasDown) {
+            vDownTick = clientTick;
+            vUsed = false;
+        } else if (!v && vWasDown) {
+            if (!vUsed && vDownTick >= 0L && clientTick - vDownTick < 5L && SpellKeys.canSpell()) {
+                SpellKeys.setMode(mc, !spellMode);
+            }
+            vDownTick = -1L;
+        }
+        vWasDown = v;
         if (chargeSlot >= 0) {
-            if (!quickCastCharging && !held()) {
-                chargeSlot = -1;
-            } else if (quickCastCharging && !org.lwjgl.input.Mouse.isButtonDown(1)) {
-                int ticks = (int) Math.max(0, clientTick - chargeStart);
+            if (!quickCastCharging && !SpellKeys.held()) {
+                KeyBinding hk = mc.gameSettings.keyBindsHotbar[chargeSlot];
+                if (!spellMode) {
+                    chargeSlot = -1;
+                } else if (hk.getKeyCode() <= 0 || !Keyboard.isKeyDown((int)hk.getKeyCode())) {
+                    SpellKeys.release();
+                }
+            } else if (quickCastCharging && !Mouse.isButtonDown((int)1)) {
+                int ticks = (int)Math.max(0L, clientTick - chargeStart);
                 lastCast = clientTick;
                 SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, chargeSlot, String.valueOf(ticks)));
                 chargeSlot = -1;
@@ -123,60 +212,57 @@ public class SpellKeys {
         }
     }
 
-    /** True when the player can Right-Click Quick-Cast (holding Catalyst in main hand, or in off-hand with a non-usable main hand). */
     private static boolean canQuickCast(Minecraft mc) {
         if (mc.player == null || mc.player.isSneaking() || PowerHud.data == null || !PowerHud.data.grimoire) {
             return false;
         }
-        net.minecraft.item.ItemStack main = mc.player.getHeldItemMainhand();
-        net.minecraft.item.ItemStack off = mc.player.getHeldItemOffhand();
-        if (Catalyst.kind(main) != Catalyst.NONE) {
+        ItemStack main = mc.player.getHeldItemMainhand();
+        ItemStack off = mc.player.getHeldItemOffhand();
+        if (Catalyst.kind(main) != 0) {
             return true;
         }
-        if (Catalyst.kind(off) != Catalyst.NONE) {
+        if (Catalyst.kind(off) != 0) {
             if (main.isEmpty()) {
                 return true;
             }
-            // Allow Spell-Blade hybrid casting with melee weapons in main hand (skip bows/food/shields/blocks/usable items)
-            if (main.getItemUseAction() != net.minecraft.item.EnumAction.NONE
-                    || main.getItem() instanceof net.minecraft.item.ItemBlock
-                    || main.getItem() instanceof ItemGun
-                    || Magic.isGrimoire(main)) {
+            if (main.getItemUseAction() != EnumAction.NONE || main.getItem() instanceof ItemBlock || main.getItem() instanceof ItemGun || Magic.isGrimoire(main)) {
                 return false;
             }
-            return mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit != net.minecraft.util.math.RayTraceResult.Type.BLOCK;
+            return mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit != RayTraceResult.Type.BLOCK;
         }
         return false;
     }
 
     @SubscribeEvent
-    public void onMouse(net.minecraftforge.client.event.MouseEvent e) {
+    public void onMouse(MouseEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player == null || mc.currentScreen != null || !RelicClient.on() || PowerHud.data == null || !PowerHud.data.grimoire) {
             return;
         }
-        // 1) V + Mouse Wheel cycles Active Spell cleanly without scrolling hotbar
         int wheel = e.getDwheel();
-        if (wheel != 0 && held()) {
-            int open = Math.max(1, Math.min(Magic.SPELLS, PowerHud.elements()[10]));
+        if (wheel != 0 && SpellKeys.held()) {
+            SpellKeys.markUsed();
+            int open = Math.max(1, Math.min(6, PowerHud.elements()[10]));
             activeSlot = (activeSlot + (wheel > 0 ? -1 : 1) + open) % open;
             lastCast = clientTick;
-            mc.player.sendStatusMessage(new net.minecraft.util.text.TextComponentString(
-                    "\u00a7dActive Spell: \u00a7f#" + (activeSlot + 1)), true);
+            mc.player.sendStatusMessage(new TextComponentString("\u00a7dActive Spell: \u00a7f#" + (activeSlot + 1)), true);
             e.setCanceled(true);
             return;
         }
-        // 2) Right-Click Quick-Cast on Catalyst (press or hold to build Magic Rings!)
         if (e.getButton() == 1) {
             if (e.isButtonstate()) {
-                if (chargeSlot < 0 && canQuickCast(mc)) {
-                    int open = Math.max(1, Math.min(Magic.SPELLS, PowerHud.elements()[10]));
+                if (chargeSlot < 0 && SpellKeys.canQuickCast(mc)) {
+                    int open = Math.max(1, Math.min(6, PowerHud.elements()[10]));
+                    if (comboChain && clientTick > chainResetTick) {
+                        activeSlot = 0;
+                    }
                     if (activeSlot >= open) {
                         activeSlot = 0;
                     }
-                    if (PowerHud.spells()[activeSlot].rings <= 0) {
+                    if (PowerHud.spells()[SpellKeys.activeSlot].rings <= 0) {
                         lastCast = clientTick;
                         SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, activeSlot, "0"));
+                        SpellKeys.advanceChain(open);
                     } else {
                         chargeSlot = activeSlot;
                         quickCastCharging = true;
@@ -186,9 +272,11 @@ public class SpellKeys {
                     e.setCanceled(true);
                 }
             } else if (quickCastCharging && chargeSlot >= 0) {
-                int ticks = (int) Math.max(0, clientTick - chargeStart);
+                int ticks = (int)Math.max(0L, clientTick - chargeStart);
                 lastCast = clientTick;
                 SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, chargeSlot, String.valueOf(ticks)));
+                int open = Math.max(1, Math.min(6, PowerHud.elements()[10]));
+                SpellKeys.advanceChain(open);
                 chargeSlot = -1;
                 quickCastCharging = false;
                 e.setCanceled(true);
@@ -196,9 +284,15 @@ public class SpellKeys {
         }
     }
 
-    // Fired inside the keyboard loop, after the hotbar binding counted the press and before vanilla reads it.
-    // Press a hotbar key while the spell key is held: start charging that spell; release it: cast (held longer = stronger).
-    // Shift + V opens your bound Grimoire from anywhere!
+    private static void advanceChain(int open) {
+        if (!comboChain || open <= 1) {
+            return;
+        }
+        int cap = Math.min(3, open);
+        activeSlot = (activeSlot + 1) % cap;
+        chainResetTick = clientTick + 70L;
+    }
+
     @SubscribeEvent
     public void onKey(InputEvent.KeyInputEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -210,168 +304,210 @@ public class SpellKeys {
         KeyBinding[] hb = mc.gameSettings.keyBindsHotbar;
         int key = Keyboard.getEventKey();
         boolean down = Keyboard.getEventKeyState();
-        if (down && KEY != null && key == KEY.getKeyCode() && net.minecraft.client.gui.GuiScreen.isShiftKeyDown()) {
+        if (down && KEY != null && key == KEY.getKeyCode() && GuiScreen.isShiftKeyDown()) {
+            SpellKeys.markUsed();
             SkillNet.NET.sendToServer(new SkillNet.MsgAct(8, 0, ""));
             while (KEY.isPressed()) {
-                // drain
             }
             return;
         }
         if (!down && !quickCastCharging && chargeSlot >= 0 && key == hb[chargeSlot].getKeyCode()) {
-            int ticks = (int) Math.max(0, clientTick - chargeStart);
-            lastCast = clientTick;
-            SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, chargeSlot, String.valueOf(ticks)));
-            chargeSlot = -1;
+            SpellKeys.release();
             return;
         }
-        if (!held()) {
+        if (spellMode && !SpellKeys.held()) {
+            int open = SpellKeys.openSlots();
+            for (int i = 0; i < hb.length; ++i) {
+                if (i >= open) {
+                    if (!hb[i].isKeyDown()) continue;
+                    SpellKeys.setMode(mc, false);
+                    continue;
+                }
+                boolean pressed = false;
+                while (hb[i].isPressed()) {
+                    pressed = true;
+                }
+                if (!pressed || chargeSlot >= 0) continue;
+                SpellKeys.press(i, false);
+            }
             return;
         }
-        for (int i = 0; i < hb.length; i++) {
+        if (!SpellKeys.held()) {
+            return;
+        }
+        for (int i = 0; i < hb.length; ++i) {
             boolean pressed = false;
             while (hb[i].isPressed()) {
                 pressed = true;
             }
-            if (pressed && i < Magic.SPELLS && chargeSlot < 0) {
-                activeSlot = i;
-                if (PowerHud.spells()[i].rings <= 0) {
-                    // instant spell: casts on the press
-                    lastCast = clientTick;
-                    SkillNet.NET.sendToServer(new SkillNet.MsgAct(4, i, "0"));
-                    continue;
-                }
-                chargeSlot = i;
-                quickCastCharging = false;
-                chargeStart = clientTick;
-                ringSound = 0;
+            if (pressed) {
+                SpellKeys.markUsed();
             }
+            if (!pressed || i >= 6 || chargeSlot >= 0) continue;
+            SpellKeys.press(i, false);
         }
         while (KEY.isPressed()) {
-            // drain
         }
     }
 
-    /** Magic rings around the caster's feet while charging, and the ground ring where an area spell will land. */
     @SubscribeEvent
-    public void onWorld(net.minecraftforge.client.event.RenderWorldLastEvent e) {
+    public void onWorld(RenderWorldLastEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
         if (chargeSlot < 0 || mc.player == null) {
             return;
         }
         Magic.Spell s = PowerHud.spells()[chargeSlot];
-        int built = rings();
+        int built = SpellKeys.rings();
         if (built > ringSound) {
             ringSound = built;
-            mc.player.playSound(net.minecraft.init.SoundEvents.BLOCK_NOTE_CHIME, 0.6F, 0.8F + 0.15F * built);
+            mc.player.playSound(SoundEvents.BLOCK_NOTE_CHIME, 0.6f, 0.8f + 0.15f * (float)built);
+            mc.player.playSound(SoundEvents.BLOCK_END_PORTAL_FRAME_FILL, 0.45f, 0.9f + 0.12f * (float)built);
+            if (built >= SpellKeys.maxRings()) {
+                mc.player.playSound(SoundEvents.BLOCK_ENCHANTMENT_TABLE_USE, 0.7f, 1.5f);
+            }
         }
-        drawRings(mc, s, e.getPartialTicks(), built);
-        drawTarget(mc, s, e.getPartialTicks(), built);
+        SpellKeys.drawRings(mc, s, e.getPartialTicks(), built);
+        SpellKeys.drawTarget(mc, s, e.getPartialTicks(), built);
     }
 
     private static int rgbOf(Magic.Spell s) {
         int[] el = PowerHud.elements();
         int e1 = s.which >= 0 && s.which < 8 && el[s.which] >= 0 ? el[s.which] : el[0];
-        return e1 >= 0 ? Magic.ELEMENT_RGB[e1] : 0xC0A0FF;
+        return e1 >= 0 ? Magic.ELEMENT_RGB[e1] : 12624127;
     }
 
-    /** Built rings as glowing circles at the feet (each larger, alternating spin); the ring in progress grows as an arc. */
     private static void drawRings(Minecraft mc, Magic.Spell s, float pt, int built) {
-        int rgb = rgbOf(s);
-        float cr = (rgb >> 16 & 255) / 255F, cg = (rgb >> 8 & 255) / 255F, cb = (rgb & 255) / 255F;
-        double time = mc.player.ticksExisted + pt;
-        net.minecraft.client.renderer.GlStateManager.pushMatrix();
-        net.minecraft.client.renderer.GlStateManager.disableTexture2D();
-        net.minecraft.client.renderer.GlStateManager.disableLighting();
-        net.minecraft.client.renderer.GlStateManager.enableBlend();
-        net.minecraft.client.renderer.GlStateManager.disableCull();
-        net.minecraft.client.renderer.Tessellator t = net.minecraft.client.renderer.Tessellator.getInstance();
-        net.minecraft.client.renderer.BufferBuilder b = t.getBuffer();
-        double y = 0.08; // render origin is the interpolated feet position
-        int max = maxRings();
-        float prog = ringProgress();
-        for (int k = 0; k < max && k <= built; k++) {
+        int rgb = SpellKeys.rgbOf(s);
+        float cr = (float)(rgb >> 16 & 0xFF) / 255.0f;
+        float cg = (float)(rgb >> 8 & 0xFF) / 255.0f;
+        float cb = (float)(rgb & 0xFF) / 255.0f;
+        double time = (float)mc.player.ticksExisted + pt;
+        GlStateManager.pushMatrix();
+        GlStateManager.disableTexture2D();
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        GlStateManager.disableCull();
+        Tessellator t = Tessellator.getInstance();
+        BufferBuilder b = t.getBuffer();
+        double y = 0.08;
+        int max = SpellKeys.maxRings();
+        float prog = SpellKeys.ringProgress();
+        for (int k = 0; k < max && k <= built; ++k) {
             boolean done = k < built;
-            double r = 0.9 + 0.45 * k;
+            double r = 0.9 + (max > 6 ? 0.3 : 0.45) * (double)k;
             double spin = time * (k % 2 == 0 ? 0.05 : -0.04);
-            double arc = done ? Math.PI * 2 : Math.PI * 2 * prog;
-            float a = done ? 0.75F : 0.4F;
-            org.lwjgl.opengl.GL11.glLineWidth(done ? 3F : 2F);
-            b.begin(org.lwjgl.opengl.GL11.GL_LINE_STRIP, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_COLOR);
+            double arc = done ? Math.PI * 2 : Math.PI * 2 * (double)prog;
+            float a = done ? 0.75f : 0.4f;
+            GL11.glLineWidth((float)(done ? 3.0f : 2.0f));
+            b.begin(3, DefaultVertexFormats.POSITION_COLOR);
             int seg = 56;
-            for (int i = 0; i <= seg; i++) {
-                double ang = spin + arc * i / seg;
-                b.pos(Math.cos(ang) * r, y + 0.01 * k, Math.sin(ang) * r).color(cr, cg, cb, a).endVertex();
+            for (int i = 0; i <= seg; ++i) {
+                double ang = spin + arc * (double)i / (double)seg;
+                b.pos(Math.cos(ang) * r, y + 0.01 * (double)k, Math.sin(ang) * r).color(cr, cg, cb, a).endVertex();
             }
             t.draw();
-            if (done) {
-                // rune ticks on a finished ring
-                org.lwjgl.opengl.GL11.glLineWidth(2F);
-                b.begin(org.lwjgl.opengl.GL11.GL_LINES, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_COLOR);
-                int ticks = 6 + 2 * k;
-                for (int i = 0; i < ticks; i++) {
-                    double ang = spin + Math.PI * 2 * i / ticks;
-                    b.pos(Math.cos(ang) * (r - 0.12), y + 0.01 * k, Math.sin(ang) * (r - 0.12)).color(cr, cg, cb, 0.6F).endVertex();
-                    b.pos(Math.cos(ang) * (r + 0.12), y + 0.01 * k, Math.sin(ang) * (r + 0.12)).color(cr, cg, cb, 0.6F).endVertex();
-                }
-                t.draw();
+            if (!done) continue;
+            GL11.glLineWidth((float)2.0f);
+            b.begin(1, DefaultVertexFormats.POSITION_COLOR);
+            int ticks = 6 + 2 * k;
+            for (int i = 0; i < ticks; ++i) {
+                double ang = spin + Math.PI * 2 * (double)i / (double)ticks;
+                b.pos(Math.cos(ang) * (r - 0.12), y + 0.01 * (double)k, Math.sin(ang) * (r - 0.12)).color(cr, cg, cb, 0.6f).endVertex();
+                b.pos(Math.cos(ang) * (r + 0.12), y + 0.01 * (double)k, Math.sin(ang) * (r + 0.12)).color(cr, cg, cb, 0.6f).endVertex();
             }
+            t.draw();
         }
-        org.lwjgl.opengl.GL11.glLineWidth(1F);
-        net.minecraft.client.renderer.GlStateManager.resetColor();
-        net.minecraft.client.renderer.GlStateManager.disableBlend();
-        net.minecraft.client.renderer.GlStateManager.enableLighting();
-        net.minecraft.client.renderer.GlStateManager.enableCull();
-        net.minecraft.client.renderer.GlStateManager.enableTexture2D();
-        net.minecraft.client.renderer.GlStateManager.popMatrix();
+        GL11.glLineWidth((float)1.0f);
+        GlStateManager.resetColor();
+        GlStateManager.disableBlend();
+        GlStateManager.enableLighting();
+        GlStateManager.enableCull();
+        GlStateManager.enableTexture2D();
+        GlStateManager.popMatrix();
     }
 
     private static void drawTarget(Minecraft mc, Magic.Spell s, float pt, int built) {
-        double range, r;
+        double a;
+        int k;
+        double r;
+        double range;
         switch (s.shape) {
-            case 1: range = 8; r = 2.5; break;
-            case 5: range = 8; r = 3; break;
-            case 7: range = 14; r = 2.5; break;
-            case 8: range = 20; r = 3; break;
-            case 10: range = 8; r = 2.5; break;
-            default: return;
+            case 1: {
+                range = 8.0;
+                r = 2.5;
+                break;
+            }
+            case 5: {
+                range = 8.0;
+                r = 3.0;
+                break;
+            }
+            case 7: {
+                range = 14.0;
+                r = 2.5;
+                break;
+            }
+            case 8: {
+                range = 20.0;
+                r = 3.0;
+                break;
+            }
+            case 10: {
+                range = 8.0;
+                r = 2.5;
+                break;
+            }
+            default: {
+                return;
+            }
         }
-        r *= (1 + 0.12 * s.sz) * (1 + 0.1 * built);
-        net.minecraft.util.math.Vec3d at = SkillShapes.aim(mc.player, range);
+        r *= (1.0 + 0.12 * (double)s.sz) * (1.0 + 0.1 * (double)built);
+        Vec3d at = SkillShapes.aim(mc.player, range);
         double gy = SkillShapes.ground(mc.world, at.x, at.y + 0.5, at.z) + 0.06;
-        double cx = mc.player.lastTickPosX + (mc.player.posX - mc.player.lastTickPosX) * pt;
-        double cy = mc.player.lastTickPosY + (mc.player.posY - mc.player.lastTickPosY) * pt;
-        double cz = mc.player.lastTickPosZ + (mc.player.posZ - mc.player.lastTickPosZ) * pt;
-        int rgb = rgbOf(s);
-        net.minecraft.client.renderer.GlStateManager.pushMatrix();
-        net.minecraft.client.renderer.GlStateManager.disableTexture2D();
-        net.minecraft.client.renderer.GlStateManager.disableLighting();
-        net.minecraft.client.renderer.GlStateManager.enableBlend();
-        net.minecraft.client.renderer.GlStateManager.disableCull();
-        org.lwjgl.opengl.GL11.glLineWidth(2.5F);
-        net.minecraft.client.renderer.Tessellator t = net.minecraft.client.renderer.Tessellator.getInstance();
-        net.minecraft.client.renderer.BufferBuilder b = t.getBuffer();
-        float cr = (rgb >> 16 & 255) / 255F, cg = (rgb >> 8 & 255) / 255F, cb = (rgb & 255) / 255F;
-        float pulse = 0.55F + 0.35F * charge();
-        double rr = r * (0.85 + 0.15 * charge());
-        b.begin(org.lwjgl.opengl.GL11.GL_LINE_LOOP, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_COLOR);
-        for (int k = 0; k < 48; k++) {
-            double a = k * Math.PI * 2 / 48;
+        double cx = mc.player.lastTickPosX + (mc.player.posX - mc.player.lastTickPosX) * (double)pt;
+        double cy = mc.player.lastTickPosY + (mc.player.posY - mc.player.lastTickPosY) * (double)pt;
+        double cz = mc.player.lastTickPosZ + (mc.player.posZ - mc.player.lastTickPosZ) * (double)pt;
+        int rgb = SpellKeys.rgbOf(s);
+        GlStateManager.pushMatrix();
+        GlStateManager.disableTexture2D();
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        GlStateManager.disableCull();
+        GL11.glLineWidth((float)2.5f);
+        Tessellator t = Tessellator.getInstance();
+        BufferBuilder b = t.getBuffer();
+        float cr = (float)(rgb >> 16 & 0xFF) / 255.0f;
+        float cg = (float)(rgb >> 8 & 0xFF) / 255.0f;
+        float cb = (float)(rgb & 0xFF) / 255.0f;
+        float pulse = 0.55f + 0.35f * SpellKeys.charge();
+        double rr = r * (0.85 + 0.15 * (double)SpellKeys.charge());
+        b.begin(2, DefaultVertexFormats.POSITION_COLOR);
+        for (k = 0; k < 48; ++k) {
+            a = (double)k * Math.PI * 2.0 / 48.0;
             b.pos(at.x + Math.cos(a) * rr - cx, gy - cy, at.z + Math.sin(a) * rr - cz).color(cr, cg, cb, pulse).endVertex();
         }
         t.draw();
-        b.begin(org.lwjgl.opengl.GL11.GL_TRIANGLE_FAN, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_COLOR);
-        b.pos(at.x - cx, gy - cy, at.z - cz).color(cr, cg, cb, 0.18F).endVertex();
-        for (int k = 0; k <= 48; k++) {
-            double a = k * Math.PI * 2 / 48;
-            b.pos(at.x + Math.cos(a) * rr - cx, gy - cy, at.z + Math.sin(a) * rr - cz).color(cr, cg, cb, 0.05F).endVertex();
+        b.begin(6, DefaultVertexFormats.POSITION_COLOR);
+        b.pos(at.x - cx, gy - cy, at.z - cz).color(cr, cg, cb, 0.18f).endVertex();
+        for (k = 0; k <= 48; ++k) {
+            a = (double)k * Math.PI * 2.0 / 48.0;
+            b.pos(at.x + Math.cos(a) * rr - cx, gy - cy, at.z + Math.sin(a) * rr - cz).color(cr, cg, cb, 0.05f).endVertex();
         }
         t.draw();
-        org.lwjgl.opengl.GL11.glLineWidth(1F);
-        net.minecraft.client.renderer.GlStateManager.resetColor();
-        net.minecraft.client.renderer.GlStateManager.disableBlend();
-        net.minecraft.client.renderer.GlStateManager.enableLighting();
-        net.minecraft.client.renderer.GlStateManager.enableCull();
-        net.minecraft.client.renderer.GlStateManager.enableTexture2D();
-        net.minecraft.client.renderer.GlStateManager.popMatrix();
+        GL11.glLineWidth((float)1.0f);
+        GlStateManager.resetColor();
+        GlStateManager.disableBlend();
+        GlStateManager.enableLighting();
+        GlStateManager.enableCull();
+        GlStateManager.enableTexture2D();
+        GlStateManager.popMatrix();
+    }
+
+    static {
+        lastCast = -1000L;
+        vDownTick = -1L;
+        chargeSlot = -1;
+        activeSlot = 0;
     }
 }
+
