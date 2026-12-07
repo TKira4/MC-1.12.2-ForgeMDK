@@ -42,6 +42,9 @@ extends Block {
         if (p.capabilities.isCreativeMode) {
             return true;
         }
+        if (target == ModItems.EXCHANGE && !p.world.isRemote && EntityClanNPC.merchantNear(p, r)) {
+            return true;
+        }
         BlockPos c = p.getPosition();
         for (int dx = -r; dx <= r; ++dx) {
             for (int dy = -r; dy <= r; ++dy) {
@@ -62,6 +65,9 @@ extends Block {
                 return true;
             }
             SkillNet.NET.sendTo(new SkillNet.MsgOpen(this.kind, this.kind == 1 ? Shop.json : (this.kind == 3 ? Econ.state(p) : "")), (EntityPlayerMP)p);
+            if (this.kind == 3) {
+                Clans.opened((EntityPlayerMP)p, pos);
+            }
             if (this.kind == 1) {
                 Econ.sendState((EntityPlayerMP)p);
             }

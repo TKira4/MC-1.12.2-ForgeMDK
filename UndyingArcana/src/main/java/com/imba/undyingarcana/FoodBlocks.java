@@ -443,26 +443,44 @@ public final class FoodBlocks {
     implements IInventory,
     ITickable {
         private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
+        /** World time last counted, and time owed to the food (less than one 6000-tick step). */
+        long last, credit;
 
         public void update() {
             if (this.world == null || this.world.isRemote || this.world.getTotalWorldTime() % 8000L != 3L) {
                 return;
             }
-            long now = this.world.getTotalWorldTime();
-            boolean changed = false;
+            this.preserve(this.world.getTotalWorldTime());
+        }
+
+        /**
+         * Food inside ages at a quarter speed: every 8000 ticks it gets 6000 back. Counted from the last visit,
+         * so the box keeps working while its chunk is unloaded. Steps of 6000 keep stacks merging with fresh food.
+         */
+        void preserve(long now) {
+            if (this.last <= 0L || this.last > now) {
+                this.last = now;
+                this.markDirty();
+                return;
+            }
+            this.credit += (now - this.last) * 3L / 4L;
+            this.last = now;
+            int steps = (int) Math.min(10000L, this.credit / 6000L);
+            this.credit -= steps * 6000L;
+            this.markDirty();
+            if (steps <= 0) {
+                return;
+            }
             for (int i = 0; i < this.items.size(); ++i) {
                 ItemStack s = this.items.get(i);
                 long lf = Food.life(s);
                 if (s.isEmpty() || lf <= 0L) continue;
                 if (!s.hasTagCompound() || !s.getTagCompound().hasKey("ua_bb")) {
+                    // first seen here: its clock starts now, nothing owed for the time before
                     Food.stamp(s, now, lf);
-                    changed = true;
+                    continue;
                 }
-                s.getTagCompound().setLong("ua_bb", s.getTagCompound().getLong("ua_bb") + 6000L);
-                changed = true;
-            }
-            if (changed) {
-                this.markDirty();
+                s.getTagCompound().setLong("ua_bb", s.getTagCompound().getLong("ua_bb") + steps * 6000L);
             }
         }
 
@@ -470,11 +488,15 @@ public final class FoodBlocks {
             super.readFromNBT(t);
             this.items = NonNullList.withSize(27, ItemStack.EMPTY);
             ItemStackHelper.loadAllItems((NBTTagCompound)t, this.items);
+            this.last = t.getLong("last");
+            this.credit = t.getLong("credit");
         }
 
         public NBTTagCompound writeToNBT(NBTTagCompound t) {
             super.writeToNBT(t);
             ItemStackHelper.saveAllItems((NBTTagCompound)t, this.items);
+            t.setLong("last", this.last);
+            t.setLong("credit", this.credit);
             return t;
         }
 
@@ -495,6 +517,10 @@ public final class FoodBlocks {
         }
 
         public ItemStack decrStackSize(int i, int n) {
+            if (this.world != null && !this.world.isRemote) {
+                // catch up first, so food taken right after the chunk loads gets its icebox time
+                this.preserve(this.world.getTotalWorldTime());
+            }
             ItemStack s = ItemStackHelper.getAndSplit(this.items, (int)i, (int)n);
             if (!s.isEmpty()) {
                 this.markDirty();
@@ -578,6 +604,7 @@ public final class FoodBlocks {
         public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side, float hx, float hy, float hz) {
             TileEntity te;
             if (!w.isRemote && (te = w.getTileEntity(pos)) instanceof TileIcebox) {
+                ((TileIcebox)te).preserve(w.getTotalWorldTime());
                 p.displayGUIChest((TileIcebox)te);
             }
             return true;

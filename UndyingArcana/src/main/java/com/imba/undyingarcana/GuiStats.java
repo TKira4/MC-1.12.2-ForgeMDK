@@ -47,6 +47,10 @@ extends GuiScreen {
     private final UiKit.Anim a = new UiKit.Anim();
     private final List<float[]> pops = new ArrayList<float[]>();
 
+    public static int keyCode() {
+        return key == null ? -1 : key.getKeyCode();
+    }
+
     public static void registerKey() {
         key = new KeyBinding("key.undyingarcana.stats", KeyConflictContext.IN_GAME, 37, "key.categories.undyingarcana");
         ClientRegistry.registerKeyBinding(key);
@@ -122,6 +126,11 @@ extends GuiScreen {
         if (UiKit.in(mx, my, this.x0 + 82, this.y0 + 6, 52, 14)) {
             UiKit.click();
             this.mc.displayGuiScreen(new GuiGuideBook(this, 4));
+            return;
+        }
+        if (UiKit.in(mx, my, this.x0 + 138, this.y0 + 6, 52, 14)) {
+            UiKit.click();
+            this.mc.displayGuiScreen(new GuiMartial(this));
             return;
         }
         int n = GuiStats.isShiftKeyDown() ? 5 : 1;
@@ -204,6 +213,8 @@ extends GuiScreen {
         GlStateManager.enableBlend();
         boolean gh = UiKit.in(mx, my, this.x0 + 82, this.y0 + 6, 52, 14);
         UiKit.button(this.fontRenderer, this.x0 + 82, this.y0 + 6, 52, 14, "Guide (U)", true, this.a.to("guidebtn", gh ? 1.0f : 0.0f, 20.0f), 0x66CCFF);
+        boolean martH = UiKit.in(mx, my, this.x0 + 138, this.y0 + 6, 52, 14);
+        UiKit.button(this.fontRenderer, this.x0 + 138, this.y0 + 6, 52, 14, "Martial", true, this.a.to("martialbtn", martH ? 1.0f : 0.0f, 20.0f), 0xE0A050);
         String coins = this.mc.player == null ? "0" : String.valueOf(Coins.count(this.mc.player));
         int cw = this.fontRenderer.getStringWidth(coins);
         UiKit.item(this.itemRender, new ItemStack(ModItems.SOUL_COIN), this.x0 + 372 - 30 - cw, this.y0 + 4);

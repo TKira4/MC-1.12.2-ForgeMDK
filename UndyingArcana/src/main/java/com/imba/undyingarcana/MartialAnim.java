@@ -74,6 +74,17 @@ public final class MartialAnim {
     private static final float[] SWEEP_POSE = MartialAnim.mod(STANCE, 0.0f, 0.4f, 1.0f, 0.0f, 2.0f, -0.4f, 3.0f, 0.0f, 4.0f, 0.6f, 5.0f, -0.4f, 6.0f, 0.0f, 7.0f, -0.6f, 8.0f, -1.4f, 10.0f, 0.0f, 11.0f, 0.2f);
     private static final Clip SWEEP = new Clip(-360.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.15f), SWEEP_POSE, Float.valueOf(0.8f), SWEEP_POSE, Float.valueOf(1.0f), STANCE);
     private static final Clip SKYDROP = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.1f), MartialAnim.mod(STANCE, 0.0f, 0.0f, 1.0f, 0.0f, 2.0f, -2.8f, 3.0f, 0.0f, 4.0f, 0.3f, 5.0f, -2.8f, 6.0f, 0.0f, 7.0f, -0.3f, 8.0f, 0.3f, 11.0f, 0.3f), Float.valueOf(0.55f), MartialAnim.mod(STANCE, 0.0f, 0.3f, 1.0f, 0.0f, 2.0f, -1.5f, 3.0f, 0.0f, 4.0f, 0.2f, 5.0f, -1.5f, 6.0f, 0.0f, 7.0f, -0.2f, 8.0f, -1.3f, 11.0f, -1.3f), Float.valueOf(0.65f), MartialAnim.mod(STANCE, 0.0f, 0.0f, 1.0f, 0.0f, 2.0f, -2.6f, 3.0f, 0.0f, 4.0f, 0.2f, 5.0f, -2.6f, 6.0f, 0.0f, 7.0f, -0.2f, 8.0f, 0.0f, 11.0f, 0.3f), Float.valueOf(0.85f), MartialAnim.mod(STANCE, 0.0f, 0.45f, 1.0f, 0.0f, 2.0f, -0.5f, 3.0f, 0.0f, 4.0f, 0.9f, 5.0f, -0.5f, 6.0f, 0.0f, 7.0f, -0.9f, 8.0f, -0.4f, 11.0f, 0.4f), Float.valueOf(1.0f), STANCE);
+    private static final Clip CLAW_R = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.3f), MartialAnim.mod(STANCE, 1.0f, 0.35f, 2.0f, -2.6f, 3.0f, 0.3f, 4.0f, 0.5f), Float.valueOf(0.6f), MartialAnim.mod(STANCE, 0.0f, 0.2f, 1.0f, -0.45f, 2.0f, -0.9f, 3.0f, -0.6f, 4.0f, -0.2f), Float.valueOf(1.0f), STANCE);
+    private static final Clip CLAW_L = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.3f), MartialAnim.mod(STANCE, 1.0f, -0.35f, 5.0f, -2.6f, 6.0f, -0.3f, 7.0f, -0.5f), Float.valueOf(0.6f), MartialAnim.mod(STANCE, 0.0f, 0.2f, 1.0f, 0.45f, 5.0f, -0.9f, 6.0f, 0.6f, 7.0f, 0.2f), Float.valueOf(1.0f), STANCE);
+    private static final Clip STONE_R = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.35f), MartialAnim.mod(STANCE, 1.0f, 0.6f, 2.0f, -0.6f, 3.0f, 0.4f), Float.valueOf(0.6f), MartialAnim.mod(STANCE, 0.0f, 0.3f, 1.0f, -0.55f, 2.0f, -1.65f, 3.0f, -0.1f, 11.0f, -0.5f), Float.valueOf(1.0f), STANCE);
+    private static final Clip STONE_L = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.35f), MartialAnim.mod(STANCE, 1.0f, -0.6f, 5.0f, -0.6f, 6.0f, -0.4f), Float.valueOf(0.6f), MartialAnim.mod(STANCE, 0.0f, 0.3f, 1.0f, 0.55f, 5.0f, -1.65f, 6.0f, 0.1f, 8.0f, -0.5f), Float.valueOf(1.0f), STANCE);
+    private static final Clip PALM = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.3f), MartialAnim.mod(STANCE, 0.0f, -0.1f, 2.0f, -0.9f, 3.0f, 0.2f, 5.0f, -0.9f, 6.0f, -0.2f), Float.valueOf(0.55f), MartialAnim.mod(STANCE, 0.0f, 0.25f, 2.0f, -1.55f, 3.0f, -0.25f, 5.0f, -1.55f, 6.0f, 0.25f), Float.valueOf(1.0f), STANCE);
+    private static final Clip ARC_R = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.3f), MartialAnim.mod(STANCE, 1.0f, -0.2f, 2.0f, -0.8f, 5.0f, -1.6f), Float.valueOf(0.55f), MartialAnim.mod(STANCE, 1.0f, 0.3f, 2.0f, -2.1f, 3.0f, -0.1f, 5.0f, -0.4f), Float.valueOf(1.0f), STANCE);
+    private static final Clip ARC_L = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.3f), MartialAnim.mod(STANCE, 1.0f, 0.2f, 5.0f, -0.8f, 2.0f, -1.6f), Float.valueOf(0.55f), MartialAnim.mod(STANCE, 1.0f, -0.3f, 5.0f, -2.1f, 6.0f, 0.1f, 2.0f, -0.4f), Float.valueOf(1.0f), STANCE);
+    private static final Clip REND = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.3f), MartialAnim.mod(STANCE, 2.0f, -2.7f, 4.0f, 0.4f, 5.0f, -2.7f, 7.0f, -0.4f, 0.0f, -0.15f), Float.valueOf(0.55f), MartialAnim.mod(STANCE, 0.0f, 0.35f, 2.0f, -0.6f, 3.0f, -0.6f, 5.0f, -0.6f, 6.0f, 0.6f), Float.valueOf(0.8f), MartialAnim.mod(STANCE, 0.0f, 0.3f, 2.0f, -0.5f, 3.0f, -0.7f, 5.0f, -0.5f, 6.0f, 0.7f), Float.valueOf(1.0f), STANCE);
+    private static final Clip SLAM = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.35f), MartialAnim.mod(STANCE, 0.0f, -0.2f, 2.0f, -3.0f, 5.0f, -3.0f), Float.valueOf(0.6f), MartialAnim.mod(STANCE, 0.0f, 0.6f, 2.0f, -0.9f, 5.0f, -0.9f, 8.0f, -0.4f, 11.0f, 0.3f), Float.valueOf(0.8f), MartialAnim.mod(STANCE, 0.0f, 0.6f, 2.0f, -0.8f, 5.0f, -0.8f, 8.0f, -0.4f, 11.0f, 0.3f), Float.valueOf(1.0f), STANCE);
+    private static final Clip BLAST = new Clip(0.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.25f), MartialAnim.mod(STANCE, 0.0f, -0.15f, 2.0f, -0.7f, 5.0f, -0.7f), Float.valueOf(0.5f), MartialAnim.mod(STANCE, 0.0f, 0.35f, 2.0f, -1.6f, 3.0f, -0.2f, 5.0f, -1.6f, 6.0f, 0.2f, 8.0f, -0.9f, 11.0f, 0.4f), Float.valueOf(0.8f), MartialAnim.mod(STANCE, 0.0f, 0.35f, 2.0f, -1.6f, 3.0f, -0.2f, 5.0f, -1.6f, 6.0f, 0.2f, 8.0f, -0.9f, 11.0f, 0.4f), Float.valueOf(1.0f), STANCE);
+    private static final Clip BURST = new Clip(360.0f, Float.valueOf(0.0f), STANCE, Float.valueOf(0.2f), MartialAnim.mod(STANCE, 0.0f, -0.2f, 2.0f, -0.3f, 4.0f, 2.4f, 5.0f, -0.3f, 7.0f, -2.4f), Float.valueOf(0.8f), MartialAnim.mod(STANCE, 0.0f, -0.2f, 2.0f, -0.3f, 4.0f, 2.4f, 5.0f, -0.3f, 7.0f, -2.4f), Float.valueOf(1.0f), STANCE);
     private static final Map<Integer, St> STATE;
     private static World lastWorld;
     private static final float GUARD_TICKS = 100.0f;
@@ -122,6 +133,18 @@ public final class MartialAnim {
             }
             case 8: {
                 return SKYDROP;
+            }
+            case 10: {
+                return REND;
+            }
+            case 11: {
+                return SLAM;
+            }
+            case 12: {
+                return BLAST;
+            }
+            case 13: {
+                return BURST;
             }
         }
         return null;
@@ -208,9 +231,15 @@ public final class MartialAnim {
             s.pose = -1;
         }
         if (swing > 0.0f) {
-            boolean kick;
-            boolean bl = kick = s.style == 1;
-            Clip c = kick ? (s.left ? KICK_L : KICK_R) : (s.left ? JAB_L : JAB_R);
+            Clip c;
+            switch (s.style) {
+                case 1: c = s.left ? KICK_L : KICK_R; break;
+                case 2: c = s.left ? CLAW_L : CLAW_R; break;
+                case 3: c = s.left ? STONE_L : STONE_R; break;
+                case 4: c = PALM; break;
+                case 5: c = s.left ? ARC_L : ARC_R; break;
+                default: c = s.left ? JAB_L : JAB_R;
+            }
             return new Object[]{c, Float.valueOf(swing)};
         }
         return null;

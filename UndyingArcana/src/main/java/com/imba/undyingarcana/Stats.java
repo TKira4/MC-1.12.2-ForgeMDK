@@ -51,7 +51,6 @@ import net.minecraft.world.World;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.world.WorldEvent;
-import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
@@ -226,6 +225,13 @@ public final class Stats {
         if (!Stats.on(p.world)) {
             return;
         }
+        if (op == 3 || op == 4) {
+            if (op == 4) {
+                Martial.quickSwitch(p, stat);
+            }
+            SkillNet.NET.sendTo(new SkillNet.MsgMartial(Martial.view(p)), p);
+            return;
+        }
         NBTTagCompound d = Stats.data(p);
         if (op == 2) {
             int spent = 0;
@@ -379,7 +385,7 @@ public final class Stats {
         }
         GameRules r = w.getGameRules();
         if (!r.hasRule(RULE)) {
-            r.addGameRule(RULE, Loader.isModLoaded("reskillable") ? "false" : "true", GameRules.ValueType.BOOLEAN_VALUE);
+            r.addGameRule(RULE, "true", GameRules.ValueType.BOOLEAN_VALUE);
         }
         if (!r.hasRule(RULE_XP)) {
             r.addGameRule(RULE_XP, "100", GameRules.ValueType.NUMERICAL_VALUE);

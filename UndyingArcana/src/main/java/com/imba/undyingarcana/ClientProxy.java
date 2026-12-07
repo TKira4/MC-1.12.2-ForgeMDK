@@ -64,6 +64,9 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new SpellKeys());
         MinecraftForge.EVENT_BUS.register(new SpellWheel());
         MinecraftForge.EVENT_BUS.register(new PowerHud());
+        MinecraftForge.EVENT_BUS.register(new AllyHud());
+        GuiMartial.registerKey();
+        MinecraftForge.EVENT_BUS.register(new GuiMartial.Keys());
         MinecraftForge.EVENT_BUS.register(new CombatClient());
         MinecraftForge.EVENT_BUS.register(new LockOnClient());
         MinecraftForge.EVENT_BUS.register(new SurvivalClient());
@@ -128,6 +131,28 @@ extends CommonProxy {
     @Override
     public void onOpen(SkillNet.MsgOpen msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> Minecraft.getMinecraft().displayGuiScreen(msg.kind == 2 ? new GuiGrimoire() : (msg.kind == 0 ? new GuiJeweler() : (msg.kind == 3 ? new GuiShrine(msg.json) : (msg.kind == 4 ? new GuiForge() : new GuiShop(msg.json))))));
+    }
+
+    @Override
+    public void onAllyHud(String json) {
+        Minecraft.getMinecraft().addScheduledTask(() -> AllyHud.set(json));
+    }
+
+    @Override
+    public void onMartial(String json) {
+        Minecraft.getMinecraft().addScheduledTask(() -> GuiMartial.set(json));
+    }
+
+    @Override
+    public void onClan(SkillNet.MsgClan msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            GuiScreen s = Minecraft.getMinecraft().currentScreen;
+            if (s instanceof GuiShrine) {
+                ((GuiShrine)s).clan(msg.json);
+            } else {
+                GuiShrine.pendingClan = msg.json;
+            }
+        });
     }
 
     @Override

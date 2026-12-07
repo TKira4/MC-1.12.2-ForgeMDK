@@ -177,7 +177,7 @@ public final class Quests {
     public static void onWorldLoad(WorldEvent.Load e) {
         World w = e.getWorld();
         if (!w.isRemote && w.provider.getDimension() == 0 && !w.getGameRules().hasRule(RULE)) {
-            w.getGameRules().addGameRule(RULE, Loader.isModLoaded("betterquesting") ? "false" : "true", GameRules.ValueType.BOOLEAN_VALUE);
+            w.getGameRules().addGameRule(RULE, "true", GameRules.ValueType.BOOLEAN_VALUE);
         }
     }
 

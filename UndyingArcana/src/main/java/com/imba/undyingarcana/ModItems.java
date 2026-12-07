@@ -64,6 +64,7 @@ public final class ModItems {
     public static final String[] SKILLS = new String[]{"attack", "defense", "archery", "magic", "agility", "mining", "gathering", "farming", "building"};
     public static final List<Item> ALL = new ArrayList<Item>();
     public static Item TAB_ICON;
+    public static Item BOSS_COMPASS;
     public static Block RELIC_ALTAR;
     public static Block JEWELER;
     public static Block EXCHANGE;
@@ -253,6 +254,11 @@ public final class ModItems {
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntitySkillArrow.class).id(new ResourceLocation("undyingarcana", "skill_arrow"), 10).name("undyingarcana.skill_arrow").tracker(64, 20, true).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityUAZombie.class).id(new ResourceLocation("undyingarcana", "zombie"), 11).name("undyingarcana.zombie").tracker(80, 3, true).egg(6062154, 7213586).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityAcidSpit.class).id(new ResourceLocation("undyingarcana", "acid_spit"), 12).name("undyingarcana.acid_spit").tracker(64, 10, true).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityClanNPC.class).id(new ResourceLocation("undyingarcana", "clan_npc"), 14).name("undyingarcana.clan_npc").tracker(80, 3, true).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityBandit.class).id(new ResourceLocation("undyingarcana", "bandit"), 15).name("undyingarcana.bandit").tracker(80, 3, true).egg(0x5A3A22, 0xA02020).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityFaction.class).id(new ResourceLocation("undyingarcana", "faction_mob"), 17).name("undyingarcana.faction_mob").tracker(80, 3, true).egg(0x3A2050, 0x9A60C0).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityWraith.class).id(new ResourceLocation("undyingarcana", "wraith"), 18).name("undyingarcana.wraith").tracker(80, 3, true).egg(0x202838, 0x8090B0).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityMercenary.class).id(new ResourceLocation("undyingarcana", "mercenary"), 16).name("undyingarcana.mercenary").tracker(80, 3, true).egg(0x6B4A2A, 0xC0C0C0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityArcanist.class).id(new ResourceLocation("undyingarcana", "arcanist"), 13).name("undyingarcana.arcanist").tracker(80, 3, true).egg(4071016, 13469695).spawn(EnumCreatureType.MONSTER, 6, 1, 1, EntityArcanist.spawnBiomes()).build());
     }
 
@@ -288,6 +294,11 @@ public final class ModItems {
         SurvivalItems.register(ALL);
         Relics.register(ALL);
         Martial.register(ALL);
+        BOSS_COMPASS = new ItemBossCompass();
+        BOSS_COMPASS.setRegistryName("undyingarcana", "boss_compass");
+        BOSS_COMPASS.setUnlocalizedName("undyingarcana.boss_compass");
+        BOSS_COMPASS.setCreativeTab(UndyingArcana.TAB);
+        ALL.add(BOSS_COMPASS);
         Econ.register(ALL);
         Food.register(ALL);
         FoodBlocks.registerItems(ALL);

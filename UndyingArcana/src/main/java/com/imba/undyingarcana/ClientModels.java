@@ -68,6 +68,11 @@ public final class ClientModels {
         RenderingRegistry.registerEntityRenderingHandler(EntitySkillBolt.class, RenderSkillBolt::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityUAZombie.class, RenderUAZombie::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityArcanist.class, RenderArcanist::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityClanNPC.class, RenderClanNPC::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityBandit.class, RenderBandit<EntityBandit>::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityMercenary.class, RenderBandit<EntityMercenary>::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityFaction.class, RenderFaction::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityWraith.class, RenderFaction.Wraith::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityAcidSpit.class, m -> new RenderSnowball<EntityAcidSpit>(m, Items.SLIME_BALL, Minecraft.getMinecraft().getRenderItem()){
 
             @Override

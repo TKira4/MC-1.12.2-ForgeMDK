@@ -61,6 +61,10 @@ public final class SkillNet {
         NET.registerMessage(EconHandler.class, MsgEcon.class, 20, Side.CLIENT);
         NET.registerMessage(EconActHandler.class, MsgEconAct.class, 21, Side.SERVER);
         NET.registerMessage(PoseHandler.class, MsgPose.class, 22, Side.CLIENT);
+        NET.registerMessage(ClanHandler.class, MsgClan.class, 23, Side.CLIENT);
+        NET.registerMessage(ClanActHandler.class, MsgClanAct.class, 24, Side.SERVER);
+        NET.registerMessage(AllyHudHandler.class, MsgAllyHud.class, 25, Side.CLIENT);
+        NET.registerMessage(MartialHandler.class, MsgMartial.class, 26, Side.CLIENT);
     }
 
     public static class WeaveSaveHandler
@@ -175,6 +179,142 @@ public final class SkillNet {
             EntityPlayerMP p = ctx.getServerHandler().player;
             p.getServerWorld().addScheduledTask(() -> Econ.act(p, msg.op, msg.a, msg.b));
             return null;
+        }
+    }
+
+    public static class ClanHandler
+    implements IMessageHandler<MsgClan, IMessage> {
+        @Override
+        public IMessage onMessage(MsgClan msg, MessageContext ctx) {
+            UndyingArcana.proxy.onClan(msg);
+            return null;
+        }
+    }
+
+    public static class MsgClan
+    implements IMessage {
+        public String json = "";
+
+        public MsgClan() {
+        }
+
+        public MsgClan(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class MartialHandler
+    implements IMessageHandler<MsgMartial, IMessage> {
+        @Override
+        public IMessage onMessage(MsgMartial msg, MessageContext ctx) {
+            UndyingArcana.proxy.onMartial(msg.json);
+            return null;
+        }
+    }
+
+    public static class MsgMartial
+    implements IMessage {
+        public String json = "";
+
+        public MsgMartial() {
+        }
+
+        public MsgMartial(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class AllyHudHandler
+    implements IMessageHandler<MsgAllyHud, IMessage> {
+        @Override
+        public IMessage onMessage(MsgAllyHud msg, MessageContext ctx) {
+            UndyingArcana.proxy.onAllyHud(msg.json);
+            return null;
+        }
+    }
+
+    public static class MsgAllyHud
+    implements IMessage {
+        public String json = "";
+
+        public MsgAllyHud() {
+        }
+
+        public MsgAllyHud(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class ClanActHandler
+    implements IMessageHandler<MsgClanAct, IMessage> {
+        @Override
+        public IMessage onMessage(MsgClanAct msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> Clans.act(p, msg.op, msg.a, msg.s));
+            return null;
+        }
+    }
+
+    public static class MsgClanAct
+    implements IMessage {
+        public int op;
+        public int a;
+        public String s = "";
+
+        public MsgClanAct() {
+        }
+
+        public MsgClanAct(int op, int a, String s) {
+            this.op = op;
+            this.a = a;
+            this.s = s == null ? "" : s;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.op = buf.readByte();
+            this.a = buf.readInt();
+            this.s = ByteBufUtils.readUTF8String(buf);
+            if (this.s.length() > 64) {
+                this.s = this.s.substring(0, 64);
+            }
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.op);
+            buf.writeInt(this.a);
+            ByteBufUtils.writeUTF8String(buf, this.s);
         }
     }
 

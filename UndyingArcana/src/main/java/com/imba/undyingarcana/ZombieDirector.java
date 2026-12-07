@@ -44,7 +44,6 @@ import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
-import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
@@ -78,13 +77,12 @@ public final class ZombieDirector {
 
     @SubscribeEvent
     public static void onWorldLoad(WorldEvent.Load e) {
-        String def;
         World w = e.getWorld();
         if (w.isRemote || w.provider.getDimension() != 0) {
             return;
         }
         GameRules r = w.getGameRules();
-        String string = def = Loader.isModLoaded("bloodmoon") ? "false" : "true";
+        String def = "true";
         if (!r.hasRule(RULE_ON)) {
             r.addGameRule(RULE_ON, def, GameRules.ValueType.BOOLEAN_VALUE);
         }
@@ -140,12 +138,13 @@ public final class ZombieDirector {
             st.warlordDay = day;
             st.markDirty();
         }
-        if ((all = w.getEntities(EntityUAZombie.class, z -> z != null && z.isEntityAlive())).size() >= 250) {
+        Balance.Config bc = Balance.get();
+        if ((all = w.getEntities(EntityUAZombie.class, z -> z != null && z.isEntityAlive())).size() >= bc.zombieCap) {
             return;
         }
         boolean night = ZombieDirector.isNight(w);
         long week = EntityUAZombie.week(w);
-        int budget = 250 - all.size();
+        int budget = bc.zombieCap - all.size();
         for (EntityPlayer p : w.playerEntities) {
             if (p.isCreative() || p.isSpectator() || !p.isEntityAlive() || budget <= 0) continue;
             int near = 0;
@@ -155,8 +154,8 @@ public final class ZombieDirector {
                 if (!(dx * dx + dz * dz < 4096.0)) continue;
                 ++near;
             }
-            int target = bm ? (int)Math.min(48L, 36L + 2L * week) : (night ? (int)Math.min(40L, 12L + 3L * week) : (int)Math.min(10L, 3L + week));
-            if (near >= (target = Math.min(target, 60))) continue;
+            int target = bm ? bc.bloodMoon.at(week) : (night ? bc.night.at(week) : bc.day.at(week));
+            if (near >= (target = Math.min(target, bc.perPlayerCap))) continue;
             if (w.rand.nextFloat() > (bm ? 1.0f : 0.5f)) continue;
             budget -= ZombieDirector.spawnGroup(w, p, Math.min(Math.min(target - near, budget), bm ? 6 : 4), night, bm, week);
         }
@@ -292,6 +291,9 @@ public final class ZombieDirector {
     }
 
     private static boolean open(World w, BlockPos pos, int h, boolean night, boolean bm) {
+        if (Clans.blocksSpawn(w, pos, bm)) {
+            return false;
+        }
         IBlockState below = w.getBlockState(pos.down());
         if (!below.isSideSolid(w, pos.down(), EnumFacing.UP) || below.getMaterial().isLiquid()) {
             return false;
@@ -314,7 +316,8 @@ public final class ZombieDirector {
     }
 
     static int eliteAffixes(World w, long week) {
-        float chance = Math.min(0.12f, 0.03f + 0.01f * (float)week);
+        Balance.Config bc = Balance.get();
+        float chance = Math.min(bc.eliteMax, bc.eliteBase + bc.elitePerWeek * (float)week);
         if (w.rand.nextFloat() >= chance) {
             return 0;
         }
@@ -328,6 +331,7 @@ public final class ZombieDirector {
     public static EntityUAZombie spawn(World w, ZType t, BlockPos pos, int affixes, boolean night, boolean bm, EntityLivingBase target) {
         EntityUAZombie z = new EntityUAZombie(w);
         z.setLocationAndAngles((double)pos.getX() + 0.5, pos.getY(), (double)pos.getZ() + 0.5, w.rand.nextFloat() * 360.0f, 0.0f);
+        z.setVariant(BiomeZombies.roll(w, pos));
         z.setup(t, affixes, night, bm);
         if (bm && target != null) {
             z.setAttackTarget(target);
@@ -476,7 +480,7 @@ public final class ZombieDirector {
                         by[n] = by[n] + 1;
                         elites += z2.isElite() ? 1 : 0;
                     }
-                    StringBuilder sb = new StringBuilder("\u00a7eZombies: " + all.size() + "/" + 250 + " (elites " + elites + ")\u00a77 ");
+                    StringBuilder sb = new StringBuilder("\u00a7eZombies: " + all.size() + "/" + Balance.get().zombieCap + " (elites " + elites + ")\u00a77 ");
                     for (ZType t : ZType.values()) {
                         if (by[t.ordinal()] <= 0) continue;
                         sb.append(t.display()).append(' ').append(by[t.ordinal()]).append("  ");

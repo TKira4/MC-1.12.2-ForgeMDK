@@ -2,7 +2,7 @@
   {
     "modid": "undyingarcana",
     "name": "Undying Arcana",
-    "description": "Undying Arcana: zombie apocalypse with Arcane Odyssey style builds, magic, weapon skills, jewels and an undead horde. Made for the Zombie Angry pack.",
+    "description": "Undying Arcana: zombie apocalypse with Arcane Odyssey style builds, magic, weapon skills, jewels and an undead horde.",
     "version": "${version}",
     "mcversion": "${mcversion}",
     "url": "",

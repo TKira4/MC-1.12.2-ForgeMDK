@@ -35,12 +35,17 @@ extends RenderLiving<EntityUAZombie> {
         this.mainModel = this.models[t.ordinal()];
         this.shadowSize = 0.5f * t.scale;
         super.doRender(e, x, y, z, yaw, partialTicks);
+        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
     @Override
     protected void preRenderCallback(EntityUAZombie e, float partialTicks) {
         float s = e.type().scale;
         GlStateManager.scale((float)s, (float)s, (float)s);
+        int tint = BiomeZombies.TINT[e.variant()];
+        if (tint != 0xFFFFFF) {
+            GlStateManager.color((tint >> 16 & 0xFF) / 255.0f, (tint >> 8 & 0xFF) / 255.0f, (tint & 0xFF) / 255.0f, 1.0f);
+        }
     }
 
     @Override

@@ -66,6 +66,7 @@ extends EntityMob {
     private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Integer> ANIM_START = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_DUR = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
+    private static final DataParameter<Byte> VARIANT = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
     public static final int SHIELDED = 1;
     public static final int SWIFT = 2;
     public static final int VAMPIRIC = 4;
@@ -89,6 +90,8 @@ extends EntityMob {
     private double lastX;
     private double lastZ;
     int stuck;
+    boolean sieging;
+    BlockPos siegePos;
 
     public EntityUAZombie(World w) {
         super(w);
@@ -103,6 +106,7 @@ extends EntityMob {
         this.dataManager.register(ANIM_STATE, (byte)0);
         this.dataManager.register(ANIM_START, 0);
         this.dataManager.register(ANIM_DUR, (byte)10);
+        this.dataManager.register(VARIANT, (byte)0);
     }
 
     public void playAnim(int state, int durationTicks) {
@@ -130,6 +134,15 @@ extends EntityMob {
         return ZType.of(((Byte)this.dataManager.get(TYPE)).byteValue());
     }
 
+    /** Biome form, see BiomeZombies. */
+    public int variant() {
+        return Math.max(0, Math.min(BiomeZombies.NAMES.length - 1, ((Byte)this.dataManager.get(VARIANT)).byteValue()));
+    }
+
+    public void setVariant(int v) {
+        this.dataManager.set(VARIANT, (byte)v);
+    }
+
     public int affixes() {
         return ((Byte)this.dataManager.get(AFFIX)).byteValue();
     }
@@ -144,6 +157,9 @@ extends EntityMob {
 
     public void notifyDataManagerChange(DataParameter<?> key) {
         super.notifyDataManagerChange(key);
+        if (VARIANT.equals(key)) {
+            this.isImmuneToFire = this.variant() == BiomeZombies.CINDER;
+        }
         if (TYPE.equals(key)) {
             ZType t = this.type();
             this.setSize(t.width, t.height);
@@ -172,9 +188,9 @@ extends EntityMob {
         this.scaled = true;
         ZType t = this.type();
         this.week = (int)EntityUAZombie.week(this.world);
-        double hp = t.health * (1.0 + 0.12 * (double)this.week) * (this.isElite() ? 2.0 : 1.0);
+        double hp = t.health * (1.0 + Balance.get().weeklyHealth * (double)this.week) * (this.isElite() ? 2.0 : 1.0);
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(hp);
-        this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(t.damage * (1.0 + 0.06 * (double)this.week) * (this.isElite() ? 1.3 : 1.0));
+        this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(t.damage * (1.0 + Balance.get().weeklyDamage * (double)this.week) * (this.isElite() ? 1.3 : 1.0));
         this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(t.speed * (this.has(2) ? 1.4 : 1.0));
         this.getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(Math.min(30.0, t.armor + Math.min(6.0, 0.5 * (double)this.week)));
         this.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS).setBaseValue(t.toughness);
@@ -190,6 +206,9 @@ extends EntityMob {
             for (int i = 0; i < AFFIX_NAMES.length; ++i) {
                 if ((this.affixes() & 1 << i) == 0) continue;
                 sb.append(AFFIX_NAMES[i]).append(' ');
+            }
+            if (this.variant() != 0) {
+                sb.append(BiomeZombies.NAMES[this.variant()]).append(' ');
             }
             this.setCustomNameTag(sb.append(t.display()).toString());
         }
@@ -210,6 +229,7 @@ extends EntityMob {
     protected void initEntityAI() {
         this.tasks.addTask(0, new EntityAISwimming(this));
         this.tasks.addTask(1, new AIBreakThrough(this));
+        this.tasks.addTask(1, new AISiege(this));
         this.tasks.addTask(2, new EntityAIAttackMelee(this, 1.0, false));
         this.tasks.addTask(4, new AIInvestigate(this));
         this.tasks.addTask(7, new EntityAIWanderAvoidWater(this, 0.8));
@@ -218,6 +238,11 @@ extends EntityMob {
         this.targetTasks.addTask(1, new EntityAIHurtByTarget((EntityCreature)this, true, new Class[0]));
         this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<EntityPlayer>((EntityCreature)this, EntityPlayer.class, true));
         this.targetTasks.addTask(3, new EntityAINearestAttackableTarget<EntityVillager>((EntityCreature)this, EntityVillager.class, false));
+        this.targetTasks.addTask(3, new EntityAINearestAttackableTarget<EntityClanNPC>((EntityCreature)this, EntityClanNPC.class, true));
+    }
+
+    boolean isMovementBlockedPublic() {
+        return this.isMovementBlocked();
     }
 
     protected boolean isMovementBlocked() {
@@ -242,7 +267,7 @@ extends EntityMob {
             double d = this.nearSq = p == null ? Double.MAX_VALUE : this.getDistanceSq(p);
             if (this.ticksExisted % 20 == 0) {
                 double moved = (this.posX - this.lastX) * (this.posX - this.lastX) + (this.posZ - this.lastZ) * (this.posZ - this.lastZ);
-                this.stuck = this.getAttackTarget() != null && moved < 0.04 ? this.stuck + 1 : 0;
+                this.stuck = (this.getAttackTarget() != null || this.sieging) && moved < 0.04 ? this.stuck + 1 : 0;
                 this.lastX = this.posX;
                 this.lastZ = this.posZ;
                 this.directorRules();
@@ -263,7 +288,7 @@ extends EntityMob {
             return;
         }
         long t = this.world.getWorldTime() % 24000L;
-        if (t < 12000L && this.world.canSeeSky(new BlockPos(this.posX, this.posY + (double)this.getEyeHeight(), this.posZ))) {
+        if (t < 12000L && this.variant() != BiomeZombies.HUSK && !this.isImmuneToFire() && this.world.canSeeSky(new BlockPos(this.posX, this.posY + (double)this.getEyeHeight(), this.posZ))) {
             this.setFire(8);
             if (this.nearSq > 576.0 && this.rand.nextInt(10) == 0) {
                 this.setDead();
@@ -429,6 +454,7 @@ extends EntityMob {
         if (!hit || !(target instanceof EntityLivingBase)) {
             return hit;
         }
+        BiomeZombies.onHit(this, (EntityLivingBase)target);
         if (this.has(4)) {
             this.heal((float)this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * 0.4f);
             Fx.at(this.world, 18, 9, this.posX, this.posY + (double)this.height * 0.6, this.posZ, 0.6);
@@ -447,6 +473,9 @@ extends EntityMob {
     public boolean attackEntityFrom(DamageSource source, float amount) {
         if (!this.world.isRemote && source.getTrueSource() != null) {
             this.lastHurt = this.world.getTotalWorldTime();
+        }
+        if (this.variant() == BiomeZombies.FROST && source.isFireDamage()) {
+            amount *= 1.5f;
         }
         return super.attackEntityFrom(source, amount);
     }
@@ -474,33 +503,15 @@ extends EntityMob {
     }
 
     protected void dropLoot(boolean wasRecentlyHit, int looting, DamageSource source) {
-        int[] c;
         if (this.owner != null || !wasRecentlyHit) {
             return;
         }
-        switch (this.type()) {
-            case BRUTE: {
-                c = new int[]{35, 10, 3, 1, 8};
-                break;
-            }
-            case ARMORED: {
-                c = new int[]{35, 10, 3, 1, 5};
-                break;
-            }
-            case NECROMANCER: {
-                c = new int[]{60, 20, 6, 3, 20};
-                break;
-            }
-            case SCREAMER: 
-            case SPITTER: 
-            case BLOATER: {
-                c = new int[]{18, 5, 1, 0, 1};
-                break;
-            }
-            default: {
-                c = new int[]{10, 3, 0, 0, 0};
-            }
+        if (this.variant() != 0) {
+            Loot.roll(BiomeZombies.TABLES[this.variant()], this, looting);
         }
+        Loot.Rates lr = Loot.zombie(this.type());
+        int[] c = new int[]{lr.supply, lr.reagents, lr.gem, lr.scroll, lr.shard};
+        int eb = Loot.cfg.eliteBonus;
         boolean gunner = EntityUAZombie.hasGun(source.getTrueSource());
         int rolls = this.isElite() ? 2 : 1;
         for (int i = 0; i < rolls; ++i) {
@@ -513,10 +524,10 @@ extends EntityMob {
             if (this.roll(c[2], looting)) {
                 this.drop(Coins.randomGem(this.rand));
             }
-            if (this.roll(c[3] + (this.isElite() ? 2 : 0), looting)) {
+            if (this.roll(c[3] + (this.isElite() ? eb : 0), looting)) {
                 this.drop(Jewelry.ItemEnchantScroll.of(this.rand.nextInt(22), 1));
             }
-            if (!this.roll(c[4] + (this.isElite() ? 2 : 0), 0)) continue;
+            if (!this.roll(c[4] + (this.isElite() ? eb : 0), 0)) continue;
             this.drop(new ItemStack(ModItems.RELIC_SHARD));
         }
     }
@@ -569,7 +580,7 @@ extends EntityMob {
     }
 
     public String getName() {
-        return this.hasCustomName() ? this.getCustomNameTag() : this.type().display();
+        return this.hasCustomName() ? this.getCustomNameTag() : (this.variant() != 0 ? BiomeZombies.NAMES[this.variant()] + " " : "") + this.type().display();
     }
 
     public EnumCreatureAttribute getCreatureAttribute() {
@@ -600,6 +611,7 @@ extends EntityMob {
         super.writeEntityToNBT(tag);
         tag.setString("UAType", this.type().id());
         tag.setByte("UAAffix", (byte)this.affixes());
+        tag.setByte("UAVariant", (byte)this.variant());
         tag.setBoolean("UANight", this.night);
         tag.setBoolean("UABloodMoon", this.bloodMoon);
         tag.setBoolean("UAScaled", this.scaled);
@@ -616,6 +628,7 @@ extends EntityMob {
         ZType t = ZType.byId(tag.getString("UAType"));
         this.dataManager.set(TYPE, (byte)(t == null ? 0 : t.ordinal()));
         this.dataManager.set(AFFIX, tag.getByte("UAAffix"));
+        this.dataManager.set(VARIANT, tag.getByte("UAVariant"));
         this.night = tag.getBoolean("UANight");
         this.bloodMoon = tag.getBoolean("UABloodMoon");
         this.scaled = tag.getBoolean("UAScaled") || tag.hasKey("UAType") && !tag.hasKey("UAScaled");
@@ -641,10 +654,24 @@ extends EntityMob {
 
         public boolean shouldExecute() {
             EntityLivingBase t = this.z.getAttackTarget();
-            if (this.z.stuck < 2 || t == null || this.z.getDistanceSq(t) > 400.0 || !this.z.world.getGameRules().getBoolean("mobGriefing") || !this.z.world.getGameRules().getBoolean("uaZombieGrief")) {
+            double gx;
+            double gy;
+            double gz;
+            if (this.z.sieging && this.z.siegePos != null) {
+                gx = (double)this.z.siegePos.getX() + 0.5;
+                gy = this.z.siegePos.getY();
+                gz = (double)this.z.siegePos.getZ() + 0.5;
+            } else if (t != null) {
+                gx = t.posX;
+                gy = t.posY;
+                gz = t.posZ;
+            } else {
                 return false;
             }
-            Vec3d raw = new Vec3d(t.posX - this.z.posX, 0.0, t.posZ - this.z.posZ);
+            if (this.z.stuck < 2 || this.z.getDistanceSq(gx, gy, gz) > 400.0 || !this.z.world.getGameRules().getBoolean("mobGriefing") || !this.z.world.getGameRules().getBoolean("uaZombieGrief")) {
+                return false;
+            }
+            Vec3d raw = new Vec3d(gx - this.z.posX, 0.0, gz - this.z.posZ);
             if (raw.lengthSquared() > 0.04) {
                 Vec3d dir = raw.normalize();
                 BlockPos front = new BlockPos(this.z.posX + dir.x * ((double)this.z.width * 0.5 + 0.6), this.z.posY, this.z.posZ + dir.z * ((double)this.z.width * 0.5 + 0.6));
@@ -655,7 +682,7 @@ extends EntityMob {
                     return true;
                 }
             }
-            if (t.posY > this.z.posY + 1.5 && this.breakable(new BlockPos(this.z.posX, this.z.posY + (double)this.z.height + 0.5, this.z.posZ))) {
+            if (gy > this.z.posY + 1.5 && this.breakable(new BlockPos(this.z.posX, this.z.posY + (double)this.z.height + 0.5, this.z.posZ))) {
                 this.pos = new BlockPos(this.z.posX, this.z.posY + (double)this.z.height + 0.5, this.z.posZ);
                 return true;
             }
@@ -686,13 +713,13 @@ extends EntityMob {
         }
 
         public boolean shouldContinueExecuting() {
-            return this.pos != null && this.progress < 1.0f && this.z.getAttackTarget() != null && this.breakable(this.pos) && this.z.getDistanceSq((double)this.pos.getX() + 0.5, (double)this.pos.getY() + 0.5, (double)this.pos.getZ() + 0.5) < 9.0;
+            return this.pos != null && this.progress < 1.0f && (this.z.getAttackTarget() != null || this.z.sieging) && this.breakable(this.pos) && this.z.getDistanceSq((double)this.pos.getX() + 0.5, (double)this.pos.getY() + 0.5, (double)this.pos.getZ() + 0.5) < 9.0;
         }
 
         public void updateTask() {
             this.z.getLookHelper().setLookPosition((double)this.pos.getX() + 0.5, (double)this.pos.getY() + 0.5, (double)this.pos.getZ() + 0.5, 30.0f, 30.0f);
             float hard = Math.max(0.3f, this.z.world.getBlockState(this.pos).getBlockHardness(this.z.world, this.pos));
-            this.progress += (this.z.type() == ZType.BRUTE ? 2.0f : 1.0f) / (hard * 30.0f);
+            this.progress += (this.z.type() == ZType.BRUTE ? 2.0f : 1.0f) / (hard * 30.0f * Clans.durability(this.z.world, this.pos));
             int s = (int)(this.progress * 10.0f);
             if (s != this.stage) {
                 this.stage = s;
@@ -712,6 +739,96 @@ extends EntityMob {
                 this.z.world.sendBlockBreakProgress(this.z.getEntityId(), this.pos, -1);
             }
             this.pos = null;
+        }
+    }
+
+    /** Blood Moon: walk to a nearby clan's Base Core and hit it. A third of the horde ignores anyone more than 3 blocks away for it. */
+    static class AISiege
+    extends EntityAIBase {
+        private final EntityUAZombie z;
+        private Clans.Clan clan;
+        private int time;
+        private int hitCd;
+        private BlockPos goal;
+
+        AISiege(EntityUAZombie z) {
+            this.z = z;
+            this.setMutexBits(3);
+        }
+
+        private boolean wants() {
+            EntityLivingBase t = this.z.getAttackTarget();
+            return t == null || !t.isEntityAlive() || this.z.getEntityId() % 3 == 0 && this.z.getDistanceSq(t) > 9.0;
+        }
+
+        private boolean moon() {
+            return this.z.world.provider.getDimension() == 0 && ZombieDirector.state(this.z.world).bloodMoonActive;
+        }
+
+        public boolean shouldExecute() {
+            if (this.z.getRNG().nextInt(10) != 0 || !this.moon() || !this.wants()) {
+                return false;
+            }
+            this.clan = Clans.siegeTarget(this.z.world, this.z.posX, this.z.posZ);
+            return this.clan != null;
+        }
+
+        public void startExecuting() {
+            this.time = 0;
+            this.hitCd = 10;
+            this.z.sieging = true;
+            this.z.siegePos = new BlockPos(this.clan.x, this.clan.y, this.clan.z);
+            this.goal = this.z.siegePos;
+            double best = Double.MAX_VALUE;
+            for (int dx = -1; dx <= 1; ++dx) {
+                for (int dz = -1; dz <= 1; ++dz) {
+                    for (int dy = -1; dy <= 1; ++dy) {
+                        BlockPos b = this.z.siegePos.add(dx, dy, dz);
+                        if (dx == 0 && dz == 0 || this.z.world.getBlockState(b).getMaterial().blocksMovement() || this.z.world.getBlockState(b.up()).getMaterial().blocksMovement() || !this.z.world.getBlockState(b.down()).getMaterial().blocksMovement()) continue;
+                        double d = this.z.getDistanceSq(b);
+                        if (!(d < best)) continue;
+                        best = d;
+                        this.goal = b;
+                    }
+                }
+            }
+            this.move();
+        }
+
+        private void move() {
+            this.z.getNavigator().tryMoveToXYZ((double)this.goal.getX() + 0.5, this.goal.getY(), (double)this.goal.getZ() + 0.5, 1.0);
+        }
+
+        public boolean shouldContinueExecuting() {
+            return this.clan != null && this.clan.hasBase && !this.clan.broken && this.time < 1200 && this.wants() && this.moon()
+                && this.clan.x == this.z.siegePos.getX() && this.clan.y == this.z.siegePos.getY() && this.clan.z == this.z.siegePos.getZ();
+        }
+
+        public void updateTask() {
+            ++this.time;
+            BlockPos sp = this.z.siegePos;
+            double dx = (double)sp.getX() + 0.5 - this.z.posX;
+            double dz = (double)sp.getZ() + 0.5 - this.z.posZ;
+            double dy = (double)sp.getY() - this.z.posY;
+            if (dx * dx + dz * dz < 6.25 && Math.abs(dy) < 3.0) {
+                this.z.getNavigator().clearPath();
+                this.z.getLookHelper().setLookPosition((double)sp.getX() + 0.5, (double)sp.getY() + 0.5, (double)sp.getZ() + 0.5, 30.0f, 30.0f);
+                if (--this.hitCd <= 0) {
+                    this.hitCd = 20;
+                    this.z.swingArm(EnumHand.MAIN_HAND);
+                    Clans.hitShrine(this.z.world, this.clan, (float)this.z.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue());
+                }
+            } else if (this.time % 60 == 0 || this.time % 20 == 0 && this.z.getNavigator().noPath()) {
+                this.move();
+            }
+        }
+
+        public void resetTask() {
+            this.z.sieging = false;
+            this.z.siegePos = null;
+            this.goal = null;
+            this.clan = null;
+            this.z.getNavigator().clearPath();
         }
     }
 

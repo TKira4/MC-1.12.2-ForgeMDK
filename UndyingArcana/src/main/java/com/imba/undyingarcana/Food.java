@@ -61,7 +61,7 @@ public final class Food {
     public static final String SALT = "ua_salt";
     public static final long DAY = 24000L;
     public static final long BUCKET = 6000L;
-    private static final UUID HP_ID = UUID.fromString("0b7c2f4e-1d3a-4c5b-9e8f-7a6b5c4d3e21");
+    static final UUID HP_ID = UUID.fromString("0b7c2f4e-1d3a-4c5b-9e8f-7a6b5c4d3e21");
     private static final UUID SPEED_ID = UUID.fromString("1c8d3f5a-2e4b-4d6c-8f9a-8b7c6d5e4f32");
     private static final Map<Item, Integer> GROUPS = new HashMap<Item, Integer>();
     public static Item SALT_ITEM;
@@ -342,7 +342,8 @@ public final class Food {
     @SubscribeEvent
     public static void onRightClickCake(PlayerInteractEvent.RightClickBlock e) {
         EntityPlayer p = e.getEntityPlayer();
-        if (!p.world.isRemote && Survival.on(p.world) && p.canEat(false) && p.world.getBlockState(e.getPos()).getBlock() == Blocks.CAKE) {
+        if (!p.world.isRemote && e.getHand() == net.minecraft.util.EnumHand.MAIN_HAND && !(p.isSneaking() && !p.getHeldItemMainhand().isEmpty())
+                && Survival.on(p.world) && p.canEat(false) && p.world.getBlockState(e.getPos()).getBlock() == Blocks.CAKE) {
             Food.addGroup(p, 4, 12.0f);
         }
     }
@@ -371,14 +372,27 @@ public final class Food {
     @SubscribeEvent
     public static void onSmelted(PlayerEvent.ItemSmeltedEvent e) {
         if (!e.player.world.isRemote && e.smelting.getItem() == SALT_ITEM) {
+            Food.saltTaken(e.player, e.smelting.getCount());
+        }
+    }
+
+    /** One bucket back for every 2 salt taken out of a furnace, counted across takes so splitting a stack can't make extra buckets. Returns buckets given. */
+    static int saltTaken(EntityPlayer p, int salt) {
+        NBTTagCompound d = p.getEntityData();
+        int n = d.getInteger("ua_salt_taken") + Math.max(0, salt);
+        int buckets = n / 2;
+        d.setInteger("ua_salt_taken", n % 2);
+        int total = buckets;
+        {
             int give;
-            for (int buckets = Math.max(1, e.smelting.getCount() / 2); buckets > 0; buckets -= give) {
+            for (; buckets > 0; buckets -= give) {
                 give = Math.min(16, buckets);
                 ItemStack b = new ItemStack(Items.BUCKET, give);
-                if (e.player.inventory.addItemStackToInventory(b)) continue;
-                e.player.dropItem(b, false);
+                if (p.inventory.addItemStackToInventory(b)) continue;
+                p.dropItem(b, false);
             }
         }
+        return total;
     }
 
     public static void register(List<Item> all) {
@@ -409,7 +423,7 @@ public final class Food {
     }
 
     static {
-        WORDS = new String[][]{{"beef", "pork", "chicken", "mutton", "rabbit", "fish", "cod", "salmon", "meat", "egg", "steak", "venison", "jerky", "flesh", "bacon", "crab", "squid", "tentacle", "fillet", "ham", "sausage", "turkey", "duck", "shrimp", "clam"}, {"bread", "wheat", "cookie", "cake", "pie", "dough", "rice", "oat", "cereal", "pasta", "noodle", "toast", "cracker", "corn", "porridge", "biscuit", "bun", "flour"}, {"carrot", "potato", "beet", "cabbage", "lettuce", "tomato", "onion", "vegetable", "mushroom", "salad", "pumpkin", "kelp", "seaweed", "pepper", "bean", "pea", "cucumber", "garlic", "spinach"}, {"apple", "melon", "berry", "cherry", "fruit", "orange", "banana", "grape", "chorus", "peach", "pear", "lemon", "plum", "coconut", "mango", "fig", "kiwi", "pineapple"}, {"sugar", "honey", "candy", "chocolate", "cocoa", "cookie", "cake", "pie", "jam", "sweet", "milk", "cheese", "cream", "pudding", "syrup", "fudge"}};
+        WORDS = new String[][]{{"beef", "pork", "chicken", "mutton", "rabbit", "fish", "cod", "salmon", "meat", "egg", "steak", "venison", "jerky", "flesh", "bacon", "crab", "squid", "tentacle", "fillet", "ham", "sausage", "turkey", "duck", "shrimp", "clam", "pheasant", "goose", "dodo", "frog", "leg", "wing", "claw", "piranha", "alligator"}, {"bread", "wheat", "cookie", "cake", "pie", "dough", "rice", "oat", "cereal", "pasta", "noodle", "toast", "cracker", "corn", "porridge", "biscuit", "bun", "flour"}, {"carrot", "potato", "beet", "cabbage", "lettuce", "tomato", "onion", "vegetable", "mushroom", "salad", "pumpkin", "kelp", "seaweed", "pepper", "bean", "peas", "cucumber", "garlic", "spinach"}, {"apple", "melon", "berry", "cherry", "fruit", "orange", "banana", "grape", "chorus", "peach", "pear", "lemon", "plum", "coconut", "mango", "fig", "kiwi", "pineapple"}, {"sugar", "honey", "candy", "chocolate", "cocoa", "cookie", "cake", "pie", "jam", "sweet", "milk", "cheese", "cream", "pudding", "syrup", "fudge"}};
     }
 
     public static class Salting

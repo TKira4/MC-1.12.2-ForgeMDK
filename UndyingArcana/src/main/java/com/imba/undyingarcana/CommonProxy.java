@@ -35,6 +35,15 @@ public class CommonProxy {
     public void onQuestProg(SkillNet.MsgQuestProg msg) {
     }
 
+    public void onClan(SkillNet.MsgClan msg) {
+    }
+
+    public void onAllyHud(String json) {
+    }
+
+    public void onMartial(String json) {
+    }
+
     public void onEcon(SkillNet.MsgEcon msg) {
     }
 

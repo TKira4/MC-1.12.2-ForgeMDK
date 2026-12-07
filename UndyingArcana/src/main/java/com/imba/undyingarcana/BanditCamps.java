@@ -1,0 +1,570 @@
+package com.imba.undyingarcana;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import net.minecraft.block.BlockColored;
+import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.command.CommandBase;
+import net.minecraft.command.CommandException;
+import net.minecraft.command.ICommandSender;
+import net.minecraft.command.WrongUsageException;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.IChunkProvider;
+import net.minecraft.world.gen.IChunkGenerator;
+import net.minecraft.world.storage.WorldSavedData;
+import net.minecraftforge.common.BiomeDictionary;
+import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.common.IWorldGenerator;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+/**
+ * Bandit camps: small (fits inside the chunk being populated), three levels by distance from spawn.
+ * Killing the chief clears the camp and frees a mercenary; the camp is back after a week.
+ * At nightfall a camp within 160 blocks of a clan base may send a raid at its Base Core.
+ */
+@Mod.EventBusSubscriber(modid = "undyingarcana")
+public final class BanditCamps implements IWorldGenerator {
+    public static final int RAID_RANGE = 160;
+    public static final int RESPAWN_DAYS = 7;
+
+    public static final class Camp {
+        public int x, y, z, level = 1;
+        public boolean cleared;
+        public long clearedDay = -1L, lastRaidDay = -1L;
+
+        NBTTagCompound write() {
+            NBTTagCompound n = new NBTTagCompound();
+            n.setInteger("x", this.x);
+            n.setInteger("y", this.y);
+            n.setInteger("z", this.z);
+            n.setInteger("level", this.level);
+            n.setBoolean("cleared", this.cleared);
+            n.setLong("clearedDay", this.clearedDay);
+            n.setLong("lastRaidDay", this.lastRaidDay);
+            return n;
+        }
+
+        static Camp read(NBTTagCompound n) {
+            Camp c = new Camp();
+            c.x = n.getInteger("x");
+            c.y = n.getInteger("y");
+            c.z = n.getInteger("z");
+            c.level = Math.max(1, Math.min(3, n.getInteger("level")));
+            c.cleared = n.getBoolean("cleared");
+            c.clearedDay = n.getLong("clearedDay");
+            c.lastRaidDay = n.getLong("lastRaidDay");
+            return c;
+        }
+
+        public BlockPos pos() {
+            return new BlockPos(this.x, this.y, this.z);
+        }
+    }
+
+    public static class Data extends WorldSavedData {
+        public final List<Camp> camps = new ArrayList<>();
+
+        public Data(String name) {
+            super(name);
+        }
+
+        @Override
+        public void readFromNBT(NBTTagCompound n) {
+            this.camps.clear();
+            NBTTagList l = n.getTagList("camps", Constants.NBT.TAG_COMPOUND);
+            for (int i = 0; i < l.tagCount(); ++i) {
+                this.camps.add(Camp.read(l.getCompoundTagAt(i)));
+            }
+        }
+
+        @Override
+        public NBTTagCompound writeToNBT(NBTTagCompound n) {
+            NBTTagList l = new NBTTagList();
+            for (Camp c : this.camps) {
+                l.appendTag(c.write());
+            }
+            n.setTag("camps", l);
+            return n;
+        }
+    }
+
+    public static Data data(World w) {
+        World ow = w.getMinecraftServer() != null ? w.getMinecraftServer().getWorld(0) : w;
+        Data d = (Data) ow.getMapStorage().getOrLoadData(Data.class, "ua_bandits");
+        if (d == null) {
+            d = new Data("ua_bandits");
+            ow.getMapStorage().setData("ua_bandits", d);
+        }
+        return d;
+    }
+
+    // ------------------------------------------------------------------ world generation
+
+    @Override
+    public void generate(Random r, int cx, int cz, World w, IChunkGenerator gen, IChunkProvider prov) {
+        if (w.isRemote || w.provider.getDimension() != 0 || !Balance.get().bandits || !w.getWorldInfo().isMapFeaturesEnabled()) {
+            return;
+        }
+        if (r.nextFloat() >= Balance.get().banditCampChance) {
+            return;
+        }
+        int x = cx * 16 + 16, z = cz * 16 + 16;
+        BlockPos spawn = w.getSpawnPoint();
+        double fromSpawn = Math.sqrt(sq(x - spawn.getX()) + sq(z - spawn.getZ()));
+        if (fromSpawn < 250.0) {
+            return;
+        }
+        int min = Balance.get().banditCampMinDistance;
+        for (Camp c : data(w).camps) {
+            if (sq(c.x - x) + sq(c.z - z) < (double) min * min) {
+                return;
+            }
+        }
+        BlockPos at = site(w, x, z);
+        if (at == null) {
+            return;
+        }
+        for (Clans.Clan c : Clans.data(w).clans.values()) {
+            if (c.hasBase && c.dim == 0 && Math.abs(c.x - x) < c.radius() + 64 && Math.abs(c.z - z) < c.radius() + 64) {
+                return;
+            }
+        }
+        int level = fromSpawn < 700.0 ? 1 : (fromSpawn < 1600.0 ? 2 : 3);
+        create(w, at, level, r);
+    }
+
+    private static double sq(double v) {
+        return v * v;
+    }
+
+    /** Ground position near (x, z) that is dry, open and flat enough, or null. */
+    static BlockPos site(World w, int x, int z) {
+        Biome b = w.getBiome(new BlockPos(x, 64, z));
+        if (BiomeDictionary.hasType(b, BiomeDictionary.Type.OCEAN) || BiomeDictionary.hasType(b, BiomeDictionary.Type.RIVER)
+                || BiomeDictionary.hasType(b, BiomeDictionary.Type.BEACH) || BiomeDictionary.hasType(b, BiomeDictionary.Type.SWAMP)
+                || BiomeDictionary.hasType(b, BiomeDictionary.Type.MOUNTAIN) || BiomeDictionary.hasType(b, BiomeDictionary.Type.JUNGLE)
+                || BiomeDictionary.hasType(b, BiomeDictionary.Type.DENSE) || BiomeDictionary.hasType(b, BiomeDictionary.Type.SPOOKY)) {
+            return null;
+        }
+        int lo = 999, hi = -1;
+        for (int dx = -5; dx <= 5; dx += 5) {
+            for (int dz = -5; dz <= 5; dz += 5) {
+                BlockPos top = ground(w, x + dx, z + dz);
+                if (top == null) {
+                    return null;
+                }
+                lo = Math.min(lo, top.getY());
+                hi = Math.max(hi, top.getY());
+            }
+        }
+        if (hi - lo > 3 || lo < w.getSeaLevel()) {
+            return null;
+        }
+        BlockPos c = ground(w, x, z);
+        return c == null ? null : new BlockPos(x, lo + (hi - lo + 1) / 2, z);
+    }
+
+    /** First air block above solid, non-liquid, non-leaf ground, or null. */
+    private static BlockPos ground(World w, int x, int z) {
+        BlockPos p = w.getHeight(new BlockPos(x, 0, z));
+        for (int i = 0; i < 24 && p.getY() > 1; ++i) {
+            IBlockState s = w.getBlockState(p.down());
+            Material m = s.getMaterial();
+            if (m.isLiquid() || m == Material.ICE || m == Material.PACKED_ICE) {
+                return null;
+            }
+            if (m == Material.GRASS || m == Material.GROUND || m == Material.SAND || m == Material.ROCK || m == Material.CLAY) {
+                return p;
+            }
+            p = p.down();
+        }
+        return null;
+    }
+
+    /** Builds the camp, fills its chest, spawns its gang and records it. Returns the camp. */
+    public static Camp create(World w, BlockPos at, int level, Random r) {
+        Camp c = new Camp();
+        c.x = at.getX();
+        c.y = at.getY();
+        c.z = at.getZ();
+        c.level = Math.max(1, Math.min(3, level));
+        Data d = data(w);
+        d.camps.add(c);
+        d.markDirty();
+        build(w, c, r);
+        gang(w, c, d.camps.size() - 1, r);
+        return c;
+    }
+
+    private static void set(World w, BlockPos p, IBlockState s) {
+        w.setBlockState(p, s, 2);
+    }
+
+    private static void build(World w, Camp c, Random r) {
+        BlockPos o = c.pos();
+        IBlockState air = Blocks.AIR.getDefaultState();
+        // level the ground: radius 6 disc, solid below, clear 5 above
+        for (int dx = -6; dx <= 6; ++dx) {
+            for (int dz = -6; dz <= 6; ++dz) {
+                if (dx * dx + dz * dz > 40) {
+                    continue;
+                }
+                BlockPos col = o.add(dx, 0, dz);
+                for (int dy = 0; dy <= 8; ++dy) {
+                    if (!w.isAirBlock(col.up(dy))) {
+                        set(w, col.up(dy), air);
+                    }
+                }
+                for (int dy = 1; dy <= 4; ++dy) {
+                    BlockPos b = col.down(dy);
+                    Material m = w.getBlockState(b).getMaterial();
+                    if (m == Material.AIR || m.isReplaceable() || m == Material.PLANTS || m == Material.LEAVES || m == Material.WOOD) {
+                        set(w, b, Blocks.DIRT.getDefaultState());
+                    } else if (dy > 1) {
+                        break;
+                    }
+                }
+                int dd = dx * dx + dz * dz;
+                set(w, col.down(), dd <= 4 ? Blocks.GRAVEL.getDefaultState()
+                        : (r.nextInt(3) == 0 ? Blocks.DIRT.getStateFromMeta(1) : Blocks.GRASS_PATH.getDefaultState()));
+            }
+        }
+        // fire pit
+        set(w, o.down(), Blocks.NETHERRACK.getDefaultState());
+        set(w, o, Blocks.FIRE.getDefaultState());
+        for (EnumFacing f : EnumFacing.HORIZONTALS) {
+            set(w, o.offset(f), Blocks.COBBLESTONE_WALL.getDefaultState());
+        }
+        // tents: main tent (west, holds the chest) and one or two small ones
+        EnumDyeColor main = c.level == 3 ? EnumDyeColor.RED : EnumDyeColor.BROWN;
+        tent(w, o.add(-5, 0, -1), main);
+        BlockPos chest = o.add(-4, 0, 0);
+        set(w, chest, Blocks.CHEST.getDefaultState().withProperty(net.minecraft.block.BlockChest.FACING, EnumFacing.SOUTH));
+        fillChest(w, chest, c.level, r);
+        tent(w, o.add(2, 0, -5), EnumDyeColor.GRAY);
+        if (c.level >= 2) {
+            tent(w, o.add(1, 0, 2), EnumDyeColor.GRAY);
+        }
+        // torch posts
+        for (int[] t : new int[][]{{4, 4}, {-4, 4}, {4, -1}}) {
+            BlockPos p = o.add(t[0], 0, t[1]);
+            set(w, p, Blocks.OAK_FENCE.getDefaultState());
+            set(w, p.up(), Blocks.TORCH.getDefaultState());
+        }
+        // crates and a hay bale
+        set(w, o.add(-2, 0, 4), Blocks.LOG.getDefaultState());
+        set(w, o.add(-1, 0, 4), Blocks.HAY_BLOCK.getDefaultState());
+        set(w, o.add(-2, 0, -4), Blocks.PLANKS.getStateFromMeta(1));
+        if (c.level == 3) {
+            // lookout platform
+            BlockPos t = o.add(4, 0, 0);
+            for (int dy = 0; dy < 3; ++dy) {
+                set(w, t.up(dy), Blocks.OAK_FENCE.getDefaultState());
+            }
+            set(w, t.up(3), Blocks.PLANKS.getStateFromMeta(1));
+            set(w, t.up(4), Blocks.TORCH.getDefaultState());
+        }
+    }
+
+    /** A 3 wide, 4 deep A-frame wool tent with its open side facing +z. Corner at p. */
+    private static void tent(World w, BlockPos p, EnumDyeColor color) {
+        IBlockState wool = Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR, color);
+        for (int dz = 0; dz < 4; ++dz) {
+            set(w, p.add(0, 0, dz), wool);
+            set(w, p.add(2, 0, dz), wool);
+            set(w, p.add(1, 1, dz), wool);
+            set(w, p.add(0, 1, dz), Blocks.AIR.getDefaultState());
+            set(w, p.add(2, 1, dz), Blocks.AIR.getDefaultState());
+        }
+        set(w, p.add(1, 0, 0), wool);
+        set(w, p.add(1, 2, 0), Blocks.OAK_FENCE.getDefaultState());
+        set(w, p.add(1, 2, 3), Blocks.OAK_FENCE.getDefaultState());
+    }
+
+    private static void fillChest(World w, BlockPos p, int level, Random r) {
+        TileEntity te = w.getTileEntity(p);
+        if (!(te instanceof TileEntityChest)) {
+            return;
+        }
+        TileEntityChest ch = (TileEntityChest) te;
+        for (int i = 0; i < ch.getSizeInventory(); ++i) {
+            ch.setInventorySlotContents(i, ItemStack.EMPTY);
+        }
+        List<ItemStack> items = new ArrayList<>();
+        for (int i = 0; i < level; ++i) {
+            items.addAll(Loot.roll("bandit_camp_chest", r));
+        }
+        for (ItemStack s : items) {
+            for (int tries = 0; tries < 10; ++tries) {
+                int slot = r.nextInt(ch.getSizeInventory());
+                if (ch.getStackInSlot(slot).isEmpty()) {
+                    ch.setInventorySlotContents(slot, s);
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Spawns the camp's missing bandits: a chief plus 2 + level more. Bandits still alive at the camp count. */
+    static List<EntityBandit> gang(World w, Camp c, int idx, Random r) {
+        List<EntityBandit> out = new ArrayList<>();
+        int n = 3 + c.level;
+        List<Integer> have = new ArrayList<>();
+        for (EntityBandit b : w.getEntitiesWithinAABB(EntityBandit.class, new net.minecraft.util.math.AxisAlignedBB(c.pos()).grow(48.0), b -> b.isEntityAlive() && b.camp == idx)) {
+            have.add(b.type());
+        }
+        for (int i = 0; i < n; ++i) {
+            int type = i == 0 ? EntityBandit.CHIEF : (i <= c.level - 1 ? EntityBandit.BRUTE : (i % 2 == 0 ? EntityBandit.ARCHER : EntityBandit.THUG));
+            if (have.remove((Integer) type)) {
+                continue;
+            }
+            EntityBandit b = new EntityBandit(w);
+            double a = r.nextDouble() * Math.PI * 2.0;
+            double rad = i == 0 ? 2.5 : 3.0 + r.nextDouble() * 2.0;
+            double bx = c.x + 0.5 + Math.cos(a) * rad, bz = c.z + 0.5 + Math.sin(a) * rad;
+            BlockPos at = new BlockPos(bx, c.y, bz);
+            for (int k = 0; k < 4 && !w.isAirBlock(at); ++k) {
+                at = at.up();
+            }
+            b.setLocationAndAngles(bx, at.getY(), bz, r.nextFloat() * 360.0f, 0.0f);
+            b.setup(type);
+            if (type == EntityBandit.CHIEF) {
+                b.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH)
+                        .setBaseValue(b.getMaxHealth() * (1.0 + 0.35 * (c.level - 1)));
+                b.setHealth(b.getMaxHealth());
+            }
+            b.camp = idx;
+            b.enablePersistence();
+            b.setHomePosAndDistance(c.pos(), 10);
+            w.spawnEntity(b);
+            out.add(b);
+        }
+        return out;
+    }
+
+    public static void chiefDied(World w, int idx, Entity killer) {
+        Data d = data(w);
+        if (idx < 0 || idx >= d.camps.size()) {
+            return;
+        }
+        Camp c = d.camps.get(idx);
+        if (c.cleared) {
+            return;
+        }
+        c.cleared = true;
+        c.clearedDay = w.getWorldTime() / 24000L;
+        d.markDirty();
+        EntityMercenary m = new EntityMercenary(w);
+        m.setLocationAndAngles(c.x + 1.5, c.y, c.z + 1.5, 0.0f, 0.0f);
+        m.setHomePosAndDistance(c.pos(), 6);
+        w.spawnEntity(m);
+        String msg = "\u00a76The bandit chief has fallen and the camp scatters. \u00a77A captive mercenary offers their sword: right-click them to hire ("
+                + Balance.get().mercenaryHire + " Soul Coins, " + Balance.get().mercenaryDays + " days).";
+        for (EntityPlayer p : w.playerEntities) {
+            if (p.getDistanceSq(c.x, c.y, c.z) < 64.0 * 64.0 || p == killer) {
+                p.sendMessage(new TextComponentString(msg));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ respawn and raids
+
+    @SubscribeEvent
+    public static void onWorldTick(TickEvent.WorldTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || e.world.isRemote || e.world.provider.getDimension() != 0 || e.world.getTotalWorldTime() % 200L != 0L) {
+            return;
+        }
+        if (!Balance.get().bandits) {
+            return;
+        }
+        WorldServer w = (WorldServer) e.world;
+        Data d = data(w);
+        long day = w.getWorldTime() / 24000L;
+        long tod = w.getWorldTime() % 24000L;
+        for (int i = 0; i < d.camps.size(); ++i) {
+            Camp c = d.camps.get(i);
+            if (c.cleared && day >= c.clearedDay + RESPAWN_DAYS && w.isBlockLoaded(c.pos()) && w.getClosestPlayer(c.x, c.y, c.z, 48.0, false) == null) {
+                c.cleared = false;
+                d.markDirty();
+                fillChest(w, new BlockPos(c.x - 4, c.y, c.z), c.level, w.rand);
+                gang(w, c, i, w.rand);
+            }
+        }
+        if (tod >= 13000L && tod < 13200L) {
+            for (Clans.Clan cl : new ArrayList<>(Clans.data(w).clans.values())) {
+                tryRaid(w, d, cl, day, false);
+            }
+        }
+    }
+
+    /** Nearest standing camp within RAID_RANGE of the clan's base, or -1. */
+    static int campNear(Data d, Clans.Clan cl) {
+        int best = -1;
+        double bd = (double) RAID_RANGE * RAID_RANGE;
+        for (int i = 0; i < d.camps.size(); ++i) {
+            Camp c = d.camps.get(i);
+            double dd = sq(c.x - cl.x) + sq(c.z - cl.z);
+            if (!c.cleared && dd <= bd) {
+                bd = dd;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /** Rolls (or with force, always starts) tonight's raid on the clan. Returns the raiders, or an empty list. */
+    public static List<EntityBandit> tryRaid(WorldServer w, Data d, Clans.Clan cl, long day, boolean force) {
+        List<EntityBandit> out = new ArrayList<>();
+        if (!cl.hasBase || cl.dim != 0 || cl.broken) {
+            return out;
+        }
+        int idx = campNear(d, cl);
+        if (idx < 0) {
+            return out;
+        }
+        Camp camp = d.camps.get(idx);
+        if (!force && camp.lastRaidDay >= day) {
+            return out;
+        }
+        EntityPlayer near = null;
+        int r = cl.radius() + 64;
+        for (EntityPlayer p : w.playerEntities) {
+            if (Clans.friendlyTo(p, cl.id) && Math.abs(p.posX - cl.x) <= r && Math.abs(p.posZ - cl.z) <= r) {
+                near = p;
+                break;
+            }
+        }
+        if (near == null && !force) {
+            return out;
+        }
+        camp.lastRaidDay = day;
+        d.markDirty();
+        if (!force && w.rand.nextFloat() >= Balance.get().banditRaidChance) {
+            return out;
+        }
+        double dx = camp.x - cl.x, dz = camp.z - cl.z;
+        BlockPos at = null;
+        double a0 = Math.atan2(dz, dx);
+        // dry land just outside the border, starting on the camp's side and turning away from it
+        search:
+        for (int k = 0; k < 16; ++k) {
+            double a = a0 + (k % 2 == 0 ? 1 : -1) * ((k + 1) / 2) * (Math.PI / 8.0);
+            // the border is a square: scale the ring so every point is outside it
+            double sq = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a)));
+            for (int dist = cl.radius() + 8; dist <= cl.radius() + 24; dist += 8) {
+                int sx = cl.x + (int) Math.round(Math.cos(a) * dist / sq), sz = cl.z + (int) Math.round(Math.sin(a) * dist / sq);
+                if (!w.isBlockLoaded(new BlockPos(sx, 64, sz))) {
+                    continue;
+                }
+                BlockPos g = ground(w, sx, sz);
+                if (g != null && w.isAirBlock(g.up())) {
+                    at = g;
+                    break search;
+                }
+            }
+        }
+        if (at == null) {
+            return out;
+        }
+        int n = 2 + camp.level + (int) Math.min(3L, EntityUAZombie.week(w) / 2L);
+        for (int i = 0; i < n; ++i) {
+            EntityBandit b = new EntityBandit(w);
+            int type = i == 0 && camp.level >= 2 ? EntityBandit.BRUTE : (i % 3 == 2 ? EntityBandit.ARCHER : EntityBandit.THUG);
+            b.setLocationAndAngles(at.getX() + 0.5 + w.rand.nextGaussian(), at.getY(), at.getZ() + 0.5 + w.rand.nextGaussian(), 0.0f, 0.0f);
+            b.setup(type);
+            b.setCustomNameTag("Bandit Raider");
+            b.raid = cl.id;
+            b.enablePersistence();
+            w.spawnEntity(b);
+            out.add(b);
+        }
+        String dir = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north");
+        Clans.tell(w, cl, "\u00a7c\u00a7lBandit raid! \u00a7c" + n + " raiders from the camp to the " + dir + " are coming for the Base Core.");
+        return out;
+    }
+
+    // ------------------------------------------------------------------ admin command
+
+    /** /uabandits list | camp [level] | raid [clan] */
+    public static class Command extends CommandBase {
+        @Override
+        public String getName() {
+            return "uabandits";
+        }
+
+        @Override
+        public String getUsage(ICommandSender s) {
+            return "/uabandits list | camp [1-3] | raid <clan>";
+        }
+
+        @Override
+        public int getRequiredPermissionLevel() {
+            return 2;
+        }
+
+        @Override
+        public void execute(MinecraftServer srv, ICommandSender s, String[] a) throws CommandException {
+            if (a.length == 0) {
+                throw new WrongUsageException(this.getUsage(s));
+            }
+            WorldServer w = srv.getWorld(0);
+            Data d = data(w);
+            switch (a[0]) {
+                case "list": {
+                    s.sendMessage(new TextComponentString("\u00a76" + d.camps.size() + " bandit camps"));
+                    for (int i = 0; i < d.camps.size(); ++i) {
+                        Camp c = d.camps.get(i);
+                        s.sendMessage(new TextComponentString("\u00a77#" + i + " L" + c.level + " at " + c.x + " " + c.y + " " + c.z
+                                + (c.cleared ? " \u00a7a(cleared day " + c.clearedDay + ")" : "")));
+                    }
+                    return;
+                }
+                case "camp": {
+                    EntityPlayer p = getCommandSenderAsPlayer(s);
+                    int level = a.length > 1 ? parseInt(a[1], 1, 3) : 1;
+                    BlockPos at = ground(p.world, (int) Math.floor(p.posX) + 8, (int) Math.floor(p.posZ));
+                    if (at == null || p.world.provider.getDimension() != 0) {
+                        throw new CommandException("No ground here for a camp.");
+                    }
+                    create(p.world, at, level, p.world.rand);
+                    s.sendMessage(new TextComponentString("\u00a76Bandit camp L" + level + " built at " + at.getX() + " " + at.getY() + " " + at.getZ()));
+                    return;
+                }
+                case "raid": {
+                    if (a.length < 2) {
+                        throw new WrongUsageException(this.getUsage(s));
+                    }
+                    Clans.Clan cl = Clans.byName(w, buildString(a, 1));
+                    if (cl == null) {
+                        throw new CommandException("No clan named " + buildString(a, 1));
+                    }
+                    List<EntityBandit> l = tryRaid(w, d, cl, w.getWorldTime() / 24000L, true);
+                    s.sendMessage(new TextComponentString(l.isEmpty() ? "\u00a7cNo raid: the clan needs a base with a standing camp within "
+                            + RAID_RANGE + " blocks." : "\u00a76Raid sent: " + l.size() + " bandits."));
+                    return;
+                }
+                default:
+                    throw new WrongUsageException(this.getUsage(s));
+            }
+        }
+    }
+}

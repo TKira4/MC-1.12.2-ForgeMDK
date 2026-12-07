@@ -69,7 +69,21 @@ public final class Martial {
     public static final int[] RGB = new int[]{14196832, 8378568, 13122106, 10123858, 11065599, 11563248};
     public static final String[] PASSIVE = new String[]{"Fast fists: +0.8 attack speed", "Kicks push enemies further", "Hits may bleed (20%; every hit during Tiger Frenzy)", "Heavy blows: +20% damage, -0.4 attack speed", "Every 4th hit heals you; Redirect guards against melee", "Hits burst with your element for 2 mana"};
     public static final String[] FINISHER = new String[]{"Uppercut: x1.6 and launches", "Sweeping kick: hits everyone in front", "Rend: x1.4 and heavy bleed", "Shatter: x1.8 and a short stun", "Palm blast: blows the target away, heals 2", "Elemental burst around the target"};
-    private static final int[] MASTERY = new int[]{0, 200, 600, 1500, 3000, 6000};
+    static final int[] MASTERY = new int[]{0, 200, 600, 1500, 3000, 6000};
+    public static final String[] MASTERY_PERK = new String[]{"", "+5% damage per level",
+            "Combo window 1.5 s to 2.25 s",
+            "Finisher on the 3rd hit",
+            "Stronger passive",
+            "Finishers +25%, start Flow"};
+    public static final String[] PASSIVE_IV = new String[]{"Fast fists: +1.2 attack speed", "Kicks push even further", "Bleed chance 35%", "Heavy blows: +30% damage", "Every 3rd hit heals you", "Elemental bursts cost 1 mana"};
+    public static final String[] STANCE_NAME = new String[]{"Rushing Strike", "Sky Drop", "Low Sweep"};
+    public static final String[] STANCE_DESC = new String[]{"sprint - dash, x1.25, big knockback",
+            "in the air - x1.5 + shockwave",
+            "sneak - hit all close, slow"};
+    public static final int INSIGHT = 250;
+    public static final int FLOW_TICKS = 80;
+    public static final int SWITCH_CD = 60;
+    public static Item GREAVES;
     public static final int BRAWLER = 0;
     public static final int IRONLEG = 1;
     public static final int TIGER = 2;
@@ -319,7 +333,82 @@ public final class Martial {
 
     public static int comboStep(EntityPlayer p) {
         Combo c = COMBO.get(p.getUniqueID());
-        return c == null || p.world.getTotalWorldTime() - c.last > 30L ? 0 : c.step;
+        return c == null || p.world.getTotalWorldTime() - c.last > (long)Martial.comboWindow(p) ? 0 : c.step;
+    }
+
+    /** Ticks between hits that still count as one combo: mastery II widens it. */
+    public static int comboWindow(EntityPlayer p) {
+        return Martial.mastery(p, Martial.style(p)) >= 2 ? 45 : 30;
+    }
+
+    /** Hit number that lands the finisher: 3 from mastery III, else 4. */
+    public static int finisherHit(EntityPlayer p) {
+        return Martial.mastery(p, Martial.style(p)) >= 3 ? 3 : 4;
+    }
+
+    public static boolean wearsGreaves(EntityPlayer p) {
+        return GREAVES != null && p.getItemStackFromSlot(net.minecraft.inventory.EntityEquipmentSlot.FEET).getItem() == GREAVES;
+    }
+
+    public static boolean inFlow(EntityPlayer p) {
+        return p.world.getTotalWorldTime() < p.getEntityData().getLong("ua_flow_until");
+    }
+
+    static void startFlow(EntityPlayer p) {
+        p.getEntityData().setLong("ua_flow_until", p.world.getTotalWorldTime() + (long)FLOW_TICKS);
+        Fx.at(p.world, 10, 11, p.posX, p.posY + 1.0, p.posZ, 0.8);
+    }
+
+    /** Quick style switch (key N): next learned style, starts Flow (+20% martial damage for 4 s). */
+    public static void quickSwitch(EntityPlayer p, int to) {
+        if (!Stats.on(p.world)) {
+            return;
+        }
+        NBTTagCompound pd = p.getEntityData();
+        long now = p.world.getTotalWorldTime();
+        int cur = Martial.style(p);
+        int next = to >= 0 && to < ID.length ? to : Martial.nextLearnedStyle(p, cur);
+        if (next == cur || !Martial.knows(p, next)) {
+            p.sendStatusMessage(new TextComponentString(to >= 0 ? "\u00a77Already using " + NAME[cur] + "." : "\u00a77Learn another style from a Martial Manual to switch."), true);
+            return;
+        }
+        Stats.data(p).setInteger("ma_style", next);
+        if (now >= pd.getLong("ua_mswitch_cd") && Martial.martialHands(p)) {
+            pd.setLong("ua_mswitch_cd", now + (long)SWITCH_CD);
+            Martial.startFlow(p);
+            p.sendStatusMessage(new TextComponentString("\u00a76" + NAME[next] + " \u00a7b- Flow! \u00a77+20% martial damage for 4 s"), true);
+        } else {
+            p.sendStatusMessage(new TextComponentString("\u00a76Martial Style: \u00a7e" + NAME[next]), true);
+        }
+        Fx.sound(p, "minecraft:item.armor.equip_leather", 0.8f, 1.5f);
+    }
+
+    /** Server side view for the Martial screen. */
+    public static String view(EntityPlayer p) {
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.addProperty("style", Martial.style(p));
+        o.addProperty("learned", Martial.learned(p));
+        o.addProperty("greaves", Martial.wearsGreaves(p));
+        com.google.gson.JsonArray h = new com.google.gson.JsonArray();
+        for (int i = 0; i < ID.length; ++i) {
+            h.add(Martial.hits(p, i));
+        }
+        o.add("hits", h);
+        return o.toString();
+    }
+
+    public static int nextMastery(int lv) {
+        return lv + 1 < MASTERY.length ? MASTERY[lv + 1] : -1;
+    }
+
+    public static int masteryFor(int hits) {
+        int lv = 0;
+        for (int i = 1; i < MASTERY.length; ++i) {
+            if (hits >= MASTERY[i]) {
+                lv = i;
+            }
+        }
+        return lv;
     }
 
     private static boolean basicHit(DamageSource s, EntityPlayer p) {
@@ -346,51 +435,63 @@ public final class Martial {
             return;
         }
         int st = Martial.style(p);
-        e.setAmount(e.getAmount() * (1.0f + 0.05f * (float)Martial.mastery(p, st)));
+        int mlv = Martial.mastery(p, st);
+        e.setAmount(e.getAmount() * (1.0f + 0.05f * (float)mlv) * (Martial.inFlow(p) ? 1.2f : 1.0f));
         if (!Martial.basicHit(e.getSource(), p)) {
             return;
         }
+        boolean greaves = Martial.wearsGreaves(p);
         long now = p.world.getTotalWorldTime();
         NBTTagCompound pd = p.getEntityData();
         if (Martial.isPassiveBareHand(p.getHeldItemMainhand())) {
             e.setAmount(e.getAmount() + 3.0f);
         }
+        if (greaves && st == 1) {
+            e.setAmount((e.getAmount() + 2.0f) * 1.2f);
+        }
         Combo c = COMBO.computeIfAbsent(p.getUniqueID(), k -> new Combo());
-        c.step = now - c.last <= 30L ? c.step + 1 : 1;
+        c.step = now - c.last <= (long)(mlv >= 2 ? 45 : 30) ? c.step + 1 : 1;
         c.last = now;
         NBTTagCompound d = Stats.data(p);
         d.setInteger("ma_mx" + st, d.getInteger("ma_mx" + st) + 1);
-        boolean bl = finisher = c.step >= 4;
+        boolean bl = finisher = c.step >= (mlv >= 3 ? 3 : 4);
+        int stance = !finisher ? -1 : (p.isSprinting() ? 0 : (!p.onGround && p.fallDistance > 0.1f ? 1 : (p.isSneaking() ? 2 : -1)));
         if (finisher) {
             c.step = 0;
-            Martial.pose(p, st == 0 ? 1 : (st == 1 ? 7 : 2), st == 1 ? 14 : 10);
+            int[] fp = new int[]{1, 7, 10, 11, 12, 13};
+            if (stance >= 0) {
+                Martial.pose(p, stance == 0 ? 5 : (stance == 1 ? 8 : 7), stance == 2 ? 14 : 12);
+            } else {
+                Martial.pose(p, fp[st], st == 1 ? 14 : 12);
+            }
         } else {
             Martial.pose(p, 0, 0);
         }
         switch (st) {
             case 1: {
-                t.knockBack(p, 0.5f, p.posX - t.posX, p.posZ - t.posZ);
+                t.knockBack(p, mlv >= 4 ? 0.8f : 0.5f, p.posX - t.posX, p.posZ - t.posZ);
                 break;
             }
             case 2: {
-                if (now >= pd.getLong("ua_tiger_until") && !(p.getRNG().nextFloat() < 0.2f)) break;
+                if (now >= pd.getLong("ua_tiger_until") && !(p.getRNG().nextFloat() < (mlv >= 4 ? 0.35f : 0.2f))) break;
                 t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 40, 0));
                 break;
             }
             case 3: {
-                e.setAmount(e.getAmount() * 1.2f);
+                e.setAmount(e.getAmount() * (mlv >= 4 ? 1.3f : 1.2f));
                 if (now >= pd.getLong("ua_stone_until")) break;
                 Martial.shock(p, t, e.getAmount() * 0.4f, 2.5);
                 break;
             }
             case 4: {
-                if (++c.count % 4 != 0) break;
+                if (++c.count % (mlv >= 4 ? 3 : 4) != 0) break;
                 p.heal(1.0f);
                 break;
             }
             case 5: {
-                if (!(Power.mana(p) >= 2.0f)) break;
-                Power.setMana(p, Power.mana(p) - 2.0f);
+                float cost = mlv >= 4 ? 1.0f : 2.0f;
+                if (!(Power.mana(p) >= cost)) break;
+                Power.setMana(p, Power.mana(p) - cost);
                 e.setAmount(e.getAmount() * 1.25f);
                 el = Magic.element(p, 0);
                 Fx.at(p.world, 10, el >= 0 ? Magic.ELEMENT_FX[el] : 8, t.posX, t.posY + (double)t.height * 0.6, t.posZ, 0.6);
@@ -403,6 +504,13 @@ public final class Martial {
             return;
         }
         Fx.sound(p, "minecraft:entity.player.attack.crit", 1.0f, 0.9f);
+        if (mlv >= 5) {
+            e.setAmount(e.getAmount() * 1.25f);
+            Martial.startFlow(p);
+        }
+        if (stance >= 0) {
+            Martial.stanceFinisher(p, t, e, stance, greaves);
+        }
         switch (st) {
             case 0: {
                 e.setAmount(e.getAmount() * 1.6f);
@@ -443,6 +551,55 @@ public final class Martial {
                 el = Magic.element(p, 0);
                 Fx.at(p.world, 5, el >= 0 ? Magic.ELEMENT_FX[el] : 8, t.posX, t.posY + 1.0, t.posZ, 1.2);
                 Martial.shock(p, t, e.getAmount() * 0.8f, 3.0);
+                break;
+            }
+        }
+    }
+
+    /** M1: finisher by stance, on top of the style's own finisher. Greaves add kick power. */
+    private static void stanceFinisher(EntityPlayer p, EntityLivingBase t, LivingHurtEvent e, int stance, boolean greaves) {
+        float kick = greaves ? 1.25f : 1.0f;
+        p.sendStatusMessage(new TextComponentString("\u00a76" + STANCE_NAME[stance] + "!"), true);
+        switch (stance) {
+            case 0: {
+                Vec look = new Vec(p);
+                p.motionX += look.x * 0.6;
+                p.motionZ += look.z * 0.6;
+                p.velocityChanged = true;
+                e.setAmount(e.getAmount() * 1.25f * kick);
+                t.knockBack(p, 1.8f, p.posX - t.posX, p.posZ - t.posZ);
+                Fx.at(p.world, 2, 11, p.posX, p.posY + 0.5, p.posZ, 1.0);
+                break;
+            }
+            case 1: {
+                e.setAmount(e.getAmount() * 1.5f * kick);
+                inner = true;
+                try {
+                    Martial.shock(p, t, e.getAmount() * 0.4f, 2.5);
+                }
+                finally {
+                    inner = false;
+                }
+                Fx.at(p.world, 2, 5, t.posX, t.posY + 0.1, t.posZ, 1.6);
+                Fx.sound(p, "minecraft:entity.generic.explode", 0.5f, 1.4f);
+                break;
+            }
+            case 2: {
+                e.setAmount(e.getAmount() * kick);
+                inner = true;
+                t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 2));
+                try {
+                    for (EntityLivingBase o : SkillShapes.around(p.world, p.posX, p.posY, p.posZ, 2.5)) {
+                        if (o == t || o == p) continue;
+                        o.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 2));
+                        o.hurtResistantTime = 0;
+                        o.attackEntityFrom(DamageSource.causePlayerDamage(p), e.getAmount() * 0.5f);
+                    }
+                }
+                finally {
+                    inner = false;
+                }
+                Fx.at(p.world, 2, 11, p.posX, p.posY + 0.2, p.posZ, 1.4);
                 break;
             }
         }
@@ -521,7 +678,7 @@ public final class Martial {
         double v = 0.0;
         if (Stats.on(p.world) && Martial.martialHands(p)) {
             int st = Martial.style(p);
-            v = st == 0 ? 0.8 : (st == 3 ? -0.4 : 0.0);
+            v = st == 0 ? (Martial.mastery(p, 0) >= 4 ? 1.2 : 0.8) : (st == 3 ? -0.4 : 0.0);
         }
         Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.ATTACK_SPEED), SPEED_ID, "UA martial style", v, 0);
     }
@@ -533,6 +690,31 @@ public final class Martial {
         MANUAL.setCreativeTab(UndyingArcana.TAB);
         MANUAL.setMaxStackSize(1);
         all.add(MANUAL);
+        GREAVES = new ItemGreaves();
+        GREAVES.setRegistryName("undyingarcana", "iron_greaves");
+        GREAVES.setUnlocalizedName("undyingarcana.iron_greaves");
+        GREAVES.setCreativeTab(UndyingArcana.TAB);
+        all.add(GREAVES);
+    }
+
+    /** M3: boots that power up kicks (Iron Leg hits and stance finishers). */
+    public static class ItemGreaves extends ItemArmor {
+        public ItemGreaves() {
+            super(ItemArmor.ArmorMaterial.IRON, 0, net.minecraft.inventory.EntityEquipmentSlot.FEET);
+            this.setMaxDamage(400);
+        }
+
+        @Override
+        public String getItemStackDisplayName(ItemStack s) {
+            return "Iron Greaves";
+        }
+
+        @SideOnly(value=Side.CLIENT)
+        @Override
+        public void addInformation(ItemStack s, World w, List<String> tip, ITooltipFlag flag) {
+            tip.add("\u00a77Iron Leg hits: +2 damage, then x1.2");
+            tip.add("\u00a77Stance finishers (sprint, air, sneak): x1.25");
+        }
     }
 
     public static ItemStack manual(int st) {
@@ -574,6 +756,18 @@ public final class Martial {
             if (!w.isRemote && Stats.on(w)) {
                 int st = Martial.manualStyle(s);
                 NBTTagCompound d = Stats.data(p);
+                if (Martial.knows(p, st) && p.isSneaking()) {
+                    d.setInteger("ma_mx" + st, d.getInteger("ma_mx" + st) + INSIGHT);
+                    if (!p.capabilities.isCreativeMode) {
+                        s.shrink(1);
+                    }
+                    int h = d.getInteger("ma_mx" + st);
+                    int lv = Martial.masteryFor(h);
+                    int nx = Martial.nextMastery(lv);
+                    p.sendMessage(new TextComponentString("\u00a7bInsight: \u00a77+" + INSIGHT + " " + NAME[st] + " mastery \u00a78(" + h + (nx > 0 ? " / " + nx : ", max") + ")"));
+                    Fx.sound(p, "minecraft:entity.player.levelup", 0.6f, 1.6f);
+                    return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, s);
+                }
                 if (!Martial.knows(p, st)) {
                     d.setInteger("ma_learn", Martial.learned(p) | 1 << st);
                     if (!p.capabilities.isCreativeMode) {
@@ -596,6 +790,7 @@ public final class Martial {
             tip.add("\u00a77Finisher (4th hit): " + FINISHER[st]);
             tip.add("\u00a78Z / X / C: " + ArmoryMoves.quickName("fist_" + ID[st]) + ", " + ArmoryMoves.heavyName("fist_" + ID[st]) + ", " + ArmoryMoves.artName("fist_" + ID[st]));
             tip.add("\u00a78Right-click to learn it, or to switch to it if you know it.");
+            tip.add("\u00a78Known already? Sneak + right-click for Insight (+" + INSIGHT + " mastery).");
         }
     }
 

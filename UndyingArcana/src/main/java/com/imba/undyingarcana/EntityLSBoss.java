@@ -241,7 +241,7 @@ extends EntityMob {
         this.scaled = true;
         long weeks = Math.min(10L, this.world.getWorldTime() / 168000L);
         int players = this.playersNear(48.0).size();
-        double mult = (1.0 + 0.1 * (double)weeks) * (1.0 + 0.5 * (double)Math.max(0, players - 1));
+        double mult = (1.0 + 0.1 * (double)weeks) * (1.0 + 0.5 * (double)Math.max(0, players - 1)) * Balance.get().bossHealth;
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(this.baseHealth() * mult);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(this.baseDamage() * (1.0 + 0.05 * (double)weeks));
         this.setHealth(this.getMaxHealth());

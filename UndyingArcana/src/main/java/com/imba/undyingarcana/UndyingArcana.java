@@ -17,14 +17,13 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
-@Mod(modid="undyingarcana", name="Undying Arcana", version="0.4.2", acceptedMinecraftVersions="[1.12.2]")
+@Mod(modid="undyingarcana", name="Undying Arcana", version="0.5.0", acceptedMinecraftVersions="[1.12.2]")
 public class UndyingArcana {
     public static final String MODID = "undyingarcana";
     public static final String NAME = "Undying Arcana";
-    public static final String VERSION = "0.4.2";
+    public static final String VERSION = "0.6.0";
     @SidedProxy(clientSide="com.imba.undyingarcana.ClientProxy", serverSide="com.imba.undyingarcana.CommonProxy")
     public static CommonProxy proxy;
     public static final CreativeTabs TAB;
@@ -36,19 +35,28 @@ public class UndyingArcana {
         event.registerServerCommand(new Stats.Command());
         event.registerServerCommand(new Quests.Command());
         event.registerServerCommand(new Econ.PayCommand());
+        event.registerServerCommand(new ClanCommand());
+        event.registerServerCommand(new ClanCommand.Chat(false));
+        event.registerServerCommand(new ClanCommand.Chat(true));
+        event.registerServerCommand(new ClanSelfTest());
+        if (Boolean.getBoolean("ua.selftest")) {
+            ClanSelfTest.auto(event.getServer());
+        }
         Quests.load();
         Shop.load();
+        Loot.load();
+        Balance.load();
+        event.registerServerCommand(new ReloadCommand());
+        event.registerServerCommand(new BanditCamps.Command());
+        event.registerServerCommand(new FactionLairs.Command());
     }
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         SkillNet.init();
         proxy.init();
-    }
-
-    @Mod.EventHandler
-    public void postInit(FMLPostInitializationEvent event) {
-        ModCompat.postInit();
+        net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new BanditCamps(), 50);
+        net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new FactionLairs(), 51);
     }
 
     static {
