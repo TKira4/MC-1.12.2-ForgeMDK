@@ -184,6 +184,7 @@ public final class ModItems {
             ALL.add(ib);
         }
         Jewelry.register(ALL);
+        SpellScrolls.register(ALL);
     }
 
     private static Item arrow(String name, int kind) {
@@ -258,6 +259,7 @@ public final class ModItems {
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityBandit.class).id(new ResourceLocation("undyingarcana", "bandit"), 15).name("undyingarcana.bandit").tracker(80, 3, true).egg(0x5A3A22, 0xA02020).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityFaction.class).id(new ResourceLocation("undyingarcana", "faction_mob"), 17).name("undyingarcana.faction_mob").tracker(80, 3, true).egg(0x3A2050, 0x9A60C0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityWraith.class).id(new ResourceLocation("undyingarcana", "wraith"), 18).name("undyingarcana.wraith").tracker(80, 3, true).egg(0x202838, 0x8090B0).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityMirrorLich.class).id(new ResourceLocation("undyingarcana", "mirror_lich"), 19).name("undyingarcana.mirror_lich").tracker(80, 3, true).egg(0x3A2458, 0xD8C8F0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityMercenary.class).id(new ResourceLocation("undyingarcana", "mercenary"), 16).name("undyingarcana.mercenary").tracker(80, 3, true).egg(0x6B4A2A, 0xC0C0C0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityArcanist.class).id(new ResourceLocation("undyingarcana", "arcanist"), 13).name("undyingarcana.arcanist").tracker(80, 3, true).egg(4071016, 13469695).spawn(EnumCreatureType.MONSTER, 6, 1, 1, EntityArcanist.spawnBiomes()).build());
     }
@@ -314,7 +316,7 @@ public final class ModItems {
         MYTHIC_MATS = new ArrayList<ItemArmor.ArmorMaterial>();
         BLUEPRINTS = new ArrayList<Item>();
         TOMES = new ArrayList<Item>();
-        BOSSES = new String[]{"infernal_brute", "frost_lich", "void_stalker", "plague_mother", "bone_colossus", "thunder_warden", "undying_king"};
+        BOSSES = new String[]{"infernal_brute", "frost_lich", "void_stalker", "plague_mother", "bone_colossus", "thunder_warden", "mirror_lich", "undying_king"};
     }
 }
 

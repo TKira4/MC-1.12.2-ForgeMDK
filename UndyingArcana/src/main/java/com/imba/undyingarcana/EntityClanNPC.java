@@ -63,7 +63,7 @@ public class EntityClanNPC extends EntityCreature {
             "Harvests and replants crops, fills a chest",
             "Mines ore and stone into a chest"};
     public static final int[] HIRE = {150, 200, 250, 150, 200, 120, 180};
-    public static final int[] WAGE = {15, 20, 25, 10, 10, 10, 15};
+    public static final int[] WAGE = {12, 15, 18, 8, 8, 8, 12};
     public static final int[] COLOR = {0xB0B8C8, 0x7FBF5A, 0x8CFF8C, 0xD08040, 0xC080FF, 0xE8D060, 0x9098A8};
     private static final String[] FIRST = {"Aldo", "Bram", "Cora", "Dain", "Edda", "Finn", "Greta", "Hale", "Ivo", "Jora", "Kell", "Lina",
             "Maro", "Nell", "Orin", "Pia", "Quill", "Rhea", "Sten", "Tova", "Ulf", "Vera", "Wynn", "Yara"};

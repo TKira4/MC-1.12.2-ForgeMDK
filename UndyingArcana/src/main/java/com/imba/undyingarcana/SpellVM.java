@@ -49,6 +49,7 @@ public final class SpellVM {
     public static final int MAX_DEPTH = 2;
     public static final int KILL_WINDOW = 200;
     private static final List<Run> ACTIVE = new ArrayList<Run>();
+    static int nextCastId;
 
     private SpellVM() {
     }
@@ -58,8 +59,14 @@ public final class SpellVM {
     }
 
     public static void cast(EntityPlayerMP p, int slot, SpellGraph g, float mult, Vec3d origin, Vec3d aim, Run parent, int rings) {
+        SpellVM.cast(p, slot, g, mult, origin, aim, parent, rings, null);
+    }
+
+    /** A cast whose power was frozen into a Spell Scroll: the reader's elements, cap and stats do not matter. */
+    public static void cast(EntityPlayerMP p, int slot, SpellGraph g, float mult, Vec3d origin, Vec3d aim, Run parent, int rings, SpellScrolls.Frozen scroll) {
         Run root;
         Run r = new Run();
+        r.scroll = parent != null ? parent.scroll : scroll;
         r.rings = parent != null ? parent.rings : rings;
         r.size = 1.0f + 0.1f * (float)r.rings;
         r.p = p;
@@ -154,7 +161,7 @@ public final class SpellVM {
                 if (t != 5 && t != 3) continue;
                 nodes.add(i);
             }
-            if (nodes.isEmpty() || Magic.check(p, slot, g) != null) continue;
+            if (nodes.isEmpty() || Magic.check(p, slot, g) != null || !Magic.payFor(p, slot, g, true, 0.5f)) continue;
             Vec3d at = src != null ? new Vec3d(src.posX, src.posY + (double)src.height * 0.5, src.posZ) : SkillShapes.aim(p, 16.0);
             SpellVM.runTrigger(p, slot, g, nodes, src, at, now);
             fired = true;
@@ -583,10 +590,12 @@ public final class SpellVM {
             return;
         }
         Magic.Spell sp = SpellGraph.shapeSpell(n);
-        SkillCtx c = Magic.prepareEl(p, r.slot, sp, n.p[1], n.p[2]);
+        sp.pw = Math.min(sp.pw, r.scroll != null ? r.scroll.cap : Magic.powerCap(p));
+        SkillCtx c = r.scroll != null ? Magic.prepareScroll(p, sp, n.p[1], n.p[2], r.scroll) : Magic.prepareEl(p, r.slot, sp, n.p[1], n.p[2]);
         if (c == null) {
             return;
         }
+        c.castId = r.castId();
         c.dmgMult *= r.mult;
         c.size *= r.size;
         c.breaker = sp.has(11);
@@ -603,8 +612,8 @@ public final class SpellVM {
         if (from == null && to != null) {
             from = new Vec3d(p.posX, p.posY + (double)p.getEyeHeight() - 0.2, p.posZ);
         }
-        int el = Magic.slotOf(p, n.p[1]) >= 0 ? n.p[1] : Magic.element(p, 0);
-        int el2 = n.p[2] >= 0 && Magic.slotOf(p, n.p[2]) >= 0 ? n.p[2] : -1;
+        int el = r.scroll != null ? c.elId : (Magic.slotOf(p, n.p[1]) >= 0 ? n.p[1] : Magic.element(p, 0));
+        int el2 = r.scroll != null ? (n.p[2] >= 0 && n.p[2] < 8 ? n.p[2] : -1) : (n.p[2] >= 0 && Magic.slotOf(p, n.p[2]) >= 0 ? n.p[2] : -1);
         String e2 = el2 >= 0 && el2 != el ? Magic.ELEMENT[el2] : "";
         Hooks h = new Hooks(){
 
@@ -630,9 +639,10 @@ public final class SpellVM {
     private static SkillCtx ctx(Run r, int element) {
         Magic.Spell s = new Magic.Spell();
         s.shape = 0;
-        SkillCtx c = Magic.prepareEl(r.p, r.slot, s, element, -1);
+        SkillCtx c = r.scroll != null ? Magic.prepareScroll(r.p, s, element, -1, r.scroll) : Magic.prepareEl(r.p, r.slot, s, element, -1);
         if (c != null) {
             c.dmgMult *= r.mult;
+            c.castId = r.castId();
         }
         return c;
     }
@@ -896,8 +906,19 @@ public final class SpellVM {
         final boolean[] called = new boolean[6];
         boolean masteryAwarded;
         Run root;
+        int castId;
+        SpellScrolls.Frozen scroll;
 
         Run() {
+        }
+
+        /** One id per root cast, shared by every shape and trigger it spawns. */
+        int castId() {
+            Run r = this.root == null ? this : this.root;
+            if (r.castId == 0) {
+                r.castId = ++nextCastId;
+            }
+            return r.castId;
         }
 
         boolean budget() {

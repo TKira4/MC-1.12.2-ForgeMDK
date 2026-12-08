@@ -95,8 +95,26 @@ public final class Relics {
     public static final int PYRO = 0;
     public static final int WARDEN = 1;
     public static final int DUELIST = 2;
-    public static final String[] SET = new String[]{"Pyromancer", "Warden", "Duelist"};
-    public static final String[][] SET_BONUS = new String[][]{{"Fire spells +10%", "Immune to fire"}, {"+6 Defense", "+14 more Defense"}, {"Stamina regenerates 50% faster", "Weapon skills +10% damage"}};
+    public static final String[] SET = new String[]{"Pyromancer", "Warden", "Duelist", "Bounty Hunter", "Clan Guard", "Legend of the Dead", "Stormbringer", "Nightstalker", "Frostborn", "Ranger", "Berserker", "Tidecaller", "Delver", "Sunforged", "Wanderer", "Archmage", "Pact of Ruin"};
+    /** Set bonuses at 2, 3 and (where present) 4 pieces. */
+    public static final String[][] SET_BONUS = new String[][]{
+        {"Fire spells +10%", "Immune to fire", "Inferno Relic recharges 40% faster"},
+        {"+6 Defense", "+14 more Defense", "Bulwark Relic lasts 10 s"},
+        {"Stamina regenerates 50% faster", "Weapon skills +10% damage", "Critical hits cut weapon skill cooldowns by 1 s"},
+        {"+10% Soul Coins", "+20% damage to bandits and factions", "+25% coins from bosses, who drop an extra Relic Shard"},
+        {"You and allies within 12 blocks regenerate", "In your base: no knockback, +4 armor", "Your Shrine takes 30% less damage while you are near it"},
+        {"+15% damage to undead", "Common undead back off while you are above half health"},
+        {"Lightning spells +15%", "Hits: +10% chance to call lightning", "Immune to lightning, Speed I in the rain, Stormcaller recharges 30% faster"},
+        {"+10% damage at night", "Invisible while sneaking at night", "Kills at night restore 20 stamina, Smoke Bomb recharges 50% faster"},
+        {"Your slows last 50% longer", "+20% damage to slowed enemies", "Immune to cold, Frost Nova lasts twice as long"},
+        {"Ranged attacks +10% damage", "+15% ranged damage beyond 12 blocks", "30% chance to save ammo, ranged hits grant Speed I"},
+        {"Below half health: 5% lifesteal", "Kills cut Blood Pact's cooldown by 10 s", "Below 35% health: +20% attack speed, immune to Slowness"},
+        {"+30% speed in water", "Heal 2 every 10 s in water or rain", "+20% damage in water or rain"},
+        {"+20% mining speed", "25% of ores drop already smelted"},
+        {"+10% damage and heal 1 every 10 s by day", "Hits set undead on fire by day", "Sanctuary Relic heals 50%"},
+        {"Thirst drains 20% slower", "Step up full blocks, sprinting is free out of combat", "Windstep Relic recharges 50% faster"},
+        {"+60 max mana", "Spell hits restore 5 mana", "Hourglass Relic recharges 40% faster"},
+        {"Curse downsides 25% weaker", "+4% damage per cursed relic worn", "+20% damage, but healing -30%"}};
     public static final int CIRCLET_RINGS = 0;
     public static final int SAGE_DIADEM = 1;
     public static final int CROWN_EMBERS = 2;
@@ -153,11 +171,70 @@ public final class Relics {
     }
 
     private static Def set(Def x, int set) {
-        return new Def(x.id, x.name, x.kind, x.stat, x.stat2, x.scale, set, x.element, x.cooldown, x.desc);
+        x.set = set;
+        return x;
     }
 
     private static Def two(Def x, int stat2) {
-        return new Def(x.id, x.name, x.kind, x.stat, stat2, x.scale, x.set, x.element, x.cooldown, x.desc);
+        x.stat2 = stat2;
+        return x;
+    }
+
+    /** Adds effect triples (type, condition, value), see RelicFx. */
+    private static Def fx(Def x, int... t) {
+        int[] f = java.util.Arrays.copyOf(x.fx, x.fx.length + t.length);
+        System.arraycopy(t, 0, f, x.fx.length, t.length);
+        x.fx = f;
+        return x;
+    }
+
+    private static Def cursed(Def x) {
+        x.cursed = true;
+        return x;
+    }
+
+    /** Legendary: never sold or rolled at random, drops only from its source (RelicFx.dropKey). */
+    private static Def legend(Def x, String from, float chance) {
+        x.legend = true;
+        x.dropFrom = from;
+        x.dropChance = chance;
+        return x;
+    }
+
+    /** Where a legendary relic comes from, for tooltips and the guide. */
+    public static String sourceName(String key) {
+        switch (key) {
+            case "e:bone_colossus": return "dropped by the Bone Colossus";
+            case "e:frost_lich": return "dropped by the Frost Lich";
+            case "e:infernal_brute": return "dropped by the Infernal Brute";
+            case "e:plague_mother": return "dropped by the Plague Mother";
+            case "e:thunder_warden": return "dropped by the Thunder Warden";
+            case "e:void_stalker": return "dropped by the Void Stalker";
+            case "king": return "dropped by the Undying King";
+            case "fb:0": return "dropped by the High Priest of the Undying";
+            case "fb:1": return "dropped by the Bone Legate";
+            case "fb:2": return "dropped by the Alpha Ravager";
+            case "fb:3": return "dropped by the Archmage Renegade";
+            case "wraith": return "rarely dropped by Wraiths";
+            case "deep": return "rarely dropped by Deep Burrowers";
+            case "wl:low": return "dropped by Warlords (tier 1-3)";
+            case "wl:high": return "dropped by Warlords (tier 4+)";
+            case "chief": return "dropped by Bandit Chiefs";
+            case "bloodmoon": return "dropped by elites during a Blood Moon";
+            case "adept": return "dropped by Arcanist Adepts";
+            default: return "dropped by a rare foe";
+        }
+    }
+
+    /** A random relic that may be sold or found (no legendaries). */
+    public static Def shopDef(Random r) {
+        for (int tries = 0; tries < 64; ++tries) {
+            Def x = DEFS[r.nextInt(DEFS.length)];
+            if (!x.legend) {
+                return x;
+            }
+        }
+        return DEFS[0];
     }
 
     private static Def active(String id, String name, int cdSeconds, String desc) {
@@ -201,7 +278,8 @@ public final class Relics {
     }
 
     public static ItemStack random(Random r) {
-        return new ItemStack(ITEMS[r.nextInt(ITEMS.length)]);
+        Def x = Relics.shopDef(r);
+        return new ItemStack(ITEMS[java.util.Arrays.asList(DEFS).indexOf(x)]);
     }
 
     public static void baseStats(ItemStack s, float[] out) {
@@ -364,6 +442,7 @@ public final class Relics {
         }
         HAS.put(p.getUniqueID(), h);
         SETS.put(p.getUniqueID(), sets);
+        RelicFx.rebuild(p, h, sets);
     }
 
     public static boolean has(EntityPlayer p, int def) {
@@ -386,6 +465,9 @@ public final class Relics {
         }
         float m = 1.0f;
         if (Relics.has(p, 23 + el)) {
+            m *= 1.15f;
+        }
+        if (el == 2 && Relics.set(p, RelicFx.STORM) >= 2) {
             m *= 1.15f;
         }
         if (el == 0) {
@@ -414,7 +496,7 @@ public final class Relics {
     }
 
     public static float temperature(EntityPlayer p, float t, float neutral) {
-        if (t < neutral && Relics.has(p, 9)) {
+        if (t < neutral && (Relics.has(p, 9) || RelicFx.coldProof(p))) {
             t = Math.min(neutral, t + 4.0f);
         }
         if (t > neutral && Relics.has(p, 10)) {
@@ -503,7 +585,7 @@ public final class Relics {
         }
     }
 
-    private static void keep(EntityPlayer p, Potion potion, int amp) {
+    static void keep(EntityPlayer p, Potion potion, int amp) {
         PotionEffect cur = p.getActivePotionEffect(potion);
         if (cur == null || cur.getDuration() < 220) {
             p.addPotionEffect(new PotionEffect(potion, 400, amp, true, false));
@@ -544,7 +626,7 @@ public final class Relics {
         if (DIRTY.remove(p.getUniqueID())) {
             Gear.recompute(p);
         }
-        if (Relics.has(p, 21)) {
+        if (Relics.has(p, 21) || RelicFx.sum(p, RelicFx.STEP, null) > 0.0f) {
             p.stepHeight = Math.max(p.stepHeight, 1.0f);
         } else if (p.stepHeight == 1.0f) {
             p.stepHeight = 0.6f;
@@ -561,7 +643,7 @@ public final class Relics {
         if (p.ticksExisted % 10 != 5) {
             return;
         }
-        double kb = (Relics.has(p, 15) ? 0.5 : 0.0) + (Relics.has(p, 44) ? 1.0 : 0.0);
+        double kb = (Relics.has(p, 15) ? 0.5 : 0.0) + (Relics.has(p, 44) ? 1.0 : 0.0) + RelicFx.sum(p, RelicFx.KB_RES, null) / 100.0 + (RelicFx.bulwark(p) ? 1.0 : 0.0);
         Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE), KB_ID, "UA relics", Math.min(1.0, kb), 0);
         if (Relics.has(p, 22)) {
             Relics.keep(p, MobEffects.JUMP_BOOST, 0);
@@ -643,7 +725,7 @@ public final class Relics {
         if (!Relics.fire(p, d)) {
             return;
         }
-        int cd = (int)Math.round((double)Relics.DEFS[d].cooldown * Gear.cooldownMult(p));
+        int cd = (int)Math.round((double)Relics.DEFS[d].cooldown * Gear.cooldownMult(p) * (double)RelicFx.activeCd(p, d));
         Stats.data(p).setLong("rcd" + which, p.world.getTotalWorldTime() + (long)cd);
         Stats.data(p).setInteger("rcdt" + which, cd);
         Power.sync(p, true);
@@ -671,8 +753,9 @@ public final class Relics {
                 return true;
             }
             case 48: {
+                float share = Relics.set(p, RelicFx.SUN) >= 4 ? 0.5f : 0.3f;
                 for (EntityPlayer o : w.getEntitiesWithinAABB(EntityPlayer.class, p.getEntityBoundingBox().grow(8.0, 4.0, 8.0))) {
-                    o.heal(o.getMaxHealth() * 0.3f);
+                    o.heal(o.getMaxHealth() * share);
                     Fx.at(w, 6, 12, o.posX, o.posY, o.posZ, 1.0);
                 }
                 Fx.sound(p, "minecraft:entity.player.levelup", 0.7f, 1.4f);
@@ -722,7 +805,7 @@ public final class Relics {
                 return true;
             }
         }
-        return false;
+        return RelicFx.fire(p, d);
     }
 
     static {
@@ -776,6 +859,132 @@ public final class Relics {
         l.add(Relics.active("relic_void", "Void Relic", 40, "Pulls enemies within 10 blocks to you and slows them"));
         l.add(Relics.active("relic_windstep", "Windstep Relic", 20, "Dash 8 blocks forward, then Speed II for 5 s"));
         l.add(Relics.active("relic_wellspring", "Wellspring Relic", 90, "Restores all your mana and stamina"));
+        // ---- 0.6.0: effect relics (53-97)
+        l.add(fx(set(d("stormcrown", "Stormcrown", 0, 5, 2.0f, "Hits: 10% chance to call down lightning (8 s cooldown)"), 6), RelicFx.HIT_BOLT, 0, 10));
+        l.add(fx(set(d("moonlit_circlet", "Moonlit Circlet", 0, 5, 2.0f, "+20% spell damage at night"), 7), RelicFx.DMG_MAGIC, RelicFx.NIGHT, 20));
+        l.add(fx(set(d("miner_circlet", "Miner's Circlet", 0, 2, 1.0f, "+40% mining speed, night vision underground"), 12), RelicFx.MINE, 0, 40, RelicFx.KEEP, RelicFx.UNDERGROUND, 160));
+        l.add(fx(set(d("scholar_circlet", "Scholar's Circlet", 0, 7, 2.0f, "+15% experience"), 15), RelicFx.XP, 0, 15));
+        l.add(fx(set(d("berserker_earring", "Berserker's Earring", 1, 9, 2.0f, "Below 35% health: +25% damage"), 10), RelicFx.DMG, RelicFx.LOW_HP, 25));
+        l.add(fx(set(d("sunstone_earring", "Sunstone Earring", 1, 0, 2.0f, "+12% damage by day"), 13), RelicFx.DMG, RelicFx.DAY, 12));
+        l.add(fx(set(d("storm_earring", "Storm Earring", 1, 4, 2.0f, "In the rain: +15% attack speed"), 6), RelicFx.ATK_SPEED, RelicFx.RAIN, 15));
+        l.add(fx(d("bane_earring", "Undead Bane Earring", 1, 8, 2.0f, "+20% damage to undead"), RelicFx.DMG, RelicFx.VS_UNDEAD, 20));
+        l.add(fx(d("thornheart_amulet", "Thornheart Amulet", 2, 12, 2.0f, "Reflects 25% of melee damage taken (max 6)"), RelicFx.THORNS, 0, 25));
+        l.add(fx(d("vampire_amulet", "Vampire Amulet", 2, 10, 2.0f, "Every kill heals 3 health"), RelicFx.KILL_HEAL, 0, 3));
+        l.add(fx(set(d("sea_amulet", "Sea Amulet", 2, 11, 2.0f, "In water: +30% speed and water breathing"), 11), RelicFx.SPEED, RelicFx.WATER, 30, RelicFx.KEEP, RelicFx.WATER, 130));
+        l.add(fx(d("bloodmoon_amulet", "Bloodmoon Amulet", 2, 1, 2.0f, "During a Blood Moon: -20% damage taken"), RelicFx.DR, RelicFx.BLOODMOON, 20));
+        l.add(fx(set(d("nightstalker_cloak", "Nightstalker Cloak", 3, 10, 2.0f, "At night, hits heal 5% of the damage dealt"), 7), RelicFx.LIFESTEAL, RelicFx.NIGHT, 5));
+        l.add(fx(set(d("rain_cloak", "Rain Cloak", 3, 2, 2.0f, "In the rain: +20% speed"), 11), RelicFx.SPEED, RelicFx.RAIN, 20));
+        l.add(fx(set(d("ember_cloak", "Ember Cloak", 3, 1, 2.0f, "-50% fire and explosion damage"), 13), RelicFx.DR_FIRE, 0, 50, RelicFx.DR_BLAST, 0, 50));
+        l.add(fx(d("arrowward_cloak", "Arrowward Cloak", 3, 1, 2.0f, "-30% damage from arrows and projectiles"), RelicFx.DR_PROJ, 0, 30));
+        l.add(fx(set(d("merchant_belt", "Merchant's Belt", 4, 13, 2.0f, "Shop, market and shrine prices -10%"), 3), RelicFx.PRICE, 0, 10));
+        l.add(fx(set(d("forager_belt", "Forager's Belt", 4, 11, 2.0f, "Hunger drains 25% slower"), 14), RelicFx.HUNGER, 0, -25));
+        l.add(fx(set(d("bandolier", "Bandolier", 4, 6, 2.0f, "20% chance not to use up an arrow or bullet"), 9), RelicFx.AMMO_SAVE, 0, 20));
+        l.add(fx(set(d("titan_belt", "Titan Belt", 4, 11, 3.0f, "+6 max health"), 13), RelicFx.MAX_HP, 0, 6));
+        l.add(fx(set(d("ranger_bracers", "Ranger's Bracers", 5, 2, 2.0f, "Ranged attacks +15% damage"), 9), RelicFx.DMG_RANGED, 0, 15));
+        l.add(fx(d("riposte_bracers", "Riposte Bracers", 5, 1, 2.0f, "Blocking a hit with a shield restores 10 stamina"), RelicFx.BLOCK_STAM, 0, 10));
+        l.add(fx(d("brawler_bracers", "Brawler's Bracers", 5, 0, 2.0f, "Unarmed hits: 15% chance to Weaken"), RelicFx.HIT_WEAK, RelicFx.UNARMED, 15));
+        l.add(fx(d("venom_bracers", "Venom Bracers", 5, 8, 2.0f, "Hits: 15% chance to poison"), RelicFx.HIT_POISON, 0, 15));
+        l.add(fx(set(d("pickpocket_gloves", "Pickpocket Gloves", 6, 13, 2.0f, "Hits: 8% chance to steal a Soul Coin (once per monster)"), 3), RelicFx.STEAL, 0, 8));
+        l.add(fx(set(d("frost_gloves", "Frost Gloves", 6, 4, 2.0f, "Hits: 15% chance to slow"), 8), RelicFx.HIT_SLOW, 0, 15));
+        l.add(fx(d("lumberjack_gloves", "Lumberjack Gloves", 6, 0, 1.0f, "+50% wood chopping speed"), RelicFx.CHOP, 0, 50));
+        l.add(fx(set(d("executioner_gloves", "Executioner's Gloves", 6, 9, 2.0f, "+30% damage to enemies below 25% health"), 10), RelicFx.DMG, RelicFx.VS_LOW, 30));
+        l.add(fx(set(d("frostwalker_anklet", "Frostwalker Anklet", 7, 2, 1.0f, "Freezes water you walk on, immune to Slowness"), 8), RelicFx.IMMUNE, 0, 2));
+        l.add(fx(set(d("sprinter_anklet", "Sprinter's Anklet", 7, 2, 2.0f, "Sprinting costs 30% less stamina"), 9), RelicFx.SPRINT_COST, 0, -30));
+        l.add(fx(set(d("shadowstep_anklet", "Shadowstep Anklet", 7, 2, 2.0f, "+20% speed while sneaking"), 7), RelicFx.SPEED, RelicFx.SNEAKING, 20));
+        l.add(fx(set(d("sigil_hunt", "Sigil of the Hunt", 8, 8, 2.0f, "+25% damage to bandits and faction warriors"), 3), RelicFx.DMG, RelicFx.VS_HUNTED, 25));
+        l.add(fx(set(d("sigil_tides", "Sigil of Tides", 8, 7, 2.0f, "Mana regenerates 40% faster in rain or water"), 11), RelicFx.MANA_REGEN, RelicFx.RAIN, 40, RelicFx.MANA_REGEN, RelicFx.WATER, 40));
+        l.add(fx(set(d("sigil_deep", "Sigil of the Deep", 8, 0, 2.0f, "+20% damage underground"), 12), RelicFx.DMG, RelicFx.UNDERGROUND, 20));
+        l.add(d("ring_thorns", "Ring of Thorns", 9, 12, 3.0f, ""));
+        l.add(d("ring_fortune", "Ring of Fortune", 9, 13, 3.0f, ""));
+        l.add(set(two(d("ring_arcana", "Ring of Arcana", 9, 7, 2.0f, ""), 5), 6));
+        l.add(set(two(d("ring_swiftness", "Ring of Swiftness", 9, 2, 2.0f, ""), 4), 2));
+        l.add(two(d("ring_bulwark", "Ring of the Bulwark", 9, 1, 2.0f, ""), 11));
+        l.add(fx(set(d("wanderer_compass", "Wanderer's Compass", 10, -1, 1.0f, "+10% speed, sprinting costs 25% less stamina"), 14), RelicFx.SPEED, 0, 10, RelicFx.SPRINT_COST, 0, -25));
+        l.add(fx(set(d("bounty_ledger", "Bounty Ledger", 10, 13, 2.0f, "+50% Soul Coins from bandits, factions and bosses"), 3), RelicFx.COIN, RelicFx.VS_BOUNTY, 50));
+        l.add(fx(d("tome_insight", "Tome of Insight", 10, 7, 1.0f, "+25% experience, -5% damage"), RelicFx.XP, 0, 25, RelicFx.DMG, 0, -5));
+        l.add(fx(d("charm_second_wind", "Second Wind Charm", 11, -1, 1.0f, "Out of breath ends at 15% stamina (not 30%), jumps cost half"), RelicFx.JUMP_COST, 0, -50));
+        l.add(fx(d("charm_resolve", "Charm of Resolve", 11, -1, 1.0f, "Immune to Slowness and Weakness"), RelicFx.IMMUNE, 0, 2, RelicFx.IMMUNE, 0, 18));
+        l.add(set(d("charm_gourmand", "Gourmand's Charm", 11, -1, 1.0f, "Well Fed lasts 50% longer"), 14));
+        // ---- clan relics (98-109)
+        l.add(fx(set(d("clan_banner", "Clan Banner Amulet", 2, 1, 2.0f, "You and allies within 12 blocks get Resistance I"), 4), RelicFx.AURA, 0, 110));
+        l.add(fx(set(d("sigil_warden", "Warden's Sigil", 8, 1, 2.0f, "In your clan base: +25% damage, -20% damage taken"), 4), RelicFx.DMG, RelicFx.IN_BASE, 25, RelicFx.DR, RelicFx.IN_BASE, 20));
+        l.add(fx(d("ring_oath", "Oathbound Ring", 9, 0, 2.0f, "With a clan mate within 16 blocks: +8% damage"), RelicFx.DMG, RelicFx.NEAR_CLAN, 8));
+        l.add(fx(set(d("rallying_horn", "Rallying Horn", 10, -1, 1.0f, "You and allies within 12 blocks get Speed I"), 4), RelicFx.AURA, 0, 10));
+        l.add(fx(d("hearth_belt", "Hearthkeeper Belt", 4, 11, 2.0f, "In your clan base: heal 2 health every 10 s"), RelicFx.REGEN, RelicFx.IN_BASE, 2));
+        l.add(fx(set(d("shield_bracers", "Shieldbearer Bracers", 5, 1, 2.0f, "Allies within 12 blocks take 10% less damage"), 4), RelicFx.AURA_DR, 0, 10));
+        l.add(fx(d("charm_quartermaster", "Quartermaster Charm", 11, -1, 1.0f, "In your clan base: hunger and thirst drain 50% slower"), RelicFx.HUNGER, RelicFx.IN_BASE, -50, RelicFx.THIRST, RelicFx.IN_BASE, -50));
+        l.add(fx(d("brotherhood_cloak", "Brotherhood Cloak", 3, 11, 2.0f, "With a clan mate near, your kills heal the nearest hurt ally for 3"), RelicFx.KILL_HEAL_ALLY, RelicFx.NEAR_CLAN, 3));
+        l.add(fx(d("lonewolf_earring", "Lone Wolf Earring", 1, 2, 2.0f, "No player within 24 blocks: +15% damage, +10% speed"), RelicFx.DMG, RelicFx.ALONE, 15, RelicFx.SPEED, RelicFx.ALONE, 10));
+        l.add(fx(d("siege_gloves", "Siege Gloves", 6, 0, 2.0f, "+30% damage to enemies inside your clan base"), RelicFx.DMG, RelicFx.VS_IN_BASE, 30));
+        l.add(fx(d("clan_signet", "Clan Signet Ring", 9, 13, 2.0f, "You and clan mates within 24 blocks get +5% Soul Coins"), RelicFx.AURA_COIN, 0, 5));
+        l.add(fx(d("beacon_circlet", "Beacon Circlet", 0, 1, 1.0f, "You and allies within 12 blocks get Night Vision and Haste I"), RelicFx.AURA, 0, 160, RelicFx.AURA, 0, 30));
+        // ---- cursed relics (110-124)
+        l.add(cursed(fx(set(d("ring_bloodthirst", "Bloodthirst Ring", 9, 0, 3.0f, "+40% damage, but -30% max health"), 10), RelicFx.DMG, 0, 40, RelicFx.MAX_HP_PCT, 0, -30)));
+        l.add(cursed(fx(set(d("glass_circlet", "Glass Circlet", 0, 5, 3.0f, "+50% spell damage, but you take 25% more damage"), 16), RelicFx.DMG_MAGIC, 0, 50, RelicFx.DR, 0, -25)));
+        l.add(cursed(fx(d("miser_coin", "Miser's Coin", 10, 13, 3.0f, "+60% Soul Coins, but -15% damage"), RelicFx.COIN, 0, 60, RelicFx.DMG, 0, -15)));
+        l.add(cursed(fx(d("gluttony_belt", "Gluttony Belt", 4, 0, 3.0f, "+25% damage, but hunger drains twice as fast"), RelicFx.DMG, 0, 25, RelicFx.HUNGER, 0, 100)));
+        l.add(cursed(fx(d("hollow_amulet", "Hollow Amulet", 2, 11, 3.0f, "You never get hungry, but healing is halved"), RelicFx.HUNGER, 0, -100, RelicFx.HEAL, 0, -50)));
+        l.add(cursed(fx(d("reckless_anklet", "Reckless Anklet", 7, 2, 3.0f, "+30% speed, but double fall damage"), RelicFx.SPEED, 0, 30, RelicFx.DR_FALL, 0, -100)));
+        l.add(cursed(fx(d("vampire_fang", "Vampire Fang", 1, 10, 3.0f, "Hits heal 12% of the damage, but sunlight burns 1 health every 10 s"), RelicFx.LIFESTEAL, 0, 12, RelicFx.REGEN, RelicFx.SUNLIT, -1)));
+        l.add(cursed(fx(d("berserk_bracers", "Berserk Bracers", 5, 4, 3.0f, "+35% attack speed, but you cannot block with a shield"), RelicFx.ATK_SPEED, 0, 35)));
+        l.add(cursed(fx(set(d("doomed_cloak", "Doomed Cloak", 3, 2, 3.0f, "20% chance to dodge, but hits that land deal 50% more"), 16), RelicFx.DODGE, 0, 20, RelicFx.DR, 0, -50)));
+        l.add(cursed(fx(set(d("wild_gloves", "Wild Magic Gloves", 6, 5, 3.0f, "Spells +30% damage, but 10% of spell hits fizzle to half"), 16), RelicFx.DMG_MAGIC, 0, 30)));
+        l.add(cursed(fx(d("charm_leaden", "Leaden Charm", 11, -1, 1.0f, "Immune to knockback, -40% fall damage, but -15% speed"), RelicFx.KB_RES, 0, 100, RelicFx.DR_FALL, 0, 40, RelicFx.SPEED, 0, -15)));
+        l.add(cursed(fx(d("sigil_blind_faith", "Sigil of Blind Faith", 8, 11, 3.0f, "+25% healing, but darkness blinds you"), RelicFx.HEAL, 0, 25, RelicFx.AFFLICT, RelicFx.DARK, 150)));
+        l.add(cursed(fx(set(d("cursed_hourglass", "Cursed Hourglass", 10, 4, 3.0f, "Skill and spell cooldowns -25%, but -30% max mana"), 16), RelicFx.COOLDOWN, 0, 25, RelicFx.MAX_MANA_PCT, 0, -30)));
+        l.add(cursed(fx(d("charm_thief", "Thief's Charm", 11, 13, 2.0f, "Hits: 15% chance to steal a Soul Coin, but bandits spot you from 32 blocks"), RelicFx.STEAL, 0, 15)));
+        l.add(cursed(fx(d("ring_sinner", "Sinner's Ring", 9, 13, 3.0f, "+20% experience and Soul Coins, but killing undead withers you"), RelicFx.XP, 0, 20, RelicFx.COIN, 0, 20, RelicFx.KILL_AFFLICT, RelicFx.VS_UNDEAD, 200)));
+        // ---- legendary boss relics (125-142): never sold, only dropped
+        l.add(legend(fx(set(d("colossus_spine", "Colossus Spine", 2, 11, 4.0f, "+8 max health; your first hit every 5 s stuns"), 5), RelicFx.MAX_HP, 0, 8), "e:bone_colossus", 0.2f));
+        l.add(legend(set(d("lich_phylactery", "Lich's Phylactery", 11, -1, 1.0f, "Once every 10 min a killing blow leaves you at 50% health and freezes enemies around you"), 5), "e:frost_lich", 0.2f));
+        l.add(legend(d("brute_crown", "Brute's Crown", 0, 0, 4.0f, "Melee hits burst for 30% damage on enemies around the target"), "e:infernal_brute", 0.2f));
+        l.add(legend(d("mother_embrace", "Mother's Embrace", 3, 11, 4.0f, "Immune to all harmful effects; hits inflict Poison II"), "e:plague_mother", 0.2f));
+        l.add(legend(d("warden_coil", "Warden's Coil", 9, 5, 4.0f, "Every 4th hit calls down lightning"), "e:thunder_warden", 0.2f));
+        l.add(legend(fx(d("void_heart", "Void Heart", 10, 2, 3.0f, "15% chance to dodge; after a dodge you blink behind the attacker"), RelicFx.DODGE, 0, 15), "e:void_stalker", 0.2f));
+        l.add(legend(fx(set(two(d("undying_crown", "Crown of the Undying King", 0, 0, 4.0f, "+20% damage, -20% damage taken; common zombies ignore you until you strike"), 1), 5), RelicFx.DMG, 0, 20, RelicFx.DR, 0, 20), "king", 0.3f));
+        l.add(legend(fx(d("heretic_grimoire", "Heretic's Grimoire", 8, 5, 4.0f, "Spell hits heal you for 5% of the damage"), RelicFx.LIFESTEAL_MAGIC, 0, 5), "fb:0", 0.15f));
+        l.add(legend(fx(d("legate_aquila", "Legate's Aquila", 10, 0, 3.0f, "You and allies within 12 blocks get Strength I"), RelicFx.AURA, 0, 50), "fb:1", 0.15f));
+        l.add(legend(fx(d("mutagen_gland", "Mutagen Gland", 11, 11, 3.0f, "Heal 3 health every 10 s, but hunger drains 50% faster"), RelicFx.REGEN, 0, 3, RelicFx.HUNGER, 0, 50), "fb:2", 0.15f));
+        l.add(legend(fx(d("archmage_focus", "Archmage's Focus", 6, 7, 4.0f, "Spells +20% damage; spell hits restore 2 mana"), RelicFx.DMG_MAGIC, 0, 20, RelicFx.MANA_ON_MAGIC, 0, 2), "fb:3", 0.15f));
+        l.add(legend(fx(d("wraith_shroud", "Wraith Shroud", 3, 2, 4.0f, "Invisible while sneaking; your first melee hit from invisibility deals double damage"), RelicFx.KEEP, RelicFx.SNEAKING, 140), "wraith", 0.01f));
+        l.add(legend(fx(d("abyssal_lantern", "Abyssal Lantern", 10, 0, 3.0f, "Underground: +30% damage and monsters within 16 blocks glow"), RelicFx.DMG, RelicFx.UNDERGROUND, 30), "deep", 0.01f));
+        l.add(legend(d("warlord_banner", "Warlord's Banner", 4, 0, 4.0f, "Each kill: +2% damage (max 20%), lost when you are hit"), "wl:low", 0.1f));
+        l.add(legend(fx(d("conqueror_gauntlets", "Conqueror's Gauntlets", 5, 9, 4.0f, "Melee hits: 20% chance to slam the enemy back and slow it"), RelicFx.HIT_SLAM, 0, 20), "wl:high", 0.15f));
+        l.add(legend(fx(d("chief_signet", "Chief's Signet", 9, 13, 4.0f, "+25% Soul Coins; bandits leave you alone until you strike"), RelicFx.COIN, 0, 25), "chief", 0.08f));
+        l.add(legend(fx(d("bloodmoon_chalice", "Bloodmoon Chalice", 11, -1, 1.0f, "During a Blood Moon: +30% damage and every kill heals 1"), RelicFx.DMG, RelicFx.BLOODMOON, 30, RelicFx.KILL_HEAL, RelicFx.BLOODMOON, 1), "bloodmoon", 0.02f));
+        l.add(legend(fx(two(d("adept_prism", "Adept's Prism", 1, 5, 4.0f, "Spells +15% damage"), 7), RelicFx.DMG_MAGIC, 0, 15), "adept", 0.05f));
+        // ---- active relics (143-157)
+        l.add(set(Relics.active("relic_bulwark", "Bulwark Relic", 60, "Resistance III and no knockback for 6 s"), 1));
+        l.add(set(Relics.active("relic_inferno", "Inferno Relic", 35, "Burns and blasts back enemies within 6 blocks"), 0));
+        l.add(set(Relics.active("relic_frostnova", "Frost Nova Relic", 40, "Slowness IV and Weakness on enemies within 8 blocks for 5 s"), 8));
+        l.add(Relics.active("relic_harvest", "Harvest Relic", 300, "Crops and saplings within 6 blocks grow at once"));
+        l.add(Relics.active("relic_recall", "Recall Relic", 600, "Teleports you to your clan base (or bed, or spawn); not within 10 s of being hurt"));
+        l.add(set(Relics.active("relic_bloodpact", "Blood Pact Relic", 45, "Spend 30% of your health for Strength II (8 s)"), 10));
+        l.add(Relics.active("relic_earthshatter", "Earthshatter Relic", 30, "Slams the ground, hurling enemies within 5 blocks"));
+        l.add(set(Relics.active("relic_smokebomb", "Smoke Bomb Relic", 40, "Invisible for 5 s, monsters lose track of you"), 7));
+        l.add(Relics.active("relic_warhorn", "War Horn Relic", 90, "You and allies within 16 blocks get Strength I and Speed I for 15 s"));
+        l.add(Relics.active("relic_soullantern", "Soul Lantern Relic", 120, "Pulls every item and experience orb within 24 blocks to you"));
+        l.add(Relics.active("relic_grapple", "Grappling Relic", 15, "Pulls you toward the block you look at (up to 20 blocks)"));
+        l.add(Relics.active("relic_mirror", "Mirror Relic", 50, "For 4 s, melee attackers take back all the damage they deal"));
+        l.add(Relics.active("relic_plaguejar", "Plague Jar Relic", 35, "Throws a cloud of Poison II where you look"));
+        l.add(Relics.active("relic_gravity", "Gravity Well Relic", 45, "Hurls enemies within 8 blocks into the air"));
+        l.add(Relics.active("relic_phoenix_feather", "Phoenix Feather Relic", 900, "Full heal, cleanses bad effects, lifts nearby allies below 20% to half health"));
+        // ---- old relics joining the new sets
+        for (Def x : l) {
+            switch (x.id) {
+                case "frost_cloak": x.set = 8; break;
+                case "ring_precision": x.set = 9; break;
+                case "charm_lifeline": x.set = 11; break;
+                case "miner_lantern": x.set = 12; break;
+                case "spellweaver_gloves":
+                case "whisper_earring":
+                case "relic_hourglass": x.set = 15; break;
+                case "relic_storm": x.set = 6; break;
+                case "relic_sanctuary": x.set = 13; break;
+                case "relic_windstep": x.set = 14; break;
+                default: break;
+            }
+        }
         DEFS = l.toArray(new Def[0]);
         ITEMS = new Item[DEFS.length];
         QMUL = new float[]{1.0f, 1.5f, 2.0f, 2.75f, 3.5f};
@@ -825,8 +1034,33 @@ public final class Relics {
                 Relics.baseStats(s, st);
                 tip.add("\u00a77+" + (int)st[x.stat] + " " + Gear.STAT[x.stat] + (x.stat2 >= 0 ? ", +" + (int)st[x.stat2] + " " + Gear.STAT[x.stat2] : ""));
             }
+            if (x.cursed) {
+                tip.add("\u00a7cCursed: \u00a77strong, with a price");
+            }
+            if (x.legend) {
+                tip.add("\u00a76\u00a7lLegendary \u00a7r\u00a77- " + Relics.sourceName(x.dropFrom));
+            }
             if (x.set >= 0) {
-                tip.add("\u00a76" + SET[x.set] + " set: \u00a772: " + SET_BONUS[x.set][0] + "; 3: " + SET_BONUS[x.set][1]);
+                int worn = 0;
+                StringBuilder names = new StringBuilder();
+                List<ItemStack> eq = net.minecraft.client.Minecraft.getMinecraft().player == null ? new ArrayList<ItemStack>() : Relics.equipped(net.minecraft.client.Minecraft.getMinecraft().player);
+                HashSet<Integer> on = new HashSet<Integer>();
+                for (ItemStack e : eq) {
+                    on.add(Relics.defOf(e));
+                }
+                for (int i = 0; i < DEFS.length; ++i) {
+                    if (DEFS[i].set != x.set) continue;
+                    boolean has = on.contains(i);
+                    if (has) {
+                        ++worn;
+                    }
+                    names.append(names.length() > 0 ? "\u00a78, " : "").append(has ? "\u00a7a\u2714" : "\u00a78").append(DEFS[i].name);
+                }
+                tip.add("\u00a76" + SET[x.set] + " set \u00a77(" + worn + " worn)");
+                tip.add("\u00a78  " + names);
+                for (int t = 0; t < SET_BONUS[x.set].length; ++t) {
+                    tip.add((worn >= t + 2 ? "\u00a7a" : "\u00a77") + "  " + (t + 2) + ": " + SET_BONUS[x.set][t]);
+                }
             }
             tip.add("\u00a78Right-click or shift-click to wear (E).");
         }
@@ -896,9 +1130,15 @@ public final class Relics {
         public final String desc;
         final int kind;
         final int stat;
-        final int stat2;
+        int stat2;
         final int element;
-        final int set;
+        int set;
+        /** Effect triples (type, condition, value), see RelicFx. */
+        int[] fx = new int[0];
+        public boolean cursed;
+        public boolean legend;
+        public String dropFrom = "";
+        public float dropChance;
         final int cooldown;
         final float scale;
 

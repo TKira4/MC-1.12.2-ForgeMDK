@@ -419,6 +419,9 @@ public final class SkillNet {
         public float target;
         public int flags;
         public byte[] nutrition = new byte[Food.GROUP.length];
+        /** Well Fed buff: meal id, tier and seconds left. */
+        public byte meal, mealTier;
+        public short mealSecs;
 
         @Override
         public void fromBytes(ByteBuf buf) {
@@ -429,6 +432,9 @@ public final class SkillNet {
             this.target = buf.readFloat();
             this.flags = buf.readByte();
             buf.readBytes(this.nutrition);
+            this.meal = buf.readByte();
+            this.mealTier = buf.readByte();
+            this.mealSecs = buf.readShort();
         }
 
         @Override
@@ -440,6 +446,9 @@ public final class SkillNet {
             buf.writeFloat(this.target);
             buf.writeByte(this.flags);
             buf.writeBytes(this.nutrition);
+            buf.writeByte(this.meal);
+            buf.writeByte(this.mealTier);
+            buf.writeShort(this.mealSecs);
         }
     }
 
@@ -448,22 +457,51 @@ public final class SkillNet {
         @Override
         public IMessage onMessage(MsgAct msg, MessageContext ctx) {
             EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> {
-                if (msg.op == 1) {
-                    Power.awaken(p);
-                } else if (msg.op == 20) {
-                    CombatActive.setParryHeld(p, msg.a != 0);
-                } else if (msg.op == 21) {
-                    CombatActive.dodge(p, msg.a);
-                } else if (msg.op == 22) {
-                    MeleeCombat.execute(p, msg.a);
-                } else if (msg.op == 23) {
-                    MeleeCombat.toggleStance(p);
-                } else {
-                    Magic.act(p, msg.op, msg.a, msg.s);
-                }
-            });
+            p.getServerWorld().addScheduledTask(() -> SkillNet.dispatchAct(p, msg.op, msg.a, msg.s));
             return null;
+        }
+    }
+
+    /** Runs one MsgAct on the server thread. Op 28 carries the target's entity id in s (ids outgrow a short). */
+    public static void dispatchAct(EntityPlayerMP p, int op, int a, String s) {
+        if (op == 1) {
+            Power.awaken(p);
+        } else if (op == 20) {
+            CombatActive.setParryHeld(p, a != 0);
+        } else if (op == 21) {
+            CombatActive.dodge(p, a);
+        } else if (op == 22) {
+            MeleeCombat.execute(p, a);
+        } else if (op == 23) {
+            MeleeCombat.toggleStance(p);
+        } else if (op == 28) {
+            try {
+                WeaponActions.reachAttack(p, Integer.parseInt(s.trim()));
+            }
+            catch (NumberFormatException e) {
+                // ignore a bad packet
+            }
+        } else if (op == 26) {
+            WeaponActions.cast(p);
+        } else if (op == 27) {
+            WeaponLevel.pick(p, a / 4, a % 4);
+        } else if (op == 30 || op == 31) {
+            ElementMastery.act(p, op, a);
+        } else if (op == 29) {
+            int code = 0;
+            try {
+                code = Integer.parseInt(s.trim());
+            }
+            catch (NumberFormatException e) {
+                // ignore a bad packet
+            }
+            Engrave.onSwing(p, a, code);
+        } else if (op == 32) {
+            Engrave.act(p, a);
+        } else if (op == 33) {
+            SpellScrolls.write(p, a);
+        } else {
+            Magic.act(p, op, a, s);
         }
     }
 
@@ -529,6 +567,10 @@ public final class SkillNet {
         public int[] spellCd = new int[6];
         public int relicMask;
         public int ringTicks = 12;
+        /** Spell variety bonus in percent (negative while repeating one spell). */
+        public int variety;
+        /** Horde adaptation to this player: element * 4 + level, 0 = none. */
+        public int adapt;
         public int coins;
         public int[] relicCd = new int[2];
         public int[] relicTotal = new int[2];
@@ -539,6 +581,8 @@ public final class SkillNet {
             this.coins = buf.readInt();
             this.relicMask = buf.readInt();
             this.ringTicks = buf.readByte();
+            this.variety = buf.readByte();
+            this.adapt = buf.readByte();
             for (i = 0; i < 2; ++i) {
                 this.relicCd[i] = buf.readInt();
                 this.relicTotal[i] = buf.readInt();
@@ -572,6 +616,8 @@ public final class SkillNet {
             buf.writeInt(this.coins);
             buf.writeInt(this.relicMask);
             buf.writeByte(this.ringTicks);
+            buf.writeByte(this.variety);
+            buf.writeByte(this.adapt);
             for (i = 0; i < 2; ++i) {
                 buf.writeInt(this.relicCd[i]);
                 buf.writeInt(this.relicTotal[i]);
@@ -985,7 +1031,7 @@ public final class SkillNet {
         @Override
         public void fromBytes(ByteBuf buf) {
             this.entity = buf.readInt();
-            this.pose = buf.readByte();
+            this.pose = buf.readShort();
             this.dur = buf.readByte();
             this.style = buf.readByte();
         }
@@ -993,7 +1039,7 @@ public final class SkillNet {
         @Override
         public void toBytes(ByteBuf buf) {
             buf.writeInt(this.entity);
-            buf.writeByte(this.pose);
+            buf.writeShort(this.pose);
             buf.writeByte(this.dur);
             buf.writeByte(this.style);
         }

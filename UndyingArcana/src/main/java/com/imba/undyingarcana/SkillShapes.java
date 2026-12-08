@@ -86,15 +86,21 @@ public final class SkillShapes {
         DamageSource src = c.projectile ? new EntityDamageSourceIndirect("arrow", c.direct != null ? c.direct : c.p, c.p).setProjectile() : (c.magic ? DamageSource.causeIndirectMagicDamage((Entity)c.p, (Entity)c.p) : DamageSource.causePlayerDamage((EntityPlayer)c.p));
         t.hurtResistantTime = 0;
         DamageMeter.current = c.name;
+        SkillCtx prevHit = SpellHit.current;
+        SpellHit.current = c;
+        float hpBefore = t.getHealth();
         try {
             ok = t.attackEntityFrom(src, amount);
         }
         finally {
             DamageMeter.current = null;
+            SpellHit.current = prevHit;
         }
         if (!ok) {
             return false;
         }
+        ElementMastery.onDamage(c, t, hpBefore - Math.max(0.0f, t.getHealth()));
+        Adaptation.record(c, t, hpBefore - Math.max(0.0f, t.getHealth()));
         ++c.hits;
         Vec3d vec3d = o = h.from != null ? h.from : new Vec3d(c.p.posX, c.p.posY, c.p.posZ);
         if (h.lift > 0.0) {

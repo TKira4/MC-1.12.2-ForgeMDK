@@ -27,6 +27,8 @@ public final class SkillCtx {
     public float lvlK = 0.2f;
     public float tierDmg = 1.0f;
     public float dmgMult = 1.0f;
+    /** The rank bonus folded into dmgMult; basic attacks take it back out. */
+    public float rankMult = 1.0f;
     public float size = 1.0f;
     public float speed = 1.0f;
     public int tier = 1;
@@ -43,6 +45,14 @@ public final class SkillCtx {
     public boolean flame;
     public boolean breaker;
     public int fusion = -1;
+    /** Element index (Magic.ELEMENT) of a spell's main element, -1 for non-spells. */
+    public int elId = -1;
+    /** Id of the spell cast this hit belongs to; 0 for weapons. A cast never reacts with its own statuses. */
+    public int castId;
+    /** Set on effects spawned by an element branch, so they don't trigger branches again. */
+    public boolean perkChild;
+    /** Cast from a Spell Scroll: power frozen by the writer, no mastery XP. */
+    public boolean scroll;
     public long lastDing;
     public long now;
 
@@ -57,6 +67,41 @@ public final class SkillCtx {
         this.lz = l < 1.0E-4 ? 1.0 : this.look.z / l;
         this.legend = in.legend;
         this.now = p.world.getTotalWorldTime();
+    }
+
+    /**
+     * Damage of a weapon's basic attack (bolt, throw, crossbow bolt, gun shot): the level bonus grows
+     * with the base instead of a flat add per hit, and the skill rank bonus does not apply.
+     */
+    /** A copy for an effect spawned by an element branch: same damage, never triggers branches again. */
+    public SkillCtx child() {
+        SkillCtx c = new SkillCtx(this.p, this.in, this.slot);
+        c.name = this.name;
+        c.element = this.element;
+        c.el = this.el;
+        c.status = this.status;
+        c.magic = this.magic;
+        c.level = this.level;
+        c.lvlK = this.lvlK;
+        c.tierDmg = this.tierDmg;
+        c.dmgMult = this.dmgMult;
+        c.rankMult = this.rankMult;
+        c.size = this.size;
+        c.speed = this.speed;
+        c.fusion = this.fusion;
+        c.elId = this.elId;
+        c.castId = this.castId;
+        c.perkChild = true;
+        return c;
+    }
+
+    public float basic(double base) {
+        return (float)(base * (1.0 + (double)(this.lvlK * (float)this.level) * 0.3 / 6.0) * (double)this.tierDmg * (double)this.dmgMult / (double)this.rankMult);
+    }
+
+    /** Multiplier of a basic attack's level bonus and damage bonuses, without tier (bows keep their own tier). */
+    public float basicMult() {
+        return (float)((1.0 + (double)(this.lvlK * (float)this.level) * 0.3 / 6.0) * (double)this.dmgMult / (double)this.rankMult);
     }
 
     public float dmg(double base, boolean perHit) {

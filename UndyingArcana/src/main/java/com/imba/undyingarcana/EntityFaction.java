@@ -455,6 +455,7 @@ public class EntityFaction extends EntityMob {
             z.getEntityData().setInteger("ua_summoner", this.getEntityId());
             z.setAttackTarget(this.getAttackTarget());
             this.world.spawnEntity(z);
+            this.getEntityData().setInteger("ua_raised", this.getEntityData().getInteger("ua_raised") + 1);
             ((WorldServer) this.world).spawnParticle(EnumParticleTypes.SMOKE_LARGE, z.posX, z.posY + 0.5, z.posZ, 12, 0.3, 0.5, 0.3, 0.02);
         }
     }

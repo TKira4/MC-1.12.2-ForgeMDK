@@ -67,6 +67,7 @@ public final class Shop {
             d.offers.add(Shop.o("scroll:" + k + ":1", 200));
         }
         d.offers.add(Shop.o("undyingarcana:scroll_cleansing", 40));
+        d.offers.add(Shop.o("undyingarcana:blank_scroll", 15));
         d.offers.add(Shop.o("undyingarcana:scroll_reforge", 120));
         d.offers.add(Shop.o("undyingarcana:mana_potion", 15));
         d.offers.add(Shop.o("undyingarcana:grimoire", 150));
@@ -88,7 +89,8 @@ public final class Shop {
             d.offers.add(Shop.o("manual:" + k, 300));
         }
         for (Relics.Def r : Relics.DEFS) {
-            d.offers.add(Shop.o("undyingarcana:" + r.id, r.kind == 12 ? 450 : (r.kind == 9 ? 180 : 260)));
+            if (r.legend) continue;
+            d.offers.add(Shop.o("undyingarcana:" + r.id, r.kind == 12 ? 450 : (r.cursed ? 320 : (r.kind == 9 ? 180 : 260))));
         }
         d.offers.add(Shop.o("minecraft:experience_bottle*4", 20));
         ArrayList<String> specs = new ArrayList<String>();
@@ -106,7 +108,7 @@ public final class Shop {
             Throwable throwable;
             String cur;
             String string = cur = f.isFile() ? Files.readAllLines(f.toPath(), StandardCharsets.UTF_8).toString() : "";
-            if (!(!f.isFile() || cur.contains(":arm_") && cur.contains(":waterskin") && cur.contains("arcane:") && cur.contains(":ring_power"))) {
+            if (!(!f.isFile() || cur.contains(":arm_") && cur.contains(":waterskin") && cur.contains("arcane:") && cur.contains(":ring_power") && cur.contains(":relic_recall") && cur.contains(":blank_scroll"))) {
                 Files.move(f.toPath(), new File(f.getParentFile(), "shop.json.old").toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             if (!f.isFile()) {
@@ -168,7 +170,7 @@ public final class Shop {
             return;
         }
         Offer o = Shop.offers.offers.get(index);
-        int cost = o.price * (times = Math.max(1, Math.min(16, times)));
+        int cost = RelicFx.price(p, o.price * (times = Math.max(1, Math.min(16, times))));
         if (!Coins.spend(p, cost)) {
             p.sendMessage(new TextComponentString("\u00a7cYou need " + cost + " Soul Coins."));
             return;

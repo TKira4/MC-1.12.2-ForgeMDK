@@ -35,6 +35,69 @@ extends Block {
         return 60 + 40 * quality;
     }
 
+    public static final int[] REFORGE_COST = new int[]{40, 80, 160, 300};
+
+    /** Material tier of a weapon for reforging: Armory tier, gun tier, legends count as top tier. */
+    public static int weaponTier(ItemStack s) {
+        if (s.getItem() instanceof ItemGun) {
+            return ((ItemGun)s.getItem()).legend.isEmpty() ? GunLogic.tier(s) : 3;
+        }
+        int[] arm = s.getItem().getRegistryName() == null ? null : Armory.parse(s.getItem().getRegistryName().toString());
+        if (arm != null) {
+            return Math.max(0, Math.min(3, arm[1]));
+        }
+        SkillCatalog.Info in = SkillCatalog.identify(s);
+        return in != null && !in.legend.isEmpty() ? 3 : 0;
+    }
+
+    public static int reforgeCost(ItemStack s) {
+        return REFORGE_COST[RelicAltar.weaponTier(s)];
+    }
+
+    /** Rerolls a weapon's affixes; 10% chance to also raise its quality by one, up to Exotic. Level and talents stay. */
+    public static void reforge(EntityPlayerMP p, int slot) {
+        if (!Stats.on(p.world) || !UABlock.near(p, ModItems.RELIC_ALTAR, 8)) {
+            return;
+        }
+        ItemStack s = RelicAltar.at(p, slot);
+        if (!Gear.affixable(s) || !Gear.rolled(s)) {
+            return;
+        }
+        boolean free = p.capabilities.isCreativeMode;
+        int cost = RelicAltar.reforgeCost(s);
+        int shard = -1;
+        for (int i = 0; i < p.inventory.getSizeInventory() && !free; ++i) {
+            if (p.inventory.getStackInSlot(i).getItem() != ModItems.RELIC_SHARD) continue;
+            shard = i;
+            break;
+        }
+        if (!free && shard < 0) {
+            p.sendMessage(new TextComponentString("\u00a7cReforging needs 1 Relic Shard."));
+            return;
+        }
+        if (!free && !Coins.spend(p, cost)) {
+            p.sendMessage(new TextComponentString("\u00a7cReforging costs " + cost + " Soul Coins."));
+            return;
+        }
+        if (!free) {
+            p.inventory.decrStackSize(shard, 1);
+        }
+        int q = Gear.quality(s);
+        boolean up = q < 3 && p.getRNG().nextFloat() < 0.1f;
+        if (up) {
+            Gear.setQuality(s, q + 1);
+        }
+        Gear.rollAffixes(s, p.getRNG());
+        Fx.at(p.world, 6, 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
+        Fx.sound(p, "minecraft:block.anvil.use", 0.8f, up ? 1.5f : 1.0f);
+        StringBuilder sb = new StringBuilder();
+        int[] ax = Gear.affixes(s);
+        for (int i = 0; i + 1 < ax.length; i += 2) {
+            sb.append(i == 0 ? "" : ", ").append("+").append(ax[i + 1]).append(" ").append(Gear.STAT[ax[i]]);
+        }
+        p.sendMessage(new TextComponentString("\u00a7dReforged " + s.getDisplayName() + "\u00a7d" + (up ? " and raised it to " + Gear.QUALITY[q + 1] + "!" : ".") + (sb.length() > 0 ? " \u00a79" + sb : " \u00a78(no affix lines at this quality)")));
+    }
+
     public boolean onBlockActivated(World w, BlockPos pos, IBlockState state, EntityPlayer p, EnumHand hand, EnumFacing side, float hx, float hy, float hz) {
         ItemStack held = p.getHeldItem(hand);
         if (held.isEmpty() && hand == EnumHand.MAIN_HAND && Stats.on(w)) {
@@ -78,6 +141,16 @@ extends Block {
         return slot < 0 || slot >= p.inventory.mainInventory.size() ? ItemStack.EMPTY : p.inventory.getStackInSlot(slot);
     }
 
+    /** Relics, or rolled weapons, can be combined three of a kind into the next quality. */
+    public static boolean combinable(ItemStack s) {
+        return Gear.rolled(s) && (Relics.isRelic(s) || Gear.affixable(s));
+    }
+
+    /** Relics combine with relics, weapons with weapons. */
+    public static boolean sameKind(ItemStack a, ItemStack b) {
+        return Relics.isRelic(a) == Relics.isRelic(b);
+    }
+
     public static void combine(EntityPlayerMP p, int keep, int a, int b) {
         if (!Stats.on(p.world) || !UABlock.near(p, ModItems.RELIC_ALTAR, 8)) {
             return;
@@ -85,12 +158,17 @@ extends Block {
         ItemStack k = RelicAltar.at(p, keep);
         ItemStack x = RelicAltar.at(p, a);
         ItemStack y = RelicAltar.at(p, b);
-        if (!(keep != a && keep != b && a != b && Relics.isRelic(k) && Relics.isRelic(x) && Relics.isRelic(y) && Gear.rolled(k) && Gear.rolled(x) && Gear.rolled(y))) {
+        if (!(keep != a && keep != b && a != b && RelicAltar.combinable(k) && RelicAltar.combinable(x) && RelicAltar.combinable(y))) {
+            return;
+        }
+        boolean weapon = !Relics.isRelic(k);
+        if (!RelicAltar.sameKind(k, x) || !RelicAltar.sameKind(k, y)) {
+            p.sendMessage(new TextComponentString("\u00a7cCombine three relics or three weapons, not both."));
             return;
         }
         int q = Gear.quality(k);
         if (q >= 4 || Gear.quality(x) != q || Gear.quality(y) != q) {
-            p.sendMessage(new TextComponentString("\u00a7cThe three relics must have the same quality, below Legendary."));
+            p.sendMessage(new TextComponentString("\u00a7cThe three " + (weapon ? "weapons" : "relics") + " must have the same quality, below Legendary."));
             return;
         }
         int cost = COMBINE_COST[q + 1];
@@ -108,6 +186,9 @@ extends Block {
             used.shrink(1);
         }
         Gear.setQuality(k, q + 1);
+        if (weapon) {
+            Gear.topUpAffixes(k, p.getRNG());
+        }
         Fx.at(p.world, 6, 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
         Fx.sound(p, "minecraft:block.anvil.use", 0.8f, 1.2f);
         p.sendMessage(new TextComponentString("\u00a7dThe forge raises " + k.getDisplayName() + "\u00a7d to " + Gear.QUALITY[q + 1] + "!"));

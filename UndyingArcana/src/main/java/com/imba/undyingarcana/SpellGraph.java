@@ -363,7 +363,7 @@ public final class SpellGraph {
         switch (n.type) {
             case 40: {
                 Magic.Spell s = SpellGraph.shapeSpell(n);
-                float eff = Magic.statScale(s.pw) + Magic.statScale(s.sz) + (float)s.sp;
+                float eff = (float)s.pw + Magic.statScale(s.sz) + (float)s.sp;
                 float c = (float)Magic.baseCost(s.shape) * (1.0f + 0.05f * eff);
                 c *= s.which2 >= 0 ? 1.3f : 1.0f;
                 return Math.round(c *= 1.0f + 0.12f * (float)s.runes());

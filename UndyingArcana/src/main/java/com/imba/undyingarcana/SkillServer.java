@@ -393,7 +393,8 @@ public final class SkillServer {
         }
         int rank = Math.max(c.er, c.rr);
         if (slot != 1) {
-            c.dmgMult = c.dmgMult * (rank >= 4 ? 1.3f : (rank >= 2 ? 1.15f : 1.0f));
+            c.rankMult = rank >= 4 ? 1.3f : (rank >= 2 ? 1.15f : 1.0f);
+            c.dmgMult = c.dmgMult * c.rankMult;
         }
         return c;
     }
@@ -576,6 +577,12 @@ public final class SkillServer {
             return;
         }
         int tier = el >= (long)(need * 2) ? 3 : (el >= (long)(need * 3 / 2) ? 2 : 1);
+        // short on stamina (or mana) for the tier you held to: release at the best tier you can pay
+        if (Stats.on(p.world) && !p.capabilities.isCreativeMode) {
+            while (tier > 1 && (held.isWand() ? Power.mana(p) < (float)Power.wandCost(1, tier) : !Power.hasFocus(p, SkillServer.focusCost(1, tier)))) {
+                --tier;
+            }
+        }
         SkillServer.tryCast(p, 1, tier);
     }
 
@@ -796,7 +803,7 @@ public final class SkillServer {
                 ItemStack gs = p.getHeldItemMainhand();
                 m.gun = true;
                 m.mag = GunLogic.mag(gs);
-                m.magMax = GunLogic.magSize(in.type);
+                m.magMax = GunLogic.magSize(gs, in.type);
                 m.reserve = p.capabilities.isCreativeMode ? 999 : GunLogic.reserve(p, in.type);
                 m.reloadLeft = (int)GunLogic.reloadLeft(p, gs);
                 m.reloadTotal = gs.hasTagCompound() ? Math.max(1, gs.getTagCompound().getInteger("ReloadT")) : 1;

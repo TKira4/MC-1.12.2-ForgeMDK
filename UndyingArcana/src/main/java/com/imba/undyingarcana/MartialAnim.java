@@ -174,6 +174,10 @@ public final class MartialAnim {
             ParryAnim.receive(m);
             return;
         }
+        if (m.pose >= 200) {
+            WeaponAnim.receive(m);
+            return;
+        }
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null) {
             STATE.clear();
@@ -494,6 +498,7 @@ public final class MartialAnim {
                 return;
             }
             MartialAnim.apply(this, e, age, limbAmount);
+            WeaponAnim.apply(this, e, age, limbAmount);
             SpellAnim.apply(this, e, age);
             ParryAnim.apply(this, e, age);
         }
@@ -514,6 +519,7 @@ public final class MartialAnim {
                 return;
             }
             MartialAnim.apply(this, e, age, limbAmount);
+            WeaponAnim.apply(this, e, age, limbAmount);
             SpellAnim.apply(this, e, age);
             ParryAnim.apply(this, e, age);
         }

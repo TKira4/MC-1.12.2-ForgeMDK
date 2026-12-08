@@ -245,13 +245,13 @@ public final class WorldEvents {
                     defenders.add(p);
                     WorldEvents.give(p, new ItemStack(Items.EMERALD, 8));
                     WorldEvents.give(p, new ItemStack(ModItems.RELIC_SHARD, 3));
-                    Coins.add(p, 25);
+                    Coins.add(p, Balance.get().eventCoins);
                 }
                 if (!defenders.isEmpty() && !ModItems.TOMES.isEmpty()) {
                     EntityPlayer lucky = (EntityPlayer)defenders.get(w.rand.nextInt(defenders.size()));
                     WorldEvents.give(lucky, new ItemStack(ModItems.TOMES.get(w.rand.nextInt(ModItems.TOMES.size()))));
                 }
-                WorldEvents.broadcast(w, "\u00a7a[Caravan] \u00a7eThe merchants survived! Defenders received Emeralds, Relic Shards and 25 Soul Coins.");
+                WorldEvents.broadcast(w, "\u00a7a[Caravan] \u00a7eThe merchants survived! Defenders received Emeralds, Relic Shards and " + Balance.get().eventCoins + " Soul Coins.");
             } else {
                 WorldEvents.broadcast(w, "\u00a77[Caravan] The caravan was lost to the horde.");
             }

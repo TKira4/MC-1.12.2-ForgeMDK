@@ -762,6 +762,7 @@ public final class PackSystems {
             SIGIL_TIP.put("plague_mother", "Use in a Swamp biome to summon the Plague Mother");
             SIGIL_TIP.put("bone_colossus", "Use in a Desert/Mesa to summon the Bone Colossus");
             SIGIL_TIP.put("thunder_warden", "Use in Mountains/Hills to summon the Thunder Warden");
+            SIGIL_TIP.put("mirror_lich", "Use at night once one of your spells has been cast 20 times: the Mirror Lich copies your favourite spell");
             SIGIL_TIP.put("undying_king", "Use anywhere in the Overworld at night to summon the Undying King");
         }
     }

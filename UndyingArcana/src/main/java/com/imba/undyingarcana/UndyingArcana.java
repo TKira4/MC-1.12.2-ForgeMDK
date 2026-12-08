@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 public class UndyingArcana {
     public static final String MODID = "undyingarcana";
     public static final String NAME = "Undying Arcana";
-    public static final String VERSION = "0.6.0";
+    public static final String VERSION = "0.11.0";
     @SidedProxy(clientSide="com.imba.undyingarcana.ClientProxy", serverSide="com.imba.undyingarcana.CommonProxy")
     public static CommonProxy proxy;
     public static final CreativeTabs TAB;
@@ -39,6 +39,7 @@ public class UndyingArcana {
         event.registerServerCommand(new ClanCommand.Chat(false));
         event.registerServerCommand(new ClanCommand.Chat(true));
         event.registerServerCommand(new ClanSelfTest());
+        event.registerServerCommand(new WeaponCommand());
         if (Boolean.getBoolean("ua.selftest")) {
             ClanSelfTest.auto(event.getServer());
         }

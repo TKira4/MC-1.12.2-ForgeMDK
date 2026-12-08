@@ -178,6 +178,15 @@ public class PowerHud {
         this.shownStam += ((float)d.stamina - this.shownStam) * 0.3f;
         GlStateManager.enableBlend();
         int stackY = h;
+        if (d.variety != 0) {
+            String vs = d.variety > 0 ? "§a✦ Variety +" + d.variety + "%" : "§c↻ Repeat " + d.variety + "%";
+            fr.drawStringWithShadow(vs, x, stackY - 22, 0xFFFFFF);
+        }
+        if (d.adapt > 0 && d.adapt / 4 < 8) {
+            int ae = d.adapt / 4;
+            String as = "§c⚠ Horde adapted: " + Magic.ELEMENT_NAME[ae] + " " + Adaptation.LEVEL[Math.min(3, d.adapt % 4)] + " §7· weak to §a" + Magic.ELEMENT_NAME[Adaptation.COUNTER[ae]];
+            fr.drawStringWithShadow(as, x, stackY - 32, 0xFFFFFF);
+        }
         if (d.domainEl >= 0 && d.domainEl < Magic.ELEMENT_NAME.length) {
             String dom = "\u00a7d\u2726 " + Magic.ELEMENT_NAME[d.domainEl] + " Domain (-40% MP)";
             fr.drawStringWithShadow(dom, x + bw - fr.getStringWidth(dom), stackY - 22, Magic.ELEMENT_RGB[d.domainEl]);
@@ -194,12 +203,12 @@ public class PowerHud {
         if (showStam) {
             float f;
             float f2 = f = d.staminaMax <= 0 ? 0.0f : this.shownStam / (float)d.staminaMax;
-            int barCol = (d.combatFlags & 2) != 0 ? -7576 : ((d.combatFlags & 1) != 0 ? -8604440 : -1662936);
+            int barCol = (d.combatFlags & 2) != 0 ? -7576 : ((d.combatFlags & 1) != 0 ? -8604440 : ((d.combatFlags & 8) != 0 ? -6737101 : -1662936));
             int hiCol = (d.combatFlags & 2) != 0 ? -1 : -8316;
             UiKit.rect(x - 1, stackY - 10, x + bw + 1, stackY - 3, -1073741824);
             UiKit.rect(x, stackY - 9, x + Math.round((float)bw * Math.max(0.0f, Math.min(1.0f, f))), stackY - 4, barCol);
             UiKit.rect(x, stackY - 9, x + Math.round((float)bw * Math.max(0.0f, Math.min(1.0f, f))), stackY - 8, hiCol);
-            String tag = (d.combatFlags & 2) != 0 ? "\u00a7ePARRY" : ((d.combatFlags & 1) != 0 ? "\u00a7bGUARD" : (d.parryCd > 0 ? "\u00a78P:" + String.format("%.1f", Float.valueOf(Math.max(0.0f, (float)d.parryCd - secs * 20.0f) / 20.0f)) : "\u00a77[" + CombatClient.parryLabel() + "]"));
+            String tag = (d.combatFlags & 8) != 0 && (d.combatFlags & 3) == 0 ? "\u00a7cWINDED" : (d.combatFlags & 2) != 0 ? "\u00a7ePARRY" : ((d.combatFlags & 1) != 0 ? "\u00a7bGUARD" : (d.parryCd > 0 ? "\u00a78P:" + String.format("%.1f", Float.valueOf(Math.max(0.0f, (float)d.parryCd - secs * 20.0f) / 20.0f)) : "\u00a77[" + CombatClient.parryLabel() + "]"));
             String ss = "\u00a76Stam \u00a7f" + d.stamina + "\u00a77/" + d.staminaMax;
             int tagEnd = x + fr.getStringWidth(tag) + 4;
             if (right - fr.getStringWidth(ss) < tagEnd) {

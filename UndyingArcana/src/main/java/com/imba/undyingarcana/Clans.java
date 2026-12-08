@@ -67,11 +67,11 @@ public final class Clans {
     public static final float[] DURABILITY = {1.0f, 1.5f, 2.0f, 3.0f, 4.0f, 5.0f};
     public static final int[] NPC_SLOTS = {0, 1, 2, 3, 4, 5};
     public static final int[] SHRINE_HP = {0, 1000, 1600, 2400, 3200, 4000};
-    public static final int[] UP_COINS = {0, 0, 800, 1500, 2500, 4000};
+    public static final int[] UP_COINS = {0, 0, 600, 1200, 2000, 3200};
     public static final int[] UP_OBSIDIAN = {0, 0, 8, 12, 16, 24};
     public static final int[] UP_DIAMOND = {0, 0, 1, 2, 4, 8};
     public static final int[] UP_SHARD = {0, 0, 0, 1, 1, 2};
-    public static final int FOUND_COST = 500;
+    public static final int FOUND_COST = 300;
     /** Bases must be this far apart (two level 5 squares never overlap). */
     public static final int BASE_GAP = 100;
     public static final int MAX_MEMBERS = 12;
@@ -121,6 +121,8 @@ public final class Clans {
         public long lastPayDay = Long.MIN_VALUE;
         public final List<Npc> npcs = new ArrayList<>();
         public final List<String[]> log = new ArrayList<>();
+        /** Shared quest progress: quest id -> {p: int[], day: long}. Members see the best of their own and this. */
+        public NBTTagCompound quests = new NBTTagCompound();
 
         Npc npc(String id) {
             for (Npc n : this.npcs) {
@@ -217,6 +219,7 @@ public final class Clans {
                 lg.appendTag(e);
             }
             n.setTag("log", lg);
+            n.setTag("quests", this.quests);
             return n;
         }
 
@@ -259,6 +262,7 @@ public final class Clans {
                 NBTTagCompound e = lg.getCompoundTagAt(i);
                 c.log.add(new String[]{e.getString("d"), e.getString("t"), e.getString("a")});
             }
+            c.quests = n.getCompoundTag("quests");
             return c;
         }
     }
@@ -1546,6 +1550,13 @@ public final class Clans {
             return;
         }
         int max = SHRINE_HP[c.level];
+        for (EntityPlayer guard : w.playerEntities) {
+            // Clan Guard set (4): a guard near the core takes the edge off
+            if (c.members.containsKey(guard.getUniqueID().toString()) && guard.getDistanceSq(c.x + 0.5, c.y + 0.5, c.z + 0.5) <= 1024.0 && Relics.set(guard, RelicFx.CLAN_GUARD) >= 4) {
+                dmg *= 0.7f;
+                break;
+            }
+        }
         c.shrineHp = Math.max(0, Math.min(max, c.shrineHp) - Math.max(1, Math.round(dmg)));
         data(w).markDirty();
         double x = c.x + 0.5, y = c.y + 0.5, z = c.z + 0.5;

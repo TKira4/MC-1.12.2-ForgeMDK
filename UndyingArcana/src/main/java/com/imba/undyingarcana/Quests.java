@@ -205,7 +205,83 @@ public final class Quests {
             e.setIntArray("p", Arrays.copyOf(prog, q.goals.size()));
         }
         all.setTag(q.id, e);
+        Quests.shareClan(p, q, e);
         return e;
+    }
+
+    /** The clan's shared record for a quest (daily records only count for today), or null outside a clan. */
+    static NBTTagCompound clanEntry(EntityPlayer p, QuestDefs.Quest q) {
+        Clans.Clan c = Clans.clanOf(p);
+        if (c == null) {
+            return null;
+        }
+        NBTTagCompound ce = c.quests.getCompoundTag(q.id);
+        long day = Quests.today(p);
+        if ("daily".equals(q.repeat) && ce.getLong("day") != day) {
+            ce = new NBTTagCompound();
+            ce.setLong("day", day);
+        }
+        int[] cp = ce.getIntArray("p");
+        if (cp.length != q.goals.size()) {
+            ce.setIntArray("p", Arrays.copyOf(cp, q.goals.size()));
+        }
+        c.quests.setTag(q.id, ce);
+        return ce;
+    }
+
+    /** Clan members share quest progress: each goal is the best of the member's own and the clan's record, both ways. */
+    private static void shareClan(EntityPlayer p, QuestDefs.Quest q, NBTTagCompound e) {
+        NBTTagCompound ce = Quests.clanEntry(p, q);
+        if (ce == null) {
+            return;
+        }
+        int[] mine = e.getIntArray("p").clone();
+        int[] ours = ce.getIntArray("p").clone();
+        boolean down = false;
+        boolean up = false;
+        for (int i = 0; i < mine.length && i < ours.length; ++i) {
+            int cap = q.goals.get(i).count;
+            if (ours[i] > mine[i]) {
+                mine[i] = Math.min(cap, ours[i]);
+                down = true;
+            } else if (mine[i] > ours[i]) {
+                ours[i] = Math.min(cap, mine[i]);
+                up = true;
+            }
+        }
+        if (down) {
+            e.setIntArray("p", mine);
+        }
+        if (up) {
+            ce.setIntArray("p", ours);
+            Clans.data(p.world).markDirty();
+        }
+    }
+
+    /** Current progress of each goal (shared with the clan), for tests. */
+    static int[] progress(EntityPlayer p, QuestDefs.Quest q) {
+        return Quests.entry(p, q).getIntArray("p").clone();
+    }
+
+    /** Online clan mates of p (not p). */
+    private static List<EntityPlayerMP> mates(EntityPlayer p) {
+        ArrayList<EntityPlayerMP> out = new ArrayList<EntityPlayerMP>();
+        Clans.Clan c = Clans.clanOf(p);
+        MinecraftServer srv = p.getServer();
+        if (c == null || srv == null) {
+            return out;
+        }
+        for (String u : c.members.keySet()) {
+            try {
+                EntityPlayerMP m = srv.getPlayerList().getPlayerByUUID(UUID.fromString(u));
+                if (m == null || m == p) continue;
+                out.add(m);
+            }
+            catch (IllegalArgumentException illegalArgumentException) {
+                // skip a bad id
+            }
+        }
+        return out;
     }
 
     public static boolean claimed(EntityPlayer p, QuestDefs.Quest q) {
@@ -240,16 +316,34 @@ public final class Quests {
         int[] prog = e.getIntArray("p");
         int cap = q.goals.get((int)goal).count;
         int n = v = set ? Math.min(cap, amount) : Math.min(cap, prog[goal] + amount);
+        boolean inClan = Quests.clanEntry(p, q) != null;
+        if (set && inClan) {
+            // shared values never drop: one member's level or haul counts for the clan
+            v = Math.max(v, prog[goal]);
+        }
         if (v == prog[goal]) {
             return;
+        }
+        ArrayList<EntityPlayerMP> waiting = new ArrayList<EntityPlayerMP>();
+        List<EntityPlayerMP> mates = inClan ? Quests.mates(p) : new ArrayList<EntityPlayerMP>();
+        for (EntityPlayerMP m : mates) {
+            if (Quests.claimed(m, q) || Quests.complete(m, q)) continue;
+            waiting.add(m);
         }
         boolean was = Quests.complete(p, q);
         prog[goal] = v;
         e.setIntArray("p", prog);
+        Quests.shareClan(p, q, e);
         DIRTY.add(p.getUniqueID());
         if (!was && Quests.complete(p, q)) {
             p.sendMessage(new TextComponentString("\u00a7a\u2714 Quest complete: \u00a7f" + q.title + "\u00a77 - claim it in the Journal (U)."));
             Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.levelup", 0.7f, 1.6f);
+        }
+        for (EntityPlayerMP m : mates) {
+            DIRTY.add(m.getUniqueID());
+            if (!waiting.contains(m) || !Quests.complete(m, q)) continue;
+            m.sendMessage(new TextComponentString("\u00a7a\u2714 Clan quest complete: \u00a7f" + q.title + "\u00a77 (with " + p.getName() + ") - claim it in the Journal (U)."));
+            Fx.sound(m.world, m.posX, m.posY, m.posZ, "minecraft:entity.player.levelup", 0.7f, 1.6f);
         }
     }
 
@@ -277,7 +371,13 @@ public final class Quests {
                 credit.add((EntityPlayerMP)o);
             }
         }
+        HashSet<String> clansDone = new HashSet<String>();
         for (EntityPlayerMP p : credit) {
+            Clans.Clan pc = Clans.clanOf(p);
+            if (pc != null && !clansDone.add(pc.id)) {
+                // one kill counts once for a clan; mates get it through the shared record
+                continue;
+            }
             String with = Quests.weaponKind(p);
             ArrayList<QuestDefs.Quest> act = new ArrayList<QuestDefs.Quest>();
             for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
@@ -355,6 +455,14 @@ public final class Quests {
     public static void bloodMoonSurvived(EntityPlayer p) {
         if (!Quests.on(p.world)) {
             return;
+        }
+        Clans.Clan c = Clans.clanOf(p);
+        if (c != null) {
+            // one survived Blood Moon counts once for the whole clan
+            if (c.quests.getLong("_bm") == Quests.today(p) + 1L) {
+                return;
+            }
+            c.quests.setLong("_bm", Quests.today(p) + 1L);
         }
         for (QuestDefs.Quest q : QuestDefs.ALL.values()) {
             for (int i = 0; i < q.goals.size(); ++i) {
@@ -656,6 +764,12 @@ public final class Quests {
                     EntityPlayerMP p = args.length > 1 ? Command.getPlayer((MinecraftServer)server, (ICommandSender)sender, (String)args[1]) : Command.getCommandSenderAsPlayer((ICommandSender)sender);
                     Quests.pp(p).removeTag("ua_q");
                     Quests.pp(p).removeTag("ua_qt");
+                    Clans.Clan clan = Clans.clanOf(p);
+                    if (clan != null) {
+                        // shared progress would hand it straight back
+                        clan.quests = new NBTTagCompound();
+                        Clans.data(p.world).markDirty();
+                    }
                     Quests.syncProgress(p);
                     Command.notifyCommandListener((ICommandSender)sender, (ICommand)this, (String)("Quests of " + p.getName() + " reset"), (Object[])new Object[0]);
                     return;

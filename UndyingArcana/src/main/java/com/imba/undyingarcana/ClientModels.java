@@ -59,6 +59,7 @@ public final class ClientModels {
         RenderingRegistry.registerEntityRenderingHandler(EntitySpecialArrow.class, RenderSpecialArrow::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityInfernalBrute.class, m -> new RenderLSBoss(m, "infernal_brute", 1.7f, 1.7f, 1.7f));
         RenderingRegistry.registerEntityRenderingHandler(EntityFrostLich.class, m -> new RenderLSBoss(m, "frost_lich", 1.5f, 1.5f, 1.5f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityMirrorLich.class, m -> new RenderLSBoss(m, "mirror_lich", 1.5f, 1.5f, 1.5f));
         RenderingRegistry.registerEntityRenderingHandler(EntityVoidStalker.class, m -> new RenderLSBoss(m, "void_stalker", 1.15f, 1.5f, 1.15f));
         RenderingRegistry.registerEntityRenderingHandler(EntityPlagueMother.class, m -> new RenderLSBoss(m, "plague_mother", 1.9f, 1.7f, 1.9f));
         RenderingRegistry.registerEntityRenderingHandler(EntityBoneColossus.class, m -> new RenderLSBoss(m, "bone_colossus", 2.2f, 2.2f, 2.2f));

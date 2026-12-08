@@ -62,10 +62,28 @@ extends GlintItem {
         if ("thunder_warden".equals(this.boss)) {
             return biome instanceof BiomeHills || pos.getY() >= 100 ? "" : "The Thunder Sigil only answers in the mountains (or above Y 100).";
         }
+        if ("mirror_lich".equals(this.boss)) {
+            return BossSigil.mirrorProblem(world.isDaytime(), p);
+        }
         if ("undying_king".equals(this.boss)) {
             return dim == 0 && !world.isDaytime() ? "" : "The Crown of the Undying only answers at night in the Overworld.";
         }
         return "";
+    }
+
+    /** Mirror Sigil: only at night, and only for someone with a spell worth copying (cast 20+ times). */
+    static String mirrorProblem(boolean day, EntityPlayer p) {
+        if (day) {
+            return "The Mirror Sigil only answers at night.";
+        }
+        net.minecraft.nbt.NBTTagCompound m = Magic.magicData(p);
+        int open = Math.min(6, Magic.spellSlots(p));
+        for (int slot = 0; slot < open; ++slot) {
+            if (m.getInteger("mx" + slot) >= 20) {
+                return "";
+            }
+        }
+        return "The mirror has nothing to reflect - cast one of your spells 20 times first.";
     }
 
     private EntityLSBoss create(World world) {
@@ -91,6 +109,9 @@ extends GlintItem {
             }
             case "thunder_warden": {
                 return new EntityThunderWarden(world);
+            }
+            case "mirror_lich": {
+                return new EntityMirrorLich(world);
             }
         }
         return new EntityUndyingKing(world);

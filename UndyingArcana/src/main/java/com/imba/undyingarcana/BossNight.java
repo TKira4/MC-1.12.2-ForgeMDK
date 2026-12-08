@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public final class BossNight {
     public static final String RULE = "uaBossNight";
     public static final int EVERY_DAYS = 10;
-    private static final String[] BOSSES = new String[]{"frost_lich", "plague_mother", "bone_colossus", "thunder_warden"};
+    private static final String[] BOSSES = new String[]{"frost_lich", "plague_mother", "bone_colossus", "thunder_warden", "mirror_lich"};
 
     private BossNight() {
     }

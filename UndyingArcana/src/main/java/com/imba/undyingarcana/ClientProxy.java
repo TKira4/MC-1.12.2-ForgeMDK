@@ -59,6 +59,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new GearTooltips());
         PowerHud.registerKey();
         CombatClient.registerKey();
+        WeaponClient.registerKey();
         LockOnClient.registerKey();
         SpellKeys.register();
         MinecraftForge.EVENT_BUS.register(new SpellKeys());
@@ -68,6 +69,7 @@ extends CommonProxy {
         GuiMartial.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiMartial.Keys());
         MinecraftForge.EVENT_BUS.register(new CombatClient());
+        MinecraftForge.EVENT_BUS.register(new WeaponClient());
         MinecraftForge.EVENT_BUS.register(new LockOnClient());
         MinecraftForge.EVENT_BUS.register(new SurvivalClient());
         SurvivalClient.init();
@@ -78,6 +80,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new MartialAnim());
         MinecraftForge.EVENT_BUS.register(new SpellAnim());
         MinecraftForge.EVENT_BUS.register(new ParryAnim());
+        MinecraftForge.EVENT_BUS.register(new WeaponAnim());
         MinecraftForge.EVENT_BUS.register(new PackSystems.ClientTooltips());
         DebugToggles.init();
     }
@@ -90,6 +93,11 @@ extends CommonProxy {
     @Override
     public void onFx(SkillNet.MsgFx msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> FxClient.play(msg));
+    }
+
+    @Override
+    public void weaponPose(int pose, int dur) {
+        WeaponAnim.local(pose, dur);
     }
 
     @Override
@@ -130,7 +138,7 @@ extends CommonProxy {
 
     @Override
     public void onOpen(SkillNet.MsgOpen msg) {
-        Minecraft.getMinecraft().addScheduledTask(() -> Minecraft.getMinecraft().displayGuiScreen(msg.kind == 2 ? new GuiGrimoire() : (msg.kind == 0 ? new GuiJeweler() : (msg.kind == 3 ? new GuiShrine(msg.json) : (msg.kind == 4 ? new GuiForge() : new GuiShop(msg.json))))));
+        Minecraft.getMinecraft().addScheduledTask(() -> Minecraft.getMinecraft().displayGuiScreen(msg.kind == 5 ? new GuiWeaponTalent() : msg.kind == 2 ? new GuiGrimoire() : (msg.kind == 0 ? new GuiJeweler() : (msg.kind == 3 ? new GuiShrine(msg.json) : (msg.kind == 4 ? new GuiForge() : new GuiShop(msg.json))))));
     }
 
     @Override
@@ -195,6 +203,12 @@ extends CommonProxy {
     @Override
     public boolean hasGrainBoost() {
         return SurvivalClient.on && SurvivalClient.nutrition != null && SurvivalClient.nutrition.length > 1 && SurvivalClient.nutrition[1] >= 60;
+    }
+
+    @Override
+    public boolean isWinded() {
+        SkillNet.MsgPower d = PowerHud.data;
+        return d != null && d.on && (d.combatFlags & 8) != 0;
     }
 }
 

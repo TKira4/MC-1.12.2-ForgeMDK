@@ -55,6 +55,40 @@ public final class Balance {
         public boolean biomeZombies = true;
         /** Share of zombies that take the local biome form where one exists. */
         public float biomeZombieShare = 0.35f;
+        /** Element mastery: total XP (spell damage dealt to hostile mobs) needed for levels 1-10. */
+        public int[] masteryCurve = new int[]{0, 2500, 8000, 15000, 26000, 45000, 70000, 100000, 140000, 190000};
+        /** Horde adaptation: zombies resist the element a player leans on (share of their recent spell damage). */
+        public boolean adaptEnabled = true;
+        /** Share in percent of recent spell damage for adaptation levels I / II / III. */
+        public int[] adaptThresholds = new int[]{40, 55, 70};
+        /** Resistance in percent at levels I / II / III. */
+        public int[] adaptResist = new int[]{15, 30, 45};
+        /** Extra damage in percent from the counter element (fire-ice, lightning-earth, wind-poison, shadow-light). */
+        public int adaptCounterBonus = 20;
+        /** Ticks for remembered spell damage to fade by half (6000 = 5 min). */
+        public int adaptHalfLife = 6000;
+        /** No adaptation below this much recent spell damage. */
+        public int adaptMinDamage = 1500;
+        /** Spell engraving: Soul Coins to engrave a spell on a weapon. */
+        public int engraveCost = 150;
+        /** Damage of each engraved swing as a share of one cast of the spell's main shape. */
+        public float engraveSwingMult = 0.35f;
+        /** Damage multiplier of the engraved spell the finisher releases. */
+        public float engraveFinisherMult = 0.7f;
+        /** Mana in percent of the spell's cost for a swing / for the finisher's spell. */
+        public int engraveSwingMana = 12;
+        public int engraveFinisherMana = 50;
+        /** Ticks before the finisher can release the engraved spell again. */
+        public int engraveFinisherCd = 60;
+        public String _scrolls = "Spell scrolls: charges per written scroll, damage x the writer's frozen power, write costs (coins, % of one cast's mana), Spell Library fee/tax %/entries per player, ancient scroll boss drop %.";
+        public int scrollUses = 3;
+        public float scrollMult = 0.85f;
+        public int scrollWriteCoins = 30;
+        public int scrollWriteMana = 150;
+        public int libraryFee = 20;
+        public int libraryTax = 10;
+        public int libraryPerPlayer = 5;
+        public int ancientChance = 40;
         public boolean factions = true;
         /** Chance per new chunk (overworld, dry flat land) to hold a faction lair. */
         public float lairChance = 0.0015f;
@@ -66,6 +100,13 @@ public final class Balance {
         public float factionDeep = 0.12f;
         /** No new faction mobs if this many are already within 64 blocks. */
         public int factionCap = 8;
+        /** Soul Coins from kills: base x coinMult x (1 + min(coinWeekMax, coinPerWeek * week)), x bloodMoonCoinMult in a Blood Moon. */
+        public float coinMult = 1.0f;
+        public float coinPerWeek = 0.05f;
+        public float coinWeekMax = 0.5f;
+        public float bloodMoonCoinMult = 1.5f;
+        /** Coins for each defender when a world event (siege) is survived. */
+        public int eventCoins = 60;
     }
 
     static Config cfg = new Config();

@@ -587,6 +587,11 @@ extends EntityMob {
         return EnumCreatureAttribute.UNDEAD;
     }
 
+    /** Undead ignore vanilla Poison; the Poison element (status, branches, Pandemic) must still bite. */
+    public boolean isPotionApplicable(net.minecraft.potion.PotionEffect e) {
+        return e.getPotion() == net.minecraft.init.MobEffects.POISON || super.isPotionApplicable(e);
+    }
+
     protected SoundEvent getAmbientSound() {
         return this.type() == ZType.CRAWLER ? null : SoundEvents.ENTITY_ZOMBIE_AMBIENT;
     }

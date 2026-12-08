@@ -108,6 +108,88 @@ public final class FoodBlocks {
         POT_BOX = new AxisAlignedBB(0.125, 0.0, 0.125, 0.875, 0.625, 0.875);
     }
 
+    /** Non-food pot ingredients: sugar, egg, wheat, mushrooms, cocoa. */
+    static boolean extra(ItemStack s) {
+        Item it = s.getItem();
+        return it == Items.SUGAR || it == Items.EGG || it == Items.WHEAT || it == Item.getItemFromBlock(Blocks.BROWN_MUSHROOM)
+                || it == Item.getItemFromBlock(Blocks.RED_MUSHROOM) || it == Items.DYE && s.getMetadata() == 3;
+    }
+
+    static boolean ingredient(ItemStack s) {
+        Item it = s.getItem();
+        if (FoodBlocks.extra(s)) {
+            return true;
+        }
+        return it instanceof ItemFood && it != Food.STEW && it != Food.SPOILED && it != Items.ROTTEN_FLESH && it != Items.SPIDER_EYE && it != Items.POISONOUS_POTATO;
+    }
+
+    static int value(ItemStack s) {
+        return s.getItem() instanceof ItemFood ? ((ItemFood)s.getItem()).getHealAmount(s) : 1;
+    }
+
+    public static final String[] RECIPE_NAME = {"Steak & Potatoes", "Chicken Soup", "Fisherman's Stew", "Fruit Compote", "Sweet Porridge", "Hunter's Feast", "Hearty Stew"};
+    public static final String[] RECIPE_HINT = {"red meat + potato", "chicken + carrot", "fish + a vegetable", "2 fruits + sugar", "wheat or bread + sugar", "4 food groups", "3 food groups"};
+
+    private static boolean any(List<ItemStack> in, Item... items) {
+        for (ItemStack s : in) {
+            for (Item it : items) {
+                if (s.getItem() == it) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean fish(ItemStack s) {
+        if (s.getItem() == Items.FISH || s.getItem() == Items.COOKED_FISH) {
+            return true;
+        }
+        ResourceLocation rl = s.getItem().getRegistryName();
+        String n = rl == null ? "" : rl.getResourcePath();
+        return n.contains("fish") || n.contains("salmon") || n.contains("cod") || n.contains("piranha") || n.contains("eel");
+    }
+
+    /** Named dish for these ingredients (mask: their food groups OR-ed): {recipe, meal, tier}, or null. */
+    static int[] recipe(List<ItemStack> in, int mask) {
+        if (FoodBlocks.any(in, Items.BEEF, Items.COOKED_BEEF, Items.PORKCHOP, Items.COOKED_PORKCHOP, Items.MUTTON, Items.COOKED_MUTTON)
+                && FoodBlocks.any(in, Items.POTATO, Items.BAKED_POTATO)) {
+            return new int[]{0, Food.M_MIGHT, 3};
+        }
+        if (FoodBlocks.any(in, Items.CHICKEN, Items.COOKED_CHICKEN) && FoodBlocks.any(in, Items.CARROT)) {
+            return new int[]{1, Food.M_FRESH, 3};
+        }
+        boolean fish = false, veg = false;
+        int fruit = 0;
+        for (ItemStack s : in) {
+            if (FoodBlocks.fish(s)) {
+                fish = true;
+            } else if ((Food.groups(s) & 1 << Food.VEG) != 0) {
+                veg = true;
+            }
+            if ((Food.groups(s) & 1 << Food.FRUIT) != 0) {
+                ++fruit;
+            }
+        }
+        if (fish && veg) {
+            return new int[]{2, Food.M_ENDURANCE, 3};
+        }
+        if (fruit >= 2 && FoodBlocks.any(in, Items.SUGAR)) {
+            return new int[]{3, Food.M_SWIFT, 3};
+        }
+        if (FoodBlocks.any(in, Items.WHEAT, Items.BREAD) && FoodBlocks.any(in, Items.SUGAR)) {
+            return new int[]{4, Food.M_FOCUS, 3};
+        }
+        int n = Integer.bitCount(mask);
+        if (n >= 4) {
+            return new int[]{5, Food.M_FEAST, 3};
+        }
+        if (n == 3) {
+            return new int[]{6, Food.M_FEAST, 2};
+        }
+        return null;
+    }
+
     public static class ItemStew
     extends ItemFood {
         public ItemStew() {
@@ -155,6 +237,11 @@ public final class FoodBlocks {
             }
             int buff = s.getTagCompound().getInteger("buff");
             tip.add("\u00a77Food " + this.getHealAmount(s) + ", +2 thirst, nutrition x1.5");
+            int meal = s.getTagCompound().getInteger("meal"), tier = Math.max(0, Math.min(3, s.getTagCompound().getInteger("tier")));
+            if (meal > 0 && meal < Food.MEAL.length && tier > 0) {
+                tip.add("\u00a7aWell Fed: " + Food.MEAL_COLOR[meal] + Food.MEAL[meal] + " \u00a78(" + Food.TIER_TICKS[tier] / 1200 + " min)");
+                tip.add("\u00a78" + Food.mealText(meal, Food.TIER_POW[tier]));
+            }
             if (buff >= 2) {
                 tip.add("\u00a7aRegeneration 15s, Absorption 2 min");
             } else if (buff == 1) {
@@ -240,7 +327,7 @@ public final class FoodBlocks {
                 this.setWater(true);
                 return;
             }
-            if (h.getItem() instanceof ItemFood && h.getItem() != Food.STEW && h.getItem() != Food.SPOILED && h.getItem() != Items.ROTTEN_FLESH && h.getItem() != Items.SPIDER_EYE && h.getItem() != Items.POISONOUS_POTATO) {
+            if (FoodBlocks.ingredient(h)) {
                 if (this.ingredients.size() >= 4) {
                     this.msg(p, "\u00a77The pot is full (4 ingredients).");
                     return;
@@ -266,7 +353,7 @@ public final class FoodBlocks {
                 this.markDirty();
                 return;
             }
-            this.msg(p, "\u00a77Water + " + this.ingredients.size() + "/4 ingredients. " + (this.ingredients.size() < 2 ? "Add at least 2 foods." : (this.heated() ? "\u00a76Cooking " + this.cook * 100 / 200 + "%" : "Needs fire, lava or magma under it.")));
+            this.msg(p, "\u00a77Water + " + this.ingredients.size() + "/4 ingredients. " + (this.ingredients.size() < 2 ? "Add at least 2 foods (sugar, eggs, wheat, mushrooms and cocoa work too)." : (this.heated() ? "\u00a76Cooking " + this.cook * 100 / 200 + "%" : "Needs fire, lava or magma under it.")));
         }
 
         public void update() {
@@ -295,15 +382,15 @@ public final class FoodBlocks {
             float sat = 0.0f;
             int[] per = new int[Food.GROUP.length];
             for (ItemStack s : this.ingredients) {
-                ItemFood f = (ItemFood)s.getItem();
-                food += f.getHealAmount(s);
-                sat += f.getSaturationModifier(s);
+                int v = FoodBlocks.value(s);
+                food += v;
+                sat += s.getItem() instanceof ItemFood ? ((ItemFood)s.getItem()).getSaturationModifier(s) : 0.1f;
                 int g = Food.groups(s);
                 mask |= g;
                 for (i = 0; i < per.length; ++i) {
                     if ((g & 1 << i) == 0) continue;
                     int n = i;
-                    per[n] = per[n] + f.getHealAmount(s);
+                    per[n] = per[n] + v;
                 }
             }
             int n = this.ingredients.size();
@@ -319,8 +406,17 @@ public final class FoodBlocks {
                 if (per[i] <= per[top]) continue;
                 top = i;
             }
-            String[] names = new String[]{"Meat Stew", "Porridge", "Vegetable Soup", "Fruit Compote", "Sweet Pudding"};
-            r.setString("name", groups >= 3 ? "Hearty Stew" : (groups == 0 ? "Thin Soup" : names[top]));
+            String[] names = new String[]{"Meat Stew", "Porridge", "Vegetable Soup", "Fruit Soup", "Sweet Pudding"};
+            int[] recipe = FoodBlocks.recipe(this.ingredients, mask);
+            if (recipe != null) {
+                r.setString("name", RECIPE_NAME[recipe[0]]);
+                r.setInteger("meal", recipe[1]);
+                r.setInteger("tier", recipe[2]);
+            } else {
+                r.setString("name", groups == 0 ? "Thin Soup" : names[top]);
+                r.setInteger("meal", groups == 0 ? 0 : Food.GROUP_MEAL[top]);
+                r.setInteger("tier", groups == 0 ? 0 : 2);
+            }
             this.result = r;
             this.ingredients.clear();
             this.cook = 0;
@@ -469,6 +565,7 @@ public final class FoodBlocks {
             this.credit -= steps * 6000L;
             this.markDirty();
             if (steps <= 0) {
+                Food.merge(this.items, -1);
                 return;
             }
             for (int i = 0; i < this.items.size(); ++i) {
@@ -482,6 +579,7 @@ public final class FoodBlocks {
                 }
                 s.getTagCompound().setLong("ua_bb", s.getTagCompound().getLong("ua_bb") + steps * 6000L);
             }
+            Food.merge(this.items, -1);
         }
 
         public void readFromNBT(NBTTagCompound t) {

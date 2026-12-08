@@ -54,7 +54,7 @@ extends RenderLiving<T> {
         float age = (float)((EntityLiving)entity).ticksExisted + partialTicks;
         float t = MathHelper.clamp((float)((age - (float)start) / (float)Math.max(1, dur)), (float)0.0f, (float)1.0f);
         float yOff = 0.0f;
-        if ("frost_lich".equals(this.boss) && state != 5) {
+        if (("frost_lich".equals(this.boss) || "mirror_lich".equals(this.boss)) && state != 5) {
             yOff -= 0.24f + MathHelper.sin((float)(age * 0.11f)) * 0.08f;
         }
         if (state == 5) {
@@ -62,7 +62,7 @@ extends RenderLiving<T> {
             yOff += 0.28f * env;
         } else if (state == 3) {
             float env = Math.min(1.0f, t * 3.0f);
-            if ("undying_king".equals(this.boss) || "void_stalker".equals(this.boss) || "frost_lich".equals(this.boss)) {
+            if ("undying_king".equals(this.boss) || "void_stalker".equals(this.boss) || "frost_lich".equals(this.boss) || "mirror_lich".equals(this.boss)) {
                 yOff -= 0.18f * env;
             }
             GlStateManager.translate((float)(MathHelper.sin((float)(age * 2.1f)) * 0.025f * env), (float)0.0f, (float)0.0f);

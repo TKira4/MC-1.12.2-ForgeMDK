@@ -60,7 +60,18 @@ extends Item {
     }
 
     public EnumRarity getRarity(ItemStack stack) {
-        return this.legend.isEmpty() ? EnumRarity.UNCOMMON : EnumRarity.EPIC;
+        if (!this.legend.isEmpty()) {
+            return EnumRarity.EPIC;
+        }
+        int t = GunLogic.tier(stack);
+        return t >= 3 ? EnumRarity.EPIC : (t >= 2 ? EnumRarity.RARE : EnumRarity.UNCOMMON);
+    }
+
+    @Override
+    public String getItemStackDisplayName(ItemStack stack) {
+        int t = GunLogic.tier(stack);
+        String n = super.getItemStackDisplayName(stack);
+        return t > 0 && this.legend.isEmpty() ? Armory.TIER_NAME[t] + " " + n : n;
     }
 
     @SideOnly(value=Side.CLIENT)
@@ -70,7 +81,7 @@ extends Item {
 
     @SideOnly(value=Side.CLIENT)
     public void addInformation(ItemStack st, World w, List<String> tip, ITooltipFlag flag) {
-        tip.add("\u00a77Ammo: \u00a7f" + GunLogic.mag(st) + "/" + GunLogic.magSize(this.type) + " \u00a78(" + GunLogic.ammoName(this.type) + ")");
+        tip.add("\u00a77Ammo: \u00a7f" + GunLogic.mag(st) + "/" + GunLogic.magSize(st, this.type) + " \u00a78(" + GunLogic.ammoName(this.type) + ")");
         tip.add("\u00a77Needs Archery " + GunLogic.needLevel(this.type) + ". Right-click: fire, sneak + right-click: reload.");
     }
 }

@@ -136,9 +136,11 @@ public final class SpellForge {
         SkillShapes.Hit h = SkillShapes.hit();
         h.push = s.has(8) ? 1.2 : push;
         h.from = from;
+        dmg *= ElementPerks.preHit(s.c, t);
         if (!SkillShapes.damage(s.c, t, dmg, h)) {
             return false;
         }
+        ElementPerks.onHit(s.c, t, dmg);
         if (!s.el2.isEmpty()) {
             String old = s.c.status;
             s.c.status = s.el2;
@@ -174,6 +176,7 @@ public final class SpellForge {
             float d = s.has(9) ? dmg * 1.3f : dmg;
             Fx.at(s.c.w, 24, s.c.el, at.x, at.y, at.z, r);
             SpellForge.area(s, at, r, d, push);
+            ElementPerks.onImpact(s.c, at, r, d);
             SpellTerrain.blast(s.c, at, r);
             SpellArts.onImpact(s.c, at, r);
             SpellArts.fusionImpact(s.c, at, r);
@@ -255,7 +258,7 @@ public final class SpellForge {
         if (s.has(1)) {
             b.homing = 0.35;
         }
-        int[] bounces = new int[]{s.has(3) ? 2 : 0};
+        int[] bounces = new int[]{(s.has(3) ? 2 : 0) + (child ? 0 : ElementPerks.extraBounces(s.c))};
         b.onHit = (bb, t) -> {
             SpellForge.hitOne(s, t, bb.damage, new Vec3d(bb.posX, bb.posY, bb.posZ), 0.2);
             if (bounces[0] > 0) {
@@ -292,6 +295,9 @@ public final class SpellForge {
                 }
             }
         };
+        if (!child) {
+            ElementPerks.onBolt(s.c, b);
+        }
         s.c.w.spawnEntity(b);
         return b;
     }

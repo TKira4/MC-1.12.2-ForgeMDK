@@ -126,6 +126,7 @@ public final class MeleeCombat {
         EntityPlayerMP p = (EntityPlayerMP)e.getEntityPlayer();
         State s = MeleeCombat.st(p);
         s.lastCharge = p.getCooledAttackStrength(0.5f);
+        s.prevSwing = s.lastSwingTick;
         s.lastSwingTick = p.world.getTotalWorldTime();
     }
 
@@ -156,23 +157,26 @@ public final class MeleeCombat {
         ItemStack main = p.getHeldItemMainhand();
         SkillCatalog.Info info = SkillCatalog.identify(main);
         String family = MeleeCombat.familyOf(main, info);
-        if (s.lastSlot != p.inventory.currentItem || now > s.comboUntil || s.combo >= 3) {
+        int arch = WeaponKit.archOf(p);
+        if (arch < 0) {
+            arch = WeaponKit.arch("", family);
+        }
+        String wtype = info == null ? "" : info.type;
+        int len = WeaponKit.hits(arch, wtype, s.stance, (int)WeaponLevel.talent(p, WeaponLevel.T_COMBO));
+        if (s.lastSlot != p.inventory.currentItem || now > s.comboUntil || s.combo >= len) {
             s.combo = 0;
             s.lastSlot = p.inventory.currentItem;
         }
         float dmg = e.getAmount();
         float charge = now - s.lastSwingTick <= 2L ? s.lastCharge : 1.0f;
-        boolean fastWeapon = "fist".equals(family) || info != null && ("dagger".equals(info.type) || "claws".equals(info.type) || "twinblades".equals(info.type));
-        boolean rhythmic = charge >= (fastWeapon ? 0.55f : 0.72f);
+        boolean rhythmic = charge >= WeaponKit.minCharge(arch);
         int fxEl = MeleeCombat.resolveElementFx(p, info);
         Vec3d dir = new Vec3d(target.posX - p.posX, 0.0, target.posZ - p.posZ);
         if (dir.lengthSquared() < 1.0E-4) {
             dir = new Vec3d(p.getLookVec().x, 0.0, p.getLookVec().z);
         }
         dir = dir.normalize();
-        if (s.stance == 1 && target.getTotalArmorValue() > 0) {
-            dmg *= 1.14f;
-        }
+        dmg = WeaponKit.passive(p, target, arch, wtype, dmg, s.lastSwingTick - s.prevSwing, s.combo, s.stance, dir);
         if (dodgeStrike = CombatActive.consumeDodgeStrike(p)) {
             dmg *= 1.3f;
             SkillShapes.launch(p, dir.x * 0.55, Math.max(p.motionY, 0.08), dir.z * 0.55);
@@ -210,20 +214,36 @@ public final class MeleeCombat {
             ++s.combo;
             int window = s.stance == 0 ? 40 : 32;
             s.comboUntil = now + (long)window;
-            if (s.combo == 1) {
-                Fx.send(p.world, 0, fxEl, target.posX, target.posY + (double)target.height * 0.55, target.posZ, dir.x, 0.15, dir.z, 1.35, 0.0, 4, -1);
-            } else if (s.combo == 2) {
-                dmg *= 1.12f;
-                Fx.send(p.world, 0, fxEl, target.posX, target.posY + (double)target.height * 0.6, target.posZ, -dir.x, -0.15, -dir.z, 1.55, 0.0, 5, -1);
+            int period = Math.max(4, (int)p.getCooldownPeriod());
+            if (s.combo < len) {
+                dmg *= WeaponKit.stepMult(arch, s.combo - 1, len);
+                // alternate the slash direction with the swing of the clip
+                double side = s.combo % 2 == 0 ? -1.0 : 1.0;
+                Fx.send(p.world, 0, fxEl, target.posX, target.posY + (double)target.height * 0.58, target.posZ, dir.x * side, 0.15 * side, dir.z * side, 1.35 + 0.1 * s.combo, 0.0, 4, -1);
+                WeaponKit.sendPose(p, arch, s.combo - 1, period);
             } else {
-                dmg *= 1.35f;
-                s.combo = 3;
+                dmg *= WeaponKit.stepMult(arch, len - 1, len);
+                s.combo = len;
                 s.comboUntil = now + 14L;
-                Fx.send(p.world, 1, fxEl, target.posX, target.posY + (double)target.height * 0.6, target.posZ, dir.x, 0.0, dir.z, 1.85, 0.0, 6, -1);
-                Fx.shake(p.world, p.posX, p.posY, p.posZ, 6.0, 0.48f, 3);
-                Fx.sound(p, "minecraft:entity.player.attack.crit", 0.95f, 1.05f);
-                MeleeCombat.applyFinisher(p, target, family, s.stance, dmg, fxEl, dir);
+                boolean big = arch == WeaponKit.HEAVY || arch == WeaponKit.CRUSHER || arch == WeaponKit.LANCE;
+                Fx.send(p.world, 1, fxEl, target.posX, target.posY + (double)target.height * 0.6, target.posZ, dir.x, 0.0, dir.z, big ? 2.2 : 1.85, 0.0, 6, -1);
+                Fx.shake(p.world, p.posX, p.posY, p.posZ, 6.0, big ? 0.85f : (arch == WeaponKit.FENCER ? 0.3f : 0.48f), big ? 4 : 3);
+                Fx.sound(p, "minecraft:entity.player.attack.crit", 0.95f, big ? 0.8f : 1.05f);
+                WeaponKit.sendPose(p, arch, WeaponKit.P_FINISH, period + period / 3);
+                MeleeCombat.applyFinisher(p, target, arch, wtype, s.stance, dmg, fxEl, dir);
             }
+        }
+        if (arch == WeaponKit.DUAL) {
+            // the off-hand blade follows every hit
+            float echo = dmg * (0.25f + WeaponLevel.talent(p, WeaponLevel.T_ECHO));
+            SkillServer.schedule(2, () -> {
+                if (!p.isDead && target.isEntityAlive() && p.getDistanceSq(target) <= 16.0) {
+                    MeleeCombat.runProc(() -> {
+                        target.hurtResistantTime = 0;
+                        target.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)p), echo);
+                    });
+                }
+            });
         }
         e.setAmount(dmg);
         Vec3d hitPos = new Vec3d(target.posX, target.posY + (double)target.height * 0.5, target.posZ);
@@ -231,55 +251,10 @@ public final class MeleeCombat {
         Power.sync(p, false);
     }
 
-    private static void applyFinisher(EntityPlayerMP p, EntityLivingBase target, String family, int stance, float finisherDmg, int fxEl, Vec3d dir) {
+    private static void applyFinisher(EntityPlayerMP p, EntityLivingBase target, int arch, String type, int stance, float finisherDmg, int fxEl, Vec3d dir) {
         ItemStack off;
         long now = p.world.getTotalWorldTime();
-        if ("heavy".equals(family)) {
-            SkillShapes.mark(target, "za_stg_", String.valueOf(now + 80L), true);
-            target.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 1));
-            Fx.at(p.world, 32, 5, target.posX, target.posY + 0.08, target.posZ, 2.2);
-            Fx.at(p.world, 10, 5, target.posX, target.posY + 0.6, target.posZ, 1.6);
-            if (target instanceof EntityLSBoss) {
-                ((EntityLSBoss)target).addPosture(p, stance == 1 ? 2 : 1);
-            }
-        } else if ("polearm".equals(family)) {
-            Fx.send(p.world, 31, fxEl, p.posX, p.posY + 1.1, p.posZ, p.posX + dir.x * 4.5, p.posY + 1.1, p.posZ + dir.z * 4.5, 1.0, 0.0, 6, -1);
-            float pierceDmg = finisherDmg * 0.6f;
-            MeleeCombat.runProc(() -> {
-                for (EntityLivingBase other : SkillShapes.around(p.world, target.posX + dir.x * 2.0, target.posY, target.posZ + dir.z * 2.0, 2.3)) {
-                    if (other == target || other == p || !SkillShapes.isTarget(other)) continue;
-                    other.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)p), pierceDmg);
-                }
-            });
-            if (stance == 1 && target instanceof EntityLSBoss) {
-                ((EntityLSBoss)target).addPosture(p, 1);
-            }
-        } else if ("fist".equals(family)) {
-            float followDmg = finisherDmg * 0.35f;
-            SkillServer.schedule(3, () -> {
-                if (!p.isDead && target.isEntityAlive() && p.getDistanceSq(target) <= 25.0) {
-                    MeleeCombat.runProc(() -> {
-                        target.hurtResistantTime = 0;
-                        target.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)p), followDmg);
-                        Fx.at(p.world, 10, 9, target.posX, target.posY + (double)target.height * 0.5, target.posZ, 1.1);
-                        Fx.sound(p, "minecraft:entity.player.attack.strong", 0.85f, 1.35f);
-                    });
-                }
-            });
-            Power.addFocus(p, stance == 0 ? 10.0f : 6.0f);
-        } else {
-            Power.addFocus(p, stance == 0 ? 12.0f : 8.0f);
-            float cleaveDmg = finisherDmg * 0.55f;
-            MeleeCombat.runProc(() -> {
-                for (EntityLivingBase other : SkillShapes.around(p.world, target.posX, target.posY, target.posZ, 2.8)) {
-                    if (other == target || other == p || !SkillShapes.isTarget(other)) continue;
-                    other.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)p), cleaveDmg);
-                }
-            });
-            if (stance == 1 && target instanceof EntityLSBoss) {
-                ((EntityLSBoss)target).addPosture(p, 1);
-            }
-        }
+        WeaponKit.finisher(p, target, arch, type, stance, finisherDmg, fxEl, dir);
         if (Catalyst.kind(off = p.getHeldItemOffhand()) != 0) {
             int el = Catalyst.attuned(off, p);
             int waveFx = el >= 0 && el < Magic.ELEMENT_FX.length ? Magic.ELEMENT_FX[el] : 8;
@@ -404,7 +379,7 @@ public final class MeleeCombat {
         return 0;
     }
 
-    private static void runProc(Runnable r) {
+    static void runProc(Runnable r) {
         boolean prev = inProc;
         inProc = true;
         try {
@@ -422,6 +397,7 @@ public final class MeleeCombat {
         int stance = 0;
         float lastCharge = 1.0f;
         long lastSwingTick;
+        long prevSwing;
         int airHits;
         long execCdUntil;
         final Map<Integer, Long> bossExecCd = new HashMap<Integer, Long>();

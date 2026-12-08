@@ -381,6 +381,10 @@ public final class ZombieDirector {
             }
             return;
         }
+        float adapt = Adaptation.onHurt(t, s);
+        if (adapt != 1.0f) {
+            e.setAmount(e.getAmount() * adapt);
+        }
         if (!(t instanceof EntityUAZombie)) {
             return;
         }
@@ -391,6 +395,7 @@ public final class ZombieDirector {
             long now = t.world.getTotalWorldTime();
             float pierce = src instanceof EntityPlayerMP ? Pierce.spellPierce((EntityPlayerMP)src) : 0.0f;
             pierce = Math.min(0.9f, pierce + 0.1f * (float)Pierce.hex(t, now));
+            mr *= ElementPerks.resistKept(SpellHit.current);
             amount *= 1.0f - mr * (1.0f - pierce);
             if (now - z.resistFxAt >= 15L) {
                 z.resistFxAt = now;
@@ -487,6 +492,9 @@ public final class ZombieDirector {
                     }
                     sender.sendMessage(new TextComponentString(sb.toString()));
                     sender.sendMessage(new TextComponentString("\u00a77Week " + EntityUAZombie.week(w) + ", director " + w.getGameRules().getBoolean(ZombieDirector.RULE_ON) + ", Blood Moon " + (ZombieDirector.isBloodMoon(w) ? "now" : "every " + w.getGameRules().getInt(ZombieDirector.RULE_BM_EVERY) + " days (" + w.getGameRules().getBoolean(ZombieDirector.RULE_BM) + ")")));
+                    if (sender.getCommandSenderEntity() instanceof EntityPlayer) {
+                        sender.sendMessage(new TextComponentString(Adaptation.describe(Adaptation.state((EntityPlayer)sender.getCommandSenderEntity()))));
+                    }
                     return;
                 }
             }

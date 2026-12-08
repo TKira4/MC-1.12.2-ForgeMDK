@@ -51,6 +51,13 @@ public final class SpellUltimate {
         return p.capabilities.isCreativeMode ? 0L : Math.max(0L, m.getLong("ult_until") - p.world.getTotalWorldTime());
     }
 
+    /** Ultimate base by the shape's role (single target 11, area 9, other 10), not by its own base damage. */
+    static final float[] ULT_BASE = new float[]{11.0f, 9.0f, 11.0f, 9.0f, 9.0f, 10.0f, 10.0f, 10.0f, 9.0f, 11.0f, 10.0f, 10.0f, 10.0f, 9.0f, 9.0f, 10.0f, 11.0f};
+
+    static float ultBase(Magic.Spell sp) {
+        return ULT_BASE[Math.max(0, Math.min(ULT_BASE.length - 1, sp.shape))] * (1.0f + 0.1f * (float)sp.pw);
+    }
+
     public static void cast(EntityPlayerMP p, int slot, SpellGraph g, NBTTagCompound m, float power) {
         Vec3d look;
         Vec3d end;
@@ -63,12 +70,13 @@ public final class SpellUltimate {
         if (sp == null) {
             return;
         }
+        sp.pw = Math.min(sp.pw, Magic.powerCap(p));
         SkillCtx c = Magic.prepareEl(p, slot, sp, el, el2);
         if (c == null) {
             return;
         }
         c.dmgMult *= power;
-        float dmg = c.dmg(Math.max(10.0f, sp.damage()), false) * 3.5f;
+        float dmg = c.dmg(SpellUltimate.ultBase(sp), false) * 3.5f;
         double R = 9.0 * Math.min(1.5, Math.max(1.0, (double)c.size));
         Vec3d eye = p.getPositionEyes(1.0f);
         RayTraceResult hit = p.world.rayTraceBlocks(eye, end = eye.add((look = p.getLookVec()).scale(64.0)), false, true, false);
@@ -84,6 +92,12 @@ public final class SpellUltimate {
         Fx.shake(p.world, p.posX, p.posY, p.posZ, 12.0, 0.8f, 8);
         p.sendStatusMessage(new TextComponentString("\u00a7b\u2726 ULTIMATE \u00a7f" + c.name), true);
         p.world.getMinecraftServer().getPlayerList().sendMessage(new TextComponentString("\u00a7b\u2726 " + p.getName() + " unleashed a Grimoire Ultimate: \u00a7f" + c.name));
+        int ultEl = SpellUltimate.ultElement(p, el);
+        if (ultEl >= 0) {
+            p.world.getMinecraftServer().getPlayerList().sendMessage(new TextComponentString("\u00a76\u2726 " + ElementPerks.ULT_NAME[ultEl] + "!"));
+            SkillServer.schedule(travel, () -> SpellUltimate.elemental(ultEl, c, at, R, dmg));
+            return;
+        }
         SkillServer.schedule(travel, () -> SpellUltimate.detonate(c, at, R, dmg));
     }
 
@@ -120,6 +134,210 @@ public final class SpellUltimate {
             h.from = at;
             h.stagger = true;
             SkillShapes.damage(c, t, dmg * f, h);
+        }
+    }
+
+    private static java.util.List<EntityLivingBase> foes(SkillCtx c, Vec3d at, double r) {
+        return SkillShapes.around(c.w, at.x, at.y, at.z, r, 6.0, 12.0);
+    }
+
+    private static boolean alive(SkillCtx c) {
+        return c.p != null && !c.p.isDead && c.p.world == c.w;
+    }
+
+    /** The element whose own Ultimate replaces the common one (main element at mastery 10), or -1. */
+    static int ultElement(net.minecraft.entity.player.EntityPlayer p, int el) {
+        return el >= 0 && el < 8 && ElementMastery.level(p, el) >= ElementMastery.MAX_LEVEL ? el : -1;
+    }
+
+    /** Level 10 mastery Ultimates: same budget as the common one, spent the element's own way. */
+    static void elemental(int el, SkillCtx c, Vec3d at, double R, float dmg) {
+        if (!SpellUltimate.alive(c)) {
+            return;
+        }
+        java.util.Random rng = c.w.rand;
+        Fx.shake(c.w, at.x, at.y, at.z, 70.0, 2.0f, 20);
+        switch (el) {
+            case 0: {
+                Vec3d sun = at.addVector(0.0, 7.0, 0.0);
+                Fx.sendFar(c.w, 25, c.el, sun.x, sun.y, sun.z, 0.0, 0.0, 0.0, 2.5, 0.0, 80, -1, 200.0);
+                Fx.sound(c.w, sun.x, sun.y, sun.z, "minecraft:entity.blaze.ambient", 4.0f, 0.4f);
+                SkillServer.repeat(10, 10, 8, k -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    for (int i = 0; i < 3; ++i) {
+                        double a = rng.nextDouble() * Math.PI * 2.0;
+                        double d = rng.nextDouble() * R;
+                        Vec3d hit = new Vec3d(at.x + Math.cos(a) * d, SkillShapes.ground(c.w, at.x + Math.cos(a) * d, at.y + 4.0, at.z + Math.sin(a) * d), at.z + Math.sin(a) * d);
+                        Fx.send(c.w, 4, c.el, sun.x, sun.y, sun.z, hit.x, hit.y, hit.z, 0.8, 0.0, 6, -1);
+                        Fx.at(c.w, 24, c.el, hit.x, hit.y, hit.z, 3.0);
+                        SpellUltimate.hurt(c, hit, 3.0, dmg * 0.12f, 0.6);
+                    }
+                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 3.0f, 0.8f);
+                });
+                SkillServer.schedule(84, () -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    Fx.sendFar(c.w, 25, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R, 0.0, 100, -1, 220.0);
+                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 8.0f, 0.5f);
+                    SpellUltimate.hurt(c, at, R * 1.2, dmg * 0.6f, 2.0);
+                });
+                break;
+            }
+            case 1: {
+                Fx.sendFar(c.w, 34, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 1.4, 0.0, 60, -1, 200.0);
+                Fx.sound(c.w, at.x, at.y, at.z, "minecraft:block.glass.place", 6.0f, 0.4f);
+                java.util.List<EntityLivingBase> frozen = SpellUltimate.foes(c, at, R * 1.4);
+                long now = c.w.getTotalWorldTime();
+                for (EntityLivingBase t : frozen) {
+                    SkillStatus.d(t).setLong("za_st_frozen", now + 60L);
+                    t.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.SLOWNESS, 60, 7, false, false));
+                    Fx.send(c.w, 6, 2, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.5, (double)t.width + 0.5, 60, -1);
+                    SkillShapes.damage(c, t, dmg * 0.3f, SkillShapes.hit().noStatus());
+                }
+                SkillServer.schedule(60, () -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:block.glass.break", 6.0f, 0.5f);
+                    for (EntityLivingBase t : frozen) {
+                        if (t.isDead) continue;
+                        SkillStatus.d(t).setLong("za_st_frozen", 0L);
+                        Fx.at(c.w, 3, 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
+                        SkillShapes.damage(c, t, dmg * 0.55f * 1.8f, SkillShapes.hit().noStatus());
+                    }
+                });
+                break;
+            }
+            case 2: {
+                SkillServer.repeat(0, 5, 12, k -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    EntityLivingBase best = null;
+                    for (EntityLivingBase t : SpellUltimate.foes(c, at, R * 1.6)) {
+                        if (best != null && t.getHealth() <= best.getHealth()) continue;
+                        best = t;
+                    }
+                    Vec3d hit = best != null ? new Vec3d(best.posX, best.posY, best.posZ) : at;
+                    Fx.sendFar(c.w, 15, 3, hit.x, hit.y + 18.0, hit.z, hit.x, hit.y, hit.z, 1.8, 0.0, 6, -1, 200.0);
+                    Fx.sound(c.w, hit.x, hit.y, hit.z, "minecraft:entity.lightning.thunder", 4.0f, 0.9f + 0.05f * (float)k);
+                    if (best != null) {
+                        SkillShapes.damage(c, best, dmg * 0.35f, SkillShapes.hit());
+                    }
+                    SpellUltimate.hurt(c, hit, 2.0, dmg * 0.15f, 0.4);
+                });
+                break;
+            }
+            case 3: {
+                Fx.sendFar(c.w, 34, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 1.2, 0.0, 100, -1, 200.0);
+                SkillServer.repeat(0, 2, 50, k -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    for (EntityLivingBase t : SpellUltimate.foes(c, at, R * 2.0)) {
+                        SkillShapes.pull(t, at.x, at.z, 0.35);
+                    }
+                    if (k % 10 == 0) {
+                        Fx.at(c.w, 21, c.el, at.x, at.y + 1.0, at.z, R);
+                        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.enderdragon.flap", 3.0f, 0.6f);
+                        for (EntityLivingBase t : SpellUltimate.foes(c, at, R)) {
+                            SkillShapes.damage(c, t, dmg * 0.12f, SkillShapes.hit().noFx());
+                        }
+                    }
+                });
+                SkillServer.schedule(102, () -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    for (EntityLivingBase t : SpellUltimate.foes(c, at, R * 1.4)) {
+                        SkillShapes.damage(c, t, dmg * 0.4f, SkillShapes.hit());
+                        t.motionY = 1.4;
+                        t.velocityChanged = true;
+                    }
+                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 5.0f, 0.8f);
+                });
+                break;
+            }
+            case 4: {
+                for (int ring = 0; ring < 3; ++ring) {
+                    int n = ring;
+                    SkillServer.schedule(10 * ring, () -> {
+                        if (!SpellUltimate.alive(c)) {
+                            return;
+                        }
+                        double r0 = n == 0 ? 0.0 : R * 0.8 * (double)n;
+                        double r1 = R * 0.8 * (double)(n + 1);
+                        Fx.sendFar(c.w, 24, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r1, 0.0, 14, -1, 200.0);
+                        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 5.0f, 0.4f);
+                        for (EntityLivingBase t : SpellUltimate.foes(c, at, r1)) {
+                            if (t.getDistance(at.x, at.y, at.z) < r0) continue;
+                            SkillShapes.damage(c, t, dmg * 0.5f, SkillShapes.hit());
+                            if (n != 2) continue;
+                            t.motionY = 1.1;
+                            t.velocityChanged = true;
+                        }
+                    });
+                }
+                break;
+            }
+            case 5: {
+                Fx.sendFar(c.w, 34, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 1.6, 0.0, 80, -1, 200.0);
+                Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.wither.ambient", 4.0f, 0.5f);
+                SkillServer.repeat(0, 10, 8, k -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    float dealt = 0.0f;
+                    for (EntityLivingBase t : SpellUltimate.foes(c, at, R * 1.6)) {
+                        if (t instanceof net.minecraft.entity.EntityLiving) {
+                            ((net.minecraft.entity.EntityLiving)t).setAttackTarget(null);
+                        }
+                        t.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.BLINDNESS, 30, 0, false, false));
+                        float before = t.getHealth();
+                        SkillShapes.damage(c, t, dmg * 0.15f, SkillShapes.hit().noFx());
+                        dealt += Math.max(0.0f, before - t.getHealth());
+                    }
+                    c.p.heal(dealt * 0.1f);
+                });
+                break;
+            }
+            case 6: {
+                java.util.List<EntityLivingBase> foes = SpellUltimate.foes(c, at, R * 1.6);
+                int n = 0;
+                for (EntityLivingBase t : foes) {
+                    if (n >= 20) break;
+                    int delay = 2 * n++;
+                    SkillServer.schedule(delay, () -> {
+                        if (!SpellUltimate.alive(c) || t.isDead) {
+                            return;
+                        }
+                        Fx.sendFar(c.w, 36, c.el, t.posX, t.posY + 14.0, t.posZ, t.posX, t.posY, t.posZ, 1.2, 0.0, 10, -1, 200.0);
+                        SkillShapes.damage(c, t, dmg * 0.9f, SkillShapes.hit());
+                    });
+                }
+                Fx.sound(c.w, at.x, at.y, at.z, "minecraft:block.beacon.power_select", 5.0f, 1.2f);
+                net.minecraft.util.math.AxisAlignedBB box = new net.minecraft.util.math.AxisAlignedBB(at.x - R * 1.6, at.y - 6.0, at.z - R * 1.6, at.x + R * 1.6, at.y + 10.0, at.z + R * 1.6);
+                for (net.minecraft.entity.player.EntityPlayer pl : c.w.getEntitiesWithinAABB(net.minecraft.entity.player.EntityPlayer.class, box)) {
+                    pl.heal(pl.getMaxHealth() * 0.3f);
+                }
+                break;
+            }
+            default: {
+                SkillServer.repeat(0, 10, 12, k -> {
+                    if (!SpellUltimate.alive(c)) {
+                        return;
+                    }
+                    double r = R * (0.5 + 1.1 * (double)k / 11.0);
+                    Fx.send(c.w, 13, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r, 0.0, 14, -1);
+                    for (EntityLivingBase t : SpellUltimate.foes(c, at, r)) {
+                        t.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.POISON, 60, 1, false, false));
+                        SkillShapes.damage(c, t, dmg * 0.09f, SkillShapes.hit().noStatus().noFx());
+                    }
+                });
+            }
         }
     }
 

@@ -41,6 +41,17 @@ public final class GunLogic {
         return 8;
     }
 
+    /** Gun tier 0-3 (Iron..Soulforged), kept in the gun's NBT. */
+    public static int tier(ItemStack st) {
+        return st.hasTagCompound() ? Math.max(0, Math.min(3, st.getTagCompound().getInteger("ua_tier"))) : 0;
+    }
+
+    /** Magazine of this gun: +1 per tier, +50% with the magazine talents. */
+    public static int magSize(ItemStack st, String t) {
+        int base = GunLogic.magSize(t);
+        return base + GunLogic.tier(st) + Math.round((float)base * WeaponLevel.talent(st, WeaponLevel.T_MAG));
+    }
+
     public static int interval(String t) {
         switch (t) {
             case "shotgun": {
@@ -89,16 +100,16 @@ public final class GunLogic {
     public static double baseDamage(String t) {
         switch (t) {
             case "shotgun": {
-                return 3.0;
+                return 2.5;
             }
             case "rifle": {
-                return 15.0;
+                return 13.0;
             }
             case "cannon": {
-                return 12.0;
+                return 18.0;
             }
         }
-        return 6.0;
+        return 5.0;
     }
 
     public static Item ammoItem(String t) {
@@ -167,16 +178,23 @@ public final class GunLogic {
             s.shrink(k);
             got += k;
         }
+        int saved = RelicFx.ammoSaved(p, got, p.getRNG());
+        if (saved > 0) {
+            ItemStack back = new ItemStack(a, saved);
+            if (!p.inventory.addItemStackToInventory(back)) {
+                p.dropItem(back, false);
+            }
+        }
         return got;
     }
 
-    private static boolean ranger(EntityPlayer p) {
+    static boolean ranger(EntityPlayer p) {
         return Stats.isRanger(p);
     }
 
     public static void startReload(EntityPlayerMP p, ItemStack st, String type) {
         NBTTagCompound t = GunLogic.tag(st);
-        if (t.getLong("Reload") > p.world.getTotalWorldTime() || t.getInteger("Mag") >= GunLogic.magSize(type)) {
+        if (t.getLong("Reload") > p.world.getTotalWorldTime() || t.getInteger("Mag") >= GunLogic.magSize(st, type)) {
             return;
         }
         if (!p.capabilities.isCreativeMode && GunLogic.reserve(p, type) <= 0) {
@@ -188,17 +206,34 @@ public final class GunLogic {
         if (GunLogic.ranger(p)) {
             ticks = ticks * 3 / 4;
         }
+        ticks = Math.max(6, Math.round((float)ticks * (1.0f - WeaponLevel.talent(st, WeaponLevel.T_RELOAD))));
         t.setLong("Reload", p.world.getTotalWorldTime() + (long)ticks);
         t.setInteger("ReloadT", ticks);
+        WeaponKit.sendPose(p, WeaponKit.GUN, WeaponKit.P_RELOAD, ticks);
+        SkillNet.NET.sendTo(new SkillNet.MsgPose(p.getEntityId(), WeaponKit.pose(WeaponKit.GUN, WeaponKit.P_RELOAD), Math.max(2, Math.min(120, ticks)), 0), p);
         Fx.sound(p, "minecraft:block.iron_trapdoor.open", 0.6f, 1.6f);
         SkillServer.msg(p, "\u00a77Reloading...");
     }
 
     public static void instantReload(EntityPlayerMP p, ItemStack st, String type) {
         NBTTagCompound t = GunLogic.tag(st);
-        int need = GunLogic.magSize(type) - t.getInteger("Mag");
+        int need = GunLogic.magSize(st, type) - t.getInteger("Mag");
         if (need > 0) {
-            t.setInteger("Mag", t.getInteger("Mag") + GunLogic.take(p, type, need));
+            int got = GunLogic.take(p, type, need);
+            float save = WeaponLevel.talent(st, WeaponLevel.T_AMMO_SAVE);
+            int kept = 0;
+            for (int i = 0; i < got && save > 0.0f; ++i) {
+                if (p.getRNG().nextFloat() < save) {
+                    ++kept;
+                }
+            }
+            if (kept > 0 && !p.capabilities.isCreativeMode) {
+                ItemStack back = new ItemStack(GunLogic.ammoItem(type), kept);
+                if (!p.inventory.addItemStackToInventory(back)) {
+                    p.dropItem(back, false);
+                }
+            }
+            t.setInteger("Mag", t.getInteger("Mag") + got);
         }
         t.setLong("Reload", 0L);
         Fx.sound(p, "minecraft:block.iron_trapdoor.close", 0.7f, 1.8f);
@@ -237,7 +272,7 @@ public final class GunLogic {
         }
         int lv = Stats.skillLevel(p, in);
         if (lv < GunLogic.needLevel(gun.type) && gun.legend.isEmpty()) {
-            SkillServer.msg(p, "\u00a7cNeeds " + (Stats.on(p.world) ? "Weapons/Agility " : "Archery ") + GunLogic.needLevel(gun.type) + " \u00a77(you have " + lv + ")");
+            SkillServer.msg(p, "\u00a7cNeeds " + (Stats.on(p.world) ? "Weapons " : "Archery ") + GunLogic.needLevel(gun.type) + " \u00a77(you have " + lv + ")");
             return;
         }
         NBTTagCompound t = GunLogic.tag(st);
@@ -256,21 +291,27 @@ public final class GunLogic {
             GunLogic.startReload(p, st, gun.type);
             return;
         }
+        boolean lastRound = t.getInteger("Mag") == 1 && WeaponLevel.talent(st, WeaponLevel.T_LAST_ROUND) > 0.0f;
         t.setInteger("Mag", t.getInteger("Mag") - 1);
         int iv = GunLogic.interval(gun.type);
         if (GunLogic.ranger(p)) {
             iv = Math.max(3, iv * 85 / 100);
         }
         t.setLong("Next", now + (long)iv);
-        GunLogic.fire(p, in, gun.type);
+        GunLogic.fire(p, in, gun.type, (1.0f + WeaponLevel.talent(st, WeaponLevel.T_PROJ_DMG)) * (lastRound ? 2.0f : 1.0f));
+        WeaponKit.sendPose(p, WeaponKit.GUN, WeaponKit.P_FIRE, Math.max(4, iv));
         if (!p.capabilities.isCreativeMode) {
             st.damageItem(1, p);
         }
     }
 
     static void fire(EntityPlayerMP p, SkillCatalog.Info in, String type) {
+        GunLogic.fire(p, in, type, 1.0f);
+    }
+
+    static void fire(EntityPlayerMP p, SkillCatalog.Info in, String type, float mult) {
         SkillCtx c = SkillServer.previewPrepare(p, in, 0);
-        float dmg = c.dmg(GunLogic.baseDamage(type), true);
+        float dmg = c.basic(GunLogic.baseDamage(type)) * mult;
         Vec3d look = p.getLookVec();
         Vec3d muzzle = new Vec3d(p.posX + look.x * 0.9, p.posY + (double)p.getEyeHeight() - 0.15 + look.y * 0.9, p.posZ + look.z * 0.9);
         switch (type) {

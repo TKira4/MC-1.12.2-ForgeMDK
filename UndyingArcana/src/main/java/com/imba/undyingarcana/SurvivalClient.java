@@ -54,6 +54,8 @@ public class SurvivalClient {
     public static float target;
     public static int flags;
     public static byte[] nutrition;
+    public static int meal, mealTier, mealSecs;
+    private static long mealAt;
     private static float shown;
     private static final int[] GRAD;
     private static final String[] BONUS;
@@ -84,6 +86,29 @@ public class SurvivalClient {
         target = m.target;
         flags = m.flags;
         nutrition = m.nutrition;
+        meal = m.meal;
+        mealTier = m.mealTier;
+        mealSecs = m.mealSecs;
+        mealAt = Minecraft.getMinecraft().world == null ? 0L : Minecraft.getMinecraft().world.getTotalWorldTime();
+    }
+
+    static int mealLeftSecs(Minecraft mc) {
+        if (meal <= 0 || meal >= Food.MEAL.length || mc.world == null) {
+            return 0;
+        }
+        return (int) Math.max(0L, mealSecs - (mc.world.getTotalWorldTime() - mealAt) / 20L);
+    }
+
+    /** Winded: no sprinting, and walking is a little slower while you catch your breath. */
+    @SubscribeEvent
+    public void onInput(net.minecraftforge.client.event.InputUpdateEvent e) {
+        if (UndyingArcana.proxy.isWinded() && !e.getEntityPlayer().capabilities.isCreativeMode) {
+            net.minecraft.util.MovementInput in = e.getMovementInput();
+            in.moveForward = Math.min(in.moveForward, 0.79f);
+            if (e.getEntityPlayer().isSprinting()) {
+                e.getEntityPlayer().setSprinting(false);
+            }
+        }
     }
 
     private static boolean active(Minecraft mc) {
@@ -148,6 +173,7 @@ public class SurvivalClient {
         if (e.getType() == RenderGameOverlayEvent.ElementType.FOOD) {
             this.drawThirst(mc, w, h);
             this.drawTemp(mc, w, h);
+            this.drawMeal(mc, w, h);
         }
     }
 
@@ -188,6 +214,20 @@ public class SurvivalClient {
             Gui.drawModalRectWithCustomSizedTexture((int)x, (int)y, (float)18.0f, (float)row, (int)9, (int)9, (float)64.0f, (float)32.0f);
         }
         GlStateManager.disableBlend();
+    }
+
+    private void drawMeal(Minecraft mc, int w, int h) {
+        int left = SurvivalClient.mealLeftSecs(mc);
+        if (left <= 0) {
+            return;
+        }
+        int top = h - GuiIngameForge.right_height;
+        GuiIngameForge.right_height += 9;
+        String s = Food.MEAL_COLOR[meal] + Food.MEAL[meal] + " \u00a77" + left / 60 + ":" + String.format("%02d", left % 60);
+        boolean blink = left < 30 && mc.player.ticksExisted % 20 < 10;
+        if (!blink) {
+            mc.fontRenderer.drawStringWithShadow(s, w / 2 + 91 - mc.fontRenderer.getStringWidth(s), top, 0xFFFFFF);
+        }
     }
 
     private void drawTemp(Minecraft mc, int w, int h) {
@@ -317,6 +357,11 @@ public class SurvivalClient {
                     e.getToolTip().add(1, (f > 0.5f ? "\u00a7aFresh" : (f > 0.15f ? "\u00a7eStale" : "\u00a7cSpoils soon")) + " \u00a78(" + time + ")" + (salted ? " \u00a77salted" : ""));
                 } else if (Food.life(s) > 0L) {
                     e.getToolTip().add(1, "\u00a78Keeps " + Food.life(s) / 24000L + " days" + (salted ? " (x3 salted)" : ""));
+                }
+                int ml = Food.mealOf(s);
+                if (ml > 0) {
+                    e.getToolTip().add(1, "\u00a7aWell Fed: " + Food.MEAL_COLOR[ml / 10] + Food.MEAL[ml / 10] + " \u00a78(" + Food.TIER_TICKS[ml % 10] / 1200 + " min, "
+                            + Food.mealText(ml / 10, Food.TIER_POW[ml % 10]) + ")");
                 }
             }
         }

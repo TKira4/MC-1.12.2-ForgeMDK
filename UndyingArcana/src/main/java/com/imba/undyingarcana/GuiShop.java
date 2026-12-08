@@ -33,7 +33,9 @@ import org.lwjgl.input.Mouse;
 @SideOnly(value=Side.CLIENT)
 public class GuiShop
 extends GuiScreen {
-    private static final String[] TABS = new String[]{"Shop", "Black Market", "Services"};
+    private static final String[] TABS = new String[]{"Shop", "Black Market", "Services", "Library"};
+    private static final int LIB_ROWS = 7;
+    private static final int LIB_ROW_H = 19;
     private static final String[] FILTER = new String[]{"All", "Gems", "Scrolls", "Weapons", "Relics", "Other"};
     private static final int W = 300;
     private static final int H = 212;
@@ -63,6 +65,9 @@ extends GuiScreen {
     private int filter;
     private long flashAt;
     private boolean restockSent;
+    private int libSlot;
+    private int libPrice = 50;
+    private int libScroll;
 
     public GuiShop(String json) {
         block5: {
@@ -210,6 +215,10 @@ extends GuiScreen {
                         UiKit.click();
                         return;
                     }
+                    if (this.tab == 3) {
+                        this.clickLibrary(mx, my);
+                        return;
+                    }
                     creative = this.mc.player.capabilities.isCreativeMode;
                     coins = Coins.count(this.mc.player);
                     if (this.tab != 0) break block7;
@@ -258,6 +267,9 @@ extends GuiScreen {
         int d = Mouse.getEventDWheel();
         if (d != 0 && this.tab == 0) {
             this.scroll = Math.max(0, Math.min(this.maxScroll(), this.scroll + (d > 0 ? -1 : 1)));
+        }
+        if (d != 0 && this.tab == 3 && this.econ != null && this.econ.library != null) {
+            this.libScroll = Math.max(0, Math.min(Math.max(0, this.econ.library.size() - LIB_ROWS), this.libScroll + (d > 0 ? -1 : 1)));
         }
     }
 
@@ -322,7 +334,7 @@ extends GuiScreen {
         } else if (this.econ == null) {
             this.fontRenderer.drawString("Loading...", this.x0 + 14, this.y0 + 54, 8022608);
         } else {
-            tip = this.tab == 1 ? this.drawMarket(mx, my, coins) : this.drawServices(mx, my, coins);
+            tip = this.tab == 1 ? this.drawMarket(mx, my, coins) : (this.tab == 3 ? this.drawLibrary(mx, my, coins) : this.drawServices(mx, my, coins));
         }
         UiKit.endOpen();
         if (tip != null) {
@@ -443,6 +455,140 @@ extends GuiScreen {
                 continue;
             }
             this.coinButton(x + 6, y + 110, 54, 15, String.valueOf(o.price), can, bh && can);
+        }
+        return tip;
+    }
+
+    // ------------------------------------------------------------ Spell Library (0.11.0)
+
+    private int libOpenSlots() {
+        int[] el = PowerHud.elements();
+        return Math.max(0, Math.min(6, el.length > 10 ? el[10] : 0));
+    }
+
+    private int libRowY(int k) {
+        return this.y0 + 72 + k * LIB_ROW_H;
+    }
+
+    private void clickLibrary(int mx, int my) {
+        if (this.econ == null) {
+            return;
+        }
+        int open = this.libOpenSlots();
+        for (int i = 0; i < open; ++i) {
+            if (!UiKit.in(mx, my, this.x0 + 48 + i * 15, this.y0 + 49, 13, 13)) continue;
+            this.libSlot = i;
+            UiKit.click();
+            return;
+        }
+        int step = GuiShop.isShiftKeyDown() ? 100 : 10;
+        if (UiKit.in(mx, my, this.x0 + 146, this.y0 + 49, 13, 13)) {
+            this.libPrice = Math.max(0, this.libPrice - step);
+            UiKit.click();
+            return;
+        }
+        if (UiKit.in(mx, my, this.x0 + 192, this.y0 + 49, 13, 13)) {
+            this.libPrice = Math.min(SpellLibrary.MAX_PRICE, this.libPrice + step);
+            UiKit.click();
+            return;
+        }
+        if (UiKit.in(mx, my, this.x0 + 210, this.y0 + 48, 78, 15) && this.libSlot < open) {
+            SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(10, this.libSlot, this.libPrice));
+            UiKit.click();
+            return;
+        }
+        if (this.econ.library == null) {
+            return;
+        }
+        for (int k = 0; k < LIB_ROWS; ++k) {
+            int i = k + this.libScroll;
+            if (i >= this.econ.library.size()) break;
+            SpellLibrary.Row r = this.econ.library.get(i);
+            if (!UiKit.in(mx, my, this.x0 + 300 - 66, this.libRowY(k) + 2, 52, 14)) continue;
+            SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(r.mine && GuiShop.isShiftKeyDown() ? 12 : 11, r.id, 0));
+            UiKit.click();
+            return;
+        }
+    }
+
+    private List<String> drawLibrary(int mx, int my, int coins) {
+        List<String> tip = null;
+        boolean creative = this.mc.player.capabilities.isCreativeMode;
+        int open = this.libOpenSlots();
+        this.fontRenderer.drawString("Publish", this.x0 + 12, this.y0 + 52, 8022608);
+        for (int i = 0; i < 6; ++i) {
+            int bx = this.x0 + 48 + i * 15;
+            boolean ok = i < open;
+            boolean h = ok && UiKit.in(mx, my, bx, this.y0 + 49, 13, 13);
+            UiKit.inset(bx, this.y0 + 49, 13, 13, i == this.libSlot && ok ? -14804978 : -435418616);
+            if (i == this.libSlot && ok || h) {
+                this.frame(bx, this.y0 + 49, 13, 13, i == this.libSlot ? -2052032 : -9741770);
+            }
+            String n = String.valueOf(i + 1);
+            this.fontRenderer.drawString(n, bx + 7 - this.fontRenderer.getStringWidth(n) / 2, this.y0 + 52, ok ? 0xFFFFFF : 0x505050);
+            if (h) {
+                SpellGraph g = GuiWeave.savedGraph(i);
+                tip = Arrays.asList("\u00a7fSpell " + (i + 1) + (g != null ? ": " + g.name : ""), "\u00a78Pick the spell to publish.");
+            }
+        }
+        boolean hm = UiKit.in(mx, my, this.x0 + 146, this.y0 + 49, 13, 13);
+        boolean hp = UiKit.in(mx, my, this.x0 + 192, this.y0 + 49, 13, 13);
+        UiKit.button(this.fontRenderer, this.x0 + 146, this.y0 + 49, 13, 13, "-", true, hm ? 1.0f : 0.0f, 14725184);
+        UiKit.button(this.fontRenderer, this.x0 + 192, this.y0 + 49, 13, 13, "+", true, hp ? 1.0f : 0.0f, 14725184);
+        String ps = String.valueOf(this.libPrice);
+        this.fontRenderer.drawStringWithShadow(ps, this.x0 + 176 - this.fontRenderer.getStringWidth(ps) / 2, this.y0 + 52, 16765008);
+        if (hm || hp || UiKit.in(mx, my, this.x0 + 160, this.y0 + 49, 32, 13)) {
+            tip = Arrays.asList("\u00a7fPrice for each copy", "\u00a77You get " + (100 - this.econ.libTax) + "%, even while offline (paid at login).", "\u00a78Shift-click: steps of 100.");
+        }
+        boolean hb = UiKit.in(mx, my, this.x0 + 210, this.y0 + 48, 78, 15);
+        boolean canPub = this.libSlot < open && (coins >= this.econ.libFee || creative);
+        this.coinButton(this.x0 + 210, this.y0 + 48, 78, 15, "Publish " + this.econ.libFee, canPub, hb && canPub);
+        if (hb) {
+            SpellGraph g = GuiWeave.savedGraph(this.libSlot);
+            tip = Arrays.asList("\u00a7bPublish spell " + (this.libSlot + 1) + (g != null ? " (" + g.name + ")" : "") + " for " + this.libPrice + " coins", "\u00a77Buyers get a Spell Blueprint of it; you keep the spell.", "\u00a78Up to 5 spells per player. Fee: " + this.econ.libFee + " coins.");
+        }
+        UiKit.inset(this.x0 + 10, this.y0 + 69, 280, LIB_ROWS * LIB_ROW_H + 6, -670168054);
+        List<SpellLibrary.Row> lib = this.econ.library;
+        if (lib == null || lib.isEmpty()) {
+            this.fontRenderer.drawString("\u00a77No spells yet. Publish one of yours!", this.x0 + 16, this.y0 + 78, 0xFFFFFF);
+            return tip;
+        }
+        this.libScroll = Math.max(0, Math.min(Math.max(0, lib.size() - LIB_ROWS), this.libScroll));
+        for (int k = 0; k < LIB_ROWS; ++k) {
+            int i = k + this.libScroll;
+            if (i >= lib.size()) break;
+            SpellLibrary.Row r = lib.get(i);
+            int y = this.libRowY(k);
+            boolean rh = UiKit.in(mx, my, this.x0 + 12, y, 276, LIB_ROW_H - 1);
+            float hv = this.a.to("lib" + r.id, rh ? 1.0f : 0.0f, 16.0f);
+            UiKit.rect(this.x0 + 12, y, this.x0 + 288, y + LIB_ROW_H - 1, UiKit.blend(-15067890, -14410478, hv));
+            UiKit.rect(this.x0 + 12, y, this.x0 + 14, y + LIB_ROW_H - 1, r.mine ? -16733526 : -2052032);
+            String name = UiKit.fit(this.fontRenderer, "", (r.mine ? "\u00a7b" : "\u00a7f") + r.n + " \u00a78by " + r.by, 200);
+            this.fontRenderer.drawStringWithShadow(name, this.x0 + 18, y + 2, 0xFFFFFF);
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", "\u00a77" + r.desc + " \u00a78" + r.sold + " sold", 200), this.x0 + 18, y + 10, 0xFFFFFF);
+            boolean bh = UiKit.in(mx, my, this.x0 + 300 - 66, y + 2, 52, 14);
+            if (r.mine) {
+                UiKit.button(this.fontRenderer, this.x0 + 300 - 66, y + 2, 52, 14, "Copy", true, bh ? 1.0f : 0.0f, 0x55AAFF);
+            } else {
+                boolean can = coins >= r.price || creative;
+                this.coinButton(this.x0 + 300 - 66, y + 2, 52, 14, String.valueOf(r.price), can, bh && can);
+            }
+            if (rh) {
+                tip = new ArrayList<String>();
+                tip.add((r.mine ? "\u00a7b" : "\u00a7f") + r.n + " \u00a77by " + r.by);
+                tip.add("\u00a77" + r.desc);
+                tip.add("\u00a78" + r.nodes + " nodes" + (r.rings > 0 ? ", " + r.rings + " rings" : "") + ", " + r.cost + " mana for its author");
+                tip.add("\u00a78" + r.sold + " sold");
+                tip.add(r.mine ? "\u00a77Click: a free blueprint. \u00a7cShift-click: remove it." : "\u00a77Buy a Spell Blueprint for \u00a7e" + r.price + "\u00a77 coins.");
+            }
+        }
+        if (lib.size() > LIB_ROWS) {
+            int th = LIB_ROWS * LIB_ROW_H;
+            int ms = lib.size() - LIB_ROWS;
+            int bh = Math.max(12, th * LIB_ROWS / lib.size());
+            int by = this.y0 + 72 + Math.round((float)(th - bh) * (float)this.libScroll / (float)ms);
+            UiKit.rect(this.x0 + 300 - 11, this.y0 + 72, this.x0 + 300 - 9, this.y0 + 72 + th, 0x40000000);
+            UiKit.rect(this.x0 + 300 - 11, by, this.x0 + 300 - 9, by + bh, -5207494);
         }
         return tip;
     }

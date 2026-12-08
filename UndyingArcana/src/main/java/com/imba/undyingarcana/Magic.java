@@ -114,8 +114,15 @@ public final class Magic {
     }
 
     public static int slots(EntityPlayer p) {
-        return Math.max(1, Math.min(8, 1 + Stats.stats(p)[1] / 20));
+        return 8;
     }
+
+    /** Highest power a spell shape may use: 20 + Magic/2, at most 70 (0.8.0, was uncapped at 999). */
+    public static int powerCap(EntityPlayer p) {
+        return Math.min(70, 20 + Catalyst.blockMagic(p) / 2);
+    }
+
+    private static final java.util.Set<java.util.UUID> CAP_TOLD = new java.util.HashSet<java.util.UUID>();
 
     public static int spellSlots(EntityPlayer p) {
         int mag = Stats.stats(p)[1];
@@ -273,7 +280,9 @@ public final class Magic {
 
     public static int graphCost(EntityPlayer p, int slot, SpellGraph g) {
         Slot c = Magic.cachedFor(p, slot, g);
-        return Magic.masteryCost(p, slot, c != null ? c.cost : g.cost());
+        int cost = Magic.masteryCost(p, slot, c != null ? c.cost : g.cost());
+        SpellGraph.Node main = g.mainShape();
+        return main == null ? cost : Math.max(1, Math.round((float)cost * ElementMastery.costMult(p, main.p[1])));
     }
 
     private static int masteryCost(EntityPlayer p, int slot, int rawCost) {
@@ -392,6 +401,16 @@ public final class Magic {
             return;
         }
         SpellGraph g = SpellGraph.fromNBT(tag);
+        int cap = Magic.powerCap(p);
+        boolean capped = false;
+        for (SpellGraph.Node n : g.nodes) {
+            if (n.type != 40 || n.p.length <= 3 || n.p[3] <= cap) continue;
+            n.p[3] = cap;
+            capped = true;
+        }
+        if (capped) {
+            p.sendMessage(new TextComponentString("§7Power is capped at §f" + cap + "§7 (20 + Magic/2, max 70)."));
+        }
         String bad = g.check(Catalyst.blockMagic(p), Magic.runeSlots(p));
         for (SpellGraph.Node n : g.nodes) {
             int[] els;
@@ -432,6 +451,14 @@ public final class Magic {
     }
 
     public static void sendWeave(EntityPlayerMP p) {
+        if (CAP_TOLD.add(p.getUniqueID())) {
+            int cap = Magic.powerCap(p);
+            for (int i = 0; i < 6; ++i) {
+                SpellGraph.Node mn = Magic.graph(p, i).mainShape();
+                if (mn == null || mn.p.length <= 3 || mn.p[3] <= cap) continue;
+                p.sendMessage(new TextComponentString("§d" + Magic.graph(p, i).name + "§7: power " + mn.p[3] + " → §f" + cap + "§7 (your current cap; it rises with Magic)."));
+            }
+        }
         NBTTagCompound t = new NBTTagCompound();
         for (int i = 0; i < 6; ++i) {
             t.setTag("g" + i, Magic.graph(p, i).toNBT());
@@ -441,6 +468,9 @@ public final class Magic {
         t.setInteger("runes", Magic.runeSlots(p));
         t.setInteger("open", Magic.spellSlots(p));
         t.setIntArray("arts", SpellArts.ranks(p));
+        t.setIntArray("em", ElementMastery.xpArray(p));
+        t.setIntArray("et", ElementMastery.pickArray(p));
+        t.setIntArray("mc", ElementMastery.curve());
         SkillNet.NET.sendTo(new SkillNet.MsgWeave(0, 0, t), p);
     }
 
@@ -544,7 +574,10 @@ public final class Magic {
                 return;
             }
             if (a >= Magic.slots(p)) {
-                p.sendMessage(new TextComponentString("\u00a77Element slot " + (a + 1) + " unlocks at " + a * 20 + " Magic (K)."));
+                return;
+            }
+            if (m.hasKey("e" + (a + 1)) && m.getInteger("e" + (a + 1)) >= 0) {
+                p.sendMessage(new TextComponentString("\u00a77Elements are permanent now: learn a new one into an empty slot."));
                 return;
             }
             for (int i = 0; i < 8; ++i) {
@@ -561,7 +594,8 @@ public final class Magic {
             }
             m.setInteger(key, el);
             Magic.invalidate(p);
-            p.sendMessage(new TextComponentString("\u00a7dYou learned " + ELEMENT_NAME[el] + " (element " + (a + 1) + ")."));
+            p.sendMessage(new TextComponentString("\u00a7dYou learned " + ELEMENT_NAME[el] + ". \u00a77Deal damage with it to raise its mastery; click it in the Grimoire to see its branches."));
+            Magic.sendWeave(p);
             Fx.at(p.world, 20, ELEMENT_FX[el], p.posX, p.posY + 1.0, p.posZ, 1.2);
             Fx.sound(p, "minecraft:block.enchantment_table.use", 1.0f, 1.2f);
         } else if (op == 3) {
@@ -675,7 +709,7 @@ public final class Magic {
         boolean inDomain = domainEl >= 0;
         int rings = baseRings + bonusRing + (inDomain ? 1 : 0);
         float f = (float)rings / 5.0f;
-        float costMul = (1.0f + 0.15f * (float)baseRings) * (g.maxRings() == 0 && Catalyst.heldKind(p) == 1 ? 0.8f : 1.0f) * (inDomain ? 0.6f : 1.0f);
+        float costMul = (1.0f + 0.25f * (float)baseRings) * (g.maxRings() == 0 && Catalyst.heldKind(p) == 1 ? 0.8f : 1.0f) * (inDomain ? 0.6f : 1.0f);
         String bad = Magic.check(p, slot, g);
         if (bad != null) {
             p.sendStatusMessage(new TextComponentString("\u00a7c" + bad), true);
@@ -693,7 +727,7 @@ public final class Magic {
             p.sendStatusMessage(new TextComponentString("\u00a77Ultimate recharging: " + (ultLeft / 20L + 1L) + "s (cast as a normal spell)"), true);
         }
         if (ult) {
-            costMul = costMul / (1.0f + 0.15f * (float)baseRings) * 1.75f * 1.5f;
+            costMul = costMul / (1.0f + 0.25f * (float)baseRings) * 1.75f * 1.5f;
         }
         if (!Magic.payFor(p, slot, g, false, costMul)) {
             return;
@@ -716,7 +750,11 @@ public final class Magic {
             SkillServer.scoreSet(p, "za_t_wand", 1);
             return;
         }
-        SpellVM.cast(p, slot, g, Magic.masteryMult(p, slot) * (1.0f + Catalyst.perRing(p) * (float)rings), null, null, null, rings);
+        float variety = SpellHit.variety(p, shape, el);
+        float castMult = Magic.masteryMult(p, slot) * variety * (1.0f + Catalyst.perRing(p) * (float)rings);
+        SpellVM.cast(p, slot, g, castMult, null, null, null, rings);
+        ElementPerks.onCast(p, el, slot, g, castMult, rings);
+        Power.sync(p, true);
         SkillServer.scoreSet(p, "za_t_wand", 1);
     }
 
@@ -760,6 +798,36 @@ public final class Magic {
         return -1;
     }
 
+    /** Like prepareEl, for a Spell Scroll: any element, and the writer's frozen power instead of the reader's stats. */
+    static SkillCtx prepareScroll(EntityPlayerMP p, Spell sp, int el, int el2, SpellScrolls.Frozen s) {
+        if (el < 0 || el >= ELEMENT.length) {
+            el = 0;
+        }
+        if (el2 >= ELEMENT.length || el2 == el) {
+            el2 = -1;
+        }
+        SkillCtx c = new SkillCtx(p, INFO, -1);
+        c.name = ELEMENT_NAME[el] + " " + SHAPE[sp.shape];
+        c.element = ELEMENT[el];
+        c.status = ELEMENT[el];
+        c.el = ELEMENT_FX[el];
+        c.elId = el;
+        if (el2 >= 0) {
+            c.el = Fx.combo(el, el2);
+            c.fusion = SpellArts.fusion(el, el2);
+            c.name = (c.fusion >= 0 ? SpellArts.FUSION[c.fusion] : ELEMENT_NAME[el] + "-" + ELEMENT_NAME[el2]) + " " + SHAPE[sp.shape];
+        }
+        c.magic = true;
+        c.scroll = true;
+        c.tierDmg = 1.0f;
+        c.level = Math.max(1, s.lvl);
+        c.lvlK = 0.25f;
+        c.dmgMult *= s.pot * Balance.get().scrollMult;
+        c.size *= sp.size();
+        c.speed *= sp.speed();
+        return c;
+    }
+
     static SkillCtx prepareEl(EntityPlayerMP p, int slot, Spell sp, int el, int el2) {
         if (el < 0 || Magic.slotOf(p, el) < 0) {
             el = Magic.element(p, 0);
@@ -775,6 +843,7 @@ public final class Magic {
         c.element = ELEMENT[el];
         c.status = ELEMENT[el];
         c.el = ELEMENT_FX[el];
+        c.elId = el;
         if (el2 >= 0 && el2 != el) {
             c.el = Fx.combo(el, el2);
             c.fusion = SpellArts.fusion(el, el2);
@@ -791,6 +860,7 @@ public final class Magic {
         if (c.fusion >= 0 && Relics.has(p, 6)) {
             c.dmgMult *= 1.2f;
         }
+        c.dmgMult *= ElementMastery.dmgMult(p, el);
         Stats.skillBonus(c);
         c.size *= sp.size();
         c.speed *= sp.speed();

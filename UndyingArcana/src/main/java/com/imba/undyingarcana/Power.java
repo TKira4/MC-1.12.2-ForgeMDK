@@ -77,8 +77,17 @@ public final class Power {
         boolean sage = Relics.has(p, 1);
         boolean archon = Gear.hasArchonSet(p);
         float base = 100.0f + 8.0f * (float)mag + (float)(mag * mag) / 14.0f + (float)Gear.bonusMana(p) + (float)Catalyst.extraMana(p) + (sage ? 120.0f : 0.0f) + (archon ? 300.0f : 0.0f);
-        float mult = (sage ? 1.15f : 1.0f) * (archon ? 1.25f : 1.0f);
+        base += RelicFx.sum(p, RelicFx.MAX_MANA, null);
+        float mult = (sage ? 1.15f : 1.0f) * (archon ? 1.25f : 1.0f) * RelicFx.mult(p, RelicFx.MAX_MANA_PCT);
         return Math.max(60, Math.round(base * mult));
+    }
+
+    /** Mana regained per second; x1.5 when not hurt for 5 s. */
+    public static float manaRegen(EntityPlayer p, boolean untouched) {
+        int mag = Stats.stats(p)[1];
+        int maxM = Power.maxMana(p);
+        float regen = (3.0f + 0.12f * (float)mag + 0.018f * (float)maxM) * Food.manaMul(p) * (Relics.has(p, 1) ? 1.35f : 1.0f) * Catalyst.regenMult(p) * (Econ.blessed(p.world, 2) ? 1.2f : 1.0f) * RelicFx.mult(p, RelicFx.MANA_REGEN);
+        return untouched ? regen * 1.5f : regen;
     }
 
     public static float manaEffMult(EntityPlayer p) {
@@ -144,7 +153,7 @@ public final class Power {
 
     public static int maxFocus(EntityPlayer p) {
         int[] s = Stats.stats(p);
-        return 100 + (s[0] + s[2] + s[3] + s[4]) / 2;
+        return Math.round((100 + (s[0] + s[2] + s[3] + s[4]) / 2 + Food.staminaBonus(p)) * Food.staminaMaxMul(p));
     }
 
     public static float focus(EntityPlayer p) {
@@ -382,9 +391,8 @@ public final class Power {
                 }
             }
         }
-        if ((src = s.getTrueSource()) instanceof EntityPlayer && src != t && s.getImmediateSource() == src && DamageMeter.current == null && "player".equals(s.getDamageType())) {
-            Power.setFocus((EntityPlayer)src, Power.focus((EntityPlayer)src) + 6.0f * Power.focusRegenMult((EntityPlayer)src));
-        }
+        // plain hits no longer refund stamina: swings cost it now (Exertion)
+        src = s.getTrueSource();
         if (src instanceof EntityPlayer && src != t && s.getImmediateSource() == src && (str = Power.strength(p = (EntityPlayer)src, 2)) > 0.0f && !Pierce.isMagic(s)) {
             e.setAmount(e.getAmount() * (1.0f + 0.4f * str));
             if (p.getRNG().nextFloat() < 0.5f) {
@@ -411,10 +419,22 @@ public final class Power {
         }
         long now = p.world.getTotalWorldTime();
         if (p.ticksExisted % 4 == 1) {
-            float sRate = 2.4f * Power.focusRegenMult(p) * (Econ.blessed(p.world, 2) ? 1.2f : 1.0f);
+            Exertion.pulse((EntityPlayerMP)p);
+            NBTTagCompound pd = p.getEntityData();
+            double mx = p.posX - pd.getDouble("ua_lx"), mz = p.posZ - pd.getDouble("ua_lz");
+            boolean still = mx * mx + mz * mz < 0.01;
+            pd.setDouble("ua_lx", p.posX);
+            pd.setDouble("ua_lz", p.posZ);
+            long since = now - pd.getLong("ua_stam_spent");
+            float sRate = 2.4f * Power.focusRegenMult(p) * (Econ.blessed(p.world, 2) ? 1.2f : 1.0f) * Food.staminaRegenMul(p) * RelicFx.mult(p, RelicFx.STAM_REGEN);
             if (CombatActive.isGuarding(p)) {
                 sRate *= 0.35f;
-            } else if (now - p.getEntityData().getLong("ua_stam_spent") > 30L) {
+            } else if (p.isSprinting()) {
+                // running keeps you from catching your breath
+                sRate = 0.0f;
+            } else if (since <= 20L) {
+                sRate *= 0.3f;
+            } else if (still && since > 30L) {
                 sRate *= 1.5f;
             }
             if (Power.focus(p) < (float)Power.maxFocus(p)) {
@@ -422,13 +442,7 @@ public final class Power {
             }
         }
         if (p.ticksExisted % 20 == 7) {
-            int mag = Stats.stats(p)[1];
-            int maxM = Power.maxMana(p);
-            float regen = (3.0f + 0.12f * (float)mag + 0.018f * (float)maxM) * Food.manaMul(p) * (Relics.has(p, 1) ? 1.35f : 1.0f) * Catalyst.regenMult(p) * (Econ.blessed(p.world, 2) ? 1.2f : 1.0f);
-            if (now - p.getEntityData().getLong("ua_lasthurt") > 100L) {
-                regen *= 1.5f;
-            }
-            Power.setMana(p, Power.mana(p) + regen);
+            Power.setMana(p, Power.mana(p) + Power.manaRegen(p, now - p.getEntityData().getLong("ua_lasthurt") > 100L));
             boolean on = Power.awake(p);
             Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE), KB_ID, "UA titan", on ? (double)Power.strength(p, 0) : 0.0, 0);
             if (on) {
@@ -487,6 +501,9 @@ public final class Power {
         m.stamina = (int)Power.focus(p);
         m.staminaMax = Power.maxFocus(p);
         CombatActive.fill(p, m);
+        if (Exertion.winded(p)) {
+            m.combatFlags = (byte)(m.combatFlags | 8);
+        }
         Long until = AWAKE_UNTIL.get(p.getUniqueID());
         m.awakeLeft = Power.awake(p) && until != null ? (int)Math.max(0L, until - p.world.getTotalWorldTime()) : 0;
         m.awakeCd = (int)Math.min(32767L, Power.cooldownLeft(p));
@@ -502,11 +519,13 @@ public final class Power {
         m.coins = Coins.balance(p);
         m.relicMask = Relics.openMask(p);
         m.ringTicks = Relics.ringTicks(p);
+        m.variety = SpellHit.percent(p);
+        m.adapt = Adaptation.state(p);
         for (int i = 0; i < 2; ++i) {
             m.relicCd[i] = (int)Relics.activeLeft(p, i);
             m.relicTotal[i] = Relics.activeTotal(p, i);
         }
-        int hash = Objects.hash(m.on, m.mana, m.manaMax, m.stamina, m.staminaMax, m.combatFlags, m.parryCd, m.dodgeCd, m.meleeCombo, m.stance, m.domainEl, m.awakeLeft / 20, m.awakeCd / 20, m.canAwaken, Arrays.hashCode(m.plan), Arrays.hashCode(grim), m.grimoire, Arrays.hashCode(m.spellCd), m.relicMask, m.ringTicks, m.coins, m.relicCd[0] / 20, m.relicCd[1] / 20);
+        int hash = Objects.hash(m.on, m.mana, m.manaMax, m.stamina, m.staminaMax, m.combatFlags, m.parryCd, m.dodgeCd, m.meleeCombo, m.stance, m.domainEl, m.awakeLeft / 20, m.awakeCd / 20, m.canAwaken, Arrays.hashCode(m.plan), Arrays.hashCode(grim), m.grimoire, Arrays.hashCode(m.spellCd), m.relicMask, m.ringTicks, m.variety, m.adapt, m.coins, m.relicCd[0] / 20, m.relicCd[1] / 20);
         Integer last = SENT.get(p.getUniqueID());
         if (force || last == null || last != hash) {
             SENT.put(p.getUniqueID(), hash);

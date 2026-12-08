@@ -106,6 +106,76 @@ public final class Gear {
         return Gear.isArmor(s) || Gear.isWeapon(s) || Relics.isRelic(s);
     }
 
+    /** Affix lines a weapon rolls by quality (Common .. Legendary). */
+    public static final int[] AFFIX_SLOTS = new int[]{0, 1, 1, 2, 2};
+    /** Stats a weapon affix can roll, with their ranges. */
+    static final int[] AFFIX_STAT = new int[]{0, 2, 4, 5, 6, 7, 8, 9, 10};
+    static final int[] AFFIX_LO = new int[]{3, 2, 2, 2, 3, 3, 2, 5, 1};
+    static final int[] AFFIX_HI = new int[]{7, 5, 5, 5, 7, 7, 4, 10, 3};
+
+    /** A weapon (not armor or relic) that carries affixes. */
+    public static boolean affixable(ItemStack s) {
+        return Gear.isWeapon(s) && !Gear.isArmor(s) && !Relics.isRelic(s);
+    }
+
+    /** Affix pairs (stat, value, stat, value, ...), empty when none. */
+    public static int[] affixes(ItemStack s) {
+        return s.hasTagCompound() ? s.getTagCompound().getCompoundTag("ua").getIntArray("ax") : new int[0];
+    }
+
+    public static boolean hasAffixes(ItemStack s) {
+        return s.hasTagCompound() && s.getTagCompound().getCompoundTag("ua").hasKey("ax");
+    }
+
+    /** Adds affix lines up to the count of the weapon's current quality, keeping the lines it has. */
+    public static void topUpAffixes(ItemStack s, Random r) {
+        if (!Gear.affixable(s)) {
+            return;
+        }
+        int[] old = Gear.affixes(s);
+        int n = AFFIX_SLOTS[Gear.quality(s)];
+        if (old.length >= n * 2) {
+            return;
+        }
+        int[] out = java.util.Arrays.copyOf(old, n * 2);
+        boolean[] used = new boolean[AFFIX_STAT.length];
+        for (int i = 0; i + 1 < old.length; i += 2) {
+            for (int k = 0; k < AFFIX_STAT.length; ++k) {
+                if (AFFIX_STAT[k] == old[i]) used[k] = true;
+            }
+        }
+        for (int i = old.length / 2; i < n; ++i) {
+            int k;
+            do {
+                k = r.nextInt(AFFIX_STAT.length);
+            } while (used[k]);
+            used[k] = true;
+            out[i * 2] = AFFIX_STAT[k];
+            out[i * 2 + 1] = AFFIX_LO[k] + r.nextInt(AFFIX_HI[k] - AFFIX_LO[k] + 1);
+        }
+        Gear.tag(s).setIntArray("ax", out);
+    }
+
+    /** Rolls the affix lines of a weapon for its current quality (replaces old ones). */
+    public static void rollAffixes(ItemStack s, Random r) {
+        if (!Gear.affixable(s)) {
+            return;
+        }
+        int n = AFFIX_SLOTS[Gear.quality(s)];
+        int[] out = new int[n * 2];
+        boolean[] used = new boolean[AFFIX_STAT.length];
+        for (int i = 0; i < n; ++i) {
+            int k;
+            do {
+                k = r.nextInt(AFFIX_STAT.length);
+            } while (used[k]);
+            used[k] = true;
+            out[i * 2] = AFFIX_STAT[k];
+            out[i * 2 + 1] = AFFIX_LO[k] + r.nextInt(AFFIX_HI[k] - AFFIX_LO[k] + 1);
+        }
+        Gear.tag(s).setIntArray("ax", out);
+    }
+
     public static NBTTagCompound tag(ItemStack s) {
         NBTTagCompound t;
         if (!s.hasTagCompound()) {
@@ -196,6 +266,7 @@ public final class Gear {
             q = Math.max(q, Armory.QUALITY_FLOOR[arm[1]]);
         }
         Gear.tag(s).setInteger("q", q);
+        Gear.rollAffixes(s, r);
     }
 
     public static void addStats(ItemStack s, float[] out) {
@@ -209,6 +280,12 @@ public final class Gear {
             out[1] = out[1] + (float)ARMOR_DEFENSE[q];
         } else {
             out[0] = out[0] + (float)WEAPON_POWER[q];
+        }
+        int[] ax = Gear.affixes(s);
+        for (int i = 0; i + 1 < ax.length; i += 2) {
+            if (ax[i] < 0 || ax[i] >= 14) continue;
+            int n = ax[i];
+            out[n] = out[n] + (float)ax[i + 1];
         }
         NBTTagList js = Gear.jewels(s);
         for (int i = 0; i < js.tagCount(); ++i) {
@@ -376,7 +453,7 @@ public final class Gear {
         if (Gear.weaponEnchant(p) == 24) {
             m *= 1.0 - (double)ENCHANT_VAL[24][0] / 100.0;
         }
-        return m;
+        return m * Math.max(0.5, 1.0 - (double)RelicFx.sum(p, RelicFx.COOLDOWN, null) / 100.0);
     }
 
     @SubscribeEvent
@@ -408,6 +485,9 @@ public final class Gear {
             if (!s.isEmpty() && !Gear.rolled(s) && Gear.isGear(s)) {
                 Gear.roll(s, p.getRNG(), luck);
                 continue;
+            }
+            if (!s.isEmpty() && Gear.rolled(s) && !Gear.hasAffixes(s) && Gear.affixable(s)) {
+                Gear.rollAffixes(s, p.getRNG());
             }
             if (s.isEmpty() || !Gear.rolled(s) || s.getItem().getRegistryName() == null || (arm = Armory.parse(s.getItem().getRegistryName().toString())) == null || Gear.quality(s) >= Armory.QUALITY_FLOOR[arm[1]]) continue;
             Gear.setQuality(s, Armory.QUALITY_FLOOR[arm[1]]);

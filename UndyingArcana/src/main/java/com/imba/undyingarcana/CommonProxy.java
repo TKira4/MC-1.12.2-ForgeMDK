@@ -17,6 +17,10 @@ public class CommonProxy {
     public void onFx(SkillNet.MsgFx msg) {
     }
 
+    /** Client: play a weapon clip on the local player right away (no server round trip). */
+    public void weaponPose(int pose, int dur) {
+    }
+
     public void onPose(SkillNet.MsgPose msg) {
     }
 
@@ -66,6 +70,11 @@ public class CommonProxy {
     }
 
     public boolean hasGrainBoost() {
+        return false;
+    }
+
+    /** Client: is the local player winded (out of stamina)? */
+    public boolean isWinded() {
         return false;
     }
 }

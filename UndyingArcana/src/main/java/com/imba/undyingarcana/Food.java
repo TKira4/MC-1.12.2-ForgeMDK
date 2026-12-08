@@ -29,6 +29,7 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
@@ -82,6 +83,9 @@ public final class Food {
         Item it = s.getItem();
         if (it == Items.FISH || it == Items.COOKED_FISH) {
             return 1;
+        }
+        if (it == Items.DYE) {
+            return s.getMetadata() == 3 ? 1 << SWEET : 0;
         }
         Integer g = GROUPS.get(it);
         if (g == null) {
@@ -202,11 +206,178 @@ public final class Food {
     }
 
     public static float thirstMul(EntityPlayer p) {
-        return Survival.on(p.world) && Food.group(p, 2) >= 60.0f ? 0.85f : 1.0f;
+        if (!Survival.on(p.world)) {
+            return 1.0f;
+        }
+        return (Food.group(p, 2) >= 60.0f ? 0.85f : 1.0f) * (1.0f - 0.3f * Food.mealPow(p, M_FRESH)) * RelicFx.mult(p, RelicFx.THIRST);
     }
 
     public static float manaMul(EntityPlayer p) {
-        return Survival.on(p.world) && Food.group(p, 4) >= 60.0f ? 1.2f : 1.0f;
+        if (!Survival.on(p.world)) {
+            return 1.0f;
+        }
+        return (Food.group(p, 4) >= 60.0f ? 1.2f : 1.0f) * (1.0f + 0.3f * Food.mealPow(p, M_FOCUS)) * (1.0f + 0.15f * Food.mealPow(p, M_FEAST));
+    }
+
+    // ---- stamina from food ----
+
+    static boolean balanced(EntityPlayer p) {
+        for (int i = 0; i < GROUP.length; ++i) {
+            if (Food.group(p, i) < 40.0f) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Extra max stamina: +20 for a balanced diet, plus Might / Feast meals. */
+    public static int staminaBonus(EntityPlayer p) {
+        if (p.world == null || p.world.isRemote || !Survival.on(p.world) || !p.getEntityData().hasKey(TAG)) {
+            return 0;
+        }
+        return (Food.balanced(p) ? 20 : 0) + Math.round(25.0f * Food.mealPow(p, M_MIGHT) + 15.0f * Food.mealPow(p, M_FEAST));
+    }
+
+    /** Hungry (3 shanks or less): max stamina x0.75. */
+    public static float staminaMaxMul(EntityPlayer p) {
+        if (p.world == null || p.world.isRemote || !Survival.on(p.world)) {
+            return 1.0f;
+        }
+        return p.getFoodStats().getFoodLevel() <= 6 ? 0.75f : 1.0f;
+    }
+
+    /** Stamina regen: slower when hungry, faster with a balanced diet and Endurance / Feast meals. */
+    public static float staminaRegenMul(EntityPlayer p) {
+        if (!Survival.on(p.world)) {
+            return 1.0f;
+        }
+        int food = p.getFoodStats().getFoodLevel();
+        float m = food >= 14 ? 1.0f : (food >= 7 ? 0.75f : 0.5f);
+        if (p.getEntityData().hasKey(TAG) && Food.balanced(p)) {
+            m *= 1.15f;
+        }
+        return m * (1.0f + 0.35f * Food.mealPow(p, M_ENDURANCE) + 0.2f * Food.mealPow(p, M_FEAST));
+    }
+
+    public static float sprintCostMul(EntityPlayer p) {
+        return Math.max(0.2f, 1.0f - 0.3f * Food.mealPow(p, M_ENDURANCE));
+    }
+
+    public static float jumpCostMul(EntityPlayer p) {
+        return Math.max(0.2f, 1.0f - 0.5f * Food.mealPow(p, M_SWIFT));
+    }
+
+    // ---- Well Fed: one meal buff at a time ----
+
+    public static final int M_MIGHT = 1, M_ENDURANCE = 2, M_FRESH = 3, M_SWIFT = 4, M_FOCUS = 5, M_FEAST = 6;
+    public static final String[] MEAL = {"", "Might", "Endurance", "Freshness", "Swiftness", "Focus", "Feast"};
+    public static final String[] MEAL_COLOR = {"\u00a77", "\u00a7c", "\u00a76", "\u00a7a", "\u00a7d", "\u00a7e", "\u00a7b"};
+    /** Strength and length by tier: 1 a cooked food, 2 a pot dish, 3 a named recipe. */
+    public static final float[] TIER_POW = {0.0f, 0.6f, 1.0f, 1.5f};
+    public static final int[] TIER_TICKS = {0, 6000, 9600, 12000};
+    /** Meal a single food group gives: Protein, Grain, Vegetable, Fruit, Sweet. */
+    public static final int[] GROUP_MEAL = {M_MIGHT, M_ENDURANCE, M_FRESH, M_SWIFT, M_FOCUS};
+    private static final String[] COOKED = {"cooked", "baked", "bread", "pie", "cookie", "cake", "fried", "roast", "steak", "toast", "stew", "soup",
+            "meatball", "sausage", "pudding", "porridge", "muffin", "sandwich", "burger", "jerky"};
+
+    public static String mealText(int meal, float pow) {
+        switch (meal) {
+            case M_MIGHT:
+                return "+" + Math.round(25 * pow) + " max stamina, +" + Math.round(5 * pow) + "% melee damage";
+            case M_ENDURANCE:
+                return "+" + Math.round(35 * pow) + "% stamina regen, sprinting costs -" + Math.round(30 * pow) + "%";
+            case M_FRESH:
+                return "-" + Math.round(30 * pow) + "% thirst, clears food sickness";
+            case M_SWIFT:
+                return "+" + Math.round(8 * pow) + "% speed, jumps cost -" + Math.round(Math.min(80, 50 * pow)) + "%";
+            case M_FOCUS:
+                return "+" + Math.round(30 * pow) + "% mana regen";
+            case M_FEAST:
+                return "+" + Math.round(15 * pow) + " max stamina, +" + Math.round(20 * pow) + "% stamina regen, +" + Math.round(15 * pow) + "% mana regen";
+            default:
+                return "";
+        }
+    }
+
+    /** Active meal buff, or 0. */
+    public static int meal(EntityPlayer p) {
+        if (p.world == null || !p.getEntityData().hasKey(TAG)) {
+            return 0;
+        }
+        NBTTagCompound d = Food.data(p);
+        return d.getLong("mealUntil") > p.world.getTotalWorldTime() ? d.getInteger("meal") : 0;
+    }
+
+    /** Strength of the given meal buff on the player (0 if another meal or none). */
+    public static float mealPow(EntityPlayer p, int meal) {
+        if (Food.meal(p) != meal) {
+            return 0.0f;
+        }
+        return TIER_POW[Math.max(0, Math.min(3, Food.data(p).getInteger("mealTier")))];
+    }
+
+    public static int mealLeft(EntityPlayer p) {
+        return Food.meal(p) == 0 ? 0 : (int) Math.max(0L, Food.data(p).getLong("mealUntil") - p.world.getTotalWorldTime());
+    }
+
+    /** Gives a meal buff. A weaker dish does not replace a stronger one that still has over a minute left. Returns true if applied. */
+    public static boolean applyMeal(EntityPlayer p, int meal, int tier) {
+        if (meal <= 0 || meal >= MEAL.length || tier <= 0 || !Survival.on(p.world)) {
+            return false;
+        }
+        tier = Math.min(3, tier);
+        NBTTagCompound d = Food.data(p);
+        int cur = Food.meal(p);
+        if (cur != 0 && d.getInteger("mealTier") > tier && Food.mealLeft(p) > 1200) {
+            p.sendStatusMessage(new TextComponentString("\u00a77Still Well Fed: " + MEAL_COLOR[cur] + MEAL[cur] + " \u00a78(a stronger meal)"), true);
+            return false;
+        }
+        d.setInteger("meal", meal);
+        d.setInteger("mealTier", tier);
+        d.setLong("mealUntil", p.world.getTotalWorldTime() + Math.round(TIER_TICKS[tier] * (Relics.has(p, RelicFx.GOURMAND) ? 1.5f : 1.0f)));
+        if (meal == M_FRESH) {
+            p.removePotionEffect(MobEffects.HUNGER);
+            p.removePotionEffect(MobEffects.NAUSEA);
+            p.removePotionEffect(MobEffects.POISON);
+        }
+        p.sendStatusMessage(new TextComponentString("\u00a7aWell Fed: " + MEAL_COLOR[meal] + MEAL[meal] + " \u00a77(" + Food.mealText(meal, TIER_POW[tier]) + ", " + TIER_TICKS[tier] / 1200 + " min)"), true);
+        return true;
+    }
+
+    /** Meal a food gives when eaten, as meal * 10 + tier, or 0 (raw food, odd food, stews from the pot carry their own). */
+    public static int mealOf(ItemStack s) {
+        Item it = s.getItem();
+        if (!(it instanceof ItemFood) || it == STEW || it == SPOILED || it == Items.ROTTEN_FLESH || it == Items.SPIDER_EYE || it == Items.POISONOUS_POTATO
+                || it == Items.GOLDEN_APPLE || it == Items.GOLDEN_CARROT || it == Items.CHORUS_FRUIT) {
+            return 0;
+        }
+        if (it == Items.MUSHROOM_STEW || it == Items.BEETROOT_SOUP) {
+            return M_FRESH * 10 + 2;
+        }
+        if (it == Items.RABBIT_STEW) {
+            return M_MIGHT * 10 + 2;
+        }
+        ResourceLocation rl = it.getRegistryName();
+        String n = rl == null ? "" : rl.getResourcePath().toLowerCase();
+        boolean cooked = false;
+        for (String w : COOKED) {
+            if (n.contains(w)) {
+                cooked = true;
+                break;
+            }
+        }
+        int g = Food.groups(s);
+        if (!cooked || g == 0) {
+            return 0;
+        }
+        // protein first, then sweet, fruit, vegetable, grain
+        int[] order = {PROTEIN, SWEET, FRUIT, VEG, GRAIN};
+        for (int grp : order) {
+            if ((g & 1 << grp) != 0) {
+                return GROUP_MEAL[grp] * 10 + 1;
+            }
+        }
+        return 0;
     }
 
     private static void eat(EntityPlayer p, int mask, int foodPoints, float mul) {
@@ -235,6 +406,14 @@ public final class Food {
         }
         int pts = ((ItemFood)s.getItem()).getHealAmount(s);
         Food.eat(p, Food.groups(s), pts, s.getItem() == STEW ? 1.5f : 1.0f);
+        if (s.getItem() == STEW && s.hasTagCompound()) {
+            Food.applyMeal(p, s.getTagCompound().getInteger("meal"), s.getTagCompound().getInteger("tier"));
+        } else {
+            int m = Food.mealOf(s);
+            if (m > 0) {
+                Food.applyMeal(p, m / 10, m % 10);
+            }
+        }
         float f = Food.freshness(s, p.world.getTotalWorldTime());
         if (f >= 0.0f && f < 0.5f && p.getRNG().nextFloat() < 0.3f) {
             p.addPotionEffect(new PotionEffect(MobEffects.HUNGER, 300, 0));
@@ -274,13 +453,13 @@ public final class Food {
         if (p.getHealth() > p.getMaxHealth()) {
             p.setHealth(p.getMaxHealth());
         }
-        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED), SPEED_ID, "UA fruit", on && d.getFloat("n3") >= 60.0f ? 0.05 : 0.0, 1);
+        Stats.setModifier(p.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED), SPEED_ID, "UA fruit", on ? (d.getFloat("n3") >= 60.0f ? 0.05 : 0.0) + 0.08 * Food.mealPow(p, M_SWIFT) : 0.0, 1);
         if (on) {
             Food.spoil(p);
         }
     }
 
-    private static void spoil(EntityPlayerMP p) {
+    static void spoil(EntityPlayerMP p) {
         ItemStack r;
         long now = p.world.getTotalWorldTime();
         NonNullList inv = p.inventory.mainInventory;
@@ -297,9 +476,71 @@ public final class Food {
             p.inventory.offHandInventory.set(0, r);
             changed = true;
         }
+        if (!p.isHandActive() && Food.merge(p.inventory.mainInventory, p.inventory.currentItem)) {
+            changed = true;
+        }
         if (changed) {
             p.inventoryContainer.detectAndSendChanges();
         }
+    }
+
+    /** Tag without the best-before data, to compare two food stacks. */
+    private static NBTTagCompound strip(ItemStack s) {
+        if (!s.hasTagCompound()) {
+            return null;
+        }
+        NBTTagCompound t = s.getTagCompound().copy();
+        t.removeTag(BB);
+        t.removeTag(LIFE);
+        return t.hasNoTags() ? null : t;
+    }
+
+    static boolean sameFood(ItemStack a, ItemStack b) {
+        if (a.isEmpty() || b.isEmpty() || a.getItem() != b.getItem() || a.getMetadata() != b.getMetadata() || a.getMaxStackSize() <= 1) {
+            return false;
+        }
+        if (!a.hasTagCompound() || !a.getTagCompound().hasKey(BB) || !b.hasTagCompound() || !b.getTagCompound().hasKey(BB)) {
+            return false;
+        }
+        NBTTagCompound ta = Food.strip(a), tb = Food.strip(b);
+        return ta == null ? tb == null : ta.equals(tb);
+    }
+
+    /**
+     * Joins stacks of the same food whose best-before dates differ, so food doesn't fill the inventory.
+     * The joined stack takes the count-weighted average date (in 5-minute steps). Food moves toward the earlier
+     * slot, except into the held slot. Returns true if anything moved.
+     */
+    static boolean merge(List<ItemStack> inv, int held) {
+        boolean changed = false;
+        for (int i = 0; i < inv.size(); ++i) {
+            for (int j = i + 1; j < inv.size(); ++j) {
+                ItemStack a = inv.get(i), b = inv.get(j);
+                if (!Food.sameFood(a, b)) {
+                    continue;
+                }
+                int to = j == held ? j : i, from = to == i ? j : i;
+                ItemStack t = inv.get(to), f = inv.get(from);
+                int move = Math.min(f.getCount(), t.getMaxStackSize() - t.getCount());
+                if (move <= 0) {
+                    continue;
+                }
+                long tb = t.getTagCompound().getLong(BB), fb = f.getTagCompound().getLong(BB);
+                long avg = (tb * t.getCount() + fb * move) / (t.getCount() + move);
+                t.getTagCompound().setLong(BB, (avg + BUCKET / 2L) / BUCKET * BUCKET);
+                t.getTagCompound().setLong(LIFE, Math.max(t.getTagCompound().getLong(LIFE), f.getTagCompound().getLong(LIFE)));
+                t.grow(move);
+                f.shrink(move);
+                if (f.isEmpty()) {
+                    inv.set(from, ItemStack.EMPTY);
+                }
+                changed = true;
+                if (inv.get(i).isEmpty()) {
+                    break;
+                }
+            }
+        }
+        return changed;
     }
 
     static ItemStack check(ItemStack s, long now) {
@@ -327,6 +568,10 @@ public final class Food {
             EntityPlayer p = (EntityPlayer)e.getSource().getTrueSource();
             if (Survival.on(p.world) && Food.group(p, 0) >= 60.0f) {
                 e.setAmount(e.getAmount() * 1.08f);
+            }
+            float might = Survival.on(p.world) && e.getSource().getImmediateSource() == p ? Food.mealPow(p, M_MIGHT) : 0.0f;
+            if (might > 0.0f) {
+                e.setAmount(e.getAmount() * (1.0f + 0.05f * might));
             }
         }
     }

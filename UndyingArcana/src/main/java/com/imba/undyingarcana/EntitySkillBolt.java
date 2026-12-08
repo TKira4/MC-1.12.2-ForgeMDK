@@ -45,6 +45,8 @@ extends Entity {
     public BiConsumer<EntitySkillBolt, Vec3d> onEnd;
     public Consumer<EntitySkillBolt> onTick;
     public boolean ghost;
+    /** Times this bolt bounces off a block instead of ending there. */
+    public int blockBounces;
     final Set<Integer> hit = new HashSet<Integer>();
     private boolean spent;
     private EntityLivingBase seek;
@@ -86,6 +88,10 @@ extends Entity {
         this.prevPosZ = this.posZ;
         super.onUpdate();
         if (this.world.isRemote) {
+            if (this.isInvisible()) {
+                this.setPosition(this.posX + this.motionX, this.posY + this.motionY, this.posZ + this.motionZ);
+                return;
+            }
             UndyingArcana.proxy.boltTrail(this, ((Byte)this.dataManager.get(ELEMENT)).byteValue(), ((Float)this.dataManager.get(SIZE)).floatValue(), ((Byte)this.dataManager.get(LOOK)).byteValue());
             this.setPosition(this.posX + this.motionX, this.posY + this.motionY, this.posZ + this.motionZ);
             return;
@@ -148,6 +154,25 @@ extends Entity {
             if (this.pierce-- > 0) continue;
             SkillMoves.boltEnd(this, new Vec3d(e.posX, e.posY + (double)e.height * 0.5, e.posZ));
             this.retire();
+            return;
+        }
+        if (block != null && this.blockBounces > 0 && block.sideHit != null) {
+            --this.blockBounces;
+            switch (block.sideHit.getAxis()) {
+                case X: {
+                    this.motionX = -this.motionX;
+                    break;
+                }
+                case Y: {
+                    this.motionY = -this.motionY;
+                    break;
+                }
+                default: {
+                    this.motionZ = -this.motionZ;
+                }
+            }
+            this.setPosition(block.hitVec.x + this.motionX * 0.1, block.hitVec.y + this.motionY * 0.1, block.hitVec.z + this.motionZ * 0.1);
+            this.velocityChanged = true;
             return;
         }
         if (block != null) {

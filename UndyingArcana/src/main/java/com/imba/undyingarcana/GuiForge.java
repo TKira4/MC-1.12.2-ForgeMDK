@@ -31,7 +31,7 @@ extends GuiScreen {
     private static final int PER_ROW = 13;
     private static final int ROWS = 2;
     private static final int[] QRGB = new int[]{0xFFFFFF, 0x55FF55, 0x5555FF, 0xAA00AA, 0xFFAA00};
-    private static final String[] TABS = new String[]{"Combine", "Reroll"};
+    private static final String[] TABS = new String[]{"Combine", "Reroll", "Reforge"};
     private final UiKit.Anim a = new UiKit.Anim();
     private final List<Integer> sel = new ArrayList<Integer>();
     private int x0;
@@ -52,10 +52,27 @@ extends GuiScreen {
         ArrayList<Integer> out = new ArrayList<Integer>();
         for (int i = 0; i < this.mc.player.inventory.mainInventory.size(); ++i) {
             ItemStack s = this.mc.player.inventory.getStackInSlot(i);
-            if (!Relics.isRelic(s) || !Gear.rolled(s)) continue;
+            if (!this.valid(s)) continue;
             out.add(i);
         }
         return out;
+    }
+
+    /** Relics or weapons for Combine, relics for Reroll, rolled weapons for Reforge. */
+    private boolean valid(ItemStack s) {
+        if (this.tab == 0) {
+            return RelicAltar.combinable(s);
+        }
+        return this.tab == 2 ? Gear.affixable(s) && Gear.rolled(s) : Relics.isRelic(s) && Gear.rolled(s);
+    }
+
+    private boolean hasShard() {
+        for (int i = 0; i < this.mc.player.inventory.getSizeInventory(); ++i) {
+            if (this.mc.player.inventory.getStackInSlot(i).getItem() == ModItems.RELIC_SHARD) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private int maxScroll(int count) {
@@ -96,10 +113,11 @@ extends GuiScreen {
     }
 
     private void clean() {
-        this.sel.removeIf(s -> !Relics.isRelic(this.at((int)s)) || !Gear.rolled(this.at((int)s)));
-        if (!this.sel.isEmpty()) {
-            int q = Gear.quality(this.at(this.sel.get(0)));
-            this.sel.removeIf(s -> Gear.quality(this.at((int)s)) != q);
+        this.sel.removeIf(s -> !this.valid(this.at((int)s)));
+        if (!this.sel.isEmpty() && this.tab == 0) {
+            ItemStack first = this.at(this.sel.get(0));
+            int q = Gear.quality(first);
+            this.sel.removeIf(s -> Gear.quality(this.at((int)s)) != q || !RelicAltar.sameKind(first, this.at((int)s)));
         }
     }
 
@@ -108,6 +126,9 @@ extends GuiScreen {
             return 0;
         }
         int q = Gear.quality(this.at(this.sel.get(0)));
+        if (this.tab == 2) {
+            return RelicAltar.reforgeCost(this.at(this.sel.get(0)));
+        }
         return this.tab == 0 ? RelicAltar.COMBINE_COST[Math.min(4, q + 1)] : RelicAltar.rerollCost(q);
     }
 
@@ -119,6 +140,9 @@ extends GuiScreen {
         boolean bl = rich = Coins.count(this.mc.player) >= this.cost() || this.mc.player.capabilities.isCreativeMode;
         if (this.tab == 0) {
             return this.sel.size() == 3 && Gear.quality(this.at(this.sel.get(0))) < 4 && rich;
+        }
+        if (this.tab == 2) {
+            return rich && (this.mc.player.capabilities.isCreativeMode || this.hasShard());
         }
         return !Relics.sameKind(Relics.defOf(this.at(this.sel.get(0)))).isEmpty() && rich;
     }
@@ -147,10 +171,10 @@ extends GuiScreen {
             int slot = rs.get(i + start);
             if (this.sel.contains(slot)) {
                 this.sel.remove((Object)slot);
-            } else if (this.tab == 1) {
+            } else if (this.tab >= 1) {
                 this.sel.clear();
                 this.sel.add(slot);
-            } else if (this.sel.isEmpty() || Gear.quality(this.at(slot)) != Gear.quality(this.at(this.sel.get(0)))) {
+            } else if (this.sel.isEmpty() || Gear.quality(this.at(slot)) != Gear.quality(this.at(this.sel.get(0))) || !RelicAltar.sameKind(this.at(slot), this.at(this.sel.get(0)))) {
                 this.sel.clear();
                 this.sel.add(slot);
             } else if (this.sel.size() < 3) {
@@ -164,7 +188,7 @@ extends GuiScreen {
             if (this.tab == 0) {
                 SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(5, this.sel.get(0), this.sel.get(1) | this.sel.get(2) << 8));
             } else {
-                SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(6, this.sel.get(0), 0));
+                SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(this.tab == 2 ? 7 : 6, this.sel.get(0), 0));
             }
             this.sel.clear();
             UiKit.click();
@@ -207,7 +231,7 @@ extends GuiScreen {
         UiKit.rect(ux0, this.y0 + 40, ux1, this.y0 + 42, -2052032);
         UiKit.rect(ux0 + 1, this.y0 + 40, ux1 - 1, this.y0 + 41, -7286);
         this.drawGradientRect(ux0, this.y0 + 34, ux1, this.y0 + 40, 14725184, 820031552);
-        this.fontRenderer.drawString("Your relics", this.x0 + 12, this.y0 + 48, 9208688);
+        this.fontRenderer.drawString(this.tab == 2 ? "Your weapons" : (this.tab == 0 ? "Your relics and weapons" : "Your relics"), this.x0 + 12, this.y0 + 48, 9208688);
         List<Integer> rs = this.relics();
         int maxS = this.maxScroll(rs.size());
         if (this.scroll > maxS) {
@@ -241,7 +265,7 @@ extends GuiScreen {
             tip = this.getItemToolTip(s);
         }
         if (rs.isEmpty()) {
-            this.fontRenderer.drawString("No relics in your inventory.", this.x0 + 12, this.y0 + 64, 8022608);
+            this.fontRenderer.drawString(this.tab == 2 ? "No weapons in your inventory." : "No relics in your inventory.", this.x0 + 12, this.y0 + 64, 8022608);
         }
         int iy = this.innerY();
         UiKit.inset(this.x0 + 10, iy, 280, 94, -670168054);
@@ -252,11 +276,13 @@ extends GuiScreen {
         UiKit.magicCircle(1, fx, iy + 22, 19.0f, -this.a.time() * (0.25f + 0.7f * ready), Math.round((24.0f + 80.0f * ready) * pulse) << 24 | 0xB070FF);
         if (this.tab == 0) {
             this.drawCombine(iy);
+        } else if (this.tab == 2) {
+            this.drawReforge(iy);
         } else {
             this.drawReroll(iy);
         }
         boolean bh = UiKit.in(mx, my, this.x0 + 16, iy + 74, 130, 16);
-        String label = (this.tab == 0 ? "Combine" : "Reroll") + (this.sel.isEmpty() ? "" : " (" + this.cost() + ")");
+        String label = TABS[this.tab] + (this.sel.isEmpty() ? "" : " (" + this.cost() + ")");
         UiKit.button(this.fontRenderer, this.x0 + 16, iy + 74, 130, 16, label, this.canAct(), this.a.to("act", bh && this.canAct() ? 1.0f : 0.0f, 20.0f), 14725184);
         UiKit.endOpen();
         super.drawScreen(mx, my, pt);
@@ -280,14 +306,14 @@ extends GuiScreen {
         int tw = this.x0 + 300 - 14 - (this.x0 + 174);
         if (!this.sel.isEmpty()) {
             ItemStack k = this.at(this.sel.get(0));
-            String name = Relics.DEFS[Relics.defOf((ItemStack)k)].name;
+            String name = Relics.isRelic(k) ? Relics.DEFS[Relics.defOf((ItemStack)k)].name : k.getDisplayName();
             this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", name, tw), this.x0 + 174, iy + 12, QRGB[rq]);
             String step = q >= 4 ? "Already Legendary" : Gear.QUALITY[q] + " > " + Gear.QUALITY[rq];
             this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", step, tw), this.x0 + 174, iy + 23, q >= 4 ? 0xE05050 : 8022608);
         } else {
-            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", "Pick 3 relics", tw), this.x0 + 174, iy + 18, 8022608);
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", "Pick 3 relics or 3 weapons", tw), this.x0 + 174, iy + 18, 8022608);
         }
-        this.fontRenderer.drawString("Same quality. The first pick is kept;", this.x0 + 16, iy + 50, 9208688);
+        this.fontRenderer.drawString("Same kind and quality. The first pick is kept;", this.x0 + 16, iy + 50, 9208688);
         this.fontRenderer.drawString("jewels of the other two come back.", this.x0 + 16, iy + 60, 9208688);
     }
 
@@ -311,6 +337,33 @@ extends GuiScreen {
         boolean none = Relics.sameKind(def).isEmpty();
         this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", none ? "There is no other relic of this kind." : "Becomes a random other " + Relics.kindName(def) + ".", 268), this.x0 + 16, iy + 50, none ? 0xE05050 : 9208688);
         this.fontRenderer.drawString("Quality, jewels and enchant stay.", this.x0 + 16, iy + 60, 9208688);
+    }
+
+    private void drawReforge(int iy) {
+        if (this.sel.isEmpty()) {
+            this.slot(this.x0 + 20, iy + 10, ItemStack.EMPTY, 0);
+            this.fontRenderer.drawString("Pick a weapon above", this.x0 + 52, iy + 18, 8022608);
+            this.fontRenderer.drawString("Rerolls its affix lines; 10% chance of +1 quality.", this.x0 + 16, iy + 50, 9208688);
+            this.fontRenderer.drawString("Costs 1 Relic Shard. Level and talents stay.", this.x0 + 16, iy + 60, 9208688);
+            return;
+        }
+        ItemStack s = this.at(this.sel.get(0));
+        int q = Gear.quality(s);
+        this.slot(this.x0 + 20, iy + 10, s, q);
+        int tw = this.x0 + 300 - 14 - (this.x0 + 52);
+        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", s.getDisplayName(), tw), this.x0 + 52, iy + 8, QRGB[q]);
+        int[] ax = Gear.affixes(s);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i + 1 < ax.length; i += 2) {
+            if (ax[i] < 0 || ax[i] >= 14) continue;
+            sb.append(sb.length() == 0 ? "" : ", ").append("+").append(ax[i + 1]).append(" ").append(Gear.STAT[ax[i]]);
+        }
+        String now = Gear.QUALITY[q] + ": " + (sb.length() == 0 ? "no affix lines" : sb.toString());
+        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", now, tw), this.x0 + 52, iy + 19, 0x7F9FFF);
+        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", Gear.AFFIX_SLOTS[q] + " line(s) at " + Gear.QUALITY[q] + (q < 3 ? ", 10% chance of " + Gear.QUALITY[q + 1] : ""), tw), this.x0 + 52, iy + 30, 8022608);
+        boolean shard = this.mc.player.capabilities.isCreativeMode || this.hasShard();
+        this.fontRenderer.drawString(shard ? "Uses 1 Relic Shard and " + this.cost() + " coins." : "You need a Relic Shard.", this.x0 + 16, iy + 50, shard ? 9208688 : 0xE05050);
+        this.fontRenderer.drawString("Weapon level, talents, jewels stay.", this.x0 + 16, iy + 60, 9208688);
     }
 
     private static void frameRect(int x, int y, int w, int h, int argb) {

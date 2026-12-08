@@ -38,9 +38,19 @@ public class GearTooltips {
         tip.add(at++, Gear.QUALITY_COLOR[q] + Gear.QUALITY[q] + (relic ? " Relic" : (Gear.isArmor(s) ? " Armor" : " Weapon")));
         float[] st = new float[14];
         Gear.addStats(s, st);
+        int[] ax = Gear.affixes(s);
+        for (int i = 0; i + 1 < ax.length; i += 2) {
+            if (ax[i] >= 0 && ax[i] < 14) {
+                st[ax[i]] -= (float)ax[i + 1];
+            }
+        }
         for (int k = 0; k < 14; ++k) {
             if (st[k] == 0.0f) continue;
             tip.add(at++, (st[k] > 0.0f ? "\u00a7a+" : "\u00a7c") + (int)st[k] + " " + Gear.STAT[k]);
+        }
+        for (int i = 0; i + 1 < ax.length; i += 2) {
+            if (ax[i] < 0 || ax[i] >= 14) continue;
+            tip.add(at++, "\u00a79\u2727 +" + ax[i + 1] + " " + Gear.STAT[ax[i]] + " \u00a78(affix)");
         }
         int[] fx = Gear.itemEffects(s);
         for (int k = 1; k < 7; ++k) {
@@ -59,6 +69,16 @@ public class GearTooltips {
         int[] en = Gear.enchant(s);
         if (en != null) {
             tip.add(at++, "\u00a7b\u2726 " + Gear.enchantName(en[0], en[1]) + "\u00a77: " + (Gear.cursed(en[0]) ? "\u00a7c" : "") + Gear.enchantDesc(en[0], en[1]));
+        }
+        net.minecraft.nbt.NBTTagCompound eng = Engrave.data(s);
+        if (eng != null) {
+            tip.add(at++, "\u00a76\u2692 Engraved: \u00a7e" + eng.getString("n") + "\u00a76 (" + Engrave.describe(eng) + ")\u00a78 by " + eng.getString("by"));
+            net.minecraft.client.entity.EntityPlayerSP me = net.minecraft.client.Minecraft.getMinecraft().player;
+            if (me != null && me.getHeldItemMainhand() == s) {
+                for (String h : Engrave.hint(Engrave.arch(me), s)) {
+                    tip.add(at++, "\u00a77  " + h);
+                }
+            }
         }
     }
 }

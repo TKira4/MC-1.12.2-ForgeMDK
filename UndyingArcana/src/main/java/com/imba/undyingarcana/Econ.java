@@ -85,7 +85,7 @@ public final class Econ {
                 switch ((i + r.nextInt(6)) % 6) {
                     case 0: {
                         int q = 2 + r.nextInt(3);
-                        o.item = "relic:" + Relics.DEFS[r.nextInt((int)Relics.DEFS.length)].id + ":" + q;
+                        o.item = "relic:" + Relics.shopDef(r).id + ":" + q;
                         o.rarity = q - 2;
                         o.price = (new int[]{650, 1000, 1600})[q - 2];
                         break;
@@ -123,6 +123,7 @@ public final class Econ {
                 if (used.add(o.item)) break;
             }
             o.owned = (mask & 1 << i) != 0;
+            o.price = RelicFx.price(p, o.price);
             out.add(o);
         }
         return out;
@@ -173,7 +174,7 @@ public final class Econ {
             all += Econ.repairCost(a);
         }
         int[] e = Gear.enchant(p.getHeldItemMainhand());
-        return new int[]{Econ.repairCost(p.getHeldItemMainhand()), all, Stats.data(p).getBoolean("ward") ? 0 : 150, 25, e != null && Gear.cursed(e[0]) ? 90 : -1};
+        return new int[]{RelicFx.price(p, Econ.repairCost(p.getHeldItemMainhand())), RelicFx.price(p, all), Stats.data(p).getBoolean("ward") ? 0 : RelicFx.price(p, 150), RelicFx.price(p, 25), e != null && Gear.cursed(e[0]) ? RelicFx.price(p, 90) : -1};
     }
 
     static void service(EntityPlayerMP p, int s) {
@@ -338,6 +339,11 @@ public final class Econ {
         s.market = Econ.market(p);
         s.restock = Econ.restock(p.world);
         s.svc = Econ.services(p);
+        if (p.getServer() != null) {
+            s.library = SpellLibrary.rows(p);
+            s.libFee = Balance.get().libraryFee;
+            s.libTax = Balance.get().libraryTax;
+        }
         ShrineData d = Econ.shrine(p.world);
         long now = p.getServer() != null ? p.getServer().getWorld(0).getTotalWorldTime() : 0L;
         for (int b = 0; b < 3; ++b) {
@@ -381,6 +387,19 @@ public final class Econ {
         } else if (op == 6) {
             RelicAltar.reroll(p, a);
             p.inventoryContainer.detectAndSendChanges();
+        } else if (op == 7) {
+            RelicAltar.reforge(p, a);
+            p.inventoryContainer.detectAndSendChanges();
+        } else if (op >= 10 && op <= 12) {
+            if (UABlock.near(p, ModItems.EXCHANGE, 8)) {
+                if (op == 10) {
+                    SpellLibrary.publish(p, a, b);
+                } else if (op == 11) {
+                    SpellLibrary.buy(p, a);
+                } else {
+                    SpellLibrary.remove(p, a);
+                }
+            }
         }
         Econ.sendState(p);
     }
@@ -441,6 +460,9 @@ public final class Econ {
         public int[] goal = GOAL;
         public int[] left = new int[3];
         public String[] top = new String[3];
+        public List<SpellLibrary.Row> library;
+        public int libFee;
+        public int libTax;
     }
 
     public static class ShrineData

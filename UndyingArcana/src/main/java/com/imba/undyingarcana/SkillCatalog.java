@@ -22,6 +22,7 @@ public final class SkillCatalog {
     public static final int ART_LEVEL = 16;
     private static final Info NONE = new Info("", "", "", "");
     private static final ConcurrentHashMap<Item, Info> CACHE = new ConcurrentHashMap();
+    private static final ConcurrentHashMap<String, Info> GUN_TIERS = new ConcurrentHashMap();
 
     private SkillCatalog() {
     }
@@ -60,7 +61,22 @@ public final class SkillCatalog {
         Info i = CACHE.get(st.getItem());
         if (i == null) {
             i = SkillCatalog.identify(st.getItem().getRegistryName().toString());
-            CACHE.put(st.getItem(), i == null ? NONE : i);
+            if (i == null) {
+                i = NONE;
+            }
+            CACHE.put(st.getItem(), i);
+        }
+        if (i != NONE && i.isGun() && i.legend.isEmpty() && st.getItem() instanceof ItemGun) {
+            int t = GunLogic.tier(st);
+            if (t > 0) {
+                String key = i.type + "#" + t;
+                Info g = GUN_TIERS.get(key);
+                if (g == null) {
+                    g = new Info(i.id, i.type, Armory.TIER[t], "");
+                    GUN_TIERS.put(key, g);
+                }
+                return g;
+            }
         }
         return i == NONE ? null : i;
     }
@@ -408,15 +424,6 @@ public final class SkillCatalog {
             case "diamond": {
                 return 0.85f;
             }
-            case "steel": {
-                return 0.95f;
-            }
-            case "arcane": {
-                return 0.88f;
-            }
-            case "soulforged": {
-                return 0.8f;
-            }
             case "advanced": {
                 return 0.9f;
             }
@@ -449,7 +456,7 @@ public final class SkillCatalog {
                 return "\u00a7b";
             }
             case "steel": {
-                return "\u00a77";
+                return "\u00a7f";
             }
             case "arcane": {
                 return "\u00a7d";

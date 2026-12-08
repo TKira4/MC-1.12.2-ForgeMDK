@@ -175,7 +175,7 @@ extends ModelBiped {
             r21.rotateAngleZ = 0.3491f;
             this.bipedBody.addChild(r21);
         }
-        if ("frost_lich".equals(boss)) {
+        if ("frost_lich".equals(boss) || "mirror_lich".equals(boss)) {
             r1 = new ModelRenderer(this, 64, 0);
             r1.setRotationPoint(0.0f, 0.0f, 0.0f);
             r1.addBox(-4.6f, -9.4f, -4.6f, 9, 1, 9, 0.0f);
@@ -733,7 +733,7 @@ extends ModelBiped {
             this.bipedLeftArm.rotateAngleX = -0.35f - walk * 0.55f + breathe * 0.05f;
             this.bipedRightArm.rotateAngleZ = 0.24f + breathe * 0.04f;
             this.bipedLeftArm.rotateAngleZ = -0.24f - breathe * 0.04f;
-        } else if ("frost_lich".equals(this.boss)) {
+        } else if ("frost_lich".equals(this.boss) || "mirror_lich".equals(this.boss)) {
             skyCaster = true;
             this.bipedBody.rotateAngleX = 0.06f + breathe * 0.03f;
             this.bipedRightArm.rotateAngleX = -0.9f + breathe * 0.08f;

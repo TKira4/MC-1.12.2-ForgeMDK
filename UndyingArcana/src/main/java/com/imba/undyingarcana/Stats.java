@@ -188,7 +188,7 @@ public final class Stats {
             return;
         }
         NBTTagCompound d = Stats.data(p);
-        amount = Math.round((float)amount * (1.0f + 0.01f * (float)Stats.stats(p)[6]) * (Econ.blessed(p.world, 0) ? 1.25f : 1.0f));
+        amount = Math.round((float)amount * (1.0f + 0.01f * (float)Stats.stats(p)[6]) * (Econ.blessed(p.world, 0) ? 1.25f : 1.0f) * RelicFx.mult(p, RelicFx.XP));
         int lvl = Stats.level(p);
         int xp = d.getInteger("xp") + amount;
         int gained = 0;
@@ -527,7 +527,7 @@ public final class Stats {
         }
         EntityPlayer p = (EntityPlayer)src;
         int[] st = Stats.stats(p);
-        float m = Pierce.isMagic(s) ? 1.0f + 0.006f * (float)st[1] : (s.getImmediateSource() == p && Martial.bareOrWraps(p) ? 1.0f + 0.02f * (float)st[2] : (s.getImmediateSource() == p && Martial.isMartial(p.getHeldItemMainhand()) ? 1.0f + 0.015f * (float)st[2] : 1.0f + 0.006f * (float)st[3] + (s.getImmediateSource() == p ? 0.003f * (float)st[2] : 0.0f)));
+        float m = Pierce.isMagic(s) ? 1.0f + 0.006f * (float)st[1] : (s.getImmediateSource() == p && Martial.isPassiveBareHand(p.getHeldItemMainhand()) ? 1.0f + 0.02f * (float)st[2] : (s.getImmediateSource() == p && Martial.isMartial(p.getHeldItemMainhand()) ? 1.0f + 0.007f * (float)st[2] : 1.0f + 0.006f * (float)st[3] + (s.getImmediateSource() == p ? 0.003f * (float)st[2] : 0.0f)));
         e.setAmount(e.getAmount() * m);
     }
 

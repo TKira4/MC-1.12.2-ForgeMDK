@@ -46,11 +46,11 @@ public final class SkillStatus {
         return nd.getLong("za_st_char") > now || t.isBurning();
     }
 
-    private static boolean wet(EntityLivingBase t) {
+    static boolean wet(EntityLivingBase t) {
         return t.isWet();
     }
 
-    private static NBTTagCompound d(EntityLivingBase t) {
+    static NBTTagCompound d(EntityLivingBase t) {
         return t.getEntityData();
     }
 
@@ -102,7 +102,7 @@ public final class SkillStatus {
         if (SkillStatus.has(t, "za_st_frozen", now)) {
             m *= 1.15f;
         } else if (SkillStatus.has(t, "za_st_chillT", now)) {
-            m *= 1.0f + 0.05f * (float)Math.min(2, SkillStatus.d(t).getInteger("za_st_chill"));
+            m *= 1.0f + 0.05f * ElementPerks.chillScale(c) * (float)Math.min(2, SkillStatus.d(t).getInteger("za_st_chill"));
         }
         if (SkillStatus.has(t, "za_st_shock", now)) {
             m *= 1.1f;
@@ -120,8 +120,9 @@ public final class SkillStatus {
             m *= 1.1f;
         }
         if (SkillStatus.has(t, "za_st_frozen", now) && ("lightning".equals(c.status) || "earth".equals(c.status) || c.slot == 1 && c.status.isEmpty())) {
-            m *= 1.5f;
+            m *= ElementPerks.shatterMult(c);
             SkillStatus.d(t).setLong("za_st_frozen", 0L);
+            ElementPerks.onShatter(c, t);
             t.removePotionEffect(MobEffects.SLOWNESS);
             Fx.at(c.w, 3, 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
             Fx.sound(t, "minecraft:block.glass.break", 1.2f, 0.7f);
@@ -150,10 +151,10 @@ public final class SkillStatus {
             try {
                 int arcs = 0;
                 for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 6.0)) {
-                    if (o == t || arcs >= 2) continue;
+                    if (o == t || arcs >= ElementPerks.arcCap(c)) continue;
                     ++arcs;
                     Fx.send(c.w, 15, 3, t.posX, t.posY + (double)t.height * 0.6, t.posZ, o.posX, o.posY + (double)o.height * 0.6, o.posZ, 0.8, 0.0, 4, -1);
-                    SkillShapes.damage(c, o, amount * 0.5f, SkillShapes.hit().noStatus().noFx());
+                    SkillShapes.damage(c, o, amount * ElementPerks.arcMult(c), SkillShapes.hit().noStatus().noFx());
                 }
                 if (arcs > 0) {
                     Fx.sound(t, "minecraft:entity.lightning.impact", 0.5f, 1.8f);
@@ -175,9 +176,11 @@ public final class SkillStatus {
         }
         long now = c.w.getTotalWorldTime();
         NBTTagCompound nd = SkillStatus.d(t);
+        boolean react = c.castId == 0 || nd.getInteger("za_st_src") != c.castId;
+        nd.setInteger("za_st_src", c.castId);
         switch (c.status) {
             case "fire": {
-                if (nd.getLong("za_st_frozen") > now || nd.getInteger("za_st_chill") > 0 && nd.getLong("za_st_chillT") > now || SkillStatus.wet(t)) {
+                if (react && (nd.getLong("za_st_frozen") > now || nd.getInteger("za_st_chill") > 0 && nd.getLong("za_st_chillT") > now || SkillStatus.wet(t))) {
                     SkillStatus.steam(c, t, amount);
                     break;
                 }
@@ -186,16 +189,18 @@ public final class SkillStatus {
                 break;
             }
             case "ice": {
-                if (SkillStatus.charred(nd, t, now)) {
+                if (react && SkillStatus.charred(nd, t, now)) {
                     SkillStatus.steam(c, t, amount);
                     break;
                 }
                 int stacks = nd.getLong("za_st_chillT") > now ? nd.getInteger("za_st_chill") : 0;
                 if ((stacks += SkillStatus.wet(t) ? 3 : 1) >= 3) {
                     nd.setInteger("za_st_chill", 0);
-                    nd.setLong("za_st_frozen", now + 30L);
-                    t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 6, false, false));
-                    t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 30, 1, false, false));
+                    int fz = ElementPerks.freezeTicks(c);
+                    nd.setLong("za_st_frozen", now + (long)fz);
+                    t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, fz, 6, false, false));
+                    t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, fz, 1, false, false));
+                    ElementPerks.onFreeze(c, t);
                     Fx.send(c.w, 6, 2, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.4, (double)t.width + 0.4, 10, -1);
                     Fx.sound(t, "minecraft:block.glass.place", 1.0f, 0.6f);
                     break;
@@ -206,7 +211,7 @@ public final class SkillStatus {
                 break;
             }
             case "lightning": {
-                if (SkillStatus.charred(nd, t, now) || SkillStatus.wet(t)) {
+                if (react && (SkillStatus.charred(nd, t, now) || SkillStatus.wet(t))) {
                     SkillStatus.overload(c, t, amount);
                     break;
                 }
@@ -224,19 +229,19 @@ public final class SkillStatus {
                 break;
             }
             case "poison": {
-                if (SkillStatus.charred(nd, t, now)) {
+                if (react && SkillStatus.charred(nd, t, now)) {
                     SkillStatus.toxicBurst(c, t, amount);
                     break;
                 }
-                t.addPotionEffect(new PotionEffect(MobEffects.POISON, 80, 1, false, false));
+                t.addPotionEffect(new PotionEffect(MobEffects.POISON, 80, ElementPerks.poisonAmp(c, t), false, false));
                 break;
             }
             case "wind": {
-                if (SkillStatus.charred(nd, t, now)) {
+                if (react && SkillStatus.charred(nd, t, now)) {
                     SkillStatus.firestorm(c, t, amount);
                     break;
                 }
-                if (t.isPotionActive(MobEffects.POISON)) {
+                if (react && t.isPotionActive(MobEffects.POISON)) {
                     SkillStatus.miasma(c, t);
                     break;
                 }
@@ -245,7 +250,7 @@ public final class SkillStatus {
                 break;
             }
             case "shadow": {
-                if (nd.getLong("za_st_radiant") > now) {
+                if (react && nd.getLong("za_st_radiant") > now) {
                     SkillStatus.eclipse(c, t, amount);
                     break;
                 }
@@ -260,7 +265,7 @@ public final class SkillStatus {
                 break;
             }
             case "holy": {
-                if (nd.getLong("za_st_expose") > now) {
+                if (react && nd.getLong("za_st_expose") > now) {
                     SkillStatus.eclipse(c, t, amount);
                     break;
                 }
@@ -338,6 +343,7 @@ public final class SkillStatus {
             chaining = false;
             DamageMeter.current = prev;
         }
+        ElementPerks.onOverload(c, t, boom);
         SkillStatus.banner(c, "\u00a7eOverload!");
     }
 
@@ -362,7 +368,7 @@ public final class SkillStatus {
         SkillStatus.d(t).setLong("za_st_char", 0L);
         Fx.at(c.w, 5, 13, t.posX, t.posY + 0.5, t.posZ, 3.0);
         Fx.sound(t, "minecraft:entity.generic.explode", 0.7f, 1.6f);
-        SkillStatus.burst(c, t, 3.5, amount * 0.6f + 4.0f, o -> o.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 2, false, false)));
+        SkillStatus.burst(c, t, 3.5, (amount * 0.6f + 4.0f) * ElementPerks.toxicMult(c), o -> o.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 2, false, false)));
         SkillStatus.banner(c, "\u00a7aToxic Burst!");
     }
 

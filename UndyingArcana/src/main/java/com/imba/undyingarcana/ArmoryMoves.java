@@ -152,7 +152,7 @@ public final class ArmoryMoves {
         SkillMoves.effect(t, MobEffects.WITHER, ticks, 0);
     }
 
-    private static EntitySkillBolt toss(SkillCtx c, Vec3d d, double speed, float dmg, int pierce, int life, boolean flat, float size) {
+    static EntitySkillBolt toss(SkillCtx c, Vec3d d, double speed, float dmg, int pierce, int life, boolean flat, float size) {
         Vec3d n = d.normalize();
         Vec3d from = ArmoryMoves.eye(c).add(n.scale(0.7));
         EntitySkillBolt b = new EntitySkillBolt(c, "armory", flat ? 5 : 4, size, from.x, from.y, from.z, n.scale(speed));

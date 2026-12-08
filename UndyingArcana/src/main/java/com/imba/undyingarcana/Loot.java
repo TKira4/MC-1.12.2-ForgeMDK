@@ -333,6 +333,11 @@ public final class Loot {
                 case "arcane_art":
                     out.add(SpellArts.randomScroll(r));
                     break;
+                case "ancient_scroll":
+                    if (SpellScrolls.SPELL != null) {
+                        out.add(SpellScrolls.randomAncient(r));
+                    }
+                    break;
                 case "relic":
                     out.add(Relics.random(r));
                     break;
