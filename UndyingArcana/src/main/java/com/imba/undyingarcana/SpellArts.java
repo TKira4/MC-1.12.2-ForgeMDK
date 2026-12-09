@@ -174,7 +174,7 @@ public final class SpellArts {
         EntityPlayerMP p = c.p;
         switch (c.fusion) {
             case 0: {
-                Fx.at(c.w, 10, c.el, t.posX, t.posY + 1.0, t.posZ, 1.4);
+                Fx.at(c.w, Fx.v(10, 1), c.el, t.posX, t.posY + 1.0, t.posZ, 1.4);
                 for (EntityLivingBase o : SkillShapes.around(c.w, t.posX, t.posY, t.posZ, 2.5)) {
                     if (o == t) continue;
                     SkillShapes.damage(c, o, dmg * 0.35f, SkillShapes.hit());
@@ -192,7 +192,7 @@ public final class SpellArts {
                 long now = c.w.getTotalWorldTime();
                 if (t.getEntityData().getLong("za_st_frozen") > now) {
                     SkillShapes.damage(c, t, dmg * 0.5f, SkillShapes.hit());
-                    Fx.at(c.w, 10, 2, t.posX, t.posY + 1.0, t.posZ, 1.0);
+                    Fx.at(c.w, Fx.v(10, 3), 2, t.posX, t.posY + 1.0, t.posZ, 1.0);
                     break;
                 }
                 if (!(p.getRNG().nextFloat() < 0.25f)) break;
@@ -332,7 +332,7 @@ public final class SpellArts {
                 break;
             }
             case 3: {
-                Fx.at(c.w, 3, c.el, ground.x, ground.y + 0.5, ground.z, 4.0f * R);
+                Fx.at(c.w, Fx.v(3, 4), c.el, ground.x, ground.y + 0.5, ground.z, 4.0f * R);
                 for (EntityLivingBase t : SkillShapes.around(c.w, ground.x, ground.y, ground.z, 4.0f * R)) {
                     t.getEntityData().setLong("za_st_frozen", c.w.getTotalWorldTime() + (long)(60.0f * R));
                     t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, (int)(60.0f * R), 6));
@@ -398,7 +398,7 @@ public final class SpellArts {
                 break;
             }
             case 7: {
-                Fx.at(c.w, 3, c.el, me.x, me.y + 1.0, me.z, 7.0f * R);
+                Fx.at(c.w, Fx.v(3, 1), c.el, me.x, me.y + 1.0, me.z, 7.0f * R);
                 for (EntityLivingBase t : SkillShapes.around(c.w, me.x, me.y, me.z, 7.0f * R)) {
                     double dx = t.posX - me.x;
                     double dz = t.posZ - me.z;
@@ -418,7 +418,7 @@ public final class SpellArts {
                         return;
                     }
                     double r = 4.0f + (float)(k * 3) * R;
-                    Fx.at(c.w, 2, 5, p.posX, p.posY + 0.1, p.posZ, r);
+                    Fx.at(c.w, Fx.v(2, 4), 5, p.posX, p.posY + 0.1, p.posZ, r);
                     Fx.shake(c.w, p.posX, p.posY, p.posZ, 14.0, 0.4f, 6);
                     for (EntityLivingBase t : SkillShapes.around(c.w, p.posX, p.posY, p.posZ, r)) {
                         if (!((double)t.getDistance(p) > r - 3.5)) continue;
@@ -475,7 +475,7 @@ public final class SpellArts {
             case 12: {
                 List<EntityLivingBase> l = SkillMoves.aimTargets(c, 24.0, 1.0);
                 Vec3d spot = l.isEmpty() ? ground : SpellVM.center(l.get(0));
-                Fx.send(c.w, 6, 12, spot.x, spot.y - 1.0, spot.z, 0.0, 0.0, 0.0, 2.2 * (double)R, 1.0, 14, -1);
+                Fx.send(c.w, Fx.v(6, 3), 12, spot.x, spot.y - 1.0, spot.z, 0.0, 0.0, 0.0, 2.2 * (double)R, 1.0, 14, -1);
                 Vec3d sp2 = spot;
                 SkillServer.schedule(8, () -> {
                     SpellArts.boom(c, sp2, 2.5 * (double)R, c.dmg(18.0, false), 0.3, hooks);
@@ -513,7 +513,7 @@ public final class SpellArts {
                 break;
             }
             default: {
-                Fx.at(c.w, 3, 13, me.x, me.y + 0.5, me.z, 6.0f * R);
+                Fx.at(c.w, Fx.v(3, 2), 13, me.x, me.y + 0.5, me.z, 6.0f * R);
                 for (EntityLivingBase t : SkillShapes.around(c.w, me.x, me.y, me.z, 6.0f * R)) {
                     t.addPotionEffect(new PotionEffect(MobEffects.POISON, (int)(120.0f * R), 1));
                     t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, (int)(120.0f * R), 0));

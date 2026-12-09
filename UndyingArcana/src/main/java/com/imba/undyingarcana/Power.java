@@ -62,7 +62,7 @@ public final class Power {
     public static final int AWAKEN_LEVEL = 60;
     public static final int AWAKEN_TICKS = 240;
     public static final int AWAKEN_CD = 3600;
-    public static final String[] AWAKENING = new String[]{"Titan", "Ascension", "Rampage", "Blade Storm", "Phantom", "Bastion", "Fortune"};
+    public static final String[] AWAKENING = new String[]{"Titan", "Ascension", "Rampage", "Blade Storm", "Phantom", "Bastion", "Fortune", "Primal Rage"};
     private static final UUID KB_ID = UUID.fromString("f5a7b9c1-4d6e-4f80-b1a2-3c4d5e6f7081");
     private static final Map<UUID, float[]> AWAKE = new HashMap<UUID, float[]>();
     private static final Map<UUID, Long> AWAKE_UNTIL = new HashMap<UUID, Long>();
@@ -153,7 +153,7 @@ public final class Power {
 
     public static int maxFocus(EntityPlayer p) {
         int[] s = Stats.stats(p);
-        return Math.round((100 + (s[0] + s[2] + s[3] + s[4]) / 2 + Food.staminaBonus(p)) * Food.staminaMaxMul(p));
+        return Math.round((100 + (s[0] + s[2] + s[3] + s[4] + s[7]) / 2 + Food.staminaBonus(p)) * Food.staminaMaxMul(p));
     }
 
     public static float focus(EntityPlayer p) {
@@ -234,18 +234,18 @@ public final class Power {
     }
 
     public static float[] plan(EntityPlayer p) {
-        float[] out = new float[7];
+        float[] out = new float[Builds.COUNT];
         int b = Stats.build(p);
         int[] s = Stats.stats(p);
-        if (b >= 1 && b <= 7) {
-            for (int st = 0; st < 7; ++st) {
+        if (Builds.isPure(b)) {
+            for (int st = 0; st < Builds.COUNT; ++st) {
                 if (Builds.PURE[st] != b) continue;
                 out[st] = 1.0f;
             }
         } else if (b == 29) {
             int a = -1;
             int c = -1;
-            for (int st = 0; st < 7; ++st) {
+            for (int st = 0; st < Builds.COUNT; ++st) {
                 if (a < 0 || s[st] > s[a]) {
                     c = a;
                     a = st;
@@ -256,14 +256,14 @@ public final class Power {
             }
             out[a] = 0.5f;
             out[c] = 0.5f;
-        } else if (b > 7 && b < 29) {
+        } else if (Builds.isHybrid(b)) {
             int[] pr = Builds.pair(b);
             out[pr[0]] = 0.7f;
             out[pr[1]] = 0.7f;
         }
         if (Relics.has(p, 31)) {
             int st = 0;
-            while (st < 7) {
+            while (st < Builds.COUNT) {
                 int n = st++;
                 out[n] = out[n] * 1.2f;
             }
@@ -306,25 +306,28 @@ public final class Power {
             return;
         }
         int dur = 240 + (Relics.has(p, 5) ? 60 : 0);
-        float[] a = new float[7];
-        System.arraycopy(plan, 0, a, 0, 7);
+        float[] a = new float[Builds.COUNT];
+        System.arraycopy(plan, 0, a, 0, Builds.COUNT);
         AWAKE.put(p.getUniqueID(), a);
         AWAKE_UNTIL.put(p.getUniqueID(), now + (long)dur);
         Power.pdata(p).setLong("awk", now + (long)Math.round(3600.0f * (Relics.has(p, 39) ? 0.8f : 1.0f)));
         StringBuilder name = new StringBuilder();
-        for (int st = 0; st < 7; ++st) {
+        for (int st = 0; st < Builds.COUNT; ++st) {
             if (!(plan[st] > 0.0f)) continue;
             name.append(name.length() > 0 ? " + " : "").append(Builds.STAT_COLOR[st]).append(AWAKENING[st]);
         }
         p.world.getMinecraftServer().getPlayerList().sendMessage(new TextComponentString("\u00a76\u2726 " + p.getName() + " awakens: " + name + "\u00a76!"));
-        Fx.at(p.world, 6, 12, p.posX, p.posY, p.posZ, 2.0);
-        Fx.at(p.world, 3, 8, p.posX, p.posY + 1.0, p.posZ, 2.0);
+        Fx.at(p.world, Fx.v(6, 3), 12, p.posX, p.posY, p.posZ, 2.0);
+        Fx.at(p.world, Fx.v(3, 4), 8, p.posX, p.posY + 1.0, p.posZ, 2.0);
         Fx.shake(p.world, p.posX, p.posY, p.posZ, 16.0, 0.6f, 10);
         Fx.sound(p, "minecraft:entity.wither.spawn", 0.5f, 1.6f);
         float vit = plan[0];
         if (vit > 0.0f) {
             p.setAbsorptionAmount(p.getAbsorptionAmount() + 16.0f * vit);
             p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, dur, vit >= 1.0f ? 1 : 0));
+        }
+        if (plan[7] > 0.0f) {
+            Forms.primalRage(p, plan[7]);
         }
         if (plan[2] > 0.0f) {
             p.addPotionEffect(new PotionEffect(MobEffects.STRENGTH, dur, 0));
@@ -344,7 +347,7 @@ public final class Power {
     }
 
     public static double cooldownMult(EntityPlayer p) {
-        return 1.0 - 0.5 * (double)Math.max(Power.strength(p, 1), Power.strength(p, 3));
+        return 1.0 - 0.5 * (double)Math.max(Math.max(Power.strength(p, 1), Power.strength(p, 3)), Forms.form(p) >= 0 ? Power.strength(p, 7) : 0.0f);
     }
 
     public static float dodge(EntityPlayer p) {
@@ -467,9 +470,9 @@ public final class Power {
     }
 
     private static int auraElement(EntityPlayer p) {
-        int[] el = new int[]{7, 8, 1, 0, 11, 5, 12};
+        int[] el = new int[]{7, 8, 1, 0, 11, 5, 12, 13};
         int best = 0;
-        for (int st = 1; st < 7; ++st) {
+        for (int st = 1; st < Builds.COUNT; ++st) {
             if (!(Power.strength(p, st) > Power.strength(p, best))) continue;
             best = st;
         }
@@ -509,13 +512,15 @@ public final class Power {
         m.awakeCd = (int)Math.min(32767L, Power.cooldownLeft(p));
         m.canAwaken = Stats.level(p) >= 60;
         float[] plan = Power.plan(p);
-        for (int st = 0; st < 7; ++st) {
+        for (int st = 0; st < Builds.COUNT; ++st) {
             m.plan[st] = (byte)Math.round(plan[st] * 100.0f);
         }
         int[] grim = Magic.hud(p, m);
         m.meleeCombo = (byte)MeleeCombat.combo(p);
         m.stance = (byte)MeleeCombat.stance(p);
         m.domainEl = (byte)SpellConstructs.domainFor(p);
+        m.dom = SpellDomains.hud(p);
+        m.form = Forms.hud(p);
         m.coins = Coins.balance(p);
         m.relicMask = Relics.openMask(p);
         m.ringTicks = Relics.ringTicks(p);
@@ -525,7 +530,7 @@ public final class Power {
             m.relicCd[i] = (int)Relics.activeLeft(p, i);
             m.relicTotal[i] = Relics.activeTotal(p, i);
         }
-        int hash = Objects.hash(m.on, m.mana, m.manaMax, m.stamina, m.staminaMax, m.combatFlags, m.parryCd, m.dodgeCd, m.meleeCombo, m.stance, m.domainEl, m.awakeLeft / 20, m.awakeCd / 20, m.canAwaken, Arrays.hashCode(m.plan), Arrays.hashCode(grim), m.grimoire, Arrays.hashCode(m.spellCd), m.relicMask, m.ringTicks, m.variety, m.adapt, m.coins, m.relicCd[0] / 20, m.relicCd[1] / 20);
+        int hash = Objects.hash(m.on, m.mana, m.manaMax, m.stamina, m.staminaMax, m.combatFlags, m.parryCd, m.dodgeCd, m.meleeCombo, m.stance, m.domainEl, m.dom, m.form, m.awakeLeft / 20, m.awakeCd / 20, m.canAwaken, Arrays.hashCode(m.plan), Arrays.hashCode(grim), m.grimoire, Arrays.hashCode(m.spellCd), m.relicMask, m.ringTicks, m.variety, m.adapt, m.coins, m.relicCd[0] / 20, m.relicCd[1] / 20);
         Integer last = SENT.get(p.getUniqueID());
         if (force || last == null || last != hash) {
             SENT.put(p.getUniqueID(), hash);

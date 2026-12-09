@@ -218,7 +218,7 @@ extends EntityLSBoss {
             Vec3d g = this.ground(this.posX + f.x * 2.2, this.posY, this.posZ + f.z * 2.2);
             this.mark = new Vec3d(this.posX, g.y, this.posZ);
             this.fx(32, 1, this.mark.addVector(0.0, 0.05, 0.0).add(f), f, 9.0, 0.0, 40);
-            Fx.at(this.world, 5, 1, g.x, g.y + 0.3, g.z, 2.0);
+            Fx.at(this.world, Fx.v(5, 1), 1, g.x, g.y + 0.3, g.z, 2.0);
             Fx.shake(this.world, g.x, g.y, g.z, 14.0, 0.9f, 8);
             this.snd("minecraft:entity.generic.explode", 1.3f, 0.6f);
             Vec3d from = this.mark;
@@ -315,8 +315,8 @@ extends EntityLSBoss {
             this.motionZ = 0.0;
             this.motionX = 0.0;
             Vec3d g = this.feet();
-            Fx.at(this.world, 10, 1, this.posX, this.posY + 1.0, this.posZ, 1.6);
-            Fx.at(this.world, 5, 1, g.x, g.y + 0.3, g.z, 1.6);
+            Fx.at(this.world, Fx.v(10, 2), 1, this.posX, this.posY + 1.0, this.posZ, 1.6);
+            Fx.at(this.world, Fx.v(5, 4), 1, g.x, g.y + 0.3, g.z, 1.6);
             Fx.shake(this.world, g.x, g.y, g.z, 12.0, 0.8f, 6);
             this.snd("minecraft:entity.generic.explode", 1.2f, 0.8f);
             this.strike(p -> EntityInfernalBrute.nearPoint(p, g, 2.8), 0.6f, 0.8, 0.4, true);
@@ -498,7 +498,7 @@ extends EntityLSBoss {
             this.mark = this.getPositionVector();
             this.fx(2, 1, this.mark.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 12.0, 0.0, 18);
             this.fx(16, 1, this.mark, Vec3d.ZERO, 3.0, 0.0, 10);
-            Fx.at(this.world, 3, 1, this.posX, this.posY + 0.5, this.posZ, 2.5);
+            Fx.at(this.world, Fx.v(3, 1), 1, this.posX, this.posY + 0.5, this.posZ, 2.5);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 22.0, 1.2f, 10);
             this.snd("minecraft:entity.generic.explode", 1.6f, 0.5f);
         }
@@ -532,7 +532,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 34) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 1, this.posX, this.posY + 1.0, this.posZ, 6.0);
+            Fx.at(this.world, Fx.v(3, 4), 1, this.posX, this.posY + 1.0, this.posZ, 6.0);
             this.fx(2, 1, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             this.fx(16, 1, this.getPositionVector(), Vec3d.ZERO, 3.5, 0.0, 8);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 20.0, 1.2f, 10);

@@ -360,7 +360,7 @@ final class LegendArts {
             for (EntityLivingBase t : list) {
                 if (t.isDead) continue;
                 SkillMoves.fx(c, 37, c.el, t.posX, t.posY + 16.0, t.posZ, t.posX, t.posY, t.posZ, 0.35, 0.0, 8);
-                Fx.at(c.w, 10, c.el, t.posX, t.posY + 0.5, t.posZ, 1.6);
+                Fx.at(c.w, Fx.v(10, 1), c.el, t.posX, t.posY + 0.5, t.posZ, 1.6);
                 SkillShapes.damage(c, t, per * 2.0f, SkillShapes.hit().stagger().lift(0.3));
             }
             LegendArts.sound(c, at, "minecraft:entity.lightning.thunder", 1.2f, 1.0f);
@@ -385,7 +385,7 @@ final class LegendArts {
             for (k = 0; k < 12; ++k) {
                 a = Math.PI * 2 * (double)k / 12.0;
                 double rr = 2.5 + (double)(k % 3) * (R - 2.5) / 2.0;
-                Fx.send(c.w, 6, c.el, at.x + Math.cos(a) * rr, at.y, at.z + Math.sin(a) * rr, 0.0, 0.0, 0.0, 3.5, 1.4, 14, -1);
+                Fx.send(c.w, Fx.v(6, 4), c.el, at.x + Math.cos(a) * rr, at.y, at.z + Math.sin(a) * rr, 0.0, 0.0, 0.0, 3.5, 1.4, 14, -1);
             }
             Fx.send(c.w, 16, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 0.7, 0.0, 1, -1);
             SkillShapes.area(c, at.x, at.y, at.z, R, per, SkillShapes.hit().lift(1.0).from(at));
@@ -399,7 +399,7 @@ final class LegendArts {
                     }
                 });
                 SkillServer.schedule(18, () -> {
-                    Fx.at(c.w, 5, c.el, at.x, at.y, at.z, R * 0.6);
+                    Fx.at(c.w, Fx.v(5, 2), c.el, at.x, at.y, at.z, R * 0.6);
                     Fx.send(c.w, 17, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 0.6, 0.0, 20, -1);
                     SkillShapes.area(c, at.x, at.y, at.z, R * 0.7, per * 1.5f, SkillShapes.hit().from(at).stagger());
                     for (EntityLivingBase t : LegendArts.near(c, at.x, at.y, at.z, R * 0.7)) {
@@ -445,7 +445,7 @@ final class LegendArts {
         });
         SkillServer.schedule(25, () -> {
             SkillMoves.fx(c, 18, 9, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 1.5, 0.0, 10);
-            Fx.at(c.w, 3, c.el, p.posX, p.posY + 1.0, p.posZ, 2.0);
+            Fx.at(c.w, Fx.v(3, 2), c.el, p.posX, p.posY + 1.0, p.posZ, 2.0);
             SkillMoves.artBoom(c, new Vec3d(p.posX, p.posY, p.posZ), 0.7f);
         });
     }
@@ -476,12 +476,12 @@ final class LegendArts {
             Vec3d from = SkillMoves.chest(p);
             Vec3d to = LegendArts.mid(t);
             SkillMoves.fx(c, 4, c.el, from.x, from.y, from.z, to.x, to.y, to.z, 0.35, 0.0, 2);
-            Fx.at(c.w, 10, c.el, to.x, to.y, to.z, 1.0);
+            Fx.at(c.w, Fx.v(10, 3), c.el, to.x, to.y, to.z, 1.0);
             SkillShapes.damage(c, t, per, SkillShapes.hit().noFx());
             SkillMoves.snd(c, "minecraft:entity.player.attack.crit", 0.8f, 1.5f + (float)i * 0.04f);
         });
         SkillServer.schedule(34, () -> {
-            Fx.at(c.w, 3, c.el, at.x, at.y + 1.0, at.z, R * 0.5);
+            Fx.at(c.w, Fx.v(3, 3), c.el, at.x, at.y + 1.0, at.z, R * 0.5);
             Fx.send(c.w, 16, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 0.8, 0.0, 1, -1);
             SkillShapes.area(c, at.x, at.y, at.z, R, per * 3.0f, SkillShapes.hit().from(at).push(0.6));
             LegendArts.sound(c, at, "minecraft:block.glass.break", 1.5f, 0.5f);
@@ -511,7 +511,7 @@ final class LegendArts {
         SkillServer.schedule(120, () -> {
             Fx.send(c.w, 30, c.el, at.x, at.y, at.z, c.lx, 0.0, c.lz, 5.0, 4.0, 20, -1);
             SkillServer.schedule(6, () -> {
-                Fx.at(c.w, 5, c.el, at.x, at.y, at.z, R * 0.6);
+                Fx.at(c.w, Fx.v(5, 4), c.el, at.x, at.y, at.z, R * 0.6);
                 SkillShapes.area(c, at.x, at.y, at.z, R, per * 2.5f, SkillShapes.hit().from(at).lift(0.5));
                 SkillMoves.artBoom(c, at, 1.2f);
             });
@@ -526,7 +526,7 @@ final class LegendArts {
         Vec3d sun = new Vec3d(p.posX, p.posY + 5.0, p.posZ);
         Fx.send(c.w, 36, c.el, sun.x, sun.y, sun.z, sun.x, sun.y, sun.z, 2.2, 0.0, 28, -1);
         Fx.send(c.w, 8, c.el, sun.x, sun.y, sun.z, 0.0, 0.0, 0.0, 3.0, 3.0, 24, -1);
-        Fx.send(c.w, 6, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 5.0, 1.2, 26, -1);
+        Fx.send(c.w, Fx.v(6, 3), c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 5.0, 1.2, 26, -1);
         LegendArts.sound(c, sun, "minecraft:entity.blaze.ambient", 1.2f, 0.5f);
         SkillServer.schedule(26, () -> {
             if (LegendArts.gone(p)) {
@@ -551,7 +551,7 @@ final class LegendArts {
                 }
             });
             SkillServer.schedule(8, () -> {
-                Fx.at(c.w, 5, c.el, end.x, end.y, end.z, 4.0);
+                Fx.at(c.w, Fx.v(5, 1), c.el, end.x, end.y, end.z, 4.0);
                 Fx.send(c.w, 13, c.el, end.x, end.y, end.z, 0.0, 0.0, 0.0, 4.5, 0.0, 60, -1);
                 SkillShapes.area(c, end.x, end.y, end.z, 5.0f * c.size, per * 2.0f, SkillShapes.hit().fire(6).lift(0.6).from(end));
                 SkillMoves.artBoom(c, end, 1.3f);
@@ -576,7 +576,7 @@ final class LegendArts {
                 if (i % 2 != 0) continue;
                 for (EntityLivingBase t : LegendArts.near(c, x, p.posY, z, 1.9)) {
                     if (!SkillShapes.damage(c, t, per, SkillShapes.hit().noFx()) || !t.isDead && !(t.getHealth() <= 0.0f)) continue;
-                    Fx.at(c.w, 3, 4, t.posX, t.posY + 1.0, t.posZ, 1.6);
+                    Fx.at(c.w, Fx.v(3, 4), 4, t.posX, t.posY + 1.0, t.posZ, 1.6);
                     SkillShapes.area(c, t.posX, t.posY, t.posZ, 3.5, per * 1.5f, SkillShapes.hit().noFx());
                     p.heal(2.0f);
                     Fx.sound(t, "minecraft:entity.vex.death", 0.8f, 0.8f);
@@ -700,7 +700,7 @@ final class LegendArts {
             Vec3d to = at;
             SkillMoves.fx(c, 31, c.el, to.x + 3.0, to.y + 14.0, to.z, -0.2, -1.0, 0.0, 3.0, 5.0, 6);
             SkillServer.schedule(3, () -> {
-                Fx.at(c.w, 5, c.el, to.x, to.y, to.z, 2.4);
+                Fx.at(c.w, Fx.v(5, 2), c.el, to.x, to.y, to.z, 2.4);
                 Fx.send(c.w, 20, c.el, to.x, to.y, to.z, 0.0, 0.0, 0.0, 1.0, 2.0, 8, -1);
                 SkillShapes.area(c, to.x, to.y, to.z, 3.2 * (double)c.size, per, SkillShapes.hit().from(to).lift(0.4));
                 Fx.sound(c.w, to.x, to.y, to.z, "minecraft:entity.firework.large_blast", 1.0f, 0.8f);
@@ -790,7 +790,7 @@ final class LegendArts {
     private static void plague(SkillCtx c, Vec3d at, double r, int ticks, float per, int[] spreads) {
         Fx.send(c.w, 13, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r, 0.0, ticks, -1);
         Fx.send(c.w, 34, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r, 0.0, Math.min(40, ticks), -1);
-        Fx.at(c.w, 5, c.el, at.x, at.y, at.z, r * 0.4);
+        Fx.at(c.w, Fx.v(5, 3), c.el, at.x, at.y, at.z, r * 0.4);
         LegendArts.sound(c, at, "minecraft:entity.splash_potion.break", 1.2f, 0.6f);
         SkillServer.repeat(5, 10, ticks / 10, i -> {
             for (EntityLivingBase t : LegendArts.near(c, at.x, at.y, at.z, r)) {
@@ -829,10 +829,10 @@ final class LegendArts {
                 c.direct = bb;
                 SkillShapes.damage(c, tt, bb.damage, SkillShapes.hit().noFx().push(0.3));
                 c.direct = null;
-                Fx.at(c.w, 10, c.el, bb.posX, bb.posY, bb.posZ, 1.2);
+                Fx.at(c.w, Fx.v(10, 3), c.el, bb.posX, bb.posY, bb.posZ, 1.2);
                 LegendArts.killHeal(c, tt, 4.0f);
             };
-            Fx.at(c.w, 23, c.el, mz.x, mz.y, mz.z, 0.7);
+            Fx.at(c.w, Fx.v(23, 1), c.el, mz.x, mz.y, mz.z, 0.7);
             SkillMoves.snd(c, "minecraft:entity.firework.blast", 1.0f, 1.4f + (float)(i % 3) * 0.1f);
             SkillNet.NET.sendTo(new SkillNet.MsgShake(0.6f, 3), p);
         });
@@ -904,7 +904,7 @@ final class LegendArts {
                         SkillShapes.pull(o, at.x, at.z, 0.5);
                     }
                     SkillServer.schedule(10, () -> {
-                        Fx.at(c.w, 5, c.el, at.x, at.y, at.z, 2.2);
+                        Fx.at(c.w, Fx.v(5, 2), c.el, at.x, at.y, at.z, 2.2);
                         SkillShapes.area(c, at.x, at.y, at.z, 4.0, per * 0.5f, SkillShapes.hit().from(at).noFx());
                         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.endermen.teleport", 1.0f, 0.5f);
                     });
@@ -943,7 +943,7 @@ final class LegendArts {
             }
             Fx.send(c.w, 36, c.el, to.x, to.y + 16.0, to.z, to.x, to.y, to.z, 0.7, 0.0, 4, -1);
             SkillServer.schedule(4, () -> {
-                Fx.at(c.w, 5, c.el, to.x, to.y, to.z, 2.4);
+                Fx.at(c.w, Fx.v(5, 4), c.el, to.x, to.y, to.z, 2.4);
                 Fx.send(c.w, 37, c.el, to.x, to.y + 16.0, to.z, to.x, to.y, to.z, 0.25, 0.0, 6, -1);
                 SkillShapes.area(c, to.x, to.y, to.z, 3.5 * (double)c.size, per, SkillShapes.hit().from(to).lift(0.3));
                 Fx.shake(c.w, to.x, to.y, to.z, 14.0, 0.6f, 5);
@@ -971,12 +971,12 @@ final class LegendArts {
             trail.add(at);
             Fx.send(c.w, 14, c.el, at.x - c.lz * 0.8, at.y + 1.3, at.z + c.lx * 0.8, -c.lz, 0.4, c.lx, 2.0, 0.8, 4, -1);
             Fx.send(c.w, 14, c.el, at.x + c.lz * 0.8, at.y + 1.3, at.z - c.lx * 0.8, c.lz, 0.4, -c.lx, 2.0, 0.8, 4, -1);
-            Fx.at(c.w, 23, c.el, at.x, at.y + 1.0, at.z, 1.2);
+            Fx.at(c.w, Fx.v(23, 2), c.el, at.x, at.y + 1.0, at.z, 1.2);
             SkillShapes.area(c, at.x, at.y, at.z, 2.5, per * 0.4f, SkillShapes.hit().fire(5).noFx());
         });
         SkillServer.schedule(10, () -> {
             Vec3d at = new Vec3d(p.posX, p.posY, p.posZ);
-            Fx.at(c.w, 5, c.el, at.x, at.y, at.z, 4.5);
+            Fx.at(c.w, Fx.v(5, 1), c.el, at.x, at.y, at.z, 4.5);
             SkillShapes.area(c, at.x, at.y, at.z, 5.0f * c.size, per * 2.5f, SkillShapes.hit().fire(6).lift(0.6).from(at));
             SkillMoves.artBoom(c, at, 1.2f);
             for (Vec3d t : trail) {
@@ -1023,7 +1023,7 @@ final class LegendArts {
                 t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 60, 9, false, false));
                 SkillMoves.fx(c, 6, c.el, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.6, (double)t.width + 0.6, 12);
             }
-            Fx.at(c.w, 3, c.el, at.x, at.y + 1.0, at.z, R * 0.5);
+            Fx.at(c.w, Fx.v(3, 1), c.el, at.x, at.y + 1.0, at.z, R * 0.5);
             Fx.send(c.w, 16, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 0.8, 0.0, 1, -1);
             SkillShapes.area(c, at.x, at.y, at.z, R, per * 2.0f, SkillShapes.hit().from(at));
             SkillMoves.artBoom(c, at, 1.1f);
@@ -1078,7 +1078,7 @@ final class LegendArts {
                 b.maxLife = 120;
                 b.target = tg.isEmpty() ? null : (EntityLivingBase)tg.get(i % tg.size());
                 c.w.spawnEntity(b);
-                Fx.at(c.w, 23, c.el, from.x, from.y, from.z, 0.8);
+                Fx.at(c.w, Fx.v(23, 4), c.el, from.x, from.y, from.z, 0.8);
                 Fx.sound(c.w, from.x, from.y, from.z, "minecraft:entity.vex.charge", 0.8f, 0.8f);
             });
         }
@@ -1094,7 +1094,7 @@ final class LegendArts {
             t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 80, 9, false, false));
             t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 80, 1, false, false));
             Fx.send(c.w, 7, 13, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.width + 0.4, 0.0, 80, -1);
-            Fx.send(c.w, 6, 13, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height * 0.6, (double)t.width + 0.4, 80, -1);
+            Fx.send(c.w, Fx.v(6, 1), 13, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height * 0.6, (double)t.width + 0.4, 80, -1);
         }
         SkillServer.repeat(10, 10, 7, i -> {
             for (EntityLivingBase t : list) {
@@ -1109,7 +1109,7 @@ final class LegendArts {
             for (EntityLivingBase t : list) {
                 if (t.isDead) continue;
                 Fx.send(c.w, 16, 5, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, 1.6, 0.0, 1, -1);
-                Fx.send(c.w, 6, 5, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, 3.0, 1.0, 10, -1);
+                Fx.send(c.w, Fx.v(6, 4), 5, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, 3.0, 1.0, 10, -1);
                 SkillShapes.damage(c, t, per * 2.0f, SkillShapes.hit().lift(1.0).stagger());
             }
             SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.0f, 0.6f);
@@ -1140,7 +1140,7 @@ final class LegendArts {
             }
         });
         SkillServer.schedule(64, () -> {
-            Fx.at(c.w, 5, c.el, at.x, at.y, at.z, 6.0);
+            Fx.at(c.w, Fx.v(5, 3), c.el, at.x, at.y, at.z, 6.0);
             Fx.send(c.w, 34, c.el, g.x, g.y, g.z, 0.0, 0.0, 0.0, 7.0, 0.0, 10, -1);
             SkillShapes.area(c, at.x, at.y, at.z, 7.0f * c.size, per * 3.0f, SkillShapes.hit().lift(0.8).push(1.2).from(at));
             LegendArts.sound(c, at, "minecraft:entity.generic.explode", 1.4f, 0.5f);
@@ -1152,7 +1152,7 @@ final class LegendArts {
         EntityPlayerMP p = c.p;
         float per = c.dmg(6.0, false);
         Fx.on(p, 19, c.el, 1.6, 0.0, 60);
-        Fx.send(c.w, 6, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 8.0, 1.6, 30, -1);
+        Fx.send(c.w, Fx.v(6, 3), c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 8.0, 1.6, 30, -1);
         SkillMoves.snd(c, "minecraft:block.enchantment_table.use", 1.2f, 1.4f);
         SkillServer.repeat(0, 5, 12, i -> {
             if (LegendArts.gone(p)) {
@@ -1176,7 +1176,7 @@ final class LegendArts {
                 double x = p.posX + Math.cos(a) * r;
                 double z = p.posZ + Math.sin(a) * r;
                 double y = SkillShapes.ground(c.w, x, p.posY + 3.0, z);
-                Fx.send(c.w, 6, 12, x, y, z, 0.0, 0.0, 0.0, 6.0, 0.5, 6, -1);
+                Fx.send(c.w, Fx.v(6, 3), 12, x, y, z, 0.0, 0.0, 0.0, 6.0, 0.5, 6, -1);
                 for (EntityLivingBase t : LegendArts.near(c, x, y, z, 2.2)) {
                     SkillShapes.damage(c, t, t.isEntityUndead() ? per * 2.0f : per, SkillShapes.hit().noFx());
                 }

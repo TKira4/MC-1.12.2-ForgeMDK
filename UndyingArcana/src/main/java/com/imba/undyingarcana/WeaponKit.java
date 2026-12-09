@@ -62,7 +62,7 @@ public final class WeaponKit {
         if (type == null) {
             type = "";
         }
-        if (type.startsWith("fist_")) {
+        if (type.startsWith("fist_") || type.startsWith("form_")) {
             return FIST;
         }
         if (type.startsWith("m_") || type.startsWith("wand_")) {
@@ -115,7 +115,7 @@ public final class WeaponKit {
     /** Archetype of what the player holds, or -1 for nothing weapon-like. */
     public static int archOf(EntityPlayer p) {
         ItemStack h = p.getHeldItemMainhand();
-        if (Martial.martialHands(p)) {
+        if (Forms.form(p) >= 0 || Martial.martialHands(p)) {
             return FIST;
         }
         SkillCatalog.Info in = SkillCatalog.identify(h);
@@ -203,19 +203,21 @@ public final class WeaponKit {
         switch (arch) {
             case IAI:
                 if (combo == 0 && idle >= 40L) {
-                    dmg *= 1.5f + WeaponLevel.talent(p, WeaponLevel.T_IAI_DRAW);
+                    float iai = 1.5f + WeaponLevel.talent(p, WeaponLevel.T_IAI_DRAW);
+                    dmg *= iai;
                     Fx.send(p.world, 1, 0, t.posX, t.posY + t.height * 0.6, t.posZ, dir.x, 0.0, dir.z, 2.0, 0.0, 5, -1);
                     Fx.sound(p, "minecraft:entity.player.attack.sweep", 1.0f, 1.7f);
-                    p.sendStatusMessage(new TextComponentString("§f✦ IAI DRAW! §7x1.5"), true);
+                    p.sendStatusMessage(new TextComponentString("§f✦ IAI DRAW! §7x" + String.format("%.2f", iai).replaceAll("0+$", "").replaceAll("\\.$", "")), true);
                 }
                 break;
             case FENCER: {
                 Vec3d tl = t.getLookVec();
                 Vec3d toP = new Vec3d(p.posX - t.posX, 0.0, p.posZ - t.posZ);
                 if (toP.lengthSquared() > 1.0E-4 && new Vec3d(tl.x, 0.0, tl.z).normalize().dotProduct(toP.normalize()) < -0.3) {
-                    dmg *= 1.4f + WeaponLevel.talent(p, WeaponLevel.T_BACKSTAB);
-                    Fx.at(p.world, 10, 12, t.posX, t.posY + t.height * 0.6, t.posZ, 1.0);
-                    p.sendStatusMessage(new TextComponentString("§5✦ BACKSTAB! §7x1.4"), true);
+                    float bs = 1.4f + WeaponLevel.talent(p, WeaponLevel.T_BACKSTAB);
+                    dmg *= bs;
+                    Fx.at(p.world, Fx.v(10, 3), 12, t.posX, t.posY + t.height * 0.6, t.posZ, 1.0);
+                    p.sendStatusMessage(new TextComponentString("§5✦ BACKSTAB! §7x" + String.format("%.2f", bs).replaceAll("0+$", "").replaceAll("\\.$", "")), true);
                 }
                 break;
             }
@@ -402,7 +404,7 @@ public final class WeaponKit {
                                 t.hurtResistantTime = 0;
                                 t.attackEntityFrom(DamageSource.causePlayerDamage(p), flurry);
                             });
-                            Fx.at(p.world, 10, 9, t.posX, t.posY + t.height * 0.5, t.posZ, 0.7);
+                            Fx.at(p.world, Fx.v(10, 1), 9, t.posX, t.posY + t.height * 0.5, t.posZ, 0.7);
                         }
                     });
                 }
@@ -415,7 +417,7 @@ public final class WeaponKit {
                         MeleeCombat.runProc(() -> {
                             t.hurtResistantTime = 0;
                             t.attackEntityFrom(DamageSource.causePlayerDamage(p), followDmg);
-                            Fx.at(p.world, 10, 9, t.posX, t.posY + t.height * 0.5, t.posZ, 1.1);
+                            Fx.at(p.world, Fx.v(10, 4), 9, t.posX, t.posY + t.height * 0.5, t.posZ, 1.1);
                             Fx.sound(p, "minecraft:entity.player.attack.strong", 0.85f, 1.35f);
                         });
                     }

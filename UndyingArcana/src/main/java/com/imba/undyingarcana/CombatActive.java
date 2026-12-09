@@ -440,7 +440,7 @@ public final class CombatActive {
         } else {
             mob.swingArm(EnumHand.MAIN_HAND);
         }
-        Fx.at(p.world, 23, boss ? 9 : 1, mob.posX, mob.posY + (double)mob.height * 0.7, mob.posZ, boss ? 1.2 : 0.75);
+        Fx.at(p.world, Fx.v(23, 1), boss ? 9 : 1, mob.posX, mob.posY + (double)mob.height * 0.7, mob.posZ, boss ? 1.2 : 0.75);
         Fx.sound(p.world, mob.posX, mob.posY + 1.0, mob.posZ, "minecraft:entity.player.attack.sweep", 0.85f, boss ? 0.65f : 1.15f);
     }
 
@@ -496,11 +496,11 @@ public final class CombatActive {
             Vec3d dir = from == null ? p.getLookVec() : new Vec3d(from.posX - p.posX, 0.0, from.posZ - p.posZ);
             dir = dir.lengthSquared() < 1.0E-4 ? new Vec3d(1.0, 0.0, 0.0) : new Vec3d(dir.x, 0.0, dir.z).normalize();
             Vec3d hit = new Vec3d(p.posX, p.posY + 1.25, p.posZ).add(dir.scale(0.9));
-            Fx.send(p.world, 10, wardFx, hit.x, hit.y, hit.z, dir.x, 0.15, dir.z, 1.3, 1.0, 8, -1);
+            Fx.send(p.world, Fx.v(10, 4), wardFx, hit.x, hit.y, hit.z, dir.x, 0.15, dir.z, 1.3, 1.0, 8, -1);
             Fx.send(p.world, 0, wardFx, hit.x, hit.y, hit.z, dir.x, 0.0, dir.z, 1.5, 2.6, 5, -1);
             Fx.sound(p, "minecraft:block.anvil.land", 0.35f, 1.9f);
-            Fx.at(p.world, 23, wardFx, p.posX, p.posY + 1.1, p.posZ, 1.4);
-            Fx.at(p.world, 2, wardFx, p.posX, p.posY + 0.8, p.posZ, arcane ? 3.0 : 2.4);
+            Fx.at(p.world, Fx.v(23, 2), wardFx, p.posX, p.posY + 1.1, p.posZ, 1.4);
+            Fx.at(p.world, Fx.v(2, 2), wardFx, p.posX, p.posY + 0.8, p.posZ, arcane ? 3.0 : 2.4);
             Fx.shake(p.world, p.posX, p.posY, p.posZ, 6.0, 0.9f, 4);
             Fx.sound(p, arcane ? "minecraft:block.enchantment_table.use" : "minecraft:item.shield.block", 1.0f, arcane ? 1.45f : 1.65f);
             Fx.sound(p, "minecraft:entity.experience_orb.pickup", 0.7f, 1.5f);

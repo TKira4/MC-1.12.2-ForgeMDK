@@ -338,7 +338,7 @@ extends EntityMob {
         this.pose(43, 0);
         if (hit) {
             Vec3d h = this.hand();
-            Fx.at(this.world, 23, this.el(), h.x, h.y, h.z, 0.8);
+            Fx.at(this.world, Fx.v(23, 2), this.el(), h.x, h.y, h.z, 0.8);
             Fx.sound(this.world, this.posX, this.posY + 1.5, this.posZ, "minecraft:block.fire.extinguish", 1.0f, 1.4f);
         }
     }
@@ -387,7 +387,7 @@ extends EntityMob {
         Vec3d g = this.spot;
         switch (this.school()) {
             case 0: {
-                Fx.send(this.world, 6, 1, g.x, g.y, g.z, 0.0, 0.0, 0.0, 5.0, 1.3, 14, -1);
+                Fx.send(this.world, Fx.v(6, 2), 1, g.x, g.y, g.z, 0.0, 0.0, 0.0, 5.0, 1.3, 14, -1);
                 Fx.sound(this.world, g.x, g.y, g.z, "minecraft:item.firecharge.use", 1.2f, 0.7f);
                 this.blast(g, 2.4, 1.2f, 0.4);
                 break;
@@ -400,7 +400,7 @@ extends EntityMob {
             }
             case 2: {
                 Fx.send(this.world, 15, 3, g.x + this.rand.nextGaussian(), g.y + 14.0, g.z + this.rand.nextGaussian(), g.x, g.y, g.z, 1.2, 0.0, 6, -1);
-                Fx.at(this.world, 5, 3, g.x, g.y + 0.3, g.z, 1.4);
+                Fx.at(this.world, Fx.v(5, 4), 3, g.x, g.y + 0.3, g.z, 1.4);
                 Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.lightning.impact", 1.2f, 1.0f);
                 this.blast(g, 2.4, 1.3f, 0.3);
                 break;
@@ -414,7 +414,7 @@ extends EntityMob {
                 break;
             }
             default: {
-                Fx.at(this.world, 3, 8, g.x, g.y + 0.5, g.z, 2.4);
+                Fx.at(this.world, Fx.v(3, 3), 8, g.x, g.y + 0.5, g.z, 2.4);
                 Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.illusion_illager.cast_spell", 1.2f, 0.8f);
                 this.blast(g, 2.4, 1.1f, 0.8);
             }
@@ -467,7 +467,7 @@ extends EntityMob {
                         this.telegraph(at, 2.2, 12);
                         this.later(12, () -> {
                             Fx.send(this.world, 15, 3, at.x, at.y + 14.0, at.z, at.x, at.y, at.z, 1.4, 0.0, 6, -1);
-                            Fx.at(this.world, 5, 3, at.x, at.y + 0.3, at.z, 1.6);
+                            Fx.at(this.world, Fx.v(5, 1), 3, at.x, at.y + 0.3, at.z, 1.6);
                             Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.lightning.thunder", 0.8f, 1.3f);
                             this.blast(at, 2.2, 1.2f, 0.3);
                         });
@@ -483,7 +483,7 @@ extends EntityMob {
                     this.telegraph(at, 2.0, 14);
                     this.later(14, () -> {
                         Fx.send(this.world, 33, 13, at.x, at.y + 0.2, at.z, 0.0, 0.0, 0.0, 2.0, 2.0, 60, -1);
-                        Fx.at(this.world, 5, 13, at.x, at.y + 0.3, at.z, 1.2);
+                        Fx.at(this.world, Fx.v(5, 3), 13, at.x, at.y + 0.3, at.z, 1.2);
                         for (int j = 0; j < 6; ++j) {
                             this.later(j * 10 + 1, () -> this.blast(at, 2.0, 0.3f, 0.0));
                         }
@@ -517,8 +517,8 @@ extends EntityMob {
             double oy = this.posY;
             double oz = this.posZ;
             if (!this.attemptTeleport(this.posX + cx * dist, this.posY + 2.0, this.posZ + cz * dist)) continue;
-            Fx.at(this.world, 23, this.el(), ox, oy + 1.0, oz, 1.2);
-            Fx.at(this.world, 23, this.el(), this.posX, this.posY + 1.0, this.posZ, 1.2);
+            Fx.at(this.world, Fx.v(23, 3), this.el(), ox, oy + 1.0, oz, 1.2);
+            Fx.at(this.world, Fx.v(23, 3), this.el(), this.posX, this.posY + 1.0, this.posZ, 1.2);
             Fx.send(this.world, 9, this.el(), ox, oy + 1.0, oz, this.posX, this.posY + 1.0, this.posZ, 0.0, 0.0, 5, -1);
             Fx.sound(this.world, this.posX, this.posY, this.posZ, "minecraft:entity.endermen.teleport", 0.9f, 1.3f);
             this.blinkCd = this.adept() ? 100 : 140;

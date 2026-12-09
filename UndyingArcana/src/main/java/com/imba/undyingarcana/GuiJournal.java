@@ -103,6 +103,10 @@ extends GuiScreen {
     private static final Set<String> GUIDE_FLIPPED;
     private final List<int[]> guideHeads = new ArrayList<int[]>();
 
+    public static String keyName() {
+        return key == null ? "U" : key.getDisplayName();
+    }
+
     public static void registerKey() {
         key = new KeyBinding("key.undyingarcana.journal", KeyConflictContext.IN_GAME, 22, "key.categories.undyingarcana");
         ClientRegistry.registerKeyBinding(key);

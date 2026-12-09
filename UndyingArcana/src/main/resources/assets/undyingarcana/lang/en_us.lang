@@ -286,10 +286,13 @@ item.undyingarcana.scroll_reforge.name=Scroll of Reforging
 item.undyingarcana.grimoire.name=Grimoire
 item.undyingarcana.mana_potion.name=Mana Potion
 key.undyingarcana.awaken=Awaken
+key.undyingarcana.domain=Domain Expansion (Shift: change law)
+key.undyingarcana.form=Shapeshift (Shift: pick form)
 key.undyingarcana.relic1=Use active relic 1
 key.undyingarcana.relic2=Use active relic 2
 item.undyingarcana.relic.name=Relic
 item.undyingarcana.martial_manual.name=Martial Manual
+item.undyingarcana.beast_soul.name=Beast Soul
 
 # Armory
 item.undyingarcana.arm_longsword_iron.name=Iron Longsword

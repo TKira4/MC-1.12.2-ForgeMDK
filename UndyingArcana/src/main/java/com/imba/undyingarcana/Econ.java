@@ -524,7 +524,7 @@ public final class Econ {
                 if (to == null) {
                     to = w.getTopSolidOrLiquidBlock(w.getSpawnPoint());
                 }
-                Fx.at(w, 6, 8, p.posX, p.posY, p.posZ, 1.0);
+                Fx.at(w, Fx.v(6, 3), 8, p.posX, p.posY, p.posZ, 1.0);
                 p.setPositionAndUpdate((double)to.getX() + 0.5, (double)to.getY() + 0.1, (double)to.getZ() + 0.5);
                 Fx.sound(p, "minecraft:entity.endermen.teleport", 0.8f, 1.2f);
                 if (!p.capabilities.isCreativeMode) {

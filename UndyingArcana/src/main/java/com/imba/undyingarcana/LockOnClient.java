@@ -224,6 +224,20 @@ public class LockOnClient {
         GlStateManager.popMatrix();
     }
 
+    private static java.lang.reflect.Field bossMap;
+
+    private static int bossBars(Minecraft mc) {
+        try {
+            if (bossMap == null) {
+                bossMap = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(net.minecraft.client.gui.GuiBossOverlay.class, "mapBossInfos", "field_184060_g");
+            }
+            Object m = bossMap.get(mc.ingameGUI.getBossOverlay());
+            return m instanceof java.util.Map ? Math.min(4, ((java.util.Map<?, ?>)m).size()) : 0;
+        } catch (Exception ex) {
+            return 1;
+        }
+    }
+
     @SubscribeEvent
     public void onOverlay(RenderGameOverlayEvent.Post e) {
         if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || DebugToggles.noHud) {
@@ -237,7 +251,8 @@ public class LockOnClient {
         ScaledResolution sr = e.getResolution();
         FontRenderer fr = mc.fontRenderer;
         int cx = sr.getScaledWidth() / 2;
-        int y = 26;
+        // below every vanilla boss bar (19 px each, from y 12), not on top of the second one
+        int y = Math.max(26, 7 + 19 * LockOnClient.bossBars(mc));
         int w = 136;
         int x = cx - w / 2;
         boolean boss = tgt instanceof EntityLSBoss;

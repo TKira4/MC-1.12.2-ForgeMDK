@@ -68,13 +68,77 @@ extends GuiScreen {
     private String msg = "";
     private int msgColor = 0xFFFFFF;
     private long msgUntil;
+    /** Slot sent to the server and not yet confirmed (-1: none), and when it was sent. */
+    private int pendingSlot = -1;
+    private long pendingAt;
     private GuiTextField name;
-    private static final String[] BTN = new String[]{"Save", "Revert", "Templates", "Copy", "Paste", "Print", "Blocks", "Close"};
+    private static final String[] BTN_SPELL = new String[]{"Save", "Revert", "Templates", "Copy", "Paste", "Print", "Blocks", "Close"};
+    /** A woven domain is personal: no copy, paste, print or block view. */
+    private static final String[] BTN_DOMAIN = new String[]{"Save", "Revert", "Templates", "Clear", "Close"};
+    /** What the server sent for the Domain screen and the domain weave (MsgWeave mode 1). */
+    public static NBTTagCompound dom = new NBTTagCompound();
+    /** Editing a woven domain (slots 0-2) instead of a spell. */
+    private boolean domain;
+    private String[] BTN = BTN_SPELL;
 
     public GuiWeave(int slot) {
         this.slot = slot;
         this.load();
         this.g = this.edit[slot];
+    }
+
+    private GuiWeave(int slot, boolean domain) {
+        this.domain = domain;
+        this.BTN = BTN_DOMAIN;
+        this.slot = slot;
+        this.load();
+        this.g = this.edit[slot];
+        this.cat = SpellGraph.RULE;
+    }
+
+    public static GuiWeave forDomain(int slot) {
+        return new GuiWeave(Math.max(0, Math.min(2, slot)), true);
+    }
+
+    public static void receiveDomain(NBTTagCompound t) {
+        dom = t;
+        GuiScreen cur = Minecraft.getMinecraft().currentScreen;
+        if (cur instanceof GuiWeave && ((GuiWeave)cur).domain) {
+            ((GuiWeave)cur).reloadClean();
+        } else if (cur instanceof GuiDomain) {
+            ((GuiDomain)cur).refresh();
+        }
+    }
+
+    private static SpellGraph blankDomain() {
+        SpellGraph g = new SpellGraph();
+        g.name = "My Domain";
+        g.add(SpellGraph.SHELL, 0, 0);
+        return g;
+    }
+
+    private NBTTagCompound src() {
+        return this.domain ? dom : data;
+    }
+
+    private String key(int i) {
+        return (this.domain ? "w" : "g") + i;
+    }
+
+    private int slots() {
+        return this.domain ? 3 : 6;
+    }
+
+    private String[] cats() {
+        return this.domain ? SpellGraph.CAT : Arrays.copyOf(SpellGraph.CAT, 4);
+    }
+
+    private int tabW() {
+        return 140 / this.cats().length;
+    }
+
+    private String checkNow() {
+        return this.domain ? this.g.checkDomain(this.magic()) : this.g.check(this.magic(), Math.max(1, data.getInteger("runes")));
     }
 
     public static GuiWeave forPage(NBTTagCompound page) {
@@ -89,7 +153,7 @@ extends GuiScreen {
     public static void receive(NBTTagCompound t) {
         data = t;
         GuiScreen cur = Minecraft.getMinecraft().currentScreen;
-        if (cur instanceof GuiWeave) {
+        if (cur instanceof GuiWeave && !((GuiWeave)cur).domain) {
             ((GuiWeave)cur).reloadClean();
         } else if (cur instanceof GuiBlocks) {
             ((GuiBlocks)cur).reloadClean();
@@ -97,15 +161,25 @@ extends GuiScreen {
     }
 
     private void load() {
-        for (int i = 0; i < 6; ++i) {
+        for (int i = 0; i < this.slots(); ++i) {
+            if (this.domain) {
+                this.edit[i] = dom.hasKey("w" + i) ? SpellGraph.fromNBT(dom.getCompoundTag("w" + i)) : GuiWeave.blankDomain();
+                continue;
+            }
             this.edit[i] = data.hasKey("g" + i) ? SpellGraph.fromNBT(data.getCompoundTag("g" + i)) : SpellGraph.template(0);
         }
     }
 
     private void reloadClean() {
-        for (int i = 0; i < 6; ++i) {
-            if (this.dirty[i] || !data.hasKey("g" + i)) continue;
-            this.edit[i] = SpellGraph.fromNBT(data.getCompoundTag("g" + i));
+        if (this.pendingSlot >= 0) {
+            // the server only sends the weave back after a save it accepted
+            this.dirty[this.pendingSlot] = false;
+            this.say("\u00a7a" + (this.domain ? "Domain " : "Spell ") + (this.pendingSlot + 1) + " saved.", 0xFFFFFF);
+            this.pendingSlot = -1;
+        }
+        for (int i = 0; i < this.slots(); ++i) {
+            if (this.dirty[i] || !this.src().hasKey(this.key(i))) continue;
+            this.edit[i] = SpellGraph.fromNBT(this.src().getCompoundTag(this.key(i)));
         }
         this.g = this.edit[this.slot];
         if (this.name != null && !this.name.isFocused()) {
@@ -138,11 +212,15 @@ extends GuiScreen {
     }
 
     private int open() {
+        if (this.domain) {
+            return dom.getInteger("slots");
+        }
         return data.hasKey("open") ? data.getInteger("open") : 1;
     }
 
+    /** Magic for a spell; the best main stat of a maxed path for a domain. */
     private int magic() {
-        return data.getInteger("magic");
+        return this.domain ? dom.getInteger("stat") : data.getInteger("magic");
     }
 
     private void say(String s, int color) {
@@ -176,7 +254,7 @@ extends GuiScreen {
     }
 
     private int ch() {
-        return this.height - 34 - 22 - 10;
+        return this.height - 34 - 22 - 14;
     }
 
     private boolean inCanvas(int mx, int my) {
@@ -352,11 +430,25 @@ extends GuiScreen {
         this.lastMX = mx;
         this.lastMY = my;
         this.name.mouseClicked(mx, my, button);
+        if (this.templates && this.domain) {
+            for (int i = 0; i < DomainTemplates.NAME.length; ++i) {
+                if (!UiKit.in(mx, my, this.tplX(i), this.tplY(i), 132, 13)) continue;
+                this.snapshot();
+                this.edit[this.slot] = DomainTemplates.build(i);
+                this.g = this.edit[this.slot];
+                this.name.setText(this.g.name);
+                this.sel = -1;
+                this.camX = -20.0f;
+                this.camY = -20.0f;
+                this.dirty[this.slot] = true;
+                UiKit.click();
+            }
+            this.templates = false;
+            return;
+        }
         if (this.templates) {
-            int tx = this.width / 2 - 70;
-            int ty = this.height / 2 - SpellGraph.TEMPLATE.length * 7 - 8;
             for (int i = 0; i < SpellGraph.TEMPLATE.length; ++i) {
-                if (!UiKit.in(mx, my, tx + 4, ty + 18 + i * 14, 132, 13)) continue;
+                if (!UiKit.in(mx, my, this.tplX(i), this.tplY(i), 132, 13)) continue;
                 this.snapshot();
                 SpellBlocks.Tree bt = SpellBlocks.template(i);
                 SpellBlocks.fitElements(bt, PowerHud.elements());
@@ -372,9 +464,11 @@ extends GuiScreen {
             this.templates = false;
             return;
         }
-        for (int t = 0; t < 6; ++t) {
+        for (int t = 0; t < this.slots(); ++t) {
             if (!UiKit.in(mx, my, 8 + t * 30, 6, 28, 14)) continue;
-            if (t >= this.open()) {
+            if (t >= this.open() && this.domain) {
+                this.say("\u00a77Weave slot " + (t + 1) + " opens with your " + (t + 1) + (t == 1 ? "nd" : "rd") + " maxed path (element, weapon, martial style, beast form).", 0xFFFFFF);
+            } else if (t >= this.open()) {
                 this.say("\u00a77Spell " + (t + 1) + " opens at " + Magic.SPELL_MAGIC[t] + " Magic.", 0xFFFFFF);
             } else if (this.pageMode) {
                 SpellGraph bp = this.g;
@@ -521,8 +615,9 @@ extends GuiScreen {
 
     private List<SpellGraph.Def> catList() {
         ArrayList<SpellGraph.Def> l = new ArrayList<SpellGraph.Def>();
+        int ctx = this.domain ? SpellGraph.IN_DOMAIN : SpellGraph.IN_SPELL;
         for (SpellGraph.Def d : SpellGraph.LIST) {
-            if (d.cat != this.cat) continue;
+            if (d.cat != this.cat || (d.ctx & ctx) == 0) continue;
             l.add(d);
         }
         return l;
@@ -538,8 +633,8 @@ extends GuiScreen {
         if (mx < px) {
             return false;
         }
-        for (int c = 0; c < SpellGraph.CAT.length; ++c) {
-            if (!UiKit.in(mx, my, px + c * 35, py, 34, 13)) continue;
+        for (int c = 0; c < this.cats().length; ++c) {
+            if (!UiKit.in(mx, my, px + c * this.tabW(), py, this.tabW() - 1, 13)) continue;
             this.cat = c;
             this.listScroll = 0;
             UiKit.click();
@@ -555,8 +650,8 @@ extends GuiScreen {
                 this.say("\u00a7cMax 64 nodes (values included).", 0xFFFFFF);
                 return true;
             }
-            if (d.cat != 2 && d.id != 15 && this.g.used() >= SpellGraph.maxNodes(this.magic())) {
-                this.say("\u00a7cBlock limit " + SpellGraph.maxNodes(this.magic()) + " (one more every " + 8 + " Magic).", 0xFFFFFF);
+            if (d.cat != 2 && d.cat != 4 && d.id != 15 && this.g.used() >= SpellGraph.maxNodes(this.magic())) {
+                this.say("\u00a7cBlock limit " + SpellGraph.maxNodes(this.magic()) + " (one more every " + 8 + (this.domain ? " of your main stat)." : " Magic)."), 0xFFFFFF);
                 return true;
             }
             this.snapshot();
@@ -611,6 +706,10 @@ extends GuiScreen {
         for (int i = 0; i < BTN.length; ++i) {
             if (!UiKit.in(mx, my, this.btnX(i), y, this.btnW(), 16)) continue;
             UiKit.click();
+            if (this.domain) {
+                this.domainButton(BTN[i]);
+                return true;
+            }
             switch (i) {
                 case 0: {
                     String bad = this.g.check(this.magic(), Math.max(1, data.getInteger("runes")));
@@ -623,7 +722,8 @@ extends GuiScreen {
                         break;
                     }
                     SkillNet.NET.sendToServer(new SkillNet.MsgWeaveSave(this.slot, this.g.toNBT()));
-                    this.dirty[this.slot] = false;
+                    this.pendingSlot = this.slot;
+                    this.pendingAt = Minecraft.getSystemTime();
                     if (!this.pageMode) break;
                     this.pageMode = false;
                     break;
@@ -692,9 +792,85 @@ extends GuiScreen {
         return false;
     }
 
+    private void domainButton(String b) {
+        switch (b) {
+            case "Save": {
+                String bad = this.checkNow();
+                if (bad != null) {
+                    this.say("\u00a7c" + bad, 0xFFFFFF);
+                    return;
+                }
+                if (this.slot >= this.open()) {
+                    this.say("\u00a77Weave slot " + (this.slot + 1) + " is locked.", 0xFFFFFF);
+                    return;
+                }
+                SkillNet.NET.sendToServer(new SkillNet.MsgWeaveSave(100 + this.slot, this.g.toNBT()));
+                this.pendingSlot = this.slot;
+                this.pendingAt = Minecraft.getSystemTime();
+                return;
+            }
+            case "Revert": {
+                this.snapshot();
+                this.edit[this.slot] = dom.hasKey("w" + this.slot) ? SpellGraph.fromNBT(dom.getCompoundTag("w" + this.slot)) : GuiWeave.blankDomain();
+                this.g = this.edit[this.slot];
+                this.name.setText(this.g.name);
+                this.dirty[this.slot] = false;
+                this.sel = -1;
+                return;
+            }
+            case "Templates": {
+                this.templates = true;
+                return;
+            }
+            case "Clear": {
+                if (!dom.hasKey("w" + this.slot)) {
+                    this.snapshot();
+                    this.edit[this.slot] = GuiWeave.blankDomain();
+                    this.g = this.edit[this.slot];
+                    this.name.setText(this.g.name);
+                    this.sel = -1;
+                    return;
+                }
+                if (!this.escArmed) {
+                    this.escArmed = true;
+                    this.say("\u00a7eClick Clear again to delete this woven domain.", 0xFFFFFF);
+                    return;
+                }
+                this.escArmed = false;
+                SkillNet.NET.sendToServer(new SkillNet.MsgWeaveSave(100 + this.slot, new SpellGraph().toNBT()));
+                this.edit[this.slot] = GuiWeave.blankDomain();
+                this.g = this.edit[this.slot];
+                this.name.setText(this.g.name);
+                this.dirty[this.slot] = false;
+                this.sel = -1;
+                return;
+            }
+            default: {
+                this.mc.displayGuiScreen(new GuiDomain());
+            }
+        }
+    }
+
+    /** The info line of a woven domain: blocks, law points, upkeep and what it does. */
+    private String domainInfo() {
+        int max = SpellGraph.maxNodes(this.magic());
+        int w = this.g.domainPoints();
+        int b = dom.hasKey("budget") ? dom.getInteger("budget") : SpellGraph.domainBudget(this.magic());
+        float pct = (dom.hasKey("eventMana") ? dom.getInteger("eventMana") : 50) / 100.0f * (dom.hasKey("cm") ? dom.getFloat("cm") : 1.0f);
+        StringBuilder ev = new StringBuilder();
+        for (int i = 0; i < this.g.nodes.size(); ++i) {
+            SpellGraph.Node n = this.g.nodes.get(i);
+            if (n.def().cat != 0 || n.type == SpellGraph.D_EXPAND) continue;
+            ev.append(ev.length() > 0 ? ", " : "").append(n.def().name).append(" \u00a7b").append(Math.round(this.g.eventCost(i) * pct)).append("\u00a77");
+        }
+        return "Blocks " + (this.g.used() > max ? "\u00a7c" : "\u00a7f") + this.g.used() + "\u00a77/" + max + "   Law points " + (w > b ? "\u00a7c" : "\u00a7d") + w + "\u00a77/" + b
+                + "   Strength \u00a7fx" + String.format("%.2f", Math.max(0.1f, 1.0f - w / 150.0f)) + "\u00a77   Cooldown \u00a7f+" + Math.round(w * 1.5f) + "s\u00a77"
+                + (ev.length() > 0 ? "   Mana per run: " + ev : "");
+    }
+
     public void drawScreen(int mx, int my, float pt) {
         GuiWeave.drawRect((int)0, (int)0, (int)this.width, (int)this.height, (int)-535818998);
-        for (int t = 0; t < 6; ++t) {
+        for (int t = 0; t < this.slots(); ++t) {
             boolean th;
             boolean locked = t >= this.open();
             boolean cur = t == this.slot;
@@ -704,7 +880,7 @@ extends GuiScreen {
             if (cur) {
                 GuiWeave.drawRect((int)(12 + t * 30), (int)18, (int)(32 + t * 30), (int)19, (int)-7286);
             }
-            String lab = locked ? "\u00a78" + Magic.SPELL_MAGIC[t] + "M" : t + 1 + (this.dirty[t] ? "*" : "");
+            String lab = locked ? (this.domain ? "\u00a78-" : "\u00a78" + Magic.SPELL_MAGIC[t] + "M") : t + 1 + (this.dirty[t] ? "*" : "");
             this.fontRenderer.drawStringWithShadow(lab, 22 + t * 30 - this.fontRenderer.getStringWidth(lab) / 2, 9.0f, cur ? 16769930 : 9208688);
         }
         this.name.drawTextBox();
@@ -716,10 +892,21 @@ extends GuiScreen {
             lv = i + 1;
         }
         int cost = Math.max(1, Math.round((float)this.g.cost() * (1.0f - 0.05f * (float)(lv - 1))));
+        SpellGraph.Node mainN = this.g.mainShape();
+        int[] eml = data.getIntArray("eml");
+        if (mainN != null && mainN.p.length > 1 && mainN.p[1] >= 0 && mainN.p[1] < eml.length) {
+            cost = Math.max(1, Math.round((float)cost * (1.0f - 0.015f * (float)(eml[mainN.p[1]] - 1))));
+        }
+        if (data.hasKey("cm")) {
+            cost = Math.max(1, Math.round((float)cost * data.getFloat("cm")));
+        }
         String[] roman = new String[]{"I", "II", "III", "IV", "V"};
         String info = "Blocks " + (this.g.used() > max ? "\u00a7c" : "\u00a7f") + this.g.used() + "\u00a77/" + max + "   Mana \u00a7b" + cost + "\u00a77   Cooldown \u00a7f" + String.format("%.1f", Float.valueOf((float)this.g.cooldown() / 20.0f)) + "s\u00a77   Mastery \u00a76" + roman[lv - 1] + (lv < 5 ? "\u00a78 (" + mxn + "/" + Magic.MASTERY[lv] + ")" : "");
+        if (this.domain) {
+            info = this.domainInfo();
+        }
         this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", info, this.width - 16), 8.0f, 23.0f, 11577488);
-        String title = this.pageMode ? "\u00a7dSPELL BLUEPRINT" : "\u00a7lSPELL WEAVE";
+        String title = this.domain ? "\u00a7d\u00a7lDOMAIN WEAVE" : (this.pageMode ? "\u00a7dSPELL BLUEPRINT" : "\u00a7lSPELL WEAVE");
         this.fontRenderer.drawStringWithShadow(title, this.width - 8 - this.fontRenderer.getStringWidth(title), 9.0f, 16769930);
         UiKit.inset(this.cl() - 1, this.ct() - 1, this.cw() + 2, this.ch() + 2, -15987958);
         this.scissor(this.cl(), this.ct(), this.cw(), this.ch());
@@ -761,33 +948,58 @@ extends GuiScreen {
         }
         GlStateManager.popMatrix();
         GL11.glDisable((int)3089);
-        if (this.g.nodes.isEmpty()) {
+        if (this.domain && this.g.nodes.size() <= 1) {
+            String h = "Click the Shell, then add Rules, or an event (Events) wired to actions.";
+            this.fontRenderer.drawString(h, this.cl() + this.cw() / 2 - this.fontRenderer.getStringWidth(h) / 2, this.ct() + this.ch() - 14, 8022608);
+        } else if (this.g.nodes.isEmpty()) {
             String h = "Add an On Cast event (Events list), then a Cast Shape (Actions), and wire them.";
             this.fontRenderer.drawString(h, this.cl() + this.cw() / 2 - this.fontRenderer.getStringWidth(h) / 2, this.ct() + this.ch() / 2, 8022608);
         }
         this.drawRight(mx, my);
         int by = this.height - 22;
+        if (this.pendingSlot >= 0 && Minecraft.getSystemTime() - this.pendingAt > 3000L) {
+            this.say("\u00a7cNot saved: see chat for the reason.", 0xFFFFFF);
+            this.pendingSlot = -1;
+        }
+        boolean waiting = this.pendingSlot == this.slot;
         for (int i = 0; i < BTN.length; ++i) {
             boolean h = UiKit.in(mx, my, this.btnX(i), by, this.btnW(), 16);
-            boolean on = i != 0 || this.dirty[this.slot];
-            UiKit.button(this.fontRenderer, this.btnX(i), by, this.btnW(), 16, UiKit.fit(this.fontRenderer, "", i == 0 && !this.dirty[this.slot] ? "Saved" : BTN[i], this.btnW() - 4), on, h ? 1.0f : 0.0f, i == 0 ? 8374330 : (i == BTN.length - 1 ? 0xE05050 : (i == 3 ? 11563263 : 14725184)));
+            boolean on = i != 0 || this.dirty[this.slot] && !waiting;
+            String lbl = i == 0 ? (waiting ? "Saving.." : (this.dirty[this.slot] ? BTN[0] : "Saved")) : BTN[i];
+            UiKit.button(this.fontRenderer, this.btnX(i), by, this.btnW(), 16, UiKit.fit(this.fontRenderer, "", lbl, this.btnW() - 4), on, h ? 1.0f : 0.0f, i == 0 ? 8374330 : (i == BTN.length - 1 ? 0xE05050 : (i == 3 ? 11563263 : 14725184)));
         }
-        int tx = this.btnX(BTN.length) + 4;
-        String bad = this.g.check(this.magic(), Math.max(1, data.getInteger("runes")));
+        String bad = this.checkNow();
         String line = Minecraft.getSystemTime() < this.msgUntil ? this.msg : (bad != null ? "\u00a7c" + bad : "\u00a78Drag pins to wire. Right-click: delete. Wheel: zoom. Ctrl+Z: undo.");
-        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", line, this.width - tx - 6), tx, by + 4, this.msgColor);
+        // its own line just above the buttons, full width
+        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", line, this.width - 12), 6.0f, by - 10, this.msgColor);
         if (this.templates) {
-            int tx2 = this.width / 2 - 70;
-            int ty = this.height / 2 - SpellGraph.TEMPLATE.length * 7 - 8;
-            UiKit.panel(tx2, ty, 140, 22 + SpellGraph.TEMPLATE.length * 14);
-            this.fontRenderer.drawStringWithShadow("Templates", tx2 + 8, ty + 6, 16769930);
-            for (int i = 0; i < SpellGraph.TEMPLATE.length; ++i) {
-                boolean h = UiKit.in(mx, my, tx2 + 4, ty + 18 + i * 14, 132, 13);
-                UiKit.button(this.fontRenderer, tx2 + 4, ty + 18 + i * 14, 132, 13, SpellGraph.TEMPLATE[i], true, h ? 1.0f : 0.0f, 11563263);
+            String[] names = this.tplNames();
+            int rows = (names.length + 1) / 2;
+            int tx2 = this.width / 2 - 140;
+            int ty = this.tplY(0) - 18;
+            UiKit.panel(tx2, ty, 280, 22 + rows * 14);
+            this.fontRenderer.drawStringWithShadow(this.domain ? "Domain templates (the five laws, then new ideas)" : "Templates", tx2 + 8, ty + 6, 16769930);
+            for (int i = 0; i < names.length; ++i) {
+                boolean h = UiKit.in(mx, my, this.tplX(i), this.tplY(i), 132, 13);
+                UiKit.button(this.fontRenderer, this.tplX(i), this.tplY(i), 132, 13, UiKit.fit(this.fontRenderer, "", names[i], 128), true, h ? 1.0f : 0.0f, 11563263);
             }
         }
         super.drawScreen(mx, my, pt);
         this.tooltips(mx, my, hoverNode);
+    }
+
+    /** Template buttons in two columns, so the list fits a 240-high screen. */
+    private int tplX(int i) {
+        return this.width / 2 - 136 + i % 2 * 136;
+    }
+
+    private String[] tplNames() {
+        return this.domain ? DomainTemplates.NAME : SpellGraph.TEMPLATE;
+    }
+
+    private int tplY(int i) {
+        int rows = (this.tplNames().length + 1) / 2;
+        return Math.max(20, this.height / 2 - rows * 7 - 8 + 18) + i / 2 * 14;
     }
 
     private void tooltips(int mx, int my, int hoverNode) {
@@ -834,12 +1046,14 @@ extends GuiScreen {
         int px = this.px();
         int py = 38;
         UiKit.inset(px - 2, py - 2, 144, this.height - 34 - 22 - 8, -15987958);
-        for (int c = 0; c < SpellGraph.CAT.length; ++c) {
+        int tw = this.tabW();
+        for (int c = 0; c < this.cats().length; ++c) {
             boolean cur = c == this.cat;
-            this.drawGradientRect(px + c * 35, py, px + c * 35 + 34, py + 13, cur ? UiKit.blend(0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[c]), 0xFF000000 | SpellGraph.CAT_RGB[c], 0.4f) : -14541803, cur ? 0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[c]) : -15462131);
-            UiKit.rect(px + c * 35, py + (cur ? 11 : 12), px + c * 35 + 34, py + 13, 0xFF000000 | SpellGraph.CAT_RGB[c]);
+            this.drawGradientRect(px + c * tw, py, px + c * tw + tw - 1, py + 13, cur ? UiKit.blend(0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[c]), 0xFF000000 | SpellGraph.CAT_RGB[c], 0.4f) : -14541803, cur ? 0xFF000000 | GuiWeave.darker(SpellGraph.CAT_RGB[c]) : -15462131);
+            UiKit.rect(px + c * tw, py + (cur ? 11 : 12), px + c * tw + tw - 1, py + 13, 0xFF000000 | SpellGraph.CAT_RGB[c]);
             String s = SpellGraph.CAT[c];
-            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", s, 32), px + c * 35 + 17 - Math.min(32, this.fontRenderer.getStringWidth(s)) / 2, py + 3, cur ? 0xFFFFFF : 9208688);
+            int fit = Math.min(tw - 3, this.fontRenderer.getStringWidth(s));
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", s, tw - 3), px + c * tw + tw / 2 - fit / 2, py + 3, cur ? 0xFFFFFF : 9208688);
         }
         List<SpellGraph.Def> l = this.catList();
         int rows = this.listRows();

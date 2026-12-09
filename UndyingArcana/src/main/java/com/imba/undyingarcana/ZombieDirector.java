@@ -236,7 +236,7 @@ public final class ZombieDirector {
             for (EntityPlayer o : w.playerEntities) {
                 o.sendMessage(new TextComponentString("\u00a74\u00a7l" + name + " \u00a7chas come for " + p.getName() + "!"));
             }
-            Fx.at(w, 6, 9, wl.posX, wl.posY, wl.posZ, 2.5);
+            Fx.at(w, Fx.v(6, 2), 9, wl.posX, wl.posY, wl.posZ, 2.5);
             Fx.sound(w, wl.posX, wl.posY, wl.posZ, "minecraft:entity.wither.spawn", 1.0f, 0.6f);
             return true;
         }

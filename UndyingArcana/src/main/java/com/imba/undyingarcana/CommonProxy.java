@@ -48,6 +48,9 @@ public class CommonProxy {
     public void onMartial(String json) {
     }
 
+    public void onForm(int entity, int form, int mat) {
+    }
+
     public void onEcon(SkillNet.MsgEcon msg) {
     }
 

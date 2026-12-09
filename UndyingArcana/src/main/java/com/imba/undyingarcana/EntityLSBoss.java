@@ -79,6 +79,8 @@ extends EntityMob {
     private final List<Telegraph> telegraphs = new ArrayList<Telegraph>();
     protected static final int NONE = -1;
     protected int phase = 1;
+    /** The phase the clients last saw a phase-change moment for (0 until the first tick). */
+    private int fxPhase;
     protected int move = -1;
     protected int moveT;
     protected int gap = 40;
@@ -128,6 +130,15 @@ extends EntityMob {
         return Math.max(1, ((Byte)this.dataManager.get(ANIM_DUR)).byteValue());
     }
 
+    /** Stun after losing a domain clash (+25% damage taken is handled by SpellDomains). */
+    public void domainBroken(int ticks) {
+        this.stunnedTicks = Math.max(this.stunnedTicks, ticks);
+        this.dataManager.set(STUN_SYNC, (byte)Math.min(120, this.stunnedTicks));
+        this.telegraphs.clear();
+        this.playAnim(5, ticks);
+        this.announce("\u2726 " + this.getName() + "'s domain is SHATTERED! (3s stun, +25% dmg)", TextFormatting.GOLD);
+    }
+
     public boolean isStunned() {
         return this.stunnedTicks > 0;
     }
@@ -147,8 +158,8 @@ extends EntityMob {
             this.playAnim(5, 60);
             this.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 60, 5));
             this.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 60, 1));
-            Fx.at(this.world, 3, 12, this.posX, this.posY + (double)this.height * 0.5, this.posZ, 3.0);
-            Fx.at(this.world, 2, 12, this.posX, this.posY + 0.2, this.posZ, 5.0);
+            Fx.at(this.world, Fx.v(3, 1), 12, this.posX, this.posY + (double)this.height * 0.5, this.posZ, 3.0);
+            Fx.at(this.world, Fx.v(2, 1), 12, this.posX, this.posY + 0.2, this.posZ, 5.0);
             this.sound(SoundEvents.ENTITY_WITHER_BREAK_BLOCK, 1.5f, 0.9f);
             this.announce("\u2726 " + this.getName() + "'s posture is BROKEN! (3s stun, +45% dmg)", TextFormatting.GOLD);
         } else {
@@ -253,6 +264,12 @@ extends EntityMob {
         super.updateAITasks();
         this.scaleOnce();
         ++this.age;
+        if (this.fxPhase == 0) {
+            this.fxPhase = this.phase;
+        } else if (this.phase > this.fxPhase) {
+            this.fxPhase = this.phase;
+            Fx.sendFar(this.world, Fx.CINE, this.fxElement(), this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, this.height, 4.0, 30, -1, 96.0);
+        }
         if (!this.later.isEmpty()) {
             snap = new ArrayList<Telegraph>(this.later);
             this.later.clear();
@@ -302,6 +319,7 @@ extends EntityMob {
                 this.telegraphs.add(tg);
             }
         }
+        SpellDomains.bossTick(this);
         if ((target = this.getAttackTarget()) != null && target.isEntityAlive()) {
             this.abilities(target);
         }
@@ -325,6 +343,21 @@ extends EntityMob {
 
     public boolean isNonBoss() {
         return false;
+    }
+
+    /** The element of this boss's big moments (phase change, death). */
+    int fxElement() {
+        switch (this.bossId()) {
+            case "frost_lich": return Fx.ICE;
+            case "infernal_brute": return Fx.FIRE;
+            case "mirror_lich": return Fx.ARCANE;
+            case "plague_mother": return Fx.POISON;
+            case "thunder_warden": return Fx.LIGHTNING_E;
+            case "undying_king": return Fx.NECRO;
+            case "void_stalker": return Fx.SHADOW;
+            case "bone_colossus": return Fx.EARTH;
+            default: return Fx.BLOOD;
+        }
     }
 
     public boolean isLesser() {
@@ -583,6 +616,9 @@ extends EntityMob {
 
     public void onDeath(DamageSource cause) {
         super.onDeath(cause);
+        if (!this.world.isRemote) {
+            Fx.sendFar(this.world, Fx.CINE, this.fxElement(), this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, this.height * (this.isLesser() ? 0.6 : 1.0), 5.0, this.isLesser() ? 30 : 60, -1, 128.0);
+        }
         if (!this.world.isRemote && !this.isLesser()) {
             String who = cause.getTrueSource() instanceof EntityPlayer ? cause.getTrueSource().getName() : "The survivors";
             for (EntityPlayer p : this.world.playerEntities) {

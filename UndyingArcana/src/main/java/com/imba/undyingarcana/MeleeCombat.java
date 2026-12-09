@@ -76,7 +76,7 @@ public final class MeleeCombat {
         State s = MeleeCombat.st(p);
         s.stance = s.stance == 0 ? 1 : 0;
         boolean brk = s.stance == 1;
-        Fx.at(p.world, 2, brk ? 5 : 11, p.posX, p.posY + 0.9, p.posZ, 1.5);
+        Fx.at(p.world, Fx.v(2, 2), brk ? 5 : 11, p.posX, p.posY + 0.9, p.posZ, 1.5);
         Fx.sound(p, "minecraft:item.armor.equip_iron", 0.9f, brk ? 0.72f : 1.45f);
         p.sendStatusMessage(new TextComponentString(brk ? "\u00a76\u2694 BREAKER STANCE \u00a77(+Armor Pierce, +Boss Posture)" : "\u00a7b\u2726 AGILE STANCE \u00a77(-Dodge Cost, +Combo Window & Stamina)"), true);
         Power.sync(p, true);
@@ -97,7 +97,13 @@ public final class MeleeCombat {
     @SubscribeEvent
     public static void onDeathCleanup(LivingDeathEvent e) {
         if (!e.getEntityLiving().world.isRemote && e.getEntityLiving() instanceof EntityPlayer) {
-            STATES.remove(e.getEntityLiving().getUniqueID());
+            State old = STATES.remove(e.getEntityLiving().getUniqueID());
+            if (old != null && old.stance != 0) {
+                // the chosen stance survives death; the combo does not
+                State keep = new State();
+                keep.stance = old.stance;
+                STATES.put(e.getEntityLiving().getUniqueID(), keep);
+            }
         }
     }
 
@@ -134,11 +140,14 @@ public final class MeleeCombat {
     public static void onMeleeHurt(LivingHurtEvent e) {
         boolean plunge;
         boolean dodgeStrike;
-        if (inProc || e.getAmount() <= 0.0f) {
+        if (inProc || Martial.innerHit() || e.getAmount() <= 0.0f) {
             return;
         }
         EntityLivingBase target = e.getEntityLiving();
         if (target.world.isRemote || !Stats.on(target.world) || !SkillShapes.isTarget(target)) {
+            return;
+        }
+        if (e.getSource().getTrueSource() instanceof EntityPlayer && Forms.form((EntityPlayer)e.getSource().getTrueSource()) >= 0) {
             return;
         }
         DamageSource ds = e.getSource();
@@ -277,7 +286,7 @@ public final class MeleeCombat {
                         if (el >= 0) {
                             SkillStatus.applyElement(p, h, el, waveDmg);
                         }
-                        Fx.at(p.world, 10, waveFx, h.posX, h.posY + (double)h.height * 0.5, h.posZ, 1.0);
+                        Fx.at(p.world, Fx.v(10, 1), waveFx, h.posX, h.posY + (double)h.height * 0.5, h.posZ, 1.0);
                     }
                 });
             });
@@ -324,7 +333,7 @@ public final class MeleeCombat {
         Fx.swing(p, EnumHand.MAIN_HAND);
         EntityLivingBase execTarget = target;
         int[] stats = Stats.stats(p);
-        float execDmg = boss ? Math.max(22.0f, 18.0f + 0.85f * (float)(stats[3] + stats[2])) : Math.max(execTarget.getHealth() + 10.0f, 30.0f);
+        float execDmg = boss ? Math.max(22.0f, 18.0f + 0.85f * (float)(stats[3] + stats[2])) : MeleeCombat.execDamage(execTarget);
         MeleeCombat.runProc(() -> {
             execTarget.hurtResistantTime = 0;
             execTarget.attackEntityFrom(DamageSource.causePlayerDamage((EntityPlayer)p).setDamageBypassesArmor(), execDmg);
@@ -332,13 +341,22 @@ public final class MeleeCombat {
         Power.addFocus(p, 25.0f);
         p.heal(p.getMaxHealth() * 0.15f);
         Fx.send(p.world, 1, 9, execTarget.posX, execTarget.posY + (double)execTarget.height * 0.6, execTarget.posZ, dir.x, 0.0, dir.z, 2.4, 0.0, 9, -1);
-        Fx.at(p.world, 23, 12, execTarget.posX, execTarget.posY + (double)execTarget.height * 0.6, execTarget.posZ, 1.8);
+        Fx.at(p.world, Fx.v(23, 1), 12, execTarget.posX, execTarget.posY + (double)execTarget.height * 0.6, execTarget.posZ, 1.8);
         Fx.at(p.world, 50, 12, p.posX, p.posY + 1.0, p.posZ, 0.5);
         Fx.shake(p.world, p.posX, p.posY, p.posZ, 10.0, 1.1f, 5);
         Fx.sound(p, "minecraft:entity.wither.break_block", 0.9f, 1.25f);
         Fx.sound(p, "minecraft:entity.player.attack.crit", 1.1f, 0.7f);
         p.sendStatusMessage(new TextComponentString("\u00a7c\u2726 EXECUTION! \u00a77(+25 Stamina, +15% HP)"), true);
         Power.sync(p, true);
+    }
+
+    /** Small mobs die outright; big ones (bosses, warlords, elites with 100+ max health) take a heavy blow instead. */
+    static float execDamage(EntityLivingBase t) {
+        float kill = Math.max(t.getHealth() + 10.0f, 30.0f);
+        if (t.isNonBoss() && t.getMaxHealth() < 100.0f) {
+            return kill;
+        }
+        return Math.min(kill, 30.0f + 0.08f * t.getMaxHealth());
     }
 
     public static boolean canExecute(EntityLivingBase t, State s, long now) {
@@ -377,6 +395,11 @@ public final class MeleeCombat {
             return Fx.elementOf(elName);
         }
         return 0;
+    }
+
+    /** True while MeleeCombat deals its own extra hits (plunge, follow-ups): Martial must not count them as punches. */
+    static boolean procActive() {
+        return inProc;
     }
 
     static void runProc(Runnable r) {

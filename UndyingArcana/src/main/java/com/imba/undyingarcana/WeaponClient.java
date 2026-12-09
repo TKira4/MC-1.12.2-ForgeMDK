@@ -76,6 +76,10 @@ public class WeaponClient {
             return;
         }
         int a = arch(p);
+        if (Forms.form(p) == Forms.BLAZE) {
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(35, 2, ""));
+            return;
+        }
         if (a == WeaponKit.CASTER) {
             cast(p);
             return;

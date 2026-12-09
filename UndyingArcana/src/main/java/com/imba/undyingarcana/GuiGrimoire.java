@@ -104,7 +104,9 @@ extends GuiScreen {
         return -1;
     }
 
-    protected void mouseClicked(int mx, int my, int button) throws IOException {
+    protected void mouseClicked(int rawX, int rawY, int button) throws IOException {
+        int mx = this.unscaleX(rawX);
+        int my = this.unscaleY(rawY);
         super.mouseClicked(mx, my, button);
         if (button != 0 || this.a.openT(0.28f) < 1.0f) {
             return;
@@ -181,7 +183,35 @@ extends GuiScreen {
         }
     }
 
+    /** The panel is 296 tall: on short screens (240 at GUI scale 3) draw it scaled down around the screen centre. */
+    private float fitScale() {
+        return Math.min(1.0f, (float)(this.height - 8) / 296.0f);
+    }
+
+    private int unscaleX(int mx) {
+        float k = this.fitScale();
+        return Math.round(this.width / 2.0f + (mx - this.width / 2.0f) / k);
+    }
+
+    private int unscaleY(int my) {
+        float k = this.fitScale();
+        return Math.round(this.height / 2.0f + (my - this.height / 2.0f) / k);
+    }
+
     public void drawScreen(int mx, int my, float pt) {
+        float k = this.fitScale();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(this.width / 2.0f, this.height / 2.0f, 0.0f);
+        GlStateManager.scale(k, k, 1.0f);
+        GlStateManager.translate(-this.width / 2.0f, -this.height / 2.0f, 0.0f);
+        try {
+            this.drawScaled(this.unscaleX(mx), this.unscaleY(my), pt);
+        } finally {
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void drawScaled(int mx, int my, float pt) {
         int ry;
         int t;
         String chLbl;
@@ -190,7 +220,7 @@ extends GuiScreen {
         SkillNet.MsgPower d = PowerHud.data;
         float open = UiKit.easeOutCubic(this.a.openT(0.22f));
         int dim = Math.round(144.0f * open);
-        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         UiKit.beginOpen(this.a, this.x0 + 180, this.y0 + 148);
         UiKit.panel(this.x0, this.y0, 360, 296);
         float tm = this.a.time();
@@ -323,7 +353,9 @@ extends GuiScreen {
             }
             int tx2 = rx + 36;
             int tw = rw - 116 - (engOk ? 22 : 0);
-            this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", t + 1 + ". " + g.name, tw), tx2, ry + 4, col);
+            String ultTag = g.maxRings() >= 10 ? (GuiGrimoire.ultOk(t) ? "\u00a7b\u00a7lULT" : "\u00a7c\u00a7lULT LOCKED") : "";
+            int nameW = ultTag.isEmpty() ? tw : tw - this.fontRenderer.getStringWidth(ultTag) - 4;
+            this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", t + 1 + ". " + g.name, nameW), tx2, ry + 4, col);
             String l2 = "\u00a7b" + cost + "\u00a73 mp \u00a77" + String.format("%.1f", Float.valueOf((float)g.cooldown() / 20.0f)) + "s \u00a76" + roman[lv - 1];
             this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", l2, tw), tx2, ry + 18, 0xFFFFFF);
             int mr = g.maxRings();
@@ -334,9 +366,8 @@ extends GuiScreen {
                 ++k;
                 px += 5;
             }
-            if (mr >= 10) {
-                String tag = GuiGrimoire.ultOk(t) ? "\u00a7b\u00a7lULT" : "\u00a7c\u00a7lULT LOCKED";
-                this.fontRenderer.drawStringWithShadow(tag, tx2 + tw - this.fontRenderer.getStringWidth(tag), ry + 4, 0xFFFFFF);
+            if (!ultTag.isEmpty()) {
+                this.fontRenderer.drawStringWithShadow(ultTag, tx2 + tw - this.fontRenderer.getStringWidth(ultTag), ry + 4, 0xFFFFFF);
             }
             boolean he = UiKit.in(mx, my, rx + rw - 76, ry + 9, 34, 14);
             boolean hp = UiKit.in(mx, my, rx + rw - 40, ry + 9, 36, 14);

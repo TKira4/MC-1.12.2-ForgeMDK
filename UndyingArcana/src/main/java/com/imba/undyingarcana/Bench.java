@@ -184,7 +184,7 @@ public final class Bench {
         if (!p.inventory.addItemStackToInventory(out = Jewelry.jewel(j))) {
             p.dropItem(out, false);
         }
-        Fx.at(p.world, 23, 8, p.posX, p.posY + 1.0, p.posZ, 0.8);
+        Fx.at(p.world, Fx.v(23, 3), 8, p.posX, p.posY + 1.0, p.posZ, 0.8);
         Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:block.anvil.use", 0.6f, 1.6f);
         Bench.msg(p, "\u00a7dCut: " + Jewelry.jewelLine(j));
     }
@@ -320,7 +320,7 @@ public final class Bench {
         if (!p.inventory.addItemStackToInventory(out)) {
             p.dropItem(out, false);
         }
-        Fx.at(p.world, 23, 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
+        Fx.at(p.world, Fx.v(23, 2), 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
         Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:block.enchantment_table.use", 0.8f, 1.4f);
         Bench.msg(p, "\u00a7dFused: " + Jewelry.jewelLine(j));
     }

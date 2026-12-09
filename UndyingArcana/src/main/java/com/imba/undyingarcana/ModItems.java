@@ -296,6 +296,7 @@ public final class ModItems {
         SurvivalItems.register(ALL);
         Relics.register(ALL);
         Martial.register(ALL);
+        Forms.register(ALL);
         BOSS_COMPASS = new ItemBossCompass();
         BOSS_COMPASS.setRegistryName("undyingarcana", "boss_compass");
         BOSS_COMPASS.setUnlocalizedName("undyingarcana.boss_compass");

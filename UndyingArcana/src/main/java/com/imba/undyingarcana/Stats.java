@@ -67,7 +67,7 @@ public final class Stats {
     private static final UUID TOUGH_ID = UUID.fromString("e4b9d0c3-2a71-4e58-8f16-7c3a5d9b0e24");
     private static final UUID LUCK_ID = UUID.fromString("5f0a8c6e-9d23-4b17-a4e5-0c8b2f7d1e36");
     private static final Set<UUID> DIRTY = new HashSet<UUID>();
-    private static final String[] STAT_KEY = new String[7];
+    private static final String[] STAT_KEY = new String[Builds.COUNT];
 
     private Stats() {
     }
@@ -101,7 +101,7 @@ public final class Stats {
 
     public static int[] stats(EntityPlayer p) {
         NBTTagCompound d = Stats.data(p);
-        int[] s = new int[7];
+        int[] s = new int[Builds.COUNT];
         for (int i = 0; i < s.length; ++i) {
             s[i] = d.getInteger(STAT_KEY[i]);
         }
@@ -169,13 +169,14 @@ public final class Stats {
             String k = in.isRanged() ? "za_lv_arc" : (in.isWand() ? "za_lv_mag" : "za_lv_atk");
             return Math.max(1, d.getInteger(k));
         }
-        return Builds.skillLevel(Stats.stats(p)[in.isWand() ? 1 : ("fist".equals(in.family) ? 2 : 3)]);
+        return Builds.skillLevel(Stats.stats(p)[in.type.startsWith("form_") ? 7 : (in.isWand() ? 1 : ("fist".equals(in.family) ? 2 : 3))]);
     }
 
     public static void skillBonus(SkillCtx c) {
         Signatures.onSkill(c);
         Gear.onSkill(c);
         Power.onSkill(c);
+        Forms.onSkill(c);
     }
 
     public static boolean imbues(EntityPlayer p) {
@@ -235,7 +236,7 @@ public final class Stats {
         NBTTagCompound d = Stats.data(p);
         if (op == 2) {
             int spent = 0;
-            for (int i = 0; i < 7; ++i) {
+            for (int i = 0; i < Builds.COUNT; ++i) {
                 spent += d.getInteger("s" + i);
             }
             if (spent <= 0) {
@@ -253,12 +254,12 @@ public final class Stats {
                     return;
                 }
             }
-            for (int i = 0; i < 7; ++i) {
+            for (int i = 0; i < Builds.COUNT; ++i) {
                 d.setInteger("s" + i, 0);
             }
             p.sendMessage(new TextComponentString("\u00a7dYour stat points are free to spend again."));
             Fx.at(p.world, 18, 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
-        } else if (stat >= 0 && stat < 7) {
+        } else if (stat >= 0 && stat < Builds.COUNT) {
             int n = Math.max(1, Math.min(10, amount));
             if (op == 0) {
                 if ((n = Math.max(0, Math.min(n, Stats.unspent(p)))) > 0) {
@@ -526,6 +527,9 @@ public final class Stats {
             return;
         }
         EntityPlayer p = (EntityPlayer)src;
+        if (Forms.form(p) >= 0) {
+            return;
+        }
         int[] st = Stats.stats(p);
         float m = Pierce.isMagic(s) ? 1.0f + 0.006f * (float)st[1] : (s.getImmediateSource() == p && Martial.isPassiveBareHand(p.getHeldItemMainhand()) ? 1.0f + 0.02f * (float)st[2] : (s.getImmediateSource() == p && Martial.isMartial(p.getHeldItemMainhand()) ? 1.0f + 0.007f * (float)st[2] : 1.0f + 0.006f * (float)st[3] + (s.getImmediateSource() == p ? 0.003f * (float)st[2] : 0.0f)));
         e.setAmount(e.getAmount() * m);
@@ -563,8 +567,8 @@ public final class Stats {
                 int b = Stats.build(p);
                 sender.sendMessage(new TextComponentString(String.format("\u00a76%s: level %d (%d/%d XP), %s%s\u00a77, unspent %d", p.getName(), Stats.level(p), Stats.xp(p), Builds.need(Stats.level(p)), Builds.COLOR[b], Builds.NAME[b], Stats.unspent(p))));
                 StringBuilder sb = new StringBuilder("\u00a77");
-                for (int i = 0; i < 7; ++i) {
-                    sb.append(Builds.STAT[i]).append(' ').append(s[i]).append(i < 6 ? ", " : "");
+                for (int i = 0; i < Builds.COUNT; ++i) {
+                    sb.append(Builds.STAT[i]).append(' ').append(s[i]).append(i < Builds.COUNT - 1 ? ", " : "");
                 }
                 sender.sendMessage(new TextComponentString(sb + (Stats.on(p.world) ? "" : " \u00a78(system off: /gamerule uaBuilds true)")));
                 return;
@@ -587,7 +591,7 @@ public final class Stats {
                 case "reset": {
                     d.setInteger("lvl", 1);
                     d.setInteger("xp", 0);
-                    for (int i = 0; i < 7; ++i) {
+                    for (int i = 0; i < Builds.COUNT; ++i) {
                         d.setInteger("s" + i, 0);
                     }
                     break;

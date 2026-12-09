@@ -395,6 +395,11 @@ final class SpellSelfTest {
         for (int i = 0; i < 3; ++i) {
             near.add(zombie(r, cp, 4.5, -1.5 + 1.5 * i));
         }
+        // clear any other mob near the spot (world animals, leftovers of other checks): the spread picks the nearest
+        for (EntityLivingBase o : r.w.getEntitiesWithinAABB(EntityLivingBase.class, dead.getEntityBoundingBox().grow(8.0),
+                o -> !(o instanceof net.minecraft.entity.player.EntityPlayer) && o != dead && !near.contains(o))) {
+            o.setDead();
+        }
         dead.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 0));
         boolean undeadPoison = dead.isPotionActive(MobEffects.POISON);
         dead.setHealth(1.0f);

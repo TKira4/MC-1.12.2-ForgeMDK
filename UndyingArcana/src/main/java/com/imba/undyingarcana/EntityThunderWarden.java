@@ -69,7 +69,7 @@ extends EntityLSBoss {
         Entity src;
         if (this.age < this.invulnUntil && source != DamageSource.OUT_OF_WORLD) {
             if (!this.world.isRemote && amount > 0.0f && this.ticksExisted % 4 == 0) {
-                Fx.at(this.world, 23, 3, this.posX, this.posY + 2.0, this.posZ, 1.4);
+                Fx.at(this.world, Fx.v(23, 3), 3, this.posX, this.posY + 2.0, this.posZ, 1.4);
             }
             return false;
         }
@@ -218,7 +218,7 @@ extends EntityLSBoss {
             this.mark = this.getPositionVector();
             this.fx(2, 3, this.mark.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 9.0, 0.0, 12);
             this.fx(32, 3, this.mark.addVector(0.0, 0.05, 0.0), this.facing(), 4.0, 0.0, 24);
-            Fx.at(this.world, 3, 3, this.posX, this.posY + 0.5, this.posZ, 2.5);
+            Fx.at(this.world, Fx.v(3, 1), 3, this.posX, this.posY + 0.5, this.posZ, 2.5);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 16.0, 1.0f, 8);
             this.snd("minecraft:entity.irongolem.attack", 2.0f, 0.5f);
             this.snd("minecraft:entity.lightning.thunder", 0.8f, 1.6f);
@@ -293,7 +293,7 @@ extends EntityLSBoss {
         hit.add(p.getEntityId());
         Vec3d to = new Vec3d(p.posX, p.posY + 1.0, p.posZ);
         this.fx(15, 3, from, to, 1.1, 0.0, 5);
-        Fx.at(this.world, 10, 3, to.x, to.y, to.z, 1.2);
+        Fx.at(this.world, Fx.v(10, 1), 3, to.x, to.y, to.z, 1.2);
         Fx.sound(this.world, to.x, to.y, to.z, "minecraft:entity.lightning.impact", 1.2f, 1.2f);
         EntityPlayer target = p;
         this.strike(q -> q == target, mult, 0.2, 0.25, false);
@@ -326,7 +326,7 @@ extends EntityLSBoss {
             this.reflectUntil = this.age + 100;
             this.shieldReady = this.age + 300;
             Fx.send(this.world, 34, 3, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 2.4, 0.0, 100, this.getEntityId());
-            Fx.at(this.world, 3, 3, this.posX, this.posY + 1.5, this.posZ, 2.0);
+            Fx.at(this.world, Fx.v(3, 4), 3, this.posX, this.posY + 1.5, this.posZ, 2.0);
             this.snd("minecraft:entity.lightning.thunder", 1.5f, 1.5f);
             this.announce("The Thunder Warden crackles with a storm shield! Stop hitting it!", TextFormatting.AQUA);
         }
@@ -362,7 +362,7 @@ extends EntityLSBoss {
                 this.fx(4, 3, from, to, 1.2, 0.0, 8);
                 this.fx(15, 3, from, to, 1.0, 0.0, 5);
                 Vec3d tip = this.ground(to.x, this.posY, to.z);
-                Fx.at(this.world, 5, 3, tip.x, tip.y + 0.3, tip.z, 1.3);
+                Fx.at(this.world, Fx.v(5, 2), 3, tip.x, tip.y + 0.3, tip.z, 1.3);
                 Vec3d d = dir;
                 this.strike(p -> EntityThunderWarden.nearLine(p, base, d, 18.0, 1.4), 1.0f, 1.0, 0.3, true);
             }
@@ -425,7 +425,7 @@ extends EntityLSBoss {
             return;
         }
         if (this.moveT == 21) {
-            Fx.at(this.world, 10, 3, this.posX, this.posY + 1.0, this.posZ, 1.6);
+            Fx.at(this.world, Fx.v(10, 3), 3, this.posX, this.posY + 1.0, this.posZ, 1.6);
             this.motionZ = 0.0;
             this.motionX = 0.0;
         }
@@ -445,7 +445,7 @@ extends EntityLSBoss {
             this.playAnim(4, 10);
             Vec3d c = this.getPositionVector();
             this.fx(12, 3, c.addVector(0.0, 0.08, 0.0), Vec3d.ZERO, 10.0, 0.0, 100);
-            Fx.at(this.world, 3, 3, c.x, c.y + 0.5, c.z, 2.0);
+            Fx.at(this.world, Fx.v(3, 2), 3, c.x, c.y + 0.5, c.z, 2.0);
             this.announce("Static Field! Keep moving!", TextFormatting.AQUA);
             HashMap<Integer, Vec3d> last = new HashMap<Integer, Vec3d>();
             for (int k = 1; k <= 10; ++k) {
@@ -477,7 +477,7 @@ extends EntityLSBoss {
     private void tempest(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(10, 48);
-            Fx.send(this.world, 6, 3, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 10.0, 1.0, 40, -1);
+            Fx.send(this.world, Fx.v(6, 1), 3, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 10.0, 1.0, 40, -1);
             this.snd("minecraft:entity.lightning.thunder", 1.6f, 0.7f);
             this.announce("The Thunder Warden calls the Tempest!", TextFormatting.AQUA);
         }
@@ -518,7 +518,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 42) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 3, this.posX, this.posY + 1.0, this.posZ, 6.0);
+            Fx.at(this.world, Fx.v(3, 1), 3, this.posX, this.posY + 1.0, this.posZ, 6.0);
             this.fx(2, 3, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             for (int i = 0; i < 6; ++i) {
                 double a = (double)i * Math.PI / 3.0;

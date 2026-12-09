@@ -259,7 +259,7 @@ extends EntityLSBoss {
             Vec3d g = this.ground(this.posX + f.x * 3.0, this.posY, this.posZ + f.z * 3.0);
             this.fx(32, 12, new Vec3d(this.posX, g.y + 0.05, this.posZ).add(f.scale(1.0)), f, 9.0, 0.0, 30);
             this.fx(16, 4, g, f, 2.4, 0.0, 10);
-            Fx.at(this.world, 5, 12, g.x, g.y + 0.3, g.z, 2.2);
+            Fx.at(this.world, Fx.v(5, 4), 12, g.x, g.y + 0.3, g.z, 2.2);
             Fx.shake(this.world, g.x, g.y, g.z, 14.0, 0.9f, 8);
             this.snd("minecraft:entity.generic.explode", 1.4f, 0.6f);
             this.strike(p -> p.getDistance(g.x, g.y, g.z) < 3.0 || EntityUndyingKing.nearLine(p, this.getPositionVector(), f, 9.0, 1.0), 1.15f, 0.4, 0.6, true);
@@ -304,7 +304,7 @@ extends EntityLSBoss {
             return;
         }
         if (this.moveT == 23) {
-            Fx.at(this.world, 10, 9, this.posX, this.posY + 1.0, this.posZ, 1.6);
+            Fx.at(this.world, Fx.v(10, 3), 9, this.posX, this.posY + 1.0, this.posZ, 1.6);
             this.motionZ = 0.0;
             this.motionX = 0.0;
         }
@@ -317,7 +317,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(10, 22);
             this.snd("minecraft:block.end_portal.spawn", 0.8f, 1.6f);
-            Fx.send(this.world, 6, 12, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.8, 16, -1);
+            Fx.send(this.world, Fx.v(6, 3), 12, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.8, 16, -1);
         }
         if (this.moveT == 12) {
             ArrayList<Vec3d> spots = new ArrayList<Vec3d>();
@@ -341,7 +341,7 @@ extends EntityLSBoss {
                 Vec3d f = new Vec3d(this.rand.nextDouble() - 0.5, 0.0, this.rand.nextDouble() - 0.5);
                 this.fx(30, 12, at, f, 4.5, delay, delay + 40);
                 this.later(delay, () -> {
-                    Fx.at(this.world, 10, 12, at.x, at.y + 0.5, at.z, 1.8);
+                    Fx.at(this.world, Fx.v(10, 1), 12, at.x, at.y + 0.5, at.z, 1.8);
                     Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.zombie.attack_iron_door", 1.0f, 0.6f);
                     Fx.shake(this.world, at.x, at.y, at.z, 8.0, 0.5f, 5);
                     this.struck.clear();
@@ -403,7 +403,7 @@ extends EntityLSBoss {
     private void shadowStep(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(3, 10);
-            Fx.at(this.world, 3, 10, this.posX, this.posY + 1.5, this.posZ, 2.5);
+            Fx.at(this.world, Fx.v(3, 2), 10, this.posX, this.posY + 1.5, this.posZ, 2.5);
             this.snd("minecraft:entity.endermen.teleport", 1.2f, 0.5f);
         }
         if (this.moveT == 10) {
@@ -468,7 +468,7 @@ extends EntityLSBoss {
                 if (!this.struck.contains(p2.getEntityId())) continue;
                 p2.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 50, 3));
             }
-            Fx.at(this.world, 3, 2, this.mark.x, this.mark.y + 0.5, this.mark.z, 2.0);
+            Fx.at(this.world, Fx.v(3, 3), 2, this.mark.x, this.mark.y + 0.5, this.mark.z, 2.0);
             Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, "minecraft:block.glass.break", 1.6f, 0.7f);
         }
         if (this.moveT >= 38) {
@@ -480,7 +480,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(10, 30);
             this.snd("minecraft:entity.wither.spawn", 0.7f, 1.4f);
-            Fx.send(this.world, 6, 1, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 10.0, 1.2, 26, -1);
+            Fx.send(this.world, Fx.v(6, 1), 1, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 10.0, 1.2, 26, -1);
         }
         if (this.moveT >= 14 && this.moveT <= 44 && (this.moveT - 14) % 5 == 0) {
             Vec3d at;
@@ -523,7 +523,7 @@ extends EntityLSBoss {
                 this.telegraphAt(3, g, 2.4, 14);
                 this.later(14, () -> {
                     this.fx(15, 3, g.addVector(this.rand.nextGaussian(), 14.0, this.rand.nextGaussian()), g, 1.3, 0.0, 6);
-                    Fx.at(this.world, 5, 3, g.x, g.y + 0.3, g.z, 1.6);
+                    Fx.at(this.world, Fx.v(5, 1), 3, g.x, g.y + 0.3, g.z, 1.6);
                     Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.lightning.impact", 1.6f, 0.8f);
                     this.strike(q -> q.getDistance(g.x, g.y, g.z) < 2.5, 0.9f, 0.3, 0.4, false);
                 });
@@ -548,7 +548,7 @@ extends EntityLSBoss {
             this.playAnim(4, 14);
             this.mark = this.getPositionVector();
             this.fx(2, 10, this.mark.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 16.0, 0.0, 22);
-            Fx.at(this.world, 3, 10, this.posX, this.posY + 0.5, this.posZ, 3.0);
+            Fx.at(this.world, Fx.v(3, 4), 10, this.posX, this.posY + 0.5, this.posZ, 3.0);
             this.snd("minecraft:entity.wither.break_block", 1.6f, 0.5f);
         }
         if (this.moveT > 26 && this.moveT <= 50) {
@@ -595,7 +595,7 @@ extends EntityLSBoss {
         if (this.moveT >= 100) {
             this.heal(this.getMaxHealth() * 0.2f);
             this.playAnim(4, 14);
-            Fx.at(this.world, 3, 12, this.posX, this.posY + 1.0, this.posZ, 9.0);
+            Fx.at(this.world, Fx.v(3, 1), 12, this.posX, this.posY + 1.0, this.posZ, 9.0);
             this.fx(2, 12, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 12.0, 0.0, 12);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 30.0, 1.6f, 14);
             this.snd("minecraft:entity.enderdragon.growl", 2.0f, 0.6f);
@@ -620,7 +620,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 46) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, this.phase == 2 ? 10 : 3, this.posX, this.posY + 1.0, this.posZ, 7.0);
+            Fx.at(this.world, Fx.v(3, 4), this.phase == 2 ? 10 : 3, this.posX, this.posY + 1.0, this.posZ, 7.0);
             this.fx(2, 12, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 9.0, 0.0, 10);
             this.fx(16, 4, this.getPositionVector(), Vec3d.ZERO, 4.0, 0.0, 8);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 24.0, 1.4f, 12);
@@ -647,7 +647,7 @@ extends EntityLSBoss {
             m.onInitialSpawn(this.world.getDifficultyForLocation(m.getPosition()), null);
             m.setAttackTarget(target);
             this.world.spawnEntity(m);
-            Fx.send(this.world, 6, 4, m.posX, m.posY, m.posZ, 0.0, 0.0, 0.0, 2.5, 0.6, 8, -1);
+            Fx.send(this.world, Fx.v(6, 2), 4, m.posX, m.posY, m.posZ, 0.0, 0.0, 0.0, 2.5, 0.6, 8, -1);
             this.particles(EnumParticleTypes.SMOKE_LARGE, m.posX, m.posY + 1.0, m.posZ, 20, 0.3, 0.02);
         }
         this.sound(SoundEvents.ENTITY_WITHER_AMBIENT, 1.5f, 0.6f);

@@ -315,7 +315,7 @@ extends EntityLSBoss {
             this.later(10, () -> this.fx(36, 13, top, at.addVector(0.0, 0.4, 0.0), 0.6, 0.0, 10));
             this.snd("minecraft:entity.slime.jump", 1.4f, 0.5f);
             this.later(20, () -> {
-                Fx.at(this.world, 5, 13, at.x, at.y + 0.3, at.z, 1.6);
+                Fx.at(this.world, Fx.v(5, 1), 13, at.x, at.y + 0.3, at.z, 1.6);
                 Fx.shake(this.world, at.x, at.y, at.z, 8.0, 0.4f, 5);
                 Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.splash_potion.break", 1.3f, 0.6f);
                 this.strike(p -> EntityPlagueMother.nearPoint(p, at, 2.4), 0.7f, 0.5, 0.3, false);
@@ -343,7 +343,7 @@ extends EntityLSBoss {
             this.mark = this.getPositionVector();
             this.fx(2, 13, this.mark.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             this.fx(16, 4, this.mark, Vec3d.ZERO, 3.0, 0.0, 8);
-            Fx.at(this.world, 3, 13, this.posX, this.posY + 0.5, this.posZ, 2.5);
+            Fx.at(this.world, Fx.v(3, 2), 13, this.posX, this.posY + 0.5, this.posZ, 2.5);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 14.0, 1.0f, 8);
             this.snd("minecraft:entity.generic.explode", 1.2f, 0.6f);
             this.strike(p -> EntityPlagueMother.nearPoint(p, this.mark, 3.5), 1.0f, 1.2, 0.5, true);
@@ -378,7 +378,7 @@ extends EntityLSBoss {
         if (this.moveT == 14) {
             this.playAnim(4, 12);
             Vec3d c = this.getPositionVector();
-            Fx.at(this.world, 5, 13, this.posX, this.posY + 0.8, this.posZ, 3.0);
+            Fx.at(this.world, Fx.v(5, 4), 13, this.posX, this.posY + 0.8, this.posZ, 3.0);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 12.0, 0.9f, 7);
             this.snd("minecraft:entity.generic.explode", 1.3f, 0.8f);
             this.strike(p -> EntityPlagueMother.nearPoint(p, c, 4.5), 0.9f, 1.6, 0.6, true);
@@ -407,7 +407,7 @@ extends EntityLSBoss {
             this.playAnim(4, 10);
             Vec3d at = this.mark;
             this.fx(33, 13, at.addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 5.0, 2.0, 100);
-            Fx.at(this.world, 3, 13, at.x, at.y + 0.5, at.z, 2.5);
+            Fx.at(this.world, Fx.v(3, 4), 13, at.x, at.y + 0.5, at.z, 2.5);
             Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.splash_potion.break", 1.4f, 0.5f);
             this.strike(p -> EntityPlagueMother.nearPoint(p, at, 5.0), 0.5f, 0.2, 0.0, true);
             this.pool(at, 5.0, 100);
@@ -429,7 +429,7 @@ extends EntityLSBoss {
     private void pestilence(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(10, 26);
-            Fx.send(this.world, 6, 13, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 8.0, 1.0, 22, -1);
+            Fx.send(this.world, Fx.v(6, 2), 13, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 8.0, 1.0, 22, -1);
             this.snd("minecraft:entity.wither.ambient", 0.9f, 1.3f);
         }
         if (this.moveT == 14) {
@@ -478,7 +478,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 36) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 13, this.posX, this.posY + 1.0, this.posZ, 6.0);
+            Fx.at(this.world, Fx.v(3, 3), 13, this.posX, this.posY + 1.0, this.posZ, 6.0);
             this.fx(2, 4, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 20.0, 1.2f, 10);
             this.snd("minecraft:entity.generic.explode", 1.4f, 0.5f);

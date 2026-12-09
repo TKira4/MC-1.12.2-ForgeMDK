@@ -47,6 +47,23 @@ import net.minecraftforge.oredict.ShapelessOreRecipe;
 
 @Mod.EventBusSubscriber(modid="undyingarcana")
 public final class Armory {
+    /** The arrow a bow would shoot next (off hand, main hand, then the inventory), or EMPTY. */
+    static ItemStack arrowIn(EntityPlayer p) {
+        if (p.getHeldItemOffhand().getItem() instanceof net.minecraft.item.ItemArrow) {
+            return p.getHeldItemOffhand();
+        }
+        if (p.getHeldItemMainhand().getItem() instanceof net.minecraft.item.ItemArrow) {
+            return p.getHeldItemMainhand();
+        }
+        for (int i = 0; i < p.inventory.getSizeInventory(); ++i) {
+            ItemStack s = p.inventory.getStackInSlot(i);
+            if (s.getItem() instanceof net.minecraft.item.ItemArrow) {
+                return s;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     public static final String[] TIER = new String[]{"iron", "steel", "arcane", "soulforged"};
     public static final String[] TIER_NAME = new String[]{"Iron", "Steel", "Arcane", "Soulforged"};
     public static final String[] TYPE = new String[]{"longsword", "claymore", "katana", "rapier", "scimitar", "dagger", "twinblades", "cleaver", "spear", "glaive", "halberd", "scythe", "lance", "trident", "battleaxe", "greataxe", "handaxe", "warhammer", "mace", "flail", "whip", "sickles", "gauntlets", "claws", "nunchaku", "bostaff", "shortbow", "longbow", "crossbow", "repeater", "knives", "chakram", "boomerang", "javelin", "wand", "staff", "orb", "scepter", "runefocus", "wraps"};
@@ -408,7 +425,14 @@ public final class Armory {
             if (!w.isRemote && e instanceof EntityPlayer && scaled >= 4 && !WeaponActions.freeAmmo((EntityPlayer)e, s)) {
                 float save = WeaponLevel.talent(s, WeaponLevel.T_AMMO_SAVE);
                 if (save > 0.0f && e.getRNG().nextFloat() < save) {
-                    ((EntityPlayer)e).inventory.addItemStackToInventory(new ItemStack(Items.ARROW));
+                    // give back the kind of arrow that was shot; drop it if the inventory is full
+                    EntityPlayer pl = (EntityPlayer)e;
+                    ItemStack shot = Armory.arrowIn(pl);
+                    ItemStack back = shot.isEmpty() ? new ItemStack(Items.ARROW) : shot.copy();
+                    back.setCount(1);
+                    if (!pl.inventory.addItemStackToInventory(back)) {
+                        pl.dropItem(back, false);
+                    }
                 }
             }
         }

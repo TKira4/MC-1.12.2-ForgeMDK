@@ -89,6 +89,39 @@ public final class Balance {
         public int libraryTax = 10;
         public int libraryPerPlayer = 5;
         public int ancientChance = 40;
+        public String _domain = "Domain Expansion (key Y, any role with a maxed mastery): radius, seconds, cooldown s, min Mana+Stamina pool %, stamina weight in strength; boss domains below bossDomainHpPct % HP every bossDomainCooldown s, dealing bossDomainTickPct % max HP every 2 s; clash length in ticks.";
+        public int domainRadius = 12;
+        public int domainSeconds = 15;
+        public int domainCooldown = 90;
+        public int domainMinPoolPct = 50;
+        public int domainFocusWeight = 4;
+        public boolean bossDomain = true;
+        public int bossDomainHpPct = 50;
+        public int bossDomainCooldown = 45;
+        public int bossDomainTickPct = 6;
+        public int domainClashTicks = 40;
+        public String _domainWeave = "Domain Weave (woven domains): law points = domainWeaveBase + main stat / domainWeavePerPoint, at most domainWeaveMax; a woven domain's clash strength x (1 - W / domainWeaveWeight) and its cooldown + W x domainWeaveCdTenths / 10 s (W = points used); each event run costs domainWeaveEventMana % of its blocks' mana, paid from a reserve of domainWeaveReservePct % of the mana poured in, then from your mana; domainWeaveTerrainMax blocks at most.";
+        public int domainWeaveBase = 10;
+        public int domainWeavePerPoint = 4;
+        public int domainWeaveMax = 40;
+        public int domainWeaveWeight = 150;
+        public int domainWeaveCdTenths = 15;
+        public int domainWeaveEventMana = 50;
+        public int domainWeaveReservePct = 30;
+        public int domainWeaveTerrainMax = 600;
+        public String _forms = "Shapeshifting (key M, stat Primal): Primal points that teach Wolf / Spider / Terrain Golem; seconds in form (x (1 + Primal %)); cooldown s after the form runs out; early revert cooldown in % of the time used (at least formRevertMin s); boss soul drop chance; basic hit damage of Wolf, Spider, Golem, Storm, Bats, Blaze (Blaze: per fireball); level scaling of all form damage.";
+        public int formWolfPri = 10;
+        public int formSpiderPri = 25;
+        public int formGolemPri = 40;
+        public int formSeconds = 30;
+        public int formExpireCooldown = 20;
+        public int formRevertPct = 40;
+        public int formRevertMin = 5;
+        public float soulDropChance = 0.35f;
+        public float[] formBasic = {3.5f, 4.25f, 7.0f, 4.25f, 3.5f, 10.0f};
+        /** Form damage grows with the character level: x (1 + formLevelScale * min(level - 1, formLevelCap)), so forms keep up with better weapons. */
+        public float formLevelScale = 0.012f;
+        public int formLevelCap = 40;
         public boolean factions = true;
         /** Chance per new chunk (overworld, dry flat land) to hold a faction lair. */
         public float lairChance = 0.0015f;
@@ -134,6 +167,10 @@ public final class Balance {
                     throw new IllegalStateException("empty file");
                 }
                 c._help = new Config()._help;
+                // 0.13.1 rebalanced the forms: a file still holding the old defaults gets the new ones
+                if (java.util.Arrays.equals(c.formBasic, new float[]{5.0f, 4.0f, 8.0f, 4.0f, 3.0f, 4.0f})) {
+                    c.formBasic = new Config().formBasic;
+                }
                 cfg = c;
             }
             // rewrite so new keys show up with their defaults

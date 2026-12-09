@@ -347,7 +347,7 @@ public final class GunLogic {
                 GunLogic.recoil(p, 0.45f, 0.0);
             }
         }
-        Fx.at(p.world, 23, c.el == 0 ? 1 : c.el, muzzle.x, muzzle.y, muzzle.z, 0.5);
+        Fx.at(p.world, Fx.v(23, 1), c.el == 0 ? 1 : c.el, muzzle.x, muzzle.y, muzzle.z, 0.5);
         ZombieDirector.noise(p.world, p.posX, p.posY, p.posZ, "cannon".equals(type) ? 56.0 : 40.0, p, true);
     }
 

@@ -86,8 +86,28 @@ public final class SkillServer {
         return STATES.computeIfAbsent(p.getUniqueID(), k -> new State());
     }
 
+    /** The player whose skill, spell or form move is running right now: tasks scheduled meanwhile belong to them. */
+    private static EntityPlayer owner;
+    private static final Set<String> TASK_ERRORS = new HashSet<String>();
+
+    static EntityPlayer pushOwner(EntityPlayer p) {
+        EntityPlayer prev = owner;
+        owner = p;
+        return prev;
+    }
+
+    static void popOwner(EntityPlayer prev) {
+        owner = prev;
+    }
+
     public static void schedule(int delay, Runnable r) {
-        PENDING.add(new Task(tick + (long)Math.max(1, delay), r));
+        PENDING.add(new Task(tick + (long)Math.max(1, delay), r, owner));
+    }
+
+    /** A task stops when its owner died, logged out or changed dimension since it was scheduled. */
+    private static boolean ownerGone(Task t) {
+        EntityPlayer o = t.owner;
+        return o != null && (o.isDead || o.world != t.world || o instanceof EntityPlayerMP && ((EntityPlayerMP)o).hasDisconnected());
     }
 
     public static void repeat(int delay, int every, int times, IntConsumer r) {
@@ -119,10 +139,23 @@ public final class SkillServer {
             return false;
         });
         for (Task t2 : due) {
+            if (SkillServer.ownerGone(t2)) {
+                continue;
+            }
+            EntityPlayer prev = SkillServer.pushOwner(t2.owner);
             try {
                 t2.r.run();
             }
-            catch (RuntimeException runtimeException) {}
+            catch (RuntimeException ex) {
+                StackTraceElement[] st = ex.getStackTrace();
+                String key = ex.getClass().getName() + (st.length > 0 ? "@" + st[0] : "");
+                if (TASK_ERRORS.add(key)) {
+                    org.apache.logging.log4j.LogManager.getLogger("UndyingArcana").warn("Skill task failed (logged once per place)", ex);
+                }
+            }
+            finally {
+                SkillServer.popOwner(prev);
+            }
         }
     }
 
@@ -486,6 +519,10 @@ public final class SkillServer {
 
     private static void updateDraw(EntityPlayer p, State s, SkillCatalog.Info held, long now) {
         String key;
+        if (held != null && held.type.startsWith("form_")) {
+            s.drawKey = SkillServer.cdKey(held);
+            return;
+        }
         if (held != null && !(key = SkillServer.cdKey(held)).equals(s.drawKey)) {
             if (!s.drawKey.isEmpty() && Stats.on(p.world)) {
                 s.drawTotal = SkillServer.drawTicks(held);
@@ -504,8 +541,8 @@ public final class SkillServer {
         }
         if (!SkillServer.unlocked(p, in, slot)) {
             if (Stats.on(p.world)) {
-                int pts = (int)Math.ceil((double)((SkillServer.needLevel(slot) - 1) * 100) / 31.0);
-                SkillServer.msg(p, "\u00a77" + SkillCatalog.KIND[slot] + " skill unlocks at " + pts + " " + (in.isWand() ? "Magic" : ("fist".equals(in.family) ? "Strength" : "Weapons")) + " points (K).");
+                int pts = Builds.pointsFor(SkillServer.needLevel(slot));
+                SkillServer.msg(p, "\u00a77" + SkillCatalog.KIND[slot] + " skill unlocks at " + pts + " " + (in.type.startsWith("form_") ? "Primal" : (in.isWand() ? "Magic" : ("fist".equals(in.family) ? "Strength" : "Weapons"))) + " points (K).");
             } else {
                 SkillServer.msg(p, "\u00a77" + SkillCatalog.KIND[slot] + " skill unlocks at " + SkillServer.skillWord(in) + " level " + SkillServer.needLevel(slot) + ".");
             }
@@ -586,7 +623,22 @@ public final class SkillServer {
         SkillServer.tryCast(p, 1, tier);
     }
 
+    /** Self-test hook: casts slot at a tier as if the key had been held long enough. */
+    static void castNow(EntityPlayerMP p, int slot, int tier) {
+        SkillServer.tryCast(p, slot, tier);
+    }
+
     private static void tryCast(EntityPlayerMP p, int slot, int tier) {
+        net.minecraft.entity.player.EntityPlayer prevOwner = SkillServer.pushOwner(p);
+        try {
+            tryCastOwn(p, slot, tier);
+        }
+        finally {
+            SkillServer.popOwner(prevOwner);
+        }
+    }
+
+        private static void tryCastOwn(EntityPlayerMP p, int slot, int tier) {
         String ac;
         boolean wandFree;
         SkillCatalog.Info in = Martial.heldInfo(p);
@@ -627,6 +679,9 @@ public final class SkillServer {
             Fx.swing(p, EnumHand.MAIN_HAND);
         }
         SkillMoves.cast(c);
+        if (c.aborted) {
+            return;
+        }
         if ("warden".equals(c.build)) {
             p.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, 160, 0, false, true));
         }
@@ -772,7 +827,12 @@ public final class SkillServer {
             if ((tune = SkillServer.tune(p, in.family)) > 0) {
                 head = head + (head.isEmpty() ? "" : " - ") + SkillCatalog.presetNames()[Math.min(3, tune)];
             }
-            if ("fist".equals(in.family)) {
+            if (in.type.startsWith("form_") && Forms.form(p) >= 0) {
+                int ff = Forms.form(p);
+                int lv = Forms.mastery(p, ff);
+                head = "\u00a72" + Forms.NAME[ff] + (lv > 0 ? " " + (new String[]{"I", "II", "III", "IV", "V"})[Math.min(5, lv) - 1] : "");
+                m.combo = 0;
+            } else if ("fist".equals(in.family)) {
                 int st = Martial.style(p);
                 int lv = Martial.mastery(p, st);
                 head = "\u00a76" + Martial.NAME[st] + (lv > 0 ? " " + (new String[]{"I", "II", "III", "IV", "V"})[lv - 1] : "") + (head.isEmpty() ? "" : "\u00a7r - " + head);
@@ -793,7 +853,7 @@ public final class SkillServer {
                 }
                 m.cost[i] = in.isWand() || !Stats.on(p.world) ? 0 : Power.focusCost(p, SkillServer.focusCost(i, 1));
                 m.unlocked[i] = SkillServer.unlocked(p, in, i);
-                m.need[i] = Stats.on(p.world) ? (int)Math.ceil((double)((SkillServer.needLevel(i) - 1) * 100) / 31.0) : SkillServer.needLevel(i);
+                m.need[i] = Stats.on(p.world) ? Builds.pointsFor(SkillServer.needLevel(i)) : SkillServer.needLevel(i);
             }
             if (s.src != 0) {
                 m.chargeEl = (int)(now - s.start);
@@ -817,6 +877,15 @@ public final class SkillServer {
             s.hudHash = hash;
             s.hudSent = now;
             SkillNet.NET.sendTo(m, p);
+        }
+    }
+
+    /** Skill cooldowns live in the root entity data, which Forge drops on respawn: carry them over so dying does not reset them. */
+    @SubscribeEvent
+    public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone e) {
+        NBTTagCompound od = e.getOriginal().getEntityData();
+        if (od.hasKey("za_cds")) {
+            e.getEntityPlayer().getEntityData().setTag("za_cds", od.getCompoundTag("za_cds").copy());
         }
     }
 
@@ -872,10 +941,14 @@ public final class SkillServer {
     private static final class Task {
         final long at;
         final Runnable r;
+        final EntityPlayer owner;
+        final net.minecraft.world.World world;
 
-        Task(long at, Runnable r) {
+        Task(long at, Runnable r, EntityPlayer owner) {
             this.at = at;
             this.r = r;
+            this.owner = owner;
+            this.world = owner == null ? null : owner.world;
         }
     }
 }

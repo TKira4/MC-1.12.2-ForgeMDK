@@ -441,12 +441,30 @@ public class EntityFaction extends EntityMob {
         }
     }
 
+    /**
+     * A place for a raised zombie: two air blocks over solid ground, within 3 blocks of the caster and one block up
+     * or down, so a priest on a slope, by a tree or at a riverbank still finds room. Null when nothing fits.
+     */
+    private BlockPos summonSpot() {
+        BlockPos base = new BlockPos(this.posX, this.posY, this.posZ);
+        for (int tries = 0; tries < 8; ++tries) {
+            BlockPos c = base.add(this.rand.nextInt(7) - 3, 0, this.rand.nextInt(7) - 3);
+            for (int dy : new int[]{0, 1, -1}) {
+                BlockPos p = c.up(dy);
+                if (this.world.isAirBlock(p) && this.world.isAirBlock(p.up()) && this.world.getBlockState(p.down()).getMaterial().isSolid()) {
+                    return p;
+                }
+            }
+        }
+        return null;
+    }
+
     /** Raises zombies around the caster (counts its living summons). */
     void summon(int n, int cap) {
         int mine = this.world.getEntitiesWithinAABB(EntityUAZombie.class, this.getEntityBoundingBox().grow(24.0), z -> z.getEntityData().getInteger("ua_summoner") == this.getEntityId()).size();
         for (int i = 0; i < n && mine < cap; ++i, ++mine) {
-            BlockPos p = new BlockPos(this.posX + this.rand.nextInt(5) - 2, this.posY, this.posZ + this.rand.nextInt(5) - 2);
-            if (!this.world.isAirBlock(p) || !this.world.isAirBlock(p.up())) {
+            BlockPos p = this.summonSpot();
+            if (p == null) {
                 continue;
             }
             EntityUAZombie z = new EntityUAZombie(this.world);

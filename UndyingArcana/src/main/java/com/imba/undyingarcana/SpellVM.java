@@ -64,6 +64,16 @@ public final class SpellVM {
 
     /** A cast whose power was frozen into a Spell Scroll: the reader's elements, cap and stats do not matter. */
     public static void cast(EntityPlayerMP p, int slot, SpellGraph g, float mult, Vec3d origin, Vec3d aim, Run parent, int rings, SpellScrolls.Frozen scroll) {
+        net.minecraft.entity.player.EntityPlayer prevOwner = SkillServer.pushOwner(p);
+        try {
+            castOwn(p, slot, g, mult, origin, aim, parent, rings, scroll);
+        }
+        finally {
+            SkillServer.popOwner(prevOwner);
+        }
+    }
+
+        private static void castOwn(EntityPlayerMP p, int slot, SpellGraph g, float mult, Vec3d origin, Vec3d aim, Run parent, int rings, SpellScrolls.Frozen scroll) {
         Run root;
         Run r = new Run();
         r.scroll = parent != null ? parent.scroll : scroll;
@@ -75,6 +85,10 @@ public final class SpellVM {
         r.mult = mult;
         r.origin = origin;
         r.aim = aim != null ? aim : SkillShapes.aim(p, 24.0);
+        if (parent == null) {
+            r.restoreCap = restoreBudget;
+            restoreBudget = 0.0f;
+        }
         int n = r.depth = parent == null ? 0 : parent.depth + 1;
         r.root = parent == null ? null : (parent.root == null ? parent : parent.root);
         Run run = root = r.root == null ? r : r.root;
@@ -104,9 +118,33 @@ public final class SpellVM {
             int times = n2.p[1];
             SkillServer.repeat(every, every, times, k -> {
                 if (!p.isDead && !p.hasDisconnected() && p.world == r.p.world) {
-                    SpellVM.follow(r, new Frame().with(idx * 16 + 1, k), idx, 0);
+                    SpellVM.follow(r, new Frame().with(idx * 16 + 1, (double)k), idx, 0);
                 }
             });
+        }
+    }
+
+    /** Runs one event node of a Domain Weave: outs[k] is the value of the event's output k + 1. */
+    static void runDomain(EntityPlayerMP p, SpellDomains.Exp d, int node, Object... outs) {
+        net.minecraft.entity.player.EntityPlayer prevOwner = SkillServer.pushOwner(p);
+        try {
+            Run r = new Run();
+            r.p = p;
+            r.g = d.g;
+            r.slot = -1;
+            r.dom = d;
+            r.aim = SkillShapes.aim(p, 16.0);
+            r.until = p.world.getTotalWorldTime() + 200L;
+            Frame f = new Frame();
+            for (int k = 0; k < outs.length; ++k) {
+                if (outs[k] != null) {
+                    f = f.with(node * 16 + k + 1, outs[k]);
+                }
+            }
+            SpellVM.follow(r, f, node, 0);
+        }
+        finally {
+            SkillServer.popOwner(prevOwner);
         }
     }
 
@@ -237,12 +275,24 @@ public final class SpellVM {
     }
 
     private static void runTrigger(EntityPlayerMP p, int slot, SpellGraph g, List<Integer> nodes, Entity src, Vec3d hitPos, long now) {
+        net.minecraft.entity.player.EntityPlayer prevOwner = SkillServer.pushOwner(p);
+        try {
+            runTriggerOwn(p, slot, g, nodes, src, hitPos, now);
+        }
+        finally {
+            SkillServer.popOwner(prevOwner);
+        }
+    }
+
+        private static void runTriggerOwn(EntityPlayerMP p, int slot, SpellGraph g, List<Integer> nodes, Entity src, Vec3d hitPos, long now) {
         Run r = new Run();
         r.p = p;
         r.g = g;
         r.slot = slot;
         r.called[slot] = true;
         r.mult = Magic.masteryMult(p, slot);
+        r.restoreCap = restoreBudget;
+        restoreBudget = 0.0f;
         r.aim = hitPos;
         r.until = now + 200L;
         ACTIVE.add(r);
@@ -326,13 +376,13 @@ public final class SpellVM {
                 int gap = n.p[1];
                 if (gap <= 0) {
                     for (int k2 = 0; k2 < times; ++k2) {
-                        SpellVM.follow(r, f.with(i * 16 + 2, k2), i, 0);
+                        SpellVM.follow(r, f.with(i * 16 + 2, (double)k2), i, 0);
                     }
                     SpellVM.follow(r, f, i, 1);
                     break;
                 }
                 SkillServer.repeat(0, gap, times, k -> {
-                    SpellVM.follow(r, f.with(i * 16 + 2, k), i, 0);
+                    SpellVM.follow(r, f.with(i * 16 + 2, (double)k), i, 0);
                     if (k == times - 1) {
                         SpellVM.follow(r, f, i, 1);
                     }
@@ -405,7 +455,7 @@ public final class SpellVM {
             case 41: {
                 SkillCtx c;
                 EntityLivingBase t = SpellVM.ent(SpellVM.in(r, f, i, 1));
-                if (t != null && t != p && (c = SpellVM.ctx(r, n.p[0])) != null) {
+                if (t != null && t != p && SkillShapes.isTarget(t) && (c = SpellVM.ctx(r, n.p[0])) != null) {
                     SkillStatus.addStatus(c, t, 3.0f);
                     Fx.at(p.world, 10, c.el, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 0.6);
                     r.hurt.add(t.getEntityId());
@@ -416,7 +466,7 @@ public final class SpellVM {
             case 42: {
                 EntityLivingBase t = SpellVM.ent(SpellVM.in(r, f, i, 1));
                 SkillCtx c = SpellVM.ctx(r, 0);
-                if (t != null && t != p && c != null) {
+                if (t != null && t != p && SkillShapes.isTarget(t) && c != null) {
                     c.status = "";
                     SkillShapes.damage(c, t, c.dmg(n.p[0], false), SkillShapes.hit());
                     Fx.at(p.world, 10, c.el, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 0.5);
@@ -457,7 +507,7 @@ public final class SpellVM {
             }
             case 46: {
                 EntityLivingBase t = SpellVM.ent(SpellVM.in(r, f, i, 1));
-                if (t != null && t != p) {
+                if (t != null && t != p && SkillShapes.isTarget(t)) {
                     Vec3d from = SpellVM.pos(SpellVM.in(r, f, i, 2), SpellVM.center(p));
                     Vec3d d = new Vec3d(t.posX - from.x, 0.0, t.posZ - from.z);
                     if (d.lengthSquared() < 1.0E-4) {
@@ -475,7 +525,9 @@ public final class SpellVM {
             case 47: {
                 Vec3d at = SpellVM.pos(SpellVM.in(r, f, i, 1), r.aim);
                 SkillCtx c = SpellVM.ctx(r, n.p[0]);
-                if (c != null) {
+                Run zroot = r.root == null ? r : r.root;
+                // lingering zones count toward the 24 shapes of one cast
+                if (c != null && ++zroot.shapes <= 24) {
                     double rad = n.p[1];
                     float d = c.dmg(1.2, true);
                     Fx.send(p.world, 13, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, rad * 0.8, 0.0, n.p[2] * 20, -1);
@@ -491,7 +543,7 @@ public final class SpellVM {
             }
             case 49: {
                 Run root = r.root == null ? r : r.root;
-                float give = Math.min((float)n.p[0], 30.0f - root.restored);
+                float give = Math.min((float)n.p[0], Math.min(30.0f, root.restoreCap) - root.restored);
                 if (give > 0.0f) {
                     root.restored += give;
                     Power.setMana(p, Power.mana(p) + give);
@@ -501,7 +553,7 @@ public final class SpellVM {
             }
             case 50: {
                 EntityLivingBase t = SpellVM.ent(SpellVM.in(r, f, i, 1));
-                if (t != null && t != p && t.isEntityAlive() && p.getDistanceSq(t) <= 625.0) {
+                if (t != null && t != p && SkillShapes.isTarget(t) && t.isEntityAlive() && p.getDistanceSq(t) <= 625.0) {
                     double px = p.posX;
                     double py = p.posY;
                     double pz = p.posZ;
@@ -551,7 +603,7 @@ public final class SpellVM {
                 } else if (!beneficial && !SpellVM.ally(p, t)) {
                     Potion pot = eff == 3 ? MobEffects.SLOWNESS : (eff == 4 ? MobEffects.LEVITATION : MobEffects.BLINDNESS);
                     t.addPotionEffect(new PotionEffect(pot, eff == 4 ? Math.min(dur, 60) : dur, eff == 3 ? 2 : 0, false, true));
-                    Fx.on(t, 2, 10, 1.2, 0.0, 12);
+                    Fx.on(t, Fx.v(2, 2), 10, 1.2, 0.0, 12);
                 }
                 SpellVM.follow(r, f, i, 0);
                 break;
@@ -590,14 +642,15 @@ public final class SpellVM {
             return;
         }
         Magic.Spell sp = SpellGraph.shapeSpell(n);
-        sp.pw = Math.min(sp.pw, r.scroll != null ? r.scroll.cap : Magic.powerCap(p));
-        SkillCtx c = r.scroll != null ? Magic.prepareScroll(p, sp, n.p[1], n.p[2], r.scroll) : Magic.prepareEl(p, r.slot, sp, n.p[1], n.p[2]);
+        sp.pw = Math.min(sp.pw, r.dom != null ? SpellDomains.powerCap(p) : (r.scroll != null ? r.scroll.cap : Magic.powerCap(p)));
+        sp.sz = Math.min(sp.sz, Magic.SIZE_CAP);
+        SkillCtx c = r.dom != null ? SpellDomains.prepare(p, sp, n.p[1], n.p[2]) : (r.scroll != null ? Magic.prepareScroll(p, sp, n.p[1], n.p[2], r.scroll) : Magic.prepareEl(p, r.slot, sp, n.p[1], n.p[2]));
         if (c == null) {
             return;
         }
         c.castId = r.castId();
         c.dmgMult *= r.mult;
-        c.size *= r.size;
+        c.size = Math.min(c.size * r.size, 6.0f);
         c.breaker = sp.has(11);
         Vec3d from = SpellVM.pos(SpellVM.in(r, f, i, 1), r.origin);
         EntityLivingBase tgt = SpellVM.ent(SpellVM.in(r, f, i, 3));
@@ -612,8 +665,8 @@ public final class SpellVM {
         if (from == null && to != null) {
             from = new Vec3d(p.posX, p.posY + (double)p.getEyeHeight() - 0.2, p.posZ);
         }
-        int el = r.scroll != null ? c.elId : (Magic.slotOf(p, n.p[1]) >= 0 ? n.p[1] : Magic.element(p, 0));
-        int el2 = r.scroll != null ? (n.p[2] >= 0 && n.p[2] < 8 ? n.p[2] : -1) : (n.p[2] >= 0 && Magic.slotOf(p, n.p[2]) >= 0 ? n.p[2] : -1);
+        int el = r.scroll != null || r.dom != null ? c.elId : (Magic.slotOf(p, n.p[1]) >= 0 ? n.p[1] : Magic.element(p, 0));
+        int el2 = r.scroll != null || r.dom != null ? (n.p[2] >= 0 && n.p[2] < 8 ? n.p[2] : -1) : (n.p[2] >= 0 && Magic.slotOf(p, n.p[2]) >= 0 ? n.p[2] : -1);
         String e2 = el2 >= 0 && el2 != el ? Magic.ELEMENT[el2] : "";
         Hooks h = new Hooks(){
 
@@ -639,7 +692,7 @@ public final class SpellVM {
     private static SkillCtx ctx(Run r, int element) {
         Magic.Spell s = new Magic.Spell();
         s.shape = 0;
-        SkillCtx c = r.scroll != null ? Magic.prepareScroll(r.p, s, element, -1, r.scroll) : Magic.prepareEl(r.p, r.slot, s, element, -1);
+        SkillCtx c = r.dom != null ? SpellDomains.prepare(r.p, s, element, -1) : (r.scroll != null ? Magic.prepareScroll(r.p, s, element, -1, r.scroll) : Magic.prepareEl(r.p, r.slot, s, element, -1));
         if (c != null) {
             c.dmgMult *= r.mult;
             c.castId = r.castId();
@@ -810,6 +863,18 @@ public final class SpellVM {
                 Run root = r.root == null ? r : r.root;
                 return (double)Math.max(r.rings, root.rings);
             }
+            case 70: {
+                return r.dom != null ? r.dom.at : SpellVM.center(p);
+            }
+            case 71: {
+                return r.dom != null ? (double)Math.max(0L, r.dom.until - p.world.getTotalWorldTime()) / 20.0 : 0.0;
+            }
+            case 72: {
+                return r.dom != null ? (double)SpellDomains.targets(p.world, r.dom).size() : 0.0;
+            }
+            case 73: {
+                return r.dom != null ? (double)r.dom.strength : 0.0;
+            }
             case 36: {
                 Vec3d a = SpellVM.pos(SpellVM.arg(r, f, src, 0, depth, visiting, done, memo), SpellVM.center(p));
                 Vec3d look = p.getLookVec();
@@ -888,6 +953,9 @@ public final class SpellVM {
         }
     }
 
+    /** Set by Magic.payFor to the mana just paid; the next root cast or trigger takes it as its Restore Mana cap. */
+    static float restoreBudget;
+
     static final class Run {
         EntityPlayerMP p;
         SpellGraph g;
@@ -898,6 +966,8 @@ public final class SpellVM {
         int rings;
         float mult = 1.0f;
         float restored;
+        /** Mana the player really paid for this root cast: Restore Mana never gives back more. */
+        float restoreCap;
         float size = 1.0f;
         Vec3d origin;
         Vec3d aim;
@@ -908,6 +978,8 @@ public final class SpellVM {
         Run root;
         int castId;
         SpellScrolls.Frozen scroll;
+        /** Set when a Domain Weave event runs this graph. */
+        SpellDomains.Exp dom;
 
         Run() {
         }

@@ -81,7 +81,7 @@ public final class SpellConstructs {
         Vec3d pos = new Vec3d(at.x, SkillShapes.ground(p.world, at.x, at.y + 1.0, at.z) + 1.2, at.z);
         TURRETS.add(new Turret(p.getUniqueID(), dim, Math.max(0, Math.min(7, el)), pos, shotDmg, now + (long)dur, now + 10L));
         int fx = SpellConstructs.elFx(el);
-        Fx.send(p.world, 6, fx, pos.x, pos.y - 1.0, pos.z, 0.0, 0.0, 0.0, 1.8, 0.4, 15, -1);
+        Fx.send(p.world, Fx.v(6, 1), fx, pos.x, pos.y - 1.0, pos.z, 0.0, 0.0, 0.0, 1.8, 0.4, 15, -1);
         Fx.send(p.world, 36, fx, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, 0.55, 0.0, dur, -1);
         Fx.sound(p, "minecraft:block.glass.place", 0.9f, 1.4f);
     }
@@ -115,8 +115,8 @@ public final class SpellConstructs {
         m.until = now + 160L;
         if (m.stacks >= need) {
             MARKS.remove(key);
-            Fx.at(p.world, 23, 8, target.posX, target.posY + (double)target.height * 0.5, target.posZ, 1.6);
-            Fx.at(p.world, 2, 12, target.posX, target.posY + 0.3, target.posZ, 2.2);
+            Fx.at(p.world, Fx.v(23, 1), 8, target.posX, target.posY + (double)target.height * 0.5, target.posZ, 1.6);
+            Fx.at(p.world, Fx.v(2, 2), 12, target.posX, target.posY + 0.3, target.posZ, 2.2);
             Fx.sound(target, "minecraft:entity.experience_orb.pickup", 1.0f, 1.85f);
             p.sendStatusMessage(new TextComponentString("\u00a7d\u2726 MARK DETONATED! (" + need + "/" + need + ")"), true);
             return true;
@@ -127,8 +127,12 @@ public final class SpellConstructs {
     }
 
     public static int domainFor(EntityPlayer p) {
-        if (DOMAINS.isEmpty() || p == null || p.world == null) {
+        if (p == null || p.world == null) {
             return -1;
+        }
+        int exp = SpellDomains.spellDomainEl(p);
+        if (exp >= 0 || DOMAINS.isEmpty()) {
+            return exp;
         }
         int dim = p.world.provider.getDimension();
         long now = p.world.getTotalWorldTime();
@@ -151,8 +155,8 @@ public final class SpellConstructs {
             boolean coop = !d.owner.equals(caster.getUniqueID());
             float resDmg = (coop ? 12.0f : 7.5f) + (float)Stats.stats(caster)[1] * 0.3f;
             int comboFx = Fx.combo(d.el, castEl);
-            Fx.at(caster.world, 3, comboFx, impactAt.x, impactAt.y + 0.4, impactAt.z, d.radius * 0.85);
-            Fx.at(caster.world, 2, comboFx, d.at.x, d.at.y + 0.2, d.at.z, d.radius);
+            Fx.at(caster.world, Fx.v(3, 3), comboFx, impactAt.x, impactAt.y + 0.4, impactAt.z, d.radius * 0.85);
+            Fx.at(caster.world, Fx.v(2, 1), comboFx, d.at.x, d.at.y + 0.2, d.at.z, d.radius);
             Fx.sound(caster.world, impactAt.x, impactAt.y, impactAt.z, "minecraft:entity.firework.large_blast", 1.0f, 1.15f);
             for (EntityLivingBase t : SkillShapes.around(caster.world, impactAt.x, impactAt.y, impactAt.z, Math.min(6.0, d.radius))) {
                 if (t == caster || !SkillShapes.isTarget(t)) continue;
@@ -209,12 +213,10 @@ public final class SpellConstructs {
             }
         }
         if (!VORTICES.isEmpty() && now % 4L == 0L) {
-            Iterator<Vortex> it = VORTICES.iterator();
-            while (it.hasNext()) {
-                Vortex v = (Vortex)it.next();
+            for (Vortex v : new ArrayList<Vortex>(VORTICES)) {
                 if (v.dim != dim) continue;
                 if (now > v.until) {
-                    it.remove();
+                    VORTICES.remove(v);
                     continue;
                 }
                 owner = SpellConstructs.findPlayer(w, v.owner);
@@ -235,12 +237,10 @@ public final class SpellConstructs {
             }
         }
         if (!TURRETS.isEmpty()) {
-            Iterator<Turret> it = TURRETS.iterator();
-            while (it.hasNext()) {
-                Turret tr = (Turret)it.next();
+            for (Turret tr : new ArrayList<Turret>(TURRETS)) {
                 if (tr.dim != dim) continue;
                 if (now > tr.until) {
-                    it.remove();
+                    TURRETS.remove(tr);
                     continue;
                 }
                 if (now < tr.nextFire) continue;
@@ -264,9 +264,7 @@ public final class SpellConstructs {
             }
         }
         if (!MIRAGES.isEmpty() && now % 5L == 0L) {
-            Iterator<Mirage> it = MIRAGES.iterator();
-            while (it.hasNext()) {
-                Mirage m = (Mirage)it.next();
+            for (Mirage m : new ArrayList<Mirage>(MIRAGES)) {
                 if (m.dim != dim) continue;
                 owner = SpellConstructs.findPlayer(w, m.owner);
                 boolean explode = now > m.until;
@@ -284,10 +282,10 @@ public final class SpellConstructs {
                     t.velocityChanged = true;
                 }
                 if (!explode) continue;
-                it.remove();
+                MIRAGES.remove(m);
                 int fx = SpellConstructs.elFx(m.el);
                 Fx.at(w, 3, fx, m.at.x, m.at.y, m.at.z, 4.0);
-                Fx.at(w, 23, fx, m.at.x, m.at.y, m.at.z, 1.6);
+                Fx.at(w, Fx.v(23, 2), fx, m.at.x, m.at.y, m.at.z, 1.6);
                 Fx.sound(w, m.at.x, m.at.y, m.at.z, "minecraft:entity.generic.explode", 0.75f, 1.35f);
                 if (owner == null) continue;
                 for (EntityLivingBase t : SkillShapes.around(w, m.at.x, m.at.y, m.at.z, 4.2)) {

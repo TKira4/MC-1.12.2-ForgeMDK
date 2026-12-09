@@ -254,7 +254,7 @@ implements IRangedAttackMob {
         }
         if (this.moveT == 40) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 5, this.posX, this.posY + 1.0, this.posZ, 5.0);
+            Fx.at(this.world, Fx.v(3, 2), 5, this.posX, this.posY + 1.0, this.posZ, 5.0);
             this.snd("minecraft:block.glass.break", 1.8f, 0.6f);
             this.strike(p -> p.getDistance(this) < 6.0f, 0.5f, 1.6, 0.5, true);
             if (this.phase == 3) {

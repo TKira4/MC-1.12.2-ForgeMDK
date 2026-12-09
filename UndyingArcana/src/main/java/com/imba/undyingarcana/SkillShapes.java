@@ -41,7 +41,7 @@ public final class SkillShapes {
         if (!(e instanceof EntityLivingBase) || e.isDead || ((EntityLivingBase)e).getHealth() <= 0.0f) {
             return false;
         }
-        if (e instanceof EntityPlayer || e instanceof EntityArmorStand || e.getTags().contains("za_caravan")) {
+        if (e instanceof EntityPlayer || e instanceof EntityArmorStand || e.getTags().contains("za_caravan") || e.getTags().contains(Forms.PET)) {
             return false;
         }
         if (e instanceof AbstractHorse && ((AbstractHorse)e).isTame()) {

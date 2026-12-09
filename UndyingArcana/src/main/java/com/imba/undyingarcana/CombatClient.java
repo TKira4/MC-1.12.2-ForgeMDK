@@ -124,7 +124,7 @@ public class CombatClient {
         for (int i = 0; i < 4; ++i) {
             boolean isDown = CombatClient.down(binds[i].getKeyCode());
             if (isDown && !MOVE_DOWN[i]) {
-                if (now - LAST_TAP[i] <= 260L && now - lastDodgeMs >= 300L && d.dodgeCd <= 0 && ((float)d.stamina >= 18.0f || mc.player.capabilities.isCreativeMode)) {
+                if (now - LAST_TAP[i] <= 260L && now - lastDodgeMs >= 300L && d.dodgeCd <= 0 && ((float)d.stamina >= (d.stance == 0 ? 14.0f : 18.0f) || mc.player.capabilities.isCreativeMode)) {
                     CombatClient.LAST_TAP[i] = 0L;
                     lastDodgeMs = now;
                     if (mc.getConnection() != null) {
@@ -168,10 +168,6 @@ public class CombatClient {
                 Gui.drawRect((int)dx, (int)cy, (int)(dx + 4), (int)(cy + 4), (int)col2);
             }
         }
-        if (d.stance == 1) {
-            String st = "\u00a76[BREAKER]";
-            mc.fontRenderer.drawStringWithShadow(st, (float)(w - mc.fontRenderer.getStringWidth(st)) / 2.0f, h - 54, 0xFFBB55);
-        }
         if ((flags & 2) != 0) {
             col = 1442830426;
             Gui.drawRect((int)0, (int)0, (int)w, (int)3, (int)col);
@@ -182,11 +178,11 @@ public class CombatClient {
             col = 949007576;
             Gui.drawRect((int)0, (int)(h - 2), (int)w, (int)h, (int)col);
             String g = "\u00a77[ GUARD ]";
-            mc.fontRenderer.drawStringWithShadow(g, (float)(w - mc.fontRenderer.getStringWidth(g)) / 2.0f, (float)h / 2.0f + 26.0f, 13690111);
+            mc.fontRenderer.drawStringWithShadow(g, (float)(w - mc.fontRenderer.getStringWidth(g)) / 2.0f, (float)h / 2.0f + 28.0f, 13690111);
         }
         if ((flags & 4) != 0) {
             String r = "\u00a76\u2726 RIPOSTE";
-            mc.fontRenderer.drawStringWithShadow(r, (float)(w - mc.fontRenderer.getStringWidth(r)) / 2.0f, (float)h / 2.0f + 14.0f, 16767066);
+            mc.fontRenderer.drawStringWithShadow(r, (float)(w - mc.fontRenderer.getStringWidth(r)) / 2.0f, (float)h / 2.0f + 17.0f, 16767066);
         }
         GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
     }

@@ -80,7 +80,7 @@ final class WeaponDps {
     /** Spends a level's stat points: 2/3 in the main stat, the rest in the second. */
     static void stats(ClanSelfTest.TP p, int level, int main, int second) {
         NBTTagCompound d = Stats.data(p);
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < Builds.COUNT; ++i) {
             d.setInteger("s" + i, 0);
         }
         d.setInteger("lvl", Math.max(1, level));
@@ -259,6 +259,24 @@ final class WeaponDps {
         }
     }
 
+    /**
+     * Beast forms: basic hits only, like the weapons (Blaze: one fireball per 12 ticks). Stats 2/3 Primal,
+     * 1/3 Vitality, mastery 0. Target: 1.2-1.4 x the melee median of the setup.
+     */
+    static void forms(ClanSelfTest.Run r, Setup s) {
+        BlockPos at = r.s.add(-40, 1, 34);
+        for (int f = 0; f < Forms.ID.length; ++f) {
+            ClanSelfTest.TP p = holder(r, "F" + f, at, ItemStack.EMPTY, s, Builds.PRI, VIT);
+            // measured even where the Primal points or the boss soul would not teach it yet
+            Stats.data(p).setInteger("fm_learn", (1 << Forms.ID.length) - 1);
+            Forms.shift(p, f, true);
+            int per = f == Forms.BLAZE ? 12 : period(p);
+            double dmg = Balance.get().formBasic[f] * Forms.mult(p, f);
+            put(s, "form", Forms.ID[f], Forms.form(p) == f ? dmg * 20.0 / per : Double.NaN);
+            Forms.revert(p, false, true);
+        }
+    }
+
     /** Seconds of non-stop casting before the mana runs out, or "never". */
     static String last(int max, double drain) {
         return drain <= 0.0 ? "   never" : String.format("%6.0f s", max / drain);
@@ -284,6 +302,7 @@ final class WeaponDps {
                 m.z.setDead();
             }
             ranged(r, s);
+            forms(r, s);
         }
         double[] med = new double[SETUPS.length];
         for (int i = 0; i < SETUPS.length; ++i) {
@@ -332,6 +351,19 @@ final class WeaponDps {
         } catch (Exception e) {
             LOG.warn("could not write ua_dps.txt", e);
         }
+        StringBuilder bad = new StringBuilder();
+        for (int i = 0; i < SETUPS.length; ++i) {
+            for (Map.Entry<String, Double> e : SETUPS[i].dps.entrySet()) {
+                if (!e.getKey().startsWith("form:")) {
+                    continue;
+                }
+                double x = e.getValue() / med[i];
+                if (!(x >= 1.1 && x <= 1.5)) {
+                    bad.append(' ').append(e.getKey().substring(5)).append('@').append(SETUPS[i].name).append('=').append(String.format("%.2f", x));
+                }
+            }
+        }
+        r.check(bad.length() == 0, "every beast form deals 1.1-1.5 x the melee median (basic hits)" + (bad.length() == 0 ? "" : ":" + bad));
         r.check(total > 0 && measured >= total * 9 / 10, "DPS table: " + measured + "/" + total + " melee runs measured in " + SETUPS.length + " setups (" + Arrays.toString(Arrays.stream(med).map(x -> Math.round(x * 10) / 10.0).toArray()) + " melee medians, see ua_dps.txt)");
     }
 }

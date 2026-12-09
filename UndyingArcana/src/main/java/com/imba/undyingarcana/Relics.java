@@ -574,7 +574,7 @@ public final class Relics {
                     o.setFire(5);
                     o.knockBack(p, 1.2f, p.posX - o.posX, p.posZ - o.posZ);
                 }
-                Fx.at(p.world, 3, 1, p.posX, p.posY + 1.0, p.posZ, 2.0);
+                Fx.at(p.world, Fx.v(3, 1), 1, p.posX, p.posY + 1.0, p.posZ, 2.0);
                 Fx.sound(p, "minecraft:entity.blaze.shoot", 1.0f, 0.7f);
                 p.sendStatusMessage(new TextComponentString("\u00a76The Phoenix Amulet saves you!"), true);
                 return;
@@ -747,7 +747,7 @@ public final class Relics {
                     EntityLivingBase t = l.get(i);
                     w.addWeatherEffect(new EntityLightningBolt(w, t.posX, t.posY, t.posZ, true));
                     t.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)p, (Entity)p), dmg);
-                    Fx.at(w, 10, 3, t.posX, t.posY + 1.0, t.posZ, 1.2);
+                    Fx.at(w, Fx.v(10, 1), 3, t.posX, t.posY + 1.0, t.posZ, 1.2);
                 }
                 Fx.sound(p, "minecraft:entity.lightning.thunder", 0.8f, 1.2f);
                 return true;
@@ -756,7 +756,7 @@ public final class Relics {
                 float share = Relics.set(p, RelicFx.SUN) >= 4 ? 0.5f : 0.3f;
                 for (EntityPlayer o : w.getEntitiesWithinAABB(EntityPlayer.class, p.getEntityBoundingBox().grow(8.0, 4.0, 8.0))) {
                     o.heal(o.getMaxHealth() * share);
-                    Fx.at(w, 6, 12, o.posX, o.posY, o.posZ, 1.0);
+                    Fx.at(w, Fx.v(6, 3), 12, o.posX, o.posY, o.posZ, 1.0);
                 }
                 Fx.sound(p, "minecraft:entity.player.levelup", 0.7f, 1.4f);
                 return true;
@@ -764,7 +764,7 @@ public final class Relics {
             case 49: {
                 SkillServer.reduceCooldown(p, -1, 72000);
                 Magic.resetCooldowns(p);
-                Fx.at(w, 3, 8, p.posX, p.posY + 1.0, p.posZ, 1.5);
+                Fx.at(w, Fx.v(3, 3), 8, p.posX, p.posY + 1.0, p.posZ, 1.5);
                 Fx.sound(p, "minecraft:block.portal.trigger", 0.4f, 1.8f);
                 return true;
             }
@@ -780,7 +780,7 @@ public final class Relics {
                     p.sendStatusMessage(new TextComponentString("\u00a77No enemies nearby."), true);
                     return false;
                 }
-                Fx.at(w, 3, 10, p.posX, p.posY + 1.0, p.posZ, 2.0);
+                Fx.at(w, Fx.v(3, 2), 10, p.posX, p.posY + 1.0, p.posZ, 2.0);
                 Fx.sound(p, "minecraft:entity.endermen.teleport", 0.8f, 0.6f);
                 return true;
             }
@@ -793,14 +793,14 @@ public final class Relics {
                 p.velocityChanged = true;
                 p.fallDistance = 0.0f;
                 p.addPotionEffect(new PotionEffect(MobEffects.SPEED, 100, 1));
-                Fx.at(w, 2, 11, p.posX, p.posY + 0.2, p.posZ, 1.2);
+                Fx.at(w, Fx.v(2, 1), 11, p.posX, p.posY + 0.2, p.posZ, 1.2);
                 Fx.sound(p, "minecraft:entity.enderdragon.flap", 0.6f, 1.5f);
                 return true;
             }
             case 52: {
                 Power.setMana(p, Power.maxMana(p));
                 Power.setFocus(p, Power.maxFocus(p));
-                Fx.at(w, 6, 2, p.posX, p.posY, p.posZ, 1.2);
+                Fx.at(w, Fx.v(6, 4), 2, p.posX, p.posY, p.posZ, 1.2);
                 Fx.sound(p, "minecraft:item.bucket.fill", 0.8f, 1.3f);
                 return true;
             }

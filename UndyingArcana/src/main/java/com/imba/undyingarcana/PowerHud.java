@@ -37,6 +37,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class PowerHud {
     public static volatile SkillNet.MsgPower data;
     private static KeyBinding awakenKey;
+    private static KeyBinding domainKey;
+    private static KeyBinding formKey;
     private static long receivedAt;
     private float shownMana = -1.0f;
     private float shownStam = -1.0f;
@@ -46,6 +48,23 @@ public class PowerHud {
     public static void registerKey() {
         awakenKey = new KeyBinding("key.undyingarcana.awaken", KeyConflictContext.IN_GAME, 34, "key.categories.undyingarcana");
         ClientRegistry.registerKeyBinding(awakenKey);
+        domainKey = new KeyBinding("key.undyingarcana.domain", KeyConflictContext.IN_GAME, 21, "key.categories.undyingarcana");
+        ClientRegistry.registerKeyBinding(domainKey);
+        formKey = new KeyBinding("key.undyingarcana.form", KeyConflictContext.IN_GAME, 50, "key.categories.undyingarcana");
+        ClientRegistry.registerKeyBinding(formKey);
+    }
+
+    public static String domainKeyName() {
+        return domainKey == null ? "Y" : domainKey.getDisplayName();
+    }
+
+    /** Server text marks keys as {Y} (domain) and {M} (form): show the player's own bindings. */
+    static String keys(String s) {
+        return s.indexOf('{') < 0 ? s : s.replace("{Y}", PowerHud.domainKeyName()).replace("{M}", PowerHud.formKeyName());
+    }
+
+    public static String formKeyName() {
+        return formKey == null ? "M" : formKey.getDisplayName();
     }
 
     public static void receive(SkillNet.MsgPower m) {
@@ -57,6 +76,21 @@ public class PowerHud {
         Coins.clientBalance = m.coins;
         data = m;
         receivedAt = System.currentTimeMillis();
+    }
+
+    /** Cuts a HUD line (colour codes kept) to at most px pixels, ending in "..". */
+    static String clip(net.minecraft.client.gui.FontRenderer fr, String s, int px) {
+        if (px <= 8 || fr.getStringWidth(s) <= px) {
+            return s;
+        }
+        String t = s;
+        while (t.length() > 1 && fr.getStringWidth(t + "..") > px) {
+            t = t.substring(0, t.length() - 1);
+            if (t.endsWith("\u00a7")) {
+                t = t.substring(0, t.length() - 1);
+            }
+        }
+        return t + "\u00a77..";
     }
 
     public static String keyLabel() {
@@ -123,6 +157,14 @@ public class PowerHud {
             if (data == null || !PowerHud.data.on || mc.currentScreen != null) continue;
             SkillNet.NET.sendToServer(new SkillNet.MsgAct(1, 0, ""));
         }
+        while (domainKey != null && domainKey.isPressed()) {
+            if (data == null || !PowerHud.data.on || mc.currentScreen != null) continue;
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(34, net.minecraft.client.gui.GuiScreen.isShiftKeyDown() ? 1 : 0, ""));
+        }
+        while (formKey != null && formKey.isPressed()) {
+            if (data == null || !PowerHud.data.on || mc.currentScreen != null) continue;
+            SkillNet.NET.sendToServer(new SkillNet.MsgAct(35, net.minecraft.client.gui.GuiScreen.isShiftKeyDown() ? 1 : 0, ""));
+        }
     }
 
     @SubscribeEvent
@@ -178,18 +220,27 @@ public class PowerHud {
         this.shownStam += ((float)d.stamina - this.shownStam) * 0.3f;
         GlStateManager.enableBlend();
         int stackY = h;
+        // status lines go above the bars (drawn after them), one per row, cut to fit left of the hotbar
+        java.util.List<String> status = new java.util.ArrayList<String>();
+        if (d.form != null && !d.form.isEmpty()) {
+            status.add(PowerHud.keys(d.form));
+        }
+        if (d.dom != null && !d.dom.isEmpty()) {
+            status.add(PowerHud.keys(d.dom));
+        }
+        if (d.domainEl >= 0 && d.domainEl < Magic.ELEMENT_NAME.length) {
+            status.add("\u00a7d\u2726 " + Magic.ELEMENT_NAME[d.domainEl] + " Domain (-40% MP)");
+        }
+        if (d.stance == 1) {
+            // stance used to sit above the hotbar, on top of the held item's name and the armour row
+            status.add("\u00a76\u2694 Breaker stance");
+        }
         if (d.variety != 0) {
-            String vs = d.variety > 0 ? "§a✦ Variety +" + d.variety + "%" : "§c↻ Repeat " + d.variety + "%";
-            fr.drawStringWithShadow(vs, x, stackY - 22, 0xFFFFFF);
+            status.add(d.variety > 0 ? "§a✦ Variety +" + d.variety + "%" : "§c↻ Repeat " + d.variety + "%");
         }
         if (d.adapt > 0 && d.adapt / 4 < 8) {
             int ae = d.adapt / 4;
-            String as = "§c⚠ Horde adapted: " + Magic.ELEMENT_NAME[ae] + " " + Adaptation.LEVEL[Math.min(3, d.adapt % 4)] + " §7· weak to §a" + Magic.ELEMENT_NAME[Adaptation.COUNTER[ae]];
-            fr.drawStringWithShadow(as, x, stackY - 32, 0xFFFFFF);
-        }
-        if (d.domainEl >= 0 && d.domainEl < Magic.ELEMENT_NAME.length) {
-            String dom = "\u00a7d\u2726 " + Magic.ELEMENT_NAME[d.domainEl] + " Domain (-40% MP)";
-            fr.drawStringWithShadow(dom, x + bw - fr.getStringWidth(dom), stackY - 22, Magic.ELEMENT_RGB[d.domainEl]);
+            status.add("§c⚠ Adapted: " + Magic.ELEMENT_NAME[ae] + " " + Adaptation.LEVEL[Math.min(3, d.adapt % 4)] + " §7· weak to §a" + Magic.ELEMENT_NAME[Adaptation.COUNTER[ae]]);
         }
         if (showMana) {
             float f = d.manaMax <= 0 ? 0.0f : this.shownMana / (float)d.manaMax;
@@ -232,13 +283,21 @@ public class PowerHud {
                 s = cd > 0 ? "\u00a78[" + PowerHud.keyLabel() + "] Awaken \u00a77" + cd / 1200 + ":" + String.format("%02d", cd / 20 % 60) : "\u00a7e[" + PowerHud.keyLabel() + "] Awaken ready";
             }
             fr.drawStringWithShadow(s, right - fr.getStringWidth(s), ay, 0xFFFFFF);
+            stackY -= 11;
+        }
+        int sy = stackY - 11;
+        for (String line : status) {
+            String cut = PowerHud.clip(fr, line, right - (grim ? 32 : 2));
+            fr.drawStringWithShadow(cut, Math.max(2, right - fr.getStringWidth(cut)), sy, 0xFFFFFF);
+            sy -= 10;
         }
         if (grim) {
             Magic.Spell[] sp = PowerHud.spells();
             int[] el = PowerHud.elements();
             int n = Math.min(6, el[10]);
-            int per = x - 6 - n * 25 >= 2 ? n : 3;
-            int x0 = x - 6 - per * 25 + 3;
+            // as many slots per row as fit left of the bars (one column on a narrow screen)
+            int per = Math.max(1, Math.min(n, (x - 8) / 25));
+            int x0 = Math.max(2, x - 6 - per * 25 + 3);
             for (int i = 0; i < n; ++i) {
                 int bx = x0 + i % per * 25;
                 int by = h - 23 - i / per * 34;

@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 public class UndyingArcana {
     public static final String MODID = "undyingarcana";
     public static final String NAME = "Undying Arcana";
-    public static final String VERSION = "0.11.0";
+    public static final String VERSION = "0.14.7";
     @SidedProxy(clientSide="com.imba.undyingarcana.ClientProxy", serverSide="com.imba.undyingarcana.CommonProxy")
     public static CommonProxy proxy;
     public static final CreativeTabs TAB;

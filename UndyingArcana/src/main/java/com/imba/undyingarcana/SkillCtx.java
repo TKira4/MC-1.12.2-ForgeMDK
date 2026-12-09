@@ -44,6 +44,8 @@ public final class SkillCtx {
     public int punch;
     public boolean flame;
     public boolean breaker;
+    /** Set when the move found nothing to hit and refunded itself: no announcement, buffs or tutorial credit. */
+    public boolean aborted;
     public int fusion = -1;
     /** Element index (Magic.ELEMENT) of a spell's main element, -1 for non-spells. */
     public int elId = -1;

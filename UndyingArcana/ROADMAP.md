@@ -133,7 +133,8 @@ và đổi "danh sách tin cậy" thành clan + liên minh. Chơi một mình = 
 - [x] Cơ chế 2: kẻ địch học phép và Lich Gương (0.9.0, mục dưới).
 - [x] Cơ chế 3: vũ khí khắc phép (0.10.0, mục dưới).
 - [x] Cơ chế 4: cuộn phép và Thư viện phép (0.11.0, mục dưới).
-- [ ] Cơ chế tiếp theo (mỗi cái một plan riêng): ma pháp trận, thời gian, luật vùng, hợp phép, biến hình.
+- [x] Cơ chế 5: bành trướng lãnh địa / luật vùng (0.12.0, mục dưới).
+- [ ] Cơ chế tiếp theo (mỗi cái một plan riêng): ma pháp trận, thời gian, hợp phép, biến hình.
 
 ## Kẻ địch học phép và Lich Gương (0.9.0)
 - [x] Thích nghi theo từng người chơi: sát thương phép lên zombie/boss được nhớ theo nguyên tố, giảm một nửa sau mỗi 5 phút. Từ 1.500 sát thương gần đây, nguyên tố chiếm >40/55/70% thì horde kháng nó 15/30/45% (mức I/II/III), và nhận +20% từ nguyên tố khắc chế (Lửa↔Băng, Sét↔Đất, Gió↔Độc, Bóng tối↔Ánh sáng). Đòn vũ khí không bị kháng. Cấu hình `adapt*` trong `balance.json`.
@@ -158,6 +159,60 @@ và đổi "danh sách tin cậy" thành clan + liên minh. Chơi một mình = 
 - [x] Cổ cuộn: boss rơi 40%, là cuộn niệm của các combo mẫu (Steam Reaction, Shatterflame, Vortex Meteor…) ở Magic 60. Shift + chuột phải để nghiên cứu thành Blueprint.
 - [x] Chương GuideBook "Spell Scrolls & the Spell Library". Cấu hình `scroll*`, `library*`, `ancientChance` trong `balance.json`.
 - [ ] Chơi thử: tab Library, nút ✎, texture cuộn, giá và cân bằng (×0.85, 3 lượt, 30 coin cộng mana).
+
+## Bành trướng lãnh địa (0.12.0)
+- [x] Mọi role đều dùng được, mở khoá khi một mastery lên tối đa: nguyên tố Mastery 10 (lãnh địa phép), vũ khí đang cầm Level 10 (lãnh địa vũ khí), võ phái Mastery V (lãnh địa võ). Phím Y (gồng 1 s), Shift + Y đổi luật; hồi 90 s.
+- [x] Lãnh địa kín bán kính 12, 15 s; quái bên trong không ra được. Mở ra thì rút hết Mana + Thể lực (cần ≥ 50%): sức mạnh = (mana + 4 × thể lực) × (1 + chỉ số chính/100).
+- [x] 5 luật: Tất trúng (đạn bám mục tiêu, +20%, +2 tầm với), Đảo trọng lực (quái lơ lửng +20% sát thương, hết vùng thì rơi đập), Quỹ đạo (bắt đạn địch, bolt của mình bay thêm 3 s), Nổ dây chuyền (quái chết nổ 25% máu tối đa), Chia đau (người chơi trong vùng nhận 50%, phần còn lại chia cho quái).
+- [x] Bonus theo nguồn: phép giữ -40% mana/+1 vòng và gắn nguyên tố; vũ khí hồi skill gấp đôi, +15%; võ +15%, hồi máu và thể lực mỗi đòn.
+- [x] Boss dưới 50% máu bành trướng lãnh địa (cảnh báo 3 s, 45 s một lần): nhốt người chơi, mỗi 2 s gây 6% máu tối đa. Đấu lãnh địa 2 s: bên mạnh hơn nuốt bên kia (+3 bán kính, +5 s); boss thua bị choáng 3 s và +25% sát thương nhận 8 s; người thua bị Domain Broken (hồi gấp đôi).
+- [x] Sách: chương "Domain Expansion", thêm dòng ở phím tắt, cấp vũ khí, mastery võ và nguyên tố; thông tin Awakening chi tiết của cả 31 class. Cấu hình `domain*`, `bossDomain*` trong `balance.json`.
+- [x] Hiệu ứng mở: quả cầu phình nở dần từ người mở trong 0,8 s (ease-out-back, vượt nhẹ rồi ổn định), vỏ sáng dày hơn khi đang nở, vòng sóng lan trên mặt đất.
+- [ ] Chơi thử: phím Y và HUD, hình quả cầu phình nở và hiệu ứng đấu, cảm giác bị nhốt trong lãnh địa boss, cân bằng.
+
+## Biến hình: role Shapeshifter (0.13.0)
+- [x] Chỉ số thứ 8 **Primal (PRI)**: +1% sát thương và thời gian dạng thú mỗi điểm, +0,5 thể lực. Bảng chỉ số 8 hàng, radar 8 cạnh. Save cũ đọc được (PRI = 0); người chơi cũ respec nếu muốn dồn PRI.
+- [x] 8 build mới 31–38: Shapeshifter (Pure PRI), Behemoth, Druid, Ravager, Skinwalker, Stalker, Thornhide, Wildcard (lai PRI). Id 1–30 giữ nguyên. Savant vẫn chỉ xét 7 chỉ số cũ để Savant hiện có không mất build. Awakening thứ 8 "Primal Rage".
+- [x] 6 dạng: Sói (PRI 10), Nhện (25), Golem địa hình (40, 9 vật liệu theo block dưới chân), Bão, Đàn dơi, Blaze (linh hồn boss Thunder Warden / Void Stalker / Infernal Brute: lần giết đầu chắc chắn rơi, sau đó 35%).
+- [x] Phím M biến / trở về, Shift + M đổi dạng, nút Forms trong K. Thời gian 30 s × (1 + PRI%); trở về sớm hồi 40% thời gian đã dùng (tối thiểu 5 s), hết giờ hồi 20 s. Ở dạng thú không dùng item, vũ khí, phép.
+- [x] Mỗi dạng có đòn thường riêng và 3 chiêu Z / X / C; tinh thông I–V (200 / 600 / 1500 / 3000 / 6000 đòn, +5% mỗi cấp); Mastery V mở lãnh địa nguồn Primal.
+- [x] Sách: chương "Shapeshifting", cập nhật chương chỉ số, build, lãnh địa, loot. Cấu hình `form*`, `soulDropChance` trong `balance.json`. Selftest FormSelfTest.
+- [ ] Chơi thử: hình các dạng (tỉ lệ, golem khối, đàn dơi, mây bão), góc nhìn thứ nhất, leo tường, bay, GUI 8 hàng và GuiForms, cân bằng.
+
+## Polish hệ chiến đấu (0.13.1)
+- [x] Crash và exploit: turret / vortex / mirage không còn làm crash world khi On Kill sinh construct mới; Restore Mana không hoàn quá số đã trả; size phép tối đa 24; cooldown skill giữ qua khi chết; Skinwalker chỉ reset khi đã ở dạng thú ≥ 10 s (30 s một lần); Execution lên boss / mini-boss chỉ 30 + 8% máu tối đa; pet dạng thú không còn tồn tại vĩnh viễn; task theo lịch dừng khi chủ chết, thoát hoặc đổi world.
+- [x] Dạng thú: không phá / đặt block, không dùng item; vũ khí, Martial, khắc phép không cộng bonus khi đang biến hình; hết giờ giữa không trung thì được miễn rơi; cảnh báo còn 5 s; chết khi biến hình vẫn tính hồi; linh hồn boss chỉ cho người đã đánh boss; giữ máu Behemoth khi relog.
+- [x] Lãnh địa boss: không bay hay pearl ra được; Sure-Hit gỡ tầm với khi đổi dimension. Ultimate chỉ đào hố khi có rune Breaker.
+- [x] HUD / GUI: dòng trạng thái xếp trên thanh mana / thể lực; ô phép nhanh không tràn màn hình; Grimoire, Stats, Forms, Martial thu nhỏ vừa màn hình 240; GuiWeave chia 2 cột template, "Saved" chỉ khi server nhận, ước tính mana đúng công thức; 18 icon chiêu dạng thú; tên phím động (Y, M, U).
+- [x] Cân bằng dạng thú: sát thương nhân thêm (1 + 1,2% × cấp, tối đa Lv 41); `formBasic` mới {3.5, 4.25, 7, 4.25, 3.5, 10}: mọi dạng đạt 1,2–1,4 lần trung vị cận chiến ở L0 / L30 / L60. `balance.json` còn giá trị cũ thì tự đổi sang giá trị mới.
+- [x] Chữ: 39 build, ghi chú phím C trùng Zoom của OptiFine, On Parry / Cast Spell "50% mana", ngưỡng mở skill 9 / 47 điểm, mô tả vật liệu golem. Nametag cho người đang biến hình, dạng Bão có mô hình mây. Selftest PolishSelfTest.
+- [ ] Chơi thử: bố cục HUD mới, icon dạng thú, GUI thu nhỏ, cảm giác cân bằng dạng thú, mây Bão.
+
+## Lãnh địa tự dệt: Domain Weave (0.14.0)
+- [x] Dệt lãnh địa bằng node như dệt phép: K > Domain chọn luật hoặc ô dệt, nút Edit mở GuiWeave ở chế độ lãnh địa. Mỗi đường đã max (nguyên tố, vũ khí, võ, dạng thú) mở 1 ô, tối đa 3. Shift + Y xoay 5 luật rồi tới các bản dệt.
+- [x] Node Shell: 5 hình (Cầu, Vòm, Cột, Hộp, Vành), bán kính 6–18, 8–25 s, màu, hoa văn sàn (rune / lục giác / gai), âm nền, rào (nhốt địch / mở / đẩy địch ra). Tên bản dệt thành title "Domain Expansion: <tên>" cho người trong 48 khối.
+- [x] 10 luật + Terrain: Bend, Gravity (nâng / đè), Time Flow, Amplify, Shared Pain, Chain, Sanctuary, Reach, Seal, Element Tick. 5 luật cũ thành preset của cùng bộ luật; template dựng lại 5 luật + 3 mẫu mới (Frozen Arena, Stone Forest, Slow Time Field).
+- [x] 6 event (On Expand, Pulse, Enemy Enters, Enemy Dies Inside, Ally Hurt Inside, On Collapse) và 4 value, dùng lại action / flow / value của phép (trừ Cast Spell, Restore Mana, Arcane Art, Domain Circle). Phép lãnh địa không cần học nguyên tố, sức mạnh theo chỉ số chính.
+- [x] Điểm luật 10 + chỉ số chính / 4 (tối đa 40); mỗi điểm giảm sức mạnh đấu lãnh địa (× (1 − W/150)) và thêm 1,5 s hồi. Event trả 50% mana: trước từ quỹ 30% mana đã đổ vào, sau từ mana; hết thì bỏ qua.
+- [x] Địa hình tạm (tường vành, sàn băng, cột đá, vòng magma, mạng nhện): chỉ thay air / cây cỏ / tuyết / nước / đất nền, không chạm rương hay block có tile entity, base clan, vùng spawn; không rơi đồ, không đào được; trả lại khi đóng và khi load world sau crash (WorldSavedData `ua_domain_terrain`).
+- [x] Riêng tư: không in, copy, bán. Sách: chương Domain viết lại và thêm phần Weave. Selftest DomainWeaveSelfTest.
+- [ ] Chơi thử: editor lãnh địa và màn K > Domain, 5 hình vỏ và hoa văn, title, địa hình, cảm giác cân bằng điểm luật.
+- [ ] Đợt sau: chế độ khối (Scratch) cho lãnh địa.
+
+## Nâng cấp VFX (0.14.1 trở đi)
+- [x] Đợt 1 (0.14.1): particle glow và spark (khoảng 70 chỗ spawn) chuyển sang bộ render sprite riêng `FxSprite`: texture mềm 8 khung (glow, lõi nóng, sao, vệt, khói, than hồng, vòng, mảnh băng), blend premultiplied giữ màu cả ngày lẫn đêm, quầng màu + lõi trắng nóng nhạt dần, tia kéo dài theo hướng bay, "pop" lúc sinh ra. Mỗi nguyên tố một kiểu: lửa / máu / đất = than hồng, băng / thánh / arcane / thép = sao, sét = nhấp nháy, mảnh băng xoay. Màu tối (bóng tối) vẽ thành vệt đậm. Một lần vẽ cho mọi sprite. `/uadebug classic` so sánh với kiểu cũ, `/uadebug gain x` chỉnh độ sáng.
+- [ ] Chơi thử đợt 1: độ sáng ban ngày / đêm, kích thước, cảm giác các nguyên tố, FPS khi đánh đông.
+- [x] Biến thể (0.14.2): 6 loại hiệu ứng dùng nhiều nhất (Explosion 80 chỗ, Nova 73, Impact 61, Pillar 44, Ring 39, Flash 37) mỗi loại thêm 4 kiểu, giữ kiểu gốc là 0: Explosion = Mushroom / Shatter / Implode / Shock Dome; Nova = Starburst / Spiral / Petals / Pulse Rings; Impact = Cross / Dust / Pierce / Ripple; Pillar = Helix / Geyser / Light Shaft / Crystals; Ring = Double / Segments / Wave Wall / Fissure; Flash = Star Glint / Ring Flash / Sparkle / Dark Flash. 248 / 334 chỗ gọi được gán theo chủ đề chiêu (băng = tinh thể, đâm = xuyên, nện đất = nứt / vòm, hư không = co nổ...); vòng cảnh báo, lãnh địa, phép tự dệt giữ kiểu gốc. Server chọn bằng `Fx.v(kind, variant)`, packet MsgFx thêm 1 byte. Xem thử: `/uadebug fxtest <explosion|nova|impact|pillar|ring|flash> [0-4|all] [nguyên tố]`.
+- [ ] Chơi thử biến thể: từng kiểu qua fxtest, rồi trong trận (boss, Legend Arts, Art vũ khí).
+- [x] Đợt 2 (0.14.3): trúng đòn theo chất liệu mục tiêu: máu (thịt), ichor + bụi (xác sống), mảnh xương, tia kim loại nảy trên đất (golem, boss giáp, giáp ≥ 12), nhớt (slime, Plague Mother), khói linh hồn (vex, ghast, enderman, Void Stalker, Wraith, Mirror Lich), than hồng (blaze, magma, Infernal Brute), mảnh băng (stray, Frost Lich), dịch côn trùng; văng theo hướng đòn, nhiều hơn khi đòn nặng. Mục tiêu loé sáng 2 tick và nhún thân 4 tick. Đòn nặng (≥ 0,45) có sóng dội trên mặt đất và đất đá văng. Quái chết vỡ ra theo chất liệu, xác sống / linh hồn / xương bay lên một đốm hồn. Tất cả ở client, lấy từ packet hiệu ứng có sẵn (Impact, Spell Hit, Slash trúng mục tiêu); tối đa 8 lần văng mỗi tick. `/uadebug hits` bật / tắt.
+- [ ] Chơi thử đợt 2: lượng máu / mảnh văng, độ loé, cảm giác đòn nặng, FPS khi đánh đông.
+- [x] Đợt 3 (0.14.4): ngôn ngữ hình theo nguyên tố, áp ở các hàm vẽ nền của mesh nên mọi hiệu ứng đều nhận: quầng sáng băng thành lục giác, lửa thành lưỡi lửa uốn, sét thành ngôi sao gai nhấp nháy, đất méo thô, độc phập phồng, thánh quang có chữ thập tia; vành lửa mọc lưỡi lửa, vành băng có cạnh, vành đất gồ ghề, vành sét rung, vành arcane / sorcery đứt nét như rune; đường tia sét gãy khúc, lửa và gió lượn sóng; bóng tối vẽ lớp tối mờ bên dưới nên thành lõi đen viền tím (trừ vỏ lãnh địa). `/uadebug shapes` bật / tắt để so sánh.
+- [ ] Chơi thử đợt 3: độ dễ đọc từng nguyên tố, bóng tối có quá tối ban đêm không, FPS.
+- [x] Đợt 4 (0.14.5): khoảnh khắc lớn (kind 26 `Fx.CINE`, client `FxCine`). Lãnh địa mở: lõi hút vào, cột sáng, tường vành lan ra, tia sáng trên sàn, ánh sáng leo vách vỏ, dải đen điện ảnh và FOV giật rộng cho người ở trong. Lãnh địa tàn: vỏ rã thành mảnh rơi; bị phá: mảnh văng ra, sóng đất, loé, FOV thu hẹp. Biến hình dạng thú: hạt hút vào, xoắn ốc, vành. Boss sang pha: lõi hút, vành sóng 18 khối, vành tối xoay, cột sáng, vòm sốc, đất văng, dải đen, rung. Boss chết: co lại 1 s rồi nổ (cột sáng 48 khối, vòm, sóng 26 khối, tia, chữ thập loé, mảnh vỡ, hồn bay lên, loé, rung); boss lesser không có dải đen. Ultimate thật (dur ≥ 80): dải đen và FOV giật. Sửa lỗi cũ: loé màn hình (50) và viền tối (51) có bộ vẽ nhưng không bao giờ được gán, giờ chạy (loé tới 12 khối mờ dần theo khoảng cách, tối đa 0,6; viền tối chỉ người đứng tại điểm). `/uadebug cine` tắt dải đen và FOV.
+- [ ] Chơi thử đợt 4: dải đen có vướng lúc đánh boss không, độ loé (lần đầu bật), FOV giật có gây chóng mặt không.
+- [x] Đợt 5 (0.14.6): hiệu năng. Bộ điều tốc `FxPerf` đo thời gian khung hình và phần hiệu ứng chiếm; dưới 45 FPS mà hiệu ứng tốn trên 1 ms (và trên 8% khung) thì hạ chất lượng (0,3–1) mỗi nửa giây, trên 55 FPS thì nâng dần lại. Chất lượng nhân vào số hạt, ngân sách mỗi tick, trần hạt sống (600–3000), độ chi tiết mesh; dưới 60% thì sprite bỏ lớp phụ (tia trong, sao, quầng mảnh băng) và bóng tối bỏ lớp nền tối. Sprite ngoài 96 khối hoặc sau lưng camera không vẽ. Bỏ cấp phát mỗi khung trong `disc` và quét xác chết. `/uadebug quality auto|low|medium|high`, `/uadebug fxstats` (FPS, ms hiệu ứng, chất lượng, số hạt / sprite / mesh / job ở góc phải).
+- [ ] Chơi thử đợt 5: bật `/uadebug fxstats` trong trận đông, xem FPS và chất lượng tự hạ có hợp lý không.
+- [x] 0.14.7: Priest (cult) tìm được chỗ triệu hồi zombie trên địa hình gồ ghề (8 chỗ trong 3 khối, lệch ±1 khối, nền cứng); Contagion lây cho 3 kẻ địch gần nhất, quái thù địch trước thú. Selftest: check High Priest, trại bandit hồi sinh, Contagion không còn phụ thuộc địa hình ngẫu nhiên hay thứ tự chạy (3 lượt cuối đạt 468/468, mỗi check đạt ở mọi lượt kể từ khi sửa).
 
 ## Gỡ mod quái ngoài
 Server còn 24 mod quái/liên quan. Có thể gỡ sớm vì trùng chức năng elite affix của mod: Champions, Rough Mobs 2

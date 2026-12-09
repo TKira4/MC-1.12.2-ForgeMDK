@@ -156,7 +156,7 @@ public final class PackSystems {
             ItemStack out = new ItemStack(target);
             Gear.setQuality(out, 4);
             PackSystems.give(p, out);
-            Fx.at(p.world, 6, 12, fx, fy, fz, 1.4);
+            Fx.at(p.world, Fx.v(6, 3), 12, fx, fy, fz, 1.4);
             Fx.sound(p.world, fx, fy, fz, "minecraft:entity.enderdragon.growl", 0.6f, 1.3f);
             p.sendMessage(new TextComponentString("\u00a76[Relic Altar] \u00a7eForged Legendary: " + out.getDisplayName() + "\u00a7e!"));
             return true;
@@ -196,7 +196,7 @@ public final class PackSystems {
                 held.shrink(1);
             }
             PackSystems.give(p, out);
-            Fx.at(p.world, 6, 8, fx, fy, fz, 1.4);
+            Fx.at(p.world, Fx.v(6, 1), 8, fx, fy, fz, 1.4);
             Fx.sound(p.world, fx, fy, fz, "minecraft:block.anvil.use", 0.9f, 1.2f);
             p.sendMessage(new TextComponentString("\u00a7d[Relic Altar] \u00a7fAscended to Mythic: " + out.getDisplayName() + "\u00a7f!"));
             return true;
@@ -279,7 +279,7 @@ public final class PackSystems {
                 ally.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 160, 0, false, true));
             }
         }
-        Fx.at(p.world, 2, 12, p.posX, p.posY + 0.1, p.posZ, 4.5);
+        Fx.at(p.world, Fx.v(2, 1), 12, p.posX, p.posY + 0.1, p.posZ, 4.5);
         Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.enderdragon.growl", 0.5f, 1.4f);
         p.sendStatusMessage(new TextComponentString("\u00a76War Cry! \u00a77(+Strength, +Resistance, +8 HP" + (tank ? ", Allies shielded" : "") + ")"), true);
     }
@@ -525,7 +525,7 @@ public final class PackSystems {
                     o.motionY = Math.max(o.motionY, 0.3);
                     o.motionZ += dz / d * 0.45;
                 }
-                Fx.at(p.world, 2, 5, t.posX, t.posY + 0.1, t.posZ, 3.2);
+                Fx.at(p.world, Fx.v(2, 4), 5, t.posX, t.posY + 0.1, t.posZ, 3.2);
                 break;
             }
             case "bloodthirst": {
@@ -584,7 +584,7 @@ public final class PackSystems {
             case "starfall": {
                 if (!(p.getRNG().nextFloat() < 0.3f)) break;
                 dmg += 4.0f;
-                Fx.at(p.world, 10, 8, t.posX, t.posY + (double)t.height * 0.6, t.posZ, 1.0);
+                Fx.at(p.world, Fx.v(10, 1), 8, t.posX, t.posY + (double)t.height * 0.6, t.posZ, 1.0);
                 break;
             }
             case "thunderstring": {

@@ -32,8 +32,43 @@ public final class SpellGraph {
     public static final int FLOW = 1;
     public static final int VALUE = 2;
     public static final int ACTION = 3;
-    public static final String[] CAT = new String[]{"Events", "Flow", "Values", "Actions"};
-    public static final int[] CAT_RGB = new int[]{4621000, 13145650, 0x5AAA5A, 12469830};
+    public static final int RULE = 4;
+    public static final String[] CAT = new String[]{"Events", "Flow", "Values", "Actions", "Rules"};
+    public static final int[] CAT_RGB = new int[]{4621000, 13145650, 0x5AAA5A, 12469830, 0xB070E0};
+    /** Where a node may be used: a spell graph, a Domain Weave, or both. */
+    public static final int IN_SPELL = 1;
+    public static final int IN_DOMAIN = 2;
+    public static final int D_EXPAND = 64;
+    public static final int D_PULSE = 65;
+    public static final int D_ENTER = 66;
+    public static final int D_DIES = 67;
+    public static final int D_HURT = 68;
+    public static final int D_COLLAPSE = 69;
+    public static final int D_CENTER = 70;
+    public static final int D_TIME = 71;
+    public static final int D_COUNT = 72;
+    public static final int D_STRENGTH = 73;
+    public static final int SHELL = 80;
+    public static final int R_BEND = 81;
+    public static final int R_GRAVITY = 82;
+    public static final int R_TIME = 83;
+    public static final int R_AMPLIFY = 84;
+    public static final int R_PAIN = 85;
+    public static final int R_CHAIN = 86;
+    public static final int R_SANCTUARY = 87;
+    public static final int R_REACH = 88;
+    public static final int R_SEAL = 89;
+    public static final int R_ELEMENT = 90;
+    public static final int TERRAIN = 91;
+    public static final String[] SHELL_SHAPE = new String[]{"Sphere", "Dome", "Pillar", "Box", "Ring"};
+    public static final String[] FX_COLOR = new String[]{"Steel", "Fire", "Ice", "Lightning", "Necro", "Earth", "Sorcery", "Healing", "Arcane", "Blood", "Shadow", "Wind", "Holy", "Poison"};
+    public static final String[] PATTERN = new String[]{"Runes", "Hexes", "Spikes"};
+    public static final String[] AMBIENT = new String[]{"Silence", "Portal Hum", "Deep Cave", "Elder Drone", "Beacon", "Bells"};
+    public static final String[] BARRIER = new String[]{"Trap enemies", "Open", "Repel enemies"};
+    public static final String[] BEND_MODE = new String[]{"steer only", "catch enemy shots", "reflect enemy shots"};
+    public static final String[] AMP_FROM = new String[]{"anyone", "you only"};
+    public static final String[] TERRAIN_KIND = new String[]{"Ring Wall", "Ice Floor", "Stone Pillars", "Magma Ring", "Web Floor"};
+    public static final String[] YES_NO = new String[]{"no", "yes"};
     public static final int MAX_NODES = 64;
     public static final int MAX_BLOCKS = 40;
     public static final int BASE_NODES = 6;
@@ -43,7 +78,7 @@ public final class SpellGraph {
     public static final String[] MATH = new String[]{"+", "-", "x", "/", "min", "max"};
     public static final String[] LOGIC = new String[]{"and", "or", "not a"};
     public static final String[] WORLD = new String[]{"Night", "Raining", "I'm sneaking", "I'm in water", "I'm on the ground", "I'm below half HP"};
-    public static final Def[] DEFS = new Def[64];
+    public static final Def[] DEFS = new Def[128];
     public static final List<Def> LIST = new ArrayList<Def>();
     public static final int ON_CAST = 0;
     public static final int ON_KILL = 1;
@@ -260,7 +295,7 @@ public final class SpellGraph {
     public int used() {
         int n = 0;
         for (Node x : this.nodes) {
-            if (x.def().cat == 2 || x.type == 15) continue;
+            if (x.def().cat == 2 || x.def().cat == 4 || x.type == 15) continue;
             ++n;
         }
         return n;
@@ -268,7 +303,7 @@ public final class SpellGraph {
 
     public String check(int magic, int runeSlots) {
         if (this.used() > SpellGraph.maxNodes(magic)) {
-            return "Too many blocks: " + this.used() + "/" + SpellGraph.maxNodes(magic) + " (one more every " + 8 + " Magic).";
+            return "Too many blocks: " + this.used() + "/" + SpellGraph.maxNodes(magic) + " (one more every " + 8 + " Magic; a Rune Focus in hand adds 32 Magic).";
         }
         if (this.nodes.size() > 64) {
             return "Too many nodes (64 at most, values included).";
@@ -279,6 +314,11 @@ public final class SpellGraph {
         }
         boolean event = false;
         int seqCount = 0;
+        for (Node n : this.nodes) {
+            if ((n.def().ctx & 1) == 0) {
+                return n.def().name + " only works in a Domain Weave.";
+            }
+        }
         for (Node n : this.nodes) {
             int r2;
             int r1;
@@ -292,7 +332,7 @@ public final class SpellGraph {
             int r0 = n.p[6];
             int runes = (r0 >= 0 ? 1 : 0) + ((r1 = n.p[7]) >= 0 ? 1 : 0) + ((r2 = n.p.length > 8 ? n.p[8] : -1) >= 0 ? 1 : 0);
             if (runes > runeSlots) {
-                return "Rune slots: " + runeSlots + " (one more every " + 40 + " Magic).";
+                return "Rune slots: " + runeSlots + " (one more every " + 40 + " Magic; a Rune Focus in hand adds one).";
             }
             if (r0 >= 0 && (r0 == r1 || r0 == r2) || r1 >= 0 && r1 == r2) {
                 return "The same rune twice on one shape.";
@@ -302,6 +342,125 @@ public final class SpellGraph {
         }
         if (!event) {
             return "Add an event node (On Cast...).";
+        }
+        if (this.cyclic()) {
+            return "Wires cannot form a loop: use Repeat instead.";
+        }
+        return null;
+    }
+
+    /** Law points a domain may spend: grows with the best main stat of an unlocked domain path. */
+    public static int domainBudget(int stat) {
+        Balance.Config c = Balance.get();
+        return Math.min(c.domainWeaveMax, c.domainWeaveBase + Math.max(0, stat) / Math.max(1, c.domainWeavePerPoint));
+    }
+
+    /** The Shell node of a Domain Weave, or null. */
+    public Node shell() {
+        for (Node n : this.nodes) {
+            if (n.type == 80) {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    /** Points the Shell, Rule and Terrain nodes cost (the domain's weight W). */
+    public int domainPoints() {
+        int w = 0;
+        for (Node n : this.nodes) {
+            w += SpellGraph.ruleCost(n);
+        }
+        return w;
+    }
+
+    public static int ruleCost(Node n) {
+        int[] p = n.p;
+        switch (n.type) {
+            case 80: {
+                return new int[]{0, 0, 1, 1, 2}[p[0]] + Math.max(0, p[1] - 8) / 2 + Math.max(0, p[2] - 12) / 2 + new int[]{1, 0, 3}[p[6]];
+            }
+            case 81: {
+                return 2 * p[0] + (p[1] > 0 ? 3 : 0);
+            }
+            case 82: {
+                return 3 * Math.abs(p[0]) + 2 * p[1];
+            }
+            case 83: {
+                return (p[0] + 5) / 10 + (p[1] + 5) / 10;
+            }
+            case 84: {
+                return p[1] == 1 ? (p[0] + 7) / 8 : (p[0] + 3) / 4;
+            }
+            case 85: {
+                return (p[0] + 5) / 6;
+            }
+            case 86: {
+                return (p[0] + 3) / 4 + p[1] / 2;
+            }
+            case 87: {
+                return 3 * p[0] + 2 * p[1] + p[2];
+            }
+            case 88: {
+                return 2 * p[0];
+            }
+            case 89: {
+                return 8;
+            }
+            case 90: {
+                return 2 + p[1] / 2;
+            }
+            case 91: {
+                return new int[]{6, 4, 5, 7, 6}[p[0]] + 2 * (p[1] - 1);
+            }
+        }
+        return 0;
+    }
+
+    /** Mana one run of a domain event node costs before the upkeep share. */
+    public int eventCost(int i) {
+        if (i < 0 || i >= this.nodes.size()) {
+            return 0;
+        }
+        return Math.round(this.walk(i, 1.0f, 0, new HashMap<Integer, Float>()));
+    }
+
+    /** Null when this graph is a valid Domain Weave for the given main stat. */
+    public String checkDomain(int stat) {
+        int shells = 0;
+        boolean[] seen = new boolean[DEFS.length];
+        int seqCount = 0;
+        for (Node n : this.nodes) {
+            Def d = n.def();
+            if ((d.ctx & 2) == 0) {
+                return d.name + " cannot be used in a domain.";
+            }
+            if (n.type == 80) {
+                ++shells;
+            } else if (d.cat == 4 && seen[n.type]) {
+                return "Only one " + d.name + " per domain.";
+            }
+            seen[n.type] = true;
+            if (n.type == 15 && ++seqCount > 12) {
+                return "Too many Sequence nodes (12 at most).";
+            }
+            if (n.type == 40 && n.p[2] >= 0 && n.p[1] == n.p[2]) {
+                return "Second element must differ from the first.";
+            }
+        }
+        if (shells != 1) {
+            return "A domain needs exactly one Shell (Rules tab).";
+        }
+        if (this.used() > SpellGraph.maxNodes(stat)) {
+            return "Too many blocks: " + this.used() + "/" + SpellGraph.maxNodes(stat) + " (one more every 8 of your main stat).";
+        }
+        if (this.nodes.size() > 64) {
+            return "Too many nodes (64 at most, values included).";
+        }
+        int w = this.domainPoints();
+        int b = SpellGraph.domainBudget(stat);
+        if (w > b) {
+            return "Too many law points: " + w + "/" + b + " (one more every " + Balance.get().domainWeavePerPoint + " of your main stat).";
         }
         if (this.cyclic()) {
             return "Wires cannot form a loop: use Repeat instead.";
@@ -536,7 +695,7 @@ public final class SpellGraph {
         SpellGraph.def(new Def(2, 0, "Every X s", "After the cast, runs again and again.", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "index", 3), new Param("tenths of s", 5, 50, 10), new Param("times", 1, 10, 3)));
         SpellGraph.def(new Def(3, 0, "When Hurt", "Ward: runs by itself when you get hurt (uses this spell's cooldown and mana).", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "attacker", 1), new Param[0]));
         SpellGraph.def(new Def(4, 0, "On Melee Hit", "Spell-Blade: runs when your melee strike hits an enemy (50% mana, respects cooldown).", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "target", 1, "hit at", 2), new Param[0]));
-        SpellGraph.def(new Def(5, 0, "On Parry", "Counter: runs for FREE when you land a Perfect Parry!", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "attacker", 1, "at", 2), new Param[0]));
+        SpellGraph.def(new Def(5, 0, "On Parry", "Counter: runs at 50% mana when you land a Perfect Parry!", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "attacker", 1, "at", 2), new Param[0]));
         SpellGraph.def(new Def(6, 0, "On Dodge", "Mobility: runs when you Dodge Dash, passing the point you dashed from.", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "from", 2), new Param[0]));
         SpellGraph.def(new Def(10, 1, "If", "Goes one way or the other.", SpellGraph.a("do", 0, "cond", 4), SpellGraph.a("true", 0, "false", 0), new Param[0]));
         SpellGraph.def(new Def(11, 1, "Chance", "Random split.", SpellGraph.a("do", 0), SpellGraph.a("yes", 0, "no", 0), new Param("percent", 1, 100, 50)));
@@ -544,7 +703,7 @@ public final class SpellGraph {
         SpellGraph.def(new Def(13, 1, "For Each Enemy", "Runs 'loop' once per enemy near a point.", SpellGraph.a("do", 0, "center", 2), SpellGraph.a("loop", 0, "done", 0, "target", 1), new Param("radius", 1, 12, 6), new Param("max", 1, 10, 3)));
         SpellGraph.def(new Def(14, 1, "Delay", "Waits, then continues.", SpellGraph.a("do", 0), SpellGraph.a("then", 0), new Param("tenths of s", 1, 50, 10)));
         SpellGraph.def(new Def(15, 1, "Sequence", "Runs 1, then 2, then 3.", SpellGraph.a("do", 0), SpellGraph.a("1", 0, "2", 0, "3", 0), new Param[0]));
-        SpellGraph.def(new Def(16, 1, "Cast Spell", "Casts another of your spells from a point (free, once per cast).", SpellGraph.a("do", 0, "from", 2, "toward", 2), SpellGraph.a("then", 0), new Param("spell", 1, 6, 1)));
+        SpellGraph.def(new Def(16, 1, "Cast Spell", "Casts another of your spells from a point (50% of its mana, once per cast).", SpellGraph.a("do", 0, "from", 2, "toward", 2), SpellGraph.a("then", 0), new Param("spell", 1, 6, 1)));
         SpellGraph.def(new Def(20, 2, "Caster", "You.", SpellGraph.a(new Object[0]), SpellGraph.a("you", 1), new Param[0]));
         SpellGraph.def(new Def(21, 2, "Aim Point", "Where you are looking (block or enemy).", SpellGraph.a(new Object[0]), SpellGraph.a("point", 2), new Param("range", 4, 32, 16)));
         SpellGraph.def(new Def(22, 2, "Position Of", "The middle of an entity.", SpellGraph.a("entity", 1), SpellGraph.a("point", 2), new Param[0]));
@@ -563,7 +722,7 @@ public final class SpellGraph {
         SpellGraph.def(new Def(35, 2, "Is Boss", "Is the entity a boss?", SpellGraph.a("entity", 1), SpellGraph.a("yes", 4), new Param[0]));
         SpellGraph.def(new Def(37, 2, "Rings", "How many rings this cast was charged with (0 = instant).", SpellGraph.a(new Object[0]), SpellGraph.a("rings", 3), new Param[0]));
         SpellGraph.def(new Def(36, 2, "Offset", "Moves a point up and forward (your facing).", SpellGraph.a("point", 2), SpellGraph.a("point", 2), new Param("up", -8, 16, 6), new Param("forward", -8, 8, 0)));
-        SpellGraph.def(new Def(40, 3, "Cast Shape", "Casts one of the 14 shapes. 'on hit' runs for every enemy it hits.", SpellGraph.a("do", 0, "from", 2, "toward", 2, "target", 1), SpellGraph.a("then", 0, "on hit", 0, "hit", 1, "hit at", 2, "on end", 0, "end at", 2), new Param("shape", 0, Magic.SHAPE.length - 1, 0, Magic.SHAPE, 0), new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0), new Param("2nd element", -1, Magic.ELEMENT.length - 1, -1, el2, -1), new Param("power", 0, 999, 5), new Param("size", 0, 999, 3), new Param("speed", 0, 10, 3), new Param("rune", -1, Magic.RUNE.length - 1, -1, runes, -1), new Param("rune 2", -1, Magic.RUNE.length - 1, -1, runes, -1), new Param("rune 3", -1, Magic.RUNE.length - 1, -1, runes, -1)));
+        SpellGraph.def(new Def(40, 3, "Cast Shape", "Casts one of the 14 shapes. 'on hit' runs for every enemy it hits.", SpellGraph.a("do", 0, "from", 2, "toward", 2, "target", 1), SpellGraph.a("then", 0, "on hit", 0, "hit", 1, "hit at", 2, "on end", 0, "end at", 2), new Param("shape", 0, Magic.SHAPE.length - 1, 0, Magic.SHAPE, 0), new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0), new Param("2nd element", -1, Magic.ELEMENT.length - 1, -1, el2, -1), new Param("power", 0, 999, 5), new Param("size", 0, Magic.SIZE_CAP, 3), new Param("speed", 0, 10, 3), new Param("rune", -1, Magic.RUNE.length - 1, -1, runes, -1), new Param("rune 2", -1, Magic.RUNE.length - 1, -1, runes, -1), new Param("rune 3", -1, Magic.RUNE.length - 1, -1, runes, -1)));
         SpellGraph.def(new Def(41, 3, "Apply Status", "Puts an element status on an entity.", SpellGraph.a("do", 0, "target", 1), SpellGraph.a("then", 0), new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0)));
         SpellGraph.def(new Def(42, 3, "Damage", "Magic damage (grows with Magic).", SpellGraph.a("do", 0, "target", 1), SpellGraph.a("then", 0), new Param("amount", 1, 20, 4)));
         SpellGraph.def(new Def(43, 3, "Heal", "Heals (you if no target). Enemies are never healed.", SpellGraph.a("do", 0, "target", 1), SpellGraph.a("then", 0), new Param("amount", 1, 20, 4)));
@@ -580,6 +739,33 @@ public final class SpellGraph {
         SpellGraph.def(new Def(54, 3, "Domain Circle", "Opens an Elemental Domain (-40% Mana, +1 Ring, Co-op Resonance!).", SpellGraph.a("do", 0, "at", 2), SpellGraph.a("then", 0), new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0), new Param("radius", 4, 9, 6), new Param("seconds", 4, 12, 8)));
         SpellGraph.def(new Def(55, 3, "Mark Stack", "Adds 1 mark to target; when it reaches N stacks, clears and triggers 'detonate'!", SpellGraph.a("do", 0, "target", 1), SpellGraph.a("then", 0, "detonate", 0), new Param("stacks", 2, 5, 3)));
         SpellGraph.def(new Def(56, 3, "Mirage Clone", "Summons an illusion that taunts nearby mobs and explodes on contact.", SpellGraph.a("do", 0, "at", 2), SpellGraph.a("then", 0), new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0), new Param("seconds", 2, 8, 4)));
+        // ---- Domain Weave: what may be used where
+        for (Def d : LIST) {
+            boolean shared = d.cat == 1 && d.id != 16 || d.cat == 2 && d.id != 37 || d.cat == 3 && d.id != 48 && d.id != 49 && d.id != 54;
+            d.ctx = shared ? 3 : 1;
+        }
+        SpellGraph.def(new Def(64, 0, "On Expand", "Domain: runs once when the domain opens (paid by the expansion itself).", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "center", 2, "you", 1), new Param[0]).in(2));
+        SpellGraph.def(new Def(65, 0, "Pulse", "Domain: runs every few seconds while the domain is open.", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "index", 3), new Param("seconds", 1, 10, 3)).in(2));
+        SpellGraph.def(new Def(66, 0, "Enemy Enters", "Domain: runs for every enemy that is caught inside (once each, up to 6 a tick).", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "enemy", 1, "at", 2), new Param[0]).in(2));
+        SpellGraph.def(new Def(67, 0, "Enemy Dies Inside", "Domain: runs when an enemy dies inside the domain.", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "victim", 1, "at", 2), new Param[0]).in(2));
+        SpellGraph.def(new Def(68, 0, "Ally Hurt Inside", "Domain: runs when you or a player inside gets hurt (at most twice a second).", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "attacker", 1, "ally", 1), new Param[0]).in(2));
+        SpellGraph.def(new Def(69, 0, "On Collapse", "Domain: runs as the domain closes (or breaks).", SpellGraph.a(new Object[0]), SpellGraph.a("then", 0, "center", 2, "enemies", 3), new Param[0]).in(2));
+        SpellGraph.def(new Def(70, 2, "Domain Center", "The middle of your domain, on its floor.", SpellGraph.a(new Object[0]), SpellGraph.a("center", 2), new Param[0]).in(2));
+        SpellGraph.def(new Def(71, 2, "Time Left", "Seconds before your domain closes.", SpellGraph.a(new Object[0]), SpellGraph.a("s", 3), new Param[0]).in(2));
+        SpellGraph.def(new Def(72, 2, "Enemies Inside", "How many enemies are caught in your domain.", SpellGraph.a(new Object[0]), SpellGraph.a("count", 3), new Param[0]).in(2));
+        SpellGraph.def(new Def(73, 2, "Domain Strength", "Your domain's clash strength.", SpellGraph.a(new Object[0]), SpellGraph.a("n", 3), new Param[0]).in(2));
+        SpellGraph.def(new Def(80, 4, "Shell", "The domain itself: its shape, size, length, colour, floor, sound and barrier. Its name is the weave's name. Exactly one.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("shape", 0, 4, 0, SHELL_SHAPE, 0), new Param("radius", 6, 18, 10), new Param("seconds", 8, 25, 15), new Param("colour", 0, 13, 8, FX_COLOR, 0), new Param("floor", 0, 2, 0, PATTERN, 0), new Param("sound", 0, 5, 1, AMBIENT, 0), new Param("barrier", 0, 2, 0, BARRIER, 0)).in(2));
+        SpellGraph.def(new Def(81, 4, "Bend", "Rule: your projectiles bend toward enemies inside; can also catch or reflect enemy shots.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("strength", 1, 3, 2), new Param("enemy shots", 0, 2, 0, BEND_MODE, 0)).in(2));
+        SpellGraph.def(new Def(82, 4, "Gravity", "Rule: + lifts enemies off the ground (they take +10% per level), - presses them down; crash slams the lifted ones when it ends.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("force", -2, 2, 2), new Param("crash", 0, 1, 1, YES_NO, 0)).in(2));
+        SpellGraph.def(new Def(83, 4, "Time Flow", "Rule: enemies inside move slower, players inside faster.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("enemy slow %", 0, 60, 30), new Param("ally haste %", 0, 40, 0)).in(2));
+        SpellGraph.def(new Def(84, 4, "Amplify", "Rule: enemies inside take more damage (from anyone, or only from you).", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("percent", 5, 40, 20), new Param("from", 0, 1, 0, AMP_FROM, 0)).in(2));
+        SpellGraph.def(new Def(85, 4, "Shared Pain", "Rule: players inside take less; the rest is split among enemies inside.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("percent moved", 10, 60, 50)).in(2));
+        SpellGraph.def(new Def(86, 4, "Chain", "Rule: enemies that die inside explode for part of their max HP (8 a second at most).", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("percent", 5, 30, 25), new Param("radius", 2, 6, 4)).in(2));
+        SpellGraph.def(new Def(87, 4, "Sanctuary", "Rule: players inside regain health, mana and stamina every second.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("health/s", 0, 4, 1), new Param("mana/s", 0, 4, 0), new Param("stamina/s", 0, 6, 0)).in(2));
+        SpellGraph.def(new Def(88, 4, "Reach", "Rule: longer melee reach while you stand inside.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("blocks", 1, 3, 2)).in(2));
+        SpellGraph.def(new Def(89, 4, "Seal", "Rule: enemies inside cannot shoot: their new projectiles fade at once.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param[0]).in(2));
+        SpellGraph.def(new Def(90, 4, "Element Tick", "Rule: every 2 s, an element status lands on every enemy inside.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("element", 0, Magic.ELEMENT.length - 1, 0, el, 0), new Param("power", 2, 10, 6)).in(2));
+        SpellGraph.def(new Def(91, 4, "Terrain", "Rule: reshapes the ground for the domain's length (only air, grass, snow and water; never chests). Everything goes back when it closes.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("kind", 0, 4, 0, TERRAIN_KIND, 0), new Param("density", 1, 3, 2)).in(2));
         TEMPLATE = SpellBlocks.TEMPLATE;
     }
 
@@ -618,6 +804,13 @@ public final class SpellGraph {
         public final int[] in;
         public final int[] out;
         public final Param[] params;
+        /** IN_SPELL, IN_DOMAIN or both. */
+        public int ctx = 1;
+
+        Def in(int ctx) {
+            this.ctx = ctx;
+            return this;
+        }
 
         Def(int id, int cat, String name, String desc, Object[] ins, Object[] outs, Param ... params) {
             int i;

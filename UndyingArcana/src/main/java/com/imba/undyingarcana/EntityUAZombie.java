@@ -339,7 +339,7 @@ extends EntityMob {
             case SCREAMER: {
                 if (now < this.nextSkill || !(d2 < 576.0) || !this.getEntitySenses().canSee(target)) break;
                 Fx.sound(this.world, this.posX, this.posY, this.posZ, "minecraft:entity.ghast.scream", 2.5f, 0.55f);
-                Fx.at(this.world, 2, 10, this.posX, this.posY + (double)this.height * 0.85, this.posZ, 3.0);
+                Fx.at(this.world, Fx.v(2, 1), 10, this.posX, this.posY + (double)this.height * 0.85, this.posZ, 3.0);
                 this.swingArm(EnumHand.MAIN_HAND);
                 ZombieDirector.noise(this.world, this.posX, this.posY, this.posZ, 32.0, target, true);
                 this.nextSkill = now + 300L;
@@ -386,7 +386,7 @@ extends EntityMob {
     private void slam() {
         float dmg = (float)this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * 0.8f;
         this.swingArm(EnumHand.MAIN_HAND);
-        Fx.at(this.world, 2, 5, this.posX, this.posY + 0.1, this.posZ, 4.0);
+        Fx.at(this.world, Fx.v(2, 4), 5, this.posX, this.posY + 0.1, this.posZ, 4.0);
         Fx.at(this.world, 17, 5, this.posX, this.posY + 0.1, this.posZ, 2.0);
         Fx.sound(this.world, this.posX, this.posY, this.posZ, "minecraft:entity.generic.explode", 1.0f, 0.6f);
         Fx.shake(this.world, this.posX, this.posY, this.posZ, 12.0, 0.8f, 8);
@@ -445,7 +445,7 @@ extends EntityMob {
             z2.owner = me;
             z2.setAttackTarget(this.getAttackTarget());
             this.world.spawnEntity(z2);
-            Fx.at(this.world, 6, 4, z2.posX, z2.posY, z2.posZ, 1.0);
+            Fx.at(this.world, Fx.v(6, 2), 4, z2.posX, z2.posY, z2.posZ, 1.0);
         }
     }
 

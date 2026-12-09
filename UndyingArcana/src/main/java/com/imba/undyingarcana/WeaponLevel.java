@@ -233,8 +233,15 @@ public final class WeaponLevel {
         }
         EntityPlayerMP p = (EntityPlayerMP) src;
         ItemStack s = p.getHeldItemMainhand();
-        if (!levelable(s)) {
+        if (!levelable(s) || Forms.form(p) >= 0) {
             return;
+        }
+        if (Pierce.isMagic(e.getSource())) {
+            // Grimoire spells do not get stronger from the sword in hand; wands and staves still level their own spells
+            SkillCatalog.Info wi = SkillCatalog.identify(s);
+            if (wi == null || !wi.isWand()) {
+                return;
+            }
         }
         float m = damageMult(s);
         EntityLivingBase t = e.getEntityLiving();
@@ -242,7 +249,8 @@ public final class WeaponLevel {
         if (exec > 0.0f && t.getHealth() < t.getMaxHealth() * 0.3f) {
             m += exec;
         }
-        boolean melee = e.getSource().getImmediateSource() == p;
+        // a real swing: not a skill, throw, spell or proc (those set DamageMeter.current or use another damage type)
+        boolean melee = e.getSource().getImmediateSource() == p && DamageMeter.current == null && "player".equals(e.getSource().getDamageType());
         if (melee && t.getEntityData().getLong("ua_tmark") > p.world.getTotalWorldTime()) {
             t.getEntityData().removeTag("ua_tmark");
             m *= 1.5f;
@@ -318,7 +326,7 @@ public final class WeaponLevel {
         for (int tier = 0; tier < 3 && a >= 0; ++tier) {
             int c = picked(s, tier);
             if (c > 0) {
-                Talent t = TALENTS[a][tier][c - 1];
+                Talent t = TALENTS[a][tier][Math.max(0, Math.min(TALENTS[a][tier].length - 1, c - 1))];
                 tip.add(at++, " §b✦ " + t.name + " §7" + t.desc);
             } else if (lv >= TALENT_LEVEL[tier]) {
                 tip.add(at++, " §e✦ Talent ready §7(press J)");

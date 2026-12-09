@@ -42,6 +42,9 @@ public final class WeaponActions {
 
     /** Total extra reach of the held weapon (type + talent). */
     public static double reach(EntityPlayer p) {
+        if (Forms.form(p) >= 0) {
+            return Forms.reach(p);
+        }
         ItemStack h = p.getHeldItemMainhand();
         double r = WeaponKit.reach(WeaponKit.typeOf(h));
         return r <= 0.0 ? 0.0 : r + WeaponLevel.talent(h, WeaponLevel.T_REACH);
@@ -102,7 +105,7 @@ public final class WeaponActions {
     public static EntitySkillBolt cast(EntityPlayerMP p) {
         ItemStack h = p.getHeldItemMainhand();
         SkillCatalog.Info in = SkillCatalog.identify(h);
-        if (in == null || WeaponKit.arch(in.type, in.family) != WeaponKit.CASTER || p.isSpectator() || p.isDead) {
+        if (in == null || WeaponKit.arch(in.type, in.family) != WeaponKit.CASTER || p.isSpectator() || p.isDead || Forms.form(p) >= 0) {
             return null;
         }
         NBTTagCompound d = p.getEntityData();
@@ -555,6 +558,51 @@ public final class WeaponActions {
 
     // ------------------------------------------------------------------ arrows: pierce and twin shots
 
+    private static java.lang.reflect.Field knockbackField;
+    private static java.lang.reflect.Method arrowHitMethod;
+
+    /** What vanilla's arrow onHit would have done for a target we let the arrow pass through: Flame, Punch and tipped potions. */
+    static void arrowEffects(EntityArrow a, EntityLivingBase t) {
+        if (a.isBurning() && !(t instanceof net.minecraft.entity.monster.EntityEnderman)) {
+            t.setFire(5);
+        }
+        try {
+            if (knockbackField == null) {
+                knockbackField = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(EntityArrow.class, "knockbackStrength", "field_70256_ap");
+            }
+            int kb = knockbackField.getInt(a);
+            double h = Math.sqrt(a.motionX * a.motionX + a.motionZ * a.motionZ);
+            if (kb > 0 && h > 0.0) {
+                t.addVelocity(a.motionX * kb * 0.6 / h, 0.1, a.motionZ * kb * 0.6 / h);
+            }
+        }
+        catch (Exception ignored) {
+        }
+        try {
+            if (arrowHitMethod == null) {
+                arrowHitMethod = net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(EntityArrow.class, "arrowHit", "func_184548_a", EntityLivingBase.class);
+            }
+            arrowHitMethod.invoke(a, t);
+        }
+        catch (Exception ignored) {
+        }
+    }
+
+    /** Runes and engraving state hold on to players and worlds: let them go. */
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent e) {
+        RUNES.remove(e.player.getUniqueID());
+        Engrave.forget(e.player);
+    }
+
+    @SubscribeEvent
+    public static void onWorldUnload(net.minecraftforge.event.world.WorldEvent.Unload e) {
+        for (List<EntitySkillBolt> l : RUNES.values()) {
+            l.removeIf(b -> b.world == e.getWorld());
+        }
+        RUNES.values().removeIf(List::isEmpty);
+    }
+
     /** Arrows tagged ua_pierce go through that many living targets. */
     @SubscribeEvent
     public static void onArrowImpact(ProjectileImpactEvent.Arrow e) {
@@ -582,7 +630,12 @@ public final class WeaponActions {
             dmg += a.world.rand.nextInt(dmg / 2 + 2);
         }
         Entity owner = a.shootingEntity == null ? a : a.shootingEntity;
-        t.attackEntityFrom(DamageSource.causeArrowDamage(a, owner), dmg);
+        if (!t.attackEntityFrom(DamageSource.causeArrowDamage(a, owner), dmg)) {
+            // blocked by hurt immunity: fly on, but the pierce is not used up
+            e.setCanceled(true);
+            return;
+        }
+        WeaponActions.arrowEffects(a, (EntityLivingBase)t);
         int[] more = java.util.Arrays.copyOf(ids, ids.length + 1);
         more[ids.length] = t.getEntityId();
         d.setIntArray("ua_hit", more);

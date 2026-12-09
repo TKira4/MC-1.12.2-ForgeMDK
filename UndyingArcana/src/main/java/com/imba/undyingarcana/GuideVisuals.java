@@ -28,10 +28,10 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(value=Side.CLIENT)
 public final class GuideVisuals {
     public static final int BANNER_H = 58;
-    private static final ResourceLocation[] STAT_ICONS = new ResourceLocation[7];
-    private static final String[] STAT_SHORT = new String[]{"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK"};
-    private static final int[] STAT_COL = new int[]{-2075307, -11154177, -21948, -8090, -10035081, -8939009, -2263041};
-    private static final String[] STAT_TIP = new String[]{"VIT: +HP & dmg reduction", "MAG: Spell power & Mana", "STR: Martial Arts & melee", "WPN: Weapon skills & dmg", "AGI: Speed, dodge & bows", "DEF: Armor & Toughness", "LCK: Crit, XP & loot rolls"};
+    private static final ResourceLocation[] STAT_ICONS = new ResourceLocation[Builds.COUNT];
+    private static final String[] STAT_SHORT = new String[]{"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK", "PRI"};
+    private static final int[] STAT_COL = new int[]{-2075307, -11154177, -21948, -8090, -10035081, -8939009, -2263041, 0xFF3FA34D};
+    private static final String[] STAT_TIP = new String[]{"VIT: +HP & dmg reduction", "MAG: Spell power & Mana", "STR: Martial Arts & melee", "WPN: Weapon skills & dmg", "AGI: Speed, dodge & bows", "DEF: Armor & Toughness", "LCK: Crit, XP & loot rolls", "PRI: Beast form damage & time"};
     private static final ResourceLocation SPELL_NOVA = new ResourceLocation("undyingarcana", "textures/gui/spell_nova.png");
     private static final ResourceLocation SPELL_BOLT = new ResourceLocation("undyingarcana", "textures/gui/spell_bolt.png");
     private static ItemStack[] cache;
@@ -201,9 +201,9 @@ public final class GuideVisuals {
     }
 
     private static ItemStack drawStatsBuilds(Minecraft mc, FontRenderer fr, int x, int y, int w, int mx, int my, float time) {
-        int step = (w - 10) / 7;
+        int step = (w - 10) / Builds.COUNT;
         int hoverIdx = -1;
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < Builds.COUNT; ++i) {
             int ix = x + 6 + i * step;
             boolean over = UiKit.in(mx, my, ix - 1, y + 4, step, 26);
             if (over) {
@@ -386,10 +386,11 @@ public final class GuideVisuals {
     private static ItemStack drawClassBuilds(FontRenderer fr, int x, int y, int w, float time) {
         int pad = 6;
         int colW = (w - pad * 4) / 3;
-        GuideVisuals.badge(fr, x + pad, y + 6, colW, 18, "7 Pure (60%+)", 0xFF1F2B1E, 0xFF55CC66, 0xFFB8FFD0);
-        GuideVisuals.badge(fr, x + pad * 2 + colW, y + 6, colW, 18, "21 Hybrid (40/40)", 0xFF2C1E38, 0xFFC078FF, 0xFFE8CAFF);
+        GuideVisuals.badge(fr, x + pad, y + 6, colW, 18, "8 Pure (60%+)", 0xFF1F2B1E, 0xFF55CC66, 0xFFB8FFD0);
+        GuideVisuals.badge(fr, x + pad * 2 + colW, y + 6, colW, 18, "28 Hybrid (40/40)", 0xFF2C1E38, 0xFFC078FF, 0xFFE8CAFF);
         GuideVisuals.badge(fr, x + pad * 3 + colW * 2, y + 6, colW, 18, "Savant (8%x7)", 0xFF1B2B36, 0xFF66CCFF, 0xFFD0F2FF);
-        int idx = 1 + (int)(time * 0.8f) % 29;
+        int k = (int)(time * 0.8f) % 37;
+        int idx = k < 29 ? 1 + k : 31 + (k - 29);
         String sample = "#" + (idx + 1) + " " + Builds.NAME[idx] + " - " + Builds.DESC[idx];
         UiKit.rect(x + pad, y + 28, x + w - pad, y + 52, 0xAA100E16);
         UiKit.rect(x + pad, y + 28, x + pad + 2, y + 52, 0xFFD088FF);
@@ -399,7 +400,7 @@ public final class GuideVisuals {
     }
 
     static {
-        String[] n = new String[]{"vitality", "magic", "strength", "weapons", "agility", "defense", "luck"};
+        String[] n = new String[]{"vitality", "magic", "strength", "weapons", "agility", "defense", "luck", "primal"};
         for (int i = 0; i < n.length; ++i) {
             GuideVisuals.STAT_ICONS[i] = new ResourceLocation("undyingarcana", "textures/gui/stat_" + n[i] + ".png");
         }

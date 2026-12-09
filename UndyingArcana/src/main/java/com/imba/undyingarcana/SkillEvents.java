@@ -101,8 +101,8 @@ public final class SkillEvents {
         p.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 60, 4, false, true));
         p.addPotionEffect(new PotionEffect(MobEffects.FIRE_RESISTANCE, 200, 0, false, true));
         Fx.send(p.world, 50, 1, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 0.5, 0.0, 8, -1);
-        Fx.send(p.world, 6, 1, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 10.0, 1.8, 20, -1);
-        Fx.at(p.world, 5, 1, p.posX, p.posY, p.posZ, 4.0);
+        Fx.send(p.world, Fx.v(6, 2), 1, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 10.0, 1.8, 20, -1);
+        Fx.at(p.world, Fx.v(5, 1), 1, p.posX, p.posY, p.posZ, 4.0);
         for (EntityLivingBase t : SkillShapes.around(p.world, p.posX, p.posY, p.posZ, 5.0)) {
             t.setFire(6);
             t.motionY = 0.6;

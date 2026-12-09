@@ -114,7 +114,7 @@ public class GuiWeaponTalent extends GuiScreen {
             }
         }
         String foot = free > 0 ? "§b" + free + " talent pick" + (free > 1 ? "s" : "") + " ready - choose one per row. Picks are permanent." : "§7Talents unlock at weapon levels 3, 6 and 9.";
-        this.fontRenderer.drawStringWithShadow(foot, this.x0 + 12, this.y0 + H - 12, 0xFFFFFF);
+        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", foot, W - 24), this.x0 + 12, this.y0 + H - 12, 0xFFFFFF);
         super.drawScreen(mx, my, pt);
         if (tip != null) {
             this.drawHoveringText(tip, mx, my);

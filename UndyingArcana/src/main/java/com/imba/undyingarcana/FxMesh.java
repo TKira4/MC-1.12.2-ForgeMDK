@@ -44,34 +44,34 @@ import org.lwjgl.opengl.GL11;
 
 @SideOnly(value=Side.CLIENT)
 public class FxMesh {
-    private static final List<Mesh> MESHES = new ArrayList<Mesh>();
-    private static World lastWorld;
-    private static final Random RNG;
-    private static final Vec3d UP;
-    private static float[] flashCol;
-    private static float flashPow;
-    private static int flashLeft;
-    private static int flashDur;
-    private static int vigLeft;
-    private static int vigDur;
-    private static float vigPow;
-    private static final int MAX_MESHES = 160;
-    private static final int MAX_DECALS = 12;
-    private static double lod;
-    private static final Random NOISE;
-    private static final double[][] COS;
-    private static final double[][] SIN;
-    private static final float[] SHADOW_BLACK;
-    private static final Map<Entity, Boolean> TRACKED;
-    private static final float[] WHITE;
-    private static int tickNo;
-    private static int hitTick;
-    private static int hitsThisTick;
-    private static final int FULL_HITS_PER_TICK = 6;
+    static final List<Mesh> MESHES = new ArrayList<Mesh>();
+    static World lastWorld;
+    static final Random RNG;
+    static final Vec3d UP;
+    static float[] flashCol;
+    static float flashPow;
+    static int flashLeft;
+    static int flashDur;
+    static int vigLeft;
+    static int vigDur;
+    static float vigPow;
+    static final int MAX_MESHES = 160;
+    static final int MAX_DECALS = 12;
+    static double lod;
+    static final Random NOISE;
+    static final double[][] COS;
+    static final double[][] SIN;
+    static final float[] SHADOW_BLACK;
+    static final Map<Entity, Boolean> TRACKED;
+    static final float[] WHITE;
+    static int tickNo;
+    static int hitTick;
+    static int hitsThisTick;
+    static final int FULL_HITS_PER_TICK = 6;
     static final ResourceLocation CIRCLE_A;
     static final ResourceLocation CIRCLE_B;
-    private static final double CULL_DIST = 64.0;
-    private static final double LOD_NEAR = 20.0;
+    static final double CULL_DIST = 64.0;
+    static final double LOD_NEAR = 20.0;
     static boolean VALIDATE_MESHES;
 
     public static void add(Mesh m) {
@@ -104,11 +104,15 @@ public class FxMesh {
         MESHES.add(m);
     }
 
-    private static int seg(int n, int min) {
-        return lod >= 1.0 ? n : Math.max(min, (int)Math.round((double)n * lod));
+    static int seg(int n, int min) {
+        double l = lod * (double)FxPerf.q;
+        return l >= 1.0 ? n : Math.max(min, (int)Math.round((double)n * l));
     }
 
-    private static double[] cosTable(int n) {
+    /** Scratch radii for disc(); only the render thread draws meshes. */
+    private static double[] RR = new double[64];
+
+    static double[] cosTable(int n) {
         double[] c = COS[n];
         if (c == null) {
             c = new double[n + 1];
@@ -123,57 +127,80 @@ public class FxMesh {
         return c;
     }
 
-    private static double[] sinTable(int n) {
+    static double[] sinTable(int n) {
         FxMesh.cosTable(n);
         return SIN[n];
     }
 
-    private static void v(BufferBuilder b, Vec3d p, float[] c, double a) {
-        b.pos(p.x, p.y, p.z).color(c[0], c[1], c[2], (float)Math.max(0.0, Math.min(1.0, a))).endVertex();
+    static void v(BufferBuilder b, Vec3d p, float[] c, double a) {
+        b.pos(p.x, p.y, p.z).color(c[0], c[1], c[2], (float)Math.max(0.0, Math.min(1.0, a * aMul))).endVertex();
     }
 
-    private static void v(BufferBuilder b, double x, double y, double z, float[] c, double a) {
-        b.pos(x, y, z).color(c[0], c[1], c[2], (float)Math.max(0.0, Math.min(1.0, a))).endVertex();
+    static void v(BufferBuilder b, double x, double y, double z, float[] c, double a) {
+        b.pos(x, y, z).color(c[0], c[1], c[2], (float)Math.max(0.0, Math.min(1.0, a * aMul))).endVertex();
     }
 
-    private static void quad(BufferBuilder b, Vec3d p1, Vec3d p2, Vec3d p3, Vec3d p4, float[] c, double a1, double a2, double a3, double a4) {
+    /** Alpha scale for every vertex; the shadow underlay pass draws at a fraction of it. */
+    static double aMul = 1.0;
+    /** /uadebug shapes: off draws every element with the old plain shapes. */
+    static boolean noShapes;
+
+    static void quad(BufferBuilder b, Vec3d p1, Vec3d p2, Vec3d p3, Vec3d p4, float[] c, double a1, double a2, double a3, double a4) {
         FxMesh.v(b, p1, c, a1);
         FxMesh.v(b, p2, c, a2);
         FxMesh.v(b, p3, c, a3);
         FxMesh.v(b, p4, c, a4);
     }
 
-    private static void quad(BufferBuilder b, double x1, double y1, double z1, double x2, double y2, double z2, double x3, double y3, double z3, double x4, double y4, double z4, float[] c, double a1, double a2, double a3, double a4) {
+    static void quad(BufferBuilder b, double x1, double y1, double z1, double x2, double y2, double z2, double x3, double y3, double z3, double x4, double y4, double z4, float[] c, double a1, double a2, double a3, double a4) {
         FxMesh.v(b, x1, y1, z1, c, a1);
         FxMesh.v(b, x2, y2, z2, c, a2);
         FxMesh.v(b, x3, y3, z3, c, a3);
         FxMesh.v(b, x4, y4, z4, c, a4);
     }
 
-    private static void flatRing(BufferBuilder b, double cx, double y, double cz, int n, double ri, double r, double ro, float[] in, float[] out, double aIn, double aOut, double h, double wallA) {
+    static void flatRing(BufferBuilder b, double cx, double y, double cz, int n, double ri, double r, double ro, float[] in, float[] out, double aIn, double aOut, double h, double wallA) {
+        int e = curEl;
+        int frame = (int)(curT * 2.0);
+        // element shape language: ice rings are faceted, earth rings rough, lightning rings jitter,
+        // fire rings grow flickering flame tongues, arcane and sorcery rings are dashed like runes
+        if (e == Fx.ICE) {
+            n = 12;
+        }
+        boolean fire = e == Fx.FIRE;
+        if (fire && !(h > 0.0) && aOut > 0.05) {
+            h = Math.max(0.25, (r - ri) * 0.9);
+            wallA = aOut * 0.5;
+        }
+        boolean dashed = e == Fx.ARCANE || e == Fx.SORCERY;
         double[] cs = FxMesh.cosTable(n);
         double[] sn = FxMesh.sinTable(n);
         for (int i = 0; i < n; ++i) {
-            double c0 = cs[i];
-            double s0 = sn[i];
-            double c1 = cs[i + 1];
-            double s1 = sn[i + 1];
+            double k0 = FxMesh.ringShape(e, i, frame);
+            double k1 = FxMesh.ringShape(e, (i + 1) % n, frame);
+            double c0 = cs[i] * k0;
+            double s0 = sn[i] * k0;
+            double c1 = cs[i + 1] * k1;
+            double s1 = sn[i + 1] * k1;
             double m0x = cx + c0 * r;
             double m0z = cz + s0 * r;
             double m1x = cx + c1 * r;
             double m1z = cz + s1 * r;
-            FxMesh.quad(b, cx + c0 * ri, y, cz + s0 * ri, cx + c1 * ri, y, cz + s1 * ri, m1x, y, m1z, m0x, y, m0z, in, 0.0, 0.0, aIn, aIn);
-            FxMesh.quad(b, m0x, y, m0z, m1x, y, m1z, cx + c1 * ro, y, cz + s1 * ro, cx + c0 * ro, y, cz + s0 * ro, out, aOut, aOut, 0.0, 0.0);
+            double dash = dashed && i % 4 >= 2 ? 0.35 : 1.0;
+            FxMesh.quad(b, cx + c0 * ri, y, cz + s0 * ri, cx + c1 * ri, y, cz + s1 * ri, m1x, y, m1z, m0x, y, m0z, in, 0.0, 0.0, aIn * dash, aIn * dash);
+            FxMesh.quad(b, m0x, y, m0z, m1x, y, m1z, cx + c1 * ro, y, cz + s1 * ro, cx + c0 * ro, y, cz + s0 * ro, out, aOut * dash, aOut * dash, 0.0, 0.0);
             if (!(h > 0.0)) continue;
-            FxMesh.quad(b, m0x, y, m0z, m1x, y, m1z, m1x, y + h, m1z, m0x, y + h, m0z, in, wallA, wallA, 0.0, 0.0);
+            double h0 = fire ? h * (0.45 + 0.9 * Math.abs(FxMesh.hn(i, frame / 2))) : h;
+            double h1 = fire ? h * (0.45 + 0.9 * Math.abs(FxMesh.hn((i + 1) % n, frame / 2))) : h;
+            FxMesh.quad(b, m0x, y, m0z, m1x, y, m1z, m1x, y + h1, m1z, m0x, y + h0, m0z, in, wallA * dash, wallA * dash, 0.0, 0.0);
         }
     }
 
-    private static void band(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] c) {
+    static void band(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] c) {
         FxMesh.band(b, p, d, w, a, c, 1.0, 1.0);
     }
 
-    private static void band(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] c, double wMul, double aMul) {
+    static void band(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] c, double wMul, double aMul) {
         for (int i = 0; i < p.length - 1; ++i) {
             Vec3d p0 = p[i];
             Vec3d p1 = p[i + 1];
@@ -194,7 +221,7 @@ public class FxMesh {
         }
     }
 
-    private static void strip(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] c) {
+    static void strip(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] c) {
         for (int i = 0; i < p.length - 1; ++i) {
             Vec3d o0 = d[i].scale(w[i]);
             Vec3d o1 = d[i + 1].scale(w[i + 1]);
@@ -202,12 +229,12 @@ public class FxMesh {
         }
     }
 
-    private static void ribbon(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] glow, float[] core) {
+    static void ribbon(BufferBuilder b, Vec3d[] p, Vec3d[] d, double[] w, double[] a, float[] glow, float[] core) {
         FxMesh.band(b, p, d, w, a, glow, 1.0, 1.0);
         FxMesh.band(b, p, d, w, a, core, 0.3, 1.3);
     }
 
-    private static void box(BufferBuilder b, Vec3d o, Vec3d x, Vec3d y, Vec3d z, double hx, double hy, double hz, float[] c, double a) {
+    static void box(BufferBuilder b, Vec3d o, Vec3d x, Vec3d y, Vec3d z, double hx, double hy, double hz, float[] c, double a) {
         int[][] f;
         Vec3d[] k = new Vec3d[8];
         for (int i = 0; i < 8; ++i) {
@@ -218,13 +245,13 @@ public class FxMesh {
         }
     }
 
-    private static void glowBox(BufferBuilder b, Vec3d o, Vec3d x, Vec3d y, Vec3d z, double hx, double hy, double hz, float[] core, float[] glow, double a) {
+    static void glowBox(BufferBuilder b, Vec3d o, Vec3d x, Vec3d y, Vec3d z, double hx, double hy, double hz, float[] core, float[] glow, double a) {
         FxMesh.box(b, o, x, y, z, hx, hy, hz, core, a * 0.55);
         double g = Math.max(0.06, Math.min(hx, Math.min(hy, hz)) * 0.8 + 0.05);
         FxMesh.box(b, o, x, y, z, hx + g, hy + g, hz + g, glow, a * 0.18);
     }
 
-    private static void disc(BufferBuilder b, Vec3d c, double r, Vec3d cam, float[] centre, float[] edge, double a) {
+    static void disc(BufferBuilder b, Vec3d c, double r, Vec3d cam, float[] centre, float[] edge, double a) {
         Vec3d dir = c.subtract(cam).normalize();
         Vec3d right = dir.crossProduct(UP);
         if (right.lengthSquared() < 1.0E-4) {
@@ -232,31 +259,140 @@ public class FxMesh {
         }
         right = right.normalize();
         Vec3d up = right.crossProduct(dir).normalize();
-        int n = FxMesh.seg(18, 10);
+        int e = curEl;
+        int frame = (int)(curT * 2.0);
+        // element shape language: ice is a hexagon, fire licks, lightning is a flickering spiky star, earth is rough
+        int n = e == Fx.ICE ? 6 : FxMesh.seg(e == Fx.LIGHTNING_E || e == Fx.FIRE ? 24 : 18, 10);
+        if (e == Fx.LIGHTNING_E) {
+            a *= 0.75 + 0.25 * FxMesh.hn(7, frame);
+        }
         double[] cs = FxMesh.cosTable(n);
         double[] sn = FxMesh.sinTable(n);
-        double rx = right.x * r;
-        double ry = right.y * r;
-        double rz = right.z * r;
-        double ux = up.x * r;
-        double uy = up.y * r;
-        double uz = up.z * r;
+        if (RR.length < n + 1) {
+            RR = new double[n + 1];
+        }
+        double[] rr = RR;
         for (int i = 0; i < n; ++i) {
-            double c0 = cs[i];
-            double s0 = sn[i];
-            double c1 = cs[i + 1];
-            double s1 = sn[i + 1];
-            double e1x = c.x + rx * c1 + ux * s1;
-            double e1y = c.y + ry * c1 + uy * s1;
-            double e1z = c.z + rz * c1 + uz * s1;
+            rr[i] = r * FxMesh.discShape(e, i, n, frame);
+        }
+        rr[n] = rr[0];
+        for (int i = 0; i < n; ++i) {
+            double c0 = cs[i] * rr[i];
+            double s0 = sn[i] * rr[i];
+            double c1 = cs[i + 1] * rr[i + 1];
+            double s1 = sn[i + 1] * rr[i + 1];
+            double e1x = c.x + right.x * c1 + up.x * s1;
+            double e1y = c.y + right.y * c1 + up.y * s1;
+            double e1z = c.z + right.z * c1 + up.z * s1;
             FxMesh.v(b, c, centre, a);
-            FxMesh.v(b, c.x + rx * c0 + ux * s0, c.y + ry * c0 + uy * s0, c.z + rz * c0 + uz * s0, edge, 0.0);
+            FxMesh.v(b, c.x + right.x * c0 + up.x * s0, c.y + right.y * c0 + up.y * s0, c.z + right.z * c0 + up.z * s0, edge, 0.0);
             FxMesh.v(b, e1x, e1y, e1z, edge, 0.0);
             FxMesh.v(b, e1x, e1y, e1z, edge, 0.0);
         }
+        if (e == Fx.HOLY && r > 0.12) {
+            // holy light carries a thin cross of rays
+            double w = r * 0.07;
+            Vec3d[] axes = {right, up, right.scale(-1.0), up.scale(-1.0)};
+            Vec3d[] sides = {up, right, up, right};
+            for (int k = 0; k < 4; ++k) {
+                Vec3d end = c.add(axes[k].scale(r * (k % 2 == 0 ? 1.9 : 1.5)));
+                Vec3d sd = sides[k].scale(w);
+                FxMesh.quad(b, c.subtract(sd), c.add(sd), end.add(sd.scale(0.2)), end.subtract(sd.scale(0.2)), centre, a * 0.8, a * 0.8, 0.0, 0.0);
+            }
+        }
     }
 
-    private static Vec3d side(Vec3d p, Vec3d along, Vec3d cam) {
+    /** Element of the mesh being drawn (its primary element), and the render time, for the shape language. */
+    static int curEl = -1;
+    static double curT;
+
+    /** A cheap hash noise in [-1, 1]. */
+    static double hn(int a, int b) {
+        long x = (long)a * 73856093L ^ (long)b * 19349663L;
+        x = (x ^ x >>> 13) * 1540483477L;
+        x ^= x >>> 15;
+        return (double)(x & 65535L) / 32767.5 - 1.0;
+    }
+
+    static double discShape(int e, int i, int n, int frame) {
+        double ang = Math.PI * 2 * (double)i / (double)n;
+        switch (e) {
+            case Fx.FIRE:
+                return 1.0 + 0.12 * Math.sin(ang * 5.0 + curT * 0.9) + 0.06 * Math.sin(ang * 9.0 - curT * 1.4);
+            case Fx.LIGHTNING_E:
+                return i % 2 == 0 ? 1.0 + 0.3 * Math.abs(FxMesh.hn(i, frame)) : 0.78;
+            case Fx.EARTH:
+                return 1.0 + 0.14 * FxMesh.hn(i * 3 + 1, 11);
+            case Fx.POISON:
+                return 1.0 + 0.08 * Math.sin(ang * 3.0 + curT * 0.5);
+            default:
+                return 1.0;
+        }
+    }
+
+    static double ringShape(int e, int i, int frame) {
+        switch (e) {
+            case Fx.EARTH:
+                return 1.0 + 0.07 * FxMesh.hn(i * 5 + 2, 3);
+            case Fx.LIGHTNING_E:
+                return 1.0 + 0.05 * FxMesh.hn(i, frame);
+            default:
+                return 1.0;
+        }
+    }
+
+    /** Lightning lines break into zigzags, fire and wind lines wave; other elements keep the line as given. */
+    static Vec3d[] styled(Vec3d[] p, Vec3d cam) {
+        int e = curEl;
+        if (p.length < 2 || e != Fx.LIGHTNING_E && e != Fx.FIRE && e != Fx.WIND) {
+            return p;
+        }
+        double len = 0.0;
+        for (int i = 0; i < p.length - 1; ++i) {
+            len += p[i].distanceTo(p[i + 1]);
+        }
+        if (len < 0.4 || p.length > 64) {
+            return p;
+        }
+        int sub = e == Fx.LIGHTNING_E ? 3 : 2;
+        Vec3d[] q = new Vec3d[(p.length - 1) * sub + 1];
+        int frame = (int)(curT * 1.5);
+        double run = 0.0;
+        int k = 0;
+        for (int i = 0; i < p.length - 1; ++i) {
+            Vec3d a0 = p[i];
+            Vec3d a1 = p[i + 1];
+            Vec3d along = a1.subtract(a0);
+            double sl = along.lengthVector();
+            Vec3d side = sl > 1.0E-4 ? FxMesh.side(a0, along.scale(1.0 / sl), cam) : UP;
+            for (int s = 0; s < sub; ++s) {
+                double u = (double)s / (double)sub;
+                Vec3d pt = a0.add(along.scale(u));
+                if (k > 0) {
+                    double g = (run + sl * u) / len;
+                    double off;
+                    switch (e) {
+                        case Fx.LIGHTNING_E:
+                            off = Math.min(0.3, sl * 0.3) * FxMesh.hn(k * 13 + i, frame);
+                            break;
+                        case Fx.FIRE:
+                            off = 0.07 * Math.sin(g * 12.0 - curT * 0.8);
+                            pt = pt.addVector(0.0, 0.05 * Math.abs(Math.sin(g * 9.0 + curT * 0.6)), 0.0);
+                            break;
+                        default:
+                            off = 0.12 * Math.sin(g * 8.0 - curT * 0.6);
+                    }
+                    pt = pt.add(side.scale(off));
+                }
+                q[k++] = pt;
+            }
+            run += sl;
+        }
+        q[k] = p[p.length - 1];
+        return q;
+    }
+
+    static Vec3d side(Vec3d p, Vec3d along, Vec3d cam) {
         Vec3d s = along.crossProduct(p.subtract(cam));
         if (s.lengthSquared() < 1.0E-6) {
             s = along.crossProduct(UP);
@@ -267,7 +403,8 @@ public class FxMesh {
         return s.normalize();
     }
 
-    private static void beamLine(BufferBuilder b, Vec3d[] p, double w, double a, Vec3d cam, float[] glow, float[] core) {
+    static void beamLine(BufferBuilder b, Vec3d[] p, double w, double a, Vec3d cam, float[] glow, float[] core) {
+        p = FxMesh.styled(p, cam);
         Vec3d[] d = new Vec3d[p.length];
         double[] ws = new double[p.length];
         double[] as = new double[p.length];
@@ -280,7 +417,7 @@ public class FxMesh {
         FxMesh.ribbon(b, p, d, ws, as, glow, core);
     }
 
-    private static Vec3d hdir(double x, double z) {
+    static Vec3d hdir(double x, double z) {
         double l = Math.sqrt(x * x + z * z);
         return l < 1.0E-4 ? new Vec3d(0.0, 0.0, 1.0) : new Vec3d(x / l, 0.0, z / l);
     }
@@ -299,11 +436,12 @@ public class FxMesh {
         return true;
     }
 
-    private static void tri(BufferBuilder b, Vec3d p1, Vec3d p2, Vec3d p3, float[] c, double a) {
+    static void tri(BufferBuilder b, Vec3d p1, Vec3d p2, Vec3d p3, float[] c, double a) {
         FxMesh.quad(b, p1, p2, p3, p3, c, a, a, a, a);
     }
 
-    private static void taper(BufferBuilder b, Vec3d[] p, double w, double a, Vec3d cam, float[] glow, float[] core) {
+    static void taper(BufferBuilder b, Vec3d[] p, double w, double a, Vec3d cam, float[] glow, float[] core) {
+        p = FxMesh.styled(p, cam);
         int n = p.length;
         if (n < 2) {
             return;
@@ -321,11 +459,11 @@ public class FxMesh {
         FxMesh.ribbon(b, p, d, ws, as, glow, core);
     }
 
-    private static void flatDisc(BufferBuilder b, Vec3d c, double r, float[] centre, float[] edge, double a) {
+    static void flatDisc(BufferBuilder b, Vec3d c, double r, float[] centre, float[] edge, double a) {
         FxMesh.flatDisc(b, c.x, c.y, c.z, r, centre, edge, a);
     }
 
-    private static void flatDisc(BufferBuilder b, double cx, double cy, double cz, double r, float[] centre, float[] edge, double a) {
+    static void flatDisc(BufferBuilder b, double cx, double cy, double cz, double r, float[] centre, float[] edge, double a) {
         int n = FxMesh.seg(20, 10);
         double[] cs = FxMesh.cosTable(n);
         double[] sn = FxMesh.sinTable(n);
@@ -339,7 +477,7 @@ public class FxMesh {
         }
     }
 
-    private static void groundLine(BufferBuilder b, Vec3d[] p, double w, double a, float[] glow, float[] core) {
+    static void groundLine(BufferBuilder b, Vec3d[] p, double w, double a, float[] glow, float[] core) {
         int n = p.length;
         Vec3d[] d = new Vec3d[n];
         double[] ws = new double[n];
@@ -354,7 +492,7 @@ public class FxMesh {
         FxMesh.ribbon(b, p, d, ws, as, glow, core);
     }
 
-    private static Vec3d groundBelow(Vec3d p) {
+    static Vec3d groundBelow(Vec3d p) {
         WorldClient w = Minecraft.getMinecraft().world;
         if (w == null) {
             return null;
@@ -374,7 +512,7 @@ public class FxMesh {
         return null;
     }
 
-    private static void spellHitExtras(int kind, int el, Vec3d pos, Vec3d g, double r, int seed) {
+    static void spellHitExtras(int kind, int el, Vec3d pos, Vec3d g, double r, int seed) {
         Vec3d at = g != null ? g : pos;
         switch (kind) {
             case 1: 
@@ -428,7 +566,7 @@ public class FxMesh {
         }
     }
 
-    private static void spellHit(SkillNet.MsgFx m, Vec3d pos, int el) {
+    static void spellHit(SkillNet.MsgFx m, Vec3d pos, int el) {
         double r = Math.max(0.6, (double)m.size);
         if (hitTick != tickNo) {
             hitTick = tickNo;
@@ -462,11 +600,11 @@ public class FxMesh {
         }
     }
 
-    private static void tv(BufferBuilder b, Vec3d p, double u, double v, float[] c, double a) {
+    static void tv(BufferBuilder b, Vec3d p, double u, double v, float[] c, double a) {
         b.pos(p.x, p.y, p.z).tex(u, v).color(c[0], c[1], c[2], (float)Math.max(0.0, Math.min(1.0, a))).endVertex();
     }
 
-    private static void circle(BufferBuilder b, Vec3d c, Vec3d x, Vec3d y, double r, double rot, float[] col, double a) {
+    static void circle(BufferBuilder b, Vec3d c, Vec3d x, Vec3d y, double r, double rot, float[] col, double a) {
         double cs = Math.cos(rot) * r;
         double sn = Math.sin(rot) * r;
         Vec3d ex = x.scale(cs).add(y.scale(sn));
@@ -477,7 +615,7 @@ public class FxMesh {
         FxMesh.tv(b, c.subtract(ex).add(ey), 0.0, 1.0, col, a);
     }
 
-    private static void glowCircle(BufferBuilder b, Mesh m, Vec3d c, Vec3d n, double r, double rot, double a) {
+    static void glowCircle(BufferBuilder b, Mesh m, Vec3d c, Vec3d n, double r, double rot, double a) {
         Vec3d x = n.crossProduct(UP);
         x = x.lengthSquared() < 1.0E-4 ? new Vec3d(1.0, 0.0, 0.0) : x.normalize();
         Vec3d y = x.crossProduct(n).normalize();
@@ -497,7 +635,7 @@ public class FxMesh {
         return c;
     }
 
-    private static void ultimate(SkillNet.MsgFx m, Vec3d pos, int el) {
+    static void ultimate(SkillNet.MsgFx m, Vec3d pos, int el) {
         double R = Math.max(4.0f, m.size);
         FxMesh.add(FxMesh.withEl(new Nuke(pos, R, 130), el));
         FxMesh.add(FxMesh.withEl(new Circle(pos.addVector(0.0, 0.15, 0.0), UP, R * 1.3, 0.02, 0, 80, false, 0.0), el));
@@ -515,6 +653,9 @@ public class FxMesh {
         Vec3d pos = new Vec3d(m.x, m.y, m.z);
         Vec3d a = new Vec3d(m.ax, m.ay, m.az);
         int el = m.element;
+        if (m.variant > 0 && FxVariants.meshes(m, pos, a, follow)) {
+            return;
+        }
         Mesh mesh = null;
         switch (m.kind) {
             case 0: {
@@ -571,7 +712,10 @@ public class FxMesh {
                 break;
             }
             case 12: {
-                mesh = new Rune(pos, m.size, Math.max(6, m.dur));
+                Rune rn = new Rune(pos, m.size, Math.max(6, m.dur));
+                // a Domain Weave floor: ay 77 marks ax as the pattern (0 runes, 1 hexes, 2 spikes)
+                rn.pattern = m.ay == 77.0f ? Math.max(0, Math.min(2, Math.round(m.ax))) : 0;
+                mesh = rn;
                 break;
             }
             case 13: {
@@ -628,7 +772,10 @@ public class FxMesh {
                 break;
             }
             case 34: {
-                mesh = new Dome(pos, m.size, m.extra > 0.0f, Math.max(6, m.dur));
+                Dome dm = new Dome(pos, m.size, m.extra > 0.0f, Math.max(6, m.dur), m.extra >= 2.0f ? (int)m.extra : 0);
+                // a Domain Weave shell: 0 sphere, 1 dome, 2 pillar, 3 box, 4 ring
+                dm.shape = m.extra > 0.0f ? Math.max(0, Math.min(4, Math.round(m.ax))) : 0;
+                mesh = dm;
                 break;
             }
             case 35: {
@@ -668,7 +815,7 @@ public class FxMesh {
         }
     }
 
-    private static Mesh withEl(Mesh m, int el) {
+    static Mesh withEl(Mesh m, int el) {
         m.el = el;
         return m;
     }
@@ -703,6 +850,16 @@ public class FxMesh {
 
     @SubscribeEvent
     public void onRender(RenderWorldLastEvent e) {
+        FxPerf.begin();
+        try {
+            this.render(e);
+        }
+        finally {
+            FxPerf.end();
+        }
+    }
+
+    private void render(RenderWorldLastEvent e) {
         if (MESHES.isEmpty() || DebugToggles.noMesh) {
             return;
         }
@@ -790,10 +947,35 @@ public class FxMesh {
             }
             if (m.solid()) {
                 GlStateManager.blendFunc((int)770, (int)771);
+            } else if (!noShapes && FxPerf.q >= 0.6f && tx == null && Fx.primary(m.el) == Fx.SHADOW && !(m instanceof Dome)) {
+                // shadow shape language: first darken what is behind the shape, then glow on top,
+                // so shadow reads as a dark core with a violet rim instead of another light
+                GlStateManager.blendFunc((int)0, (int)771);
+                aMul = 0.55;
+                b.begin(7, fmt);
+                try {
+                    curEl = Fx.SHADOW;
+                    curT = (double)tickNo + (double)pt;
+                    m.draw(b, (float)m.age + pt, cam);
+                    if (b.getVertexCount() % 4 == 0) {
+                        tes.draw();
+                    } else {
+                        b.finishDrawing();
+                        b.reset();
+                    }
+                }
+                catch (RuntimeException ex) {
+                    b.finishDrawing();
+                    b.reset();
+                }
+                aMul = 1.0;
+                GlStateManager.blendFunc((int)770, (int)1);
             }
             b.begin(7, fmt);
             boolean ok = true;
             try {
+                curEl = noShapes ? -1 : Fx.primary(m.el);
+                curT = (double)tickNo + (double)pt;
                 m.draw(b, (float)m.age + pt, cam);
             }
             catch (RuntimeException ex) {
@@ -831,6 +1013,7 @@ public class FxMesh {
             GlStateManager.blendFunc((int)770, (int)1);
         }
         lod = 1.0;
+        curEl = -1;
         GlStateManager.shadeModel((int)7424);
         GlStateManager.depthMask((boolean)true);
         GlStateManager.blendFunc((int)770, (int)771);
@@ -2146,11 +2329,29 @@ public class FxMesh {
         double r;
         boolean full;
 
+        /** Ticks to swell from nothing to full size (Domain Expansion), 0 = appear at once. */
+        int grow;
+        int shape;
+
         Dome(Vec3d c, double r, boolean full, int life) {
+            this(c, r, full, life, 0);
+        }
+
+        Dome(Vec3d c, double r, boolean full, int life, int grow) {
             this.c = c;
             this.r = r;
             this.full = full;
             this.life = life;
+            this.grow = grow;
+        }
+
+        /** Ease-out-back: swells fast, overshoots ~5%, settles. */
+        double swell(double t) {
+            if (this.grow <= 0 || t >= (double)this.grow) {
+                return 1.0;
+            }
+            double k = Math.max(0.0, t / (double)this.grow) - 1.0;
+            return Math.max(0.02, 1.0 + 2.2 * k * k * k + 1.2 * k * k);
         }
 
         @Override
@@ -2160,27 +2361,34 @@ public class FxMesh {
 
         @Override
         double radius() {
-            return this.r * 1.15 + 0.5;
+            return this.r * (this.shape == 2 ? 2.2 : 1.15) + 0.5;
         }
 
         @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
             int j;
-            double fade = this.fade(t, 3.0, 6.0);
+            double fade = this.grow > 0 ? this.fade(t, 0.0, 6.0) : this.fade(t, 3.0, 6.0);
             Vec3d o = this.follow != null ? new Vec3d(this.follow.posX, this.follow.posY + (this.full ? 1.0 : 0.0), this.follow.posZ) : this.c;
-            double pulse = 1.0 + 0.04 * Math.sin(t * 0.8);
+            double sw = this.swell(t);
+            double rising = this.grow > 0 && t < (double)this.grow ? 1.0 - t / (double)this.grow : 0.0;
+            double pulse = (1.0 + 0.04 * Math.sin(t * 0.8)) * sw;
             int lat = 7;
             int n = FxMesh.seg(32, 14);
             double[] cs = FxMesh.cosTable(n);
             double[] sn = FxMesh.sinTable(n);
             float[] m = this.main();
-            double a = fade * 0.6;
-            int n2 = j = this.full ? -lat + 1 : 0;
+            double a = Math.min(1.0, fade * (0.6 + 0.4 * rising));
+            if (this.shape >= 2) {
+                this.shaped(b, t, o, pulse, rising, a, m, n, cs, sn);
+                FxMesh.disc(b, o, this.r * 1.1 * sw, cam, m, m, fade * (0.18 + 0.25 * rising));
+                return;
+            }
+            int n2 = j = this.full && this.shape == 0 ? -lat + 1 : 0;
             while (j < lat) {
                 double phi = 1.5707963267948966 * (double)j / (double)lat;
                 double rr = this.r * pulse * Math.cos(phi);
                 double y = o.y + this.r * pulse * Math.sin(phi);
-                double w = 0.06;
+                double w = 0.06 + 0.22 * rising;
                 double rot = t * 0.02 * (double)(j % 2 == 0 ? 1 : -1);
                 double rc = Math.cos(rot) * rr;
                 double rs = Math.sin(rot) * rr;
@@ -2193,7 +2401,46 @@ public class FxMesh {
                 }
                 ++j;
             }
-            FxMesh.disc(b, o, this.r * 1.1, cam, m, m, fade * 0.18);
+            FxMesh.disc(b, o, this.r * 1.1 * sw, cam, m, m, fade * (0.18 + 0.25 * rising));
+        }
+
+        /** Pillar, box and ring shells: stacked bands that turn, like the sphere's. */
+        void shaped(BufferBuilder b, double t, Vec3d o, double pulse, double rising, double a, float[] m, int n, double[] cs, double[] sn) {
+            double r = this.r * pulse;
+            double w = 0.06 + 0.22 * rising;
+            int bands = 7;
+            for (int j = 0; j < bands; ++j) {
+                double u = (double)j / (double)(bands - 1);
+                double y;
+                double rot = t * 0.02 * (double)(j % 2 == 0 ? 1 : -1);
+                if (this.shape == 2) {
+                    y = o.y - 1.0 + u * (2.0 * r + 1.0);
+                    this.circle(b, o, y, r * 0.6, rot, w, a, m, n, cs, sn);
+                } else if (this.shape == 3) {
+                    y = o.y + (u * 2.0 - 1.0) * r * 0.75;
+                    double[] xs = {-r, r, r, -r, -r};
+                    double[] zs = {-r, -r, r, r, -r};
+                    for (int k = 0; k < 4; ++k) {
+                        FxMesh.quad(b, o.x + xs[k], y, o.z + zs[k], o.x + xs[k + 1], y, o.z + zs[k + 1], o.x + xs[k + 1], y + w, o.z + zs[k + 1], o.x + xs[k], y + w, o.z + zs[k], m, a, a, a, a);
+                    }
+                } else {
+                    y = o.y + (u * 2.0 - 1.0) * r * 0.6;
+                    this.circle(b, o, y, r, rot, w, a, m, n, cs, sn);
+                    this.circle(b, o, y, r * 0.4, -rot, w, a * 0.8, m, n, cs, sn);
+                }
+            }
+        }
+
+        private void circle(BufferBuilder b, Vec3d o, double y, double rr, double rot, double w, double a, float[] m, int n, double[] cs, double[] sn) {
+            double rc = Math.cos(rot) * rr;
+            double rs = Math.sin(rot) * rr;
+            for (int i = 0; i < n; ++i) {
+                double x0 = o.x + cs[i] * rc - sn[i] * rs;
+                double z0 = o.z + sn[i] * rc + cs[i] * rs;
+                double x1 = o.x + cs[i + 1] * rc - sn[i + 1] * rs;
+                double z1 = o.z + sn[i + 1] * rc + cs[i + 1] * rs;
+                FxMesh.quad(b, x0, y, z0, x1, y, z1, x1, y + w, z1, x0, y + w, z0, m, a, a, a, a);
+            }
         }
     }
 
@@ -2248,6 +2495,7 @@ public class FxMesh {
     extends Mesh {
         Vec3d c;
         double r;
+        int pattern;
 
         Rune(Vec3d c, double r, int life) {
             this.c = c;
@@ -2302,6 +2550,30 @@ public class FxMesh {
                 double a = rot + Math.PI * 2 * (double)i / 24.0;
                 Vec3d d = new Vec3d(Math.cos(a), 0.0, Math.sin(a));
                 this.seg(b, o.add(d.scale(rr * 0.87)), o.add(d.scale(rr * (i % 3 == 0 ? 0.99 : 0.94))), 0.03, fade * 0.8, co);
+            }
+            if (this.pattern == 1) {
+                for (int ring = 0; ring < 3; ++ring) {
+                    double hr = rr * (0.3 + 0.27 * ring);
+                    double off = (ring % 2 == 0 ? -rot : rot) * 1.2;
+                    for (int i = 0; i < 6; ++i) {
+                        double a0 = off + Math.PI / 3.0 * i;
+                        double a1 = a0 + Math.PI / 3.0;
+                        this.seg(b, o.addVector(Math.cos(a0) * hr, 0.0, Math.sin(a0) * hr), o.addVector(Math.cos(a1) * hr, 0.0, Math.sin(a1) * hr), 0.035, fade * 0.75, m);
+                    }
+                }
+                FxMesh.disc(b, o.addVector(0.0, 0.05, 0.0), rr * 0.5, cam, m, m, fade * 0.25);
+                return;
+            }
+            if (this.pattern == 2) {
+                for (int i = 0; i < 16; ++i) {
+                    double a0 = rot * 0.7 + Math.PI * 2 * (double)i / 16.0;
+                    double tip = rr * (i % 2 == 0 ? 0.84 : 0.62);
+                    Vec3d base = o.addVector(Math.cos(a0) * rr * 0.32, 0.0, Math.sin(a0) * rr * 0.32);
+                    Vec3d end = o.addVector(Math.cos(a0) * tip, 0.0, Math.sin(a0) * tip);
+                    this.seg(b, base, end, 0.07 * (i % 2 == 0 ? 1.0 : 0.7), fade * 0.8, i % 2 == 0 ? co : m);
+                }
+                FxMesh.disc(b, o.addVector(0.0, 0.05, 0.0), rr * 0.5, cam, m, m, fade * 0.25);
+                return;
             }
             for (int tri = 0; tri < 2; ++tri) {
                 for (int i = 0; i < 3; ++i) {

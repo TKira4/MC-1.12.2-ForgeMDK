@@ -209,7 +209,7 @@ extends EntityLSBoss {
                 this.strike(p -> EntityBoneColossus.nearLine(p, this.mark, d, 10.0, 1.1), 0.9f, 0.3, 0.75, true);
             }
             Vec3d f = this.facing();
-            Fx.at(this.world, 5, 5, this.posX + f.x * 2.0, this.mark.y + 0.3, this.posZ + f.z * 2.0, 2.0);
+            Fx.at(this.world, Fx.v(5, 4), 5, this.posX + f.x * 2.0, this.mark.y + 0.3, this.posZ + f.z * 2.0, 2.0);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 16.0, 1.0f, 8);
             this.snd("minecraft:entity.generic.explode", 1.4f, 0.5f);
         }
@@ -334,7 +334,7 @@ extends EntityLSBoss {
             this.telegraphAt(5, at, 3.0, 30);
             this.snd("minecraft:entity.irongolem.attack", 1.4f, 0.5f);
             this.later(30, () -> {
-                Fx.at(this.world, 5, 5, at.x, at.y + 0.3, at.z, 1.8);
+                Fx.at(this.world, Fx.v(5, 2), 5, at.x, at.y + 0.3, at.z, 1.8);
                 Fx.shake(this.world, at.x, at.y, at.z, 14.0, 0.9f, 8);
                 Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.generic.explode", 1.4f, 0.6f);
                 this.strike(p -> EntityBoneColossus.nearPoint(p, at, 3.0), 0.85f, 0.8, 0.5, false);
@@ -369,7 +369,7 @@ extends EntityLSBoss {
         }
         if (this.shieldTaken >= need) {
             this.announce("The bone shield shatters!", TextFormatting.GOLD);
-            Fx.at(this.world, 3, 0, this.posX, this.posY + 2.0, this.posZ, 3.0);
+            Fx.at(this.world, Fx.v(3, 4), 0, this.posX, this.posY + 2.0, this.posZ, 3.0);
             this.particles(EnumParticleTypes.CRIT, this.posX, this.posY + 2.0, this.posZ, 40, 1.2, 0.3);
             this.snd("minecraft:entity.wither.break_block", 1.4f, 1.0f);
             this.playAnim(0, 1);
@@ -382,7 +382,7 @@ extends EntityLSBoss {
             this.playAnim(4, 12);
             Vec3d g = this.feet();
             this.fx(16, 4, g, Vec3d.ZERO, 4.0, 0.0, 10);
-            Fx.at(this.world, 3, 0, this.posX, this.posY + 1.0, this.posZ, 4.0);
+            Fx.at(this.world, Fx.v(3, 1), 0, this.posX, this.posY + 1.0, this.posZ, 4.0);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 16.0, 1.0f, 8);
             this.snd("minecraft:entity.zombie.break_door_wood", 1.6f, 0.4f);
             this.strike(p -> p.getDistance(this) < 6.0f, 0.7f, 1.6, 0.6, true);
@@ -491,7 +491,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 34) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 5, this.posX, this.posY + 1.0, this.posZ, 6.0);
+            Fx.at(this.world, Fx.v(3, 1), 5, this.posX, this.posY + 1.0, this.posZ, 6.0);
             this.fx(2, 0, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             this.fx(16, 4, this.getPositionVector(), Vec3d.ZERO, 4.0, 0.0, 8);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 22.0, 1.3f, 12);

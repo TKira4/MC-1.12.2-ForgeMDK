@@ -706,7 +706,7 @@ public final class RelicFx {
             }
             if (best != null) {
                 best.heal(ally);
-                Fx.at(p.world, 6, 12, best.posX, best.posY + 1.0, best.posZ, 0.6);
+                Fx.at(p.world, Fx.v(6, 3), 12, best.posX, best.posY + 1.0, best.posZ, 0.6);
             }
         }
         int[] f = fx(p);
@@ -1032,7 +1032,7 @@ public final class RelicFx {
                     t.attackEntityFrom(DamageSource.causePlayerDamage(p).setFireDamage(), 4.0f + 0.1f * Stats.stats(p)[1]);
                     t.knockBack(p, 1.2f, p.posX - t.posX, p.posZ - t.posZ);
                 }
-                Fx.at(w, 3, 1, p.posX, p.posY + 1.0, p.posZ, 2.5);
+                Fx.at(w, Fx.v(3, 2), 1, p.posX, p.posY + 1.0, p.posZ, 2.5);
                 Fx.sound(p, "minecraft:entity.blaze.shoot", 1.0f, 0.6f);
                 return true;
             }
@@ -1068,7 +1068,7 @@ public final class RelicFx {
                     p.sendStatusMessage(new TextComponentString("§7Nothing to grow nearby."), true);
                     return false;
                 }
-                Fx.at(w, 6, 12, p.posX, p.posY + 0.5, p.posZ, 3.0);
+                Fx.at(w, Fx.v(6, 1), 12, p.posX, p.posY + 0.5, p.posZ, 3.0);
                 Fx.sound(p, "minecraft:item.bone_meal.use", 1.0f, 1.0f);
                 return true;
             }
@@ -1082,7 +1082,7 @@ public final class RelicFx {
                 }
                 p.setHealth(p.getHealth() - cost);
                 p.addPotionEffect(new PotionEffect(MobEffects.STRENGTH, 160, 1));
-                Fx.at(w, 5, 1, p.posX, p.posY + 1.0, p.posZ, 1.0);
+                Fx.at(w, Fx.v(5, 3), 1, p.posX, p.posY + 1.0, p.posZ, 1.0);
                 Fx.sound(p, "minecraft:entity.player.hurt", 1.0f, 0.6f);
                 return true;
             }
@@ -1103,7 +1103,7 @@ public final class RelicFx {
                 for (EntityLiving m : w.getEntitiesWithinAABB(EntityLiving.class, p.getEntityBoundingBox().grow(16.0))) {
                     if (m.getAttackTarget() == p) m.setAttackTarget(null);
                 }
-                Fx.at(w, 2, 7, p.posX, p.posY + 1.0, p.posZ, 2.0);
+                Fx.at(w, Fx.v(2, 3), 7, p.posX, p.posY + 1.0, p.posZ, 2.0);
                 Fx.sound(p, "minecraft:block.fire.extinguish", 1.0f, 0.8f);
                 return true;
             }
@@ -1113,7 +1113,7 @@ public final class RelicFx {
                     o.addPotionEffect(new PotionEffect(MobEffects.STRENGTH, 300, 0));
                     o.addPotionEffect(new PotionEffect(MobEffects.SPEED, 300, 0));
                 }
-                Fx.at(w, 5, 12, p.posX, p.posY + 1.0, p.posZ, 2.0);
+                Fx.at(w, Fx.v(5, 4), 12, p.posX, p.posY + 1.0, p.posZ, 2.0);
                 Fx.sound(p, "minecraft:entity.evocation_illager.prepare_summon", 1.0f, 0.8f);
                 return true;
             }
@@ -1133,7 +1133,7 @@ public final class RelicFx {
                     p.sendStatusMessage(new TextComponentString("§7Nothing to gather nearby."), true);
                     return false;
                 }
-                Fx.at(w, 3, 12, p.posX, p.posY + 1.0, p.posZ, 1.5);
+                Fx.at(w, Fx.v(3, 3), 12, p.posX, p.posY + 1.0, p.posZ, 1.5);
                 Fx.sound(p, "minecraft:entity.experience_orb.pickup", 1.0f, 0.8f);
                 return true;
             }
@@ -1158,7 +1158,7 @@ public final class RelicFx {
             }
             case MIRROR: {
                 p.getEntityData().setLong("ua_mirror", w.getTotalWorldTime() + 80L);
-                Fx.at(w, 6, 8, p.posX, p.posY + 1.0, p.posZ, 1.2);
+                Fx.at(w, Fx.v(6, 4), 8, p.posX, p.posY + 1.0, p.posZ, 1.2);
                 Fx.sound(p, "minecraft:block.glass.place", 1.0f, 1.6f);
                 return true;
             }
@@ -1185,7 +1185,7 @@ public final class RelicFx {
                     t.velocityChanged = true;
                     t.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p, p), 3.0f);
                 }
-                Fx.at(w, 3, 10, p.posX, p.posY + 1.0, p.posZ, 2.5);
+                Fx.at(w, Fx.v(3, 4), 10, p.posX, p.posY + 1.0, p.posZ, 2.5);
                 Fx.sound(p, "minecraft:entity.shulker.shoot", 1.0f, 0.6f);
                 return true;
             }
@@ -1199,7 +1199,7 @@ public final class RelicFx {
                     if (o == p || o.getDistanceSq(p) > 64.0 || !Clans.friendly(p, o) || o.getHealth() >= o.getMaxHealth() * 0.2f) continue;
                     o.setHealth(o.getMaxHealth() * 0.5f);
                 }
-                Fx.at(w, 3, 1, p.posX, p.posY + 1.0, p.posZ, 2.0);
+                Fx.at(w, Fx.v(3, 1), 1, p.posX, p.posY + 1.0, p.posZ, 2.0);
                 Fx.sound(p, "minecraft:item.totem.use", 0.8f, 1.2f);
                 return true;
             }
@@ -1242,7 +1242,7 @@ public final class RelicFx {
             p.sendStatusMessage(new TextComponentString("§7Nowhere to recall to in this dimension."), true);
             return false;
         }
-        Fx.at(w, 3, 12, p.posX, p.posY + 1.0, p.posZ, 1.5);
+        Fx.at(w, Fx.v(3, 2), 12, p.posX, p.posY + 1.0, p.posZ, 1.5);
         p.setPositionAndUpdate(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
         p.fallDistance = 0.0f;
         Fx.sound(p, "minecraft:entity.endermen.teleport", 1.0f, 0.8f);

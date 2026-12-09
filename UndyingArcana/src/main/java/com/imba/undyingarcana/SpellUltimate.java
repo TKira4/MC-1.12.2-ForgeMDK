@@ -58,7 +58,26 @@ public final class SpellUltimate {
         return ULT_BASE[Math.max(0, Math.min(ULT_BASE.length - 1, sp.shape))] * (1.0f + 0.1f * (float)sp.pw);
     }
 
+    /** Ultimate announcements go to players within 96 blocks, not the whole server. */
+    static void tellNear(EntityPlayerMP p, net.minecraft.util.text.ITextComponent msg) {
+        for (net.minecraft.entity.player.EntityPlayer o : p.world.playerEntities) {
+            if (o.getDistanceSq(p) <= 96.0 * 96.0) {
+                o.sendMessage(msg);
+            }
+        }
+    }
+
     public static void cast(EntityPlayerMP p, int slot, SpellGraph g, NBTTagCompound m, float power) {
+        net.minecraft.entity.player.EntityPlayer prevOwner = SkillServer.pushOwner(p);
+        try {
+            castOwn(p, slot, g, m, power);
+        }
+        finally {
+            SkillServer.popOwner(prevOwner);
+        }
+    }
+
+        private static void castOwn(EntityPlayerMP p, int slot, SpellGraph g, NBTTagCompound m, float power) {
         Vec3d look;
         Vec3d end;
         int el2;
@@ -76,6 +95,7 @@ public final class SpellUltimate {
             return;
         }
         c.dmgMult *= power;
+        c.breaker = sp.has(11);
         float dmg = c.dmg(SpellUltimate.ultBase(sp), false) * 3.5f;
         double R = 9.0 * Math.min(1.5, Math.max(1.0, (double)c.size));
         Vec3d eye = p.getPositionEyes(1.0f);
@@ -91,10 +111,10 @@ public final class SpellUltimate {
         Fx.sound(p, "minecraft:entity.evocation_illager.prepare_summon", 1.5f, 0.7f);
         Fx.shake(p.world, p.posX, p.posY, p.posZ, 12.0, 0.8f, 8);
         p.sendStatusMessage(new TextComponentString("\u00a7b\u2726 ULTIMATE \u00a7f" + c.name), true);
-        p.world.getMinecraftServer().getPlayerList().sendMessage(new TextComponentString("\u00a7b\u2726 " + p.getName() + " unleashed a Grimoire Ultimate: \u00a7f" + c.name));
+        SpellUltimate.tellNear(p, new TextComponentString("\u00a7b\u2726 " + p.getName() + " unleashed a Grimoire Ultimate: \u00a7f" + c.name));
         int ultEl = SpellUltimate.ultElement(p, el);
         if (ultEl >= 0) {
-            p.world.getMinecraftServer().getPlayerList().sendMessage(new TextComponentString("\u00a76\u2726 " + ElementPerks.ULT_NAME[ultEl] + "!"));
+            SpellUltimate.tellNear(p, new TextComponentString("\u00a76\u2726 " + ElementPerks.ULT_NAME[ultEl] + "!"));
             SkillServer.schedule(travel, () -> SpellUltimate.elemental(ultEl, c, at, R, dmg));
             return;
         }
@@ -194,7 +214,7 @@ public final class SpellUltimate {
                 for (EntityLivingBase t : frozen) {
                     SkillStatus.d(t).setLong("za_st_frozen", now + 60L);
                     t.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.SLOWNESS, 60, 7, false, false));
-                    Fx.send(c.w, 6, 2, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.5, (double)t.width + 0.5, 60, -1);
+                    Fx.send(c.w, Fx.v(6, 4), 2, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.5, (double)t.width + 0.5, 60, -1);
                     SkillShapes.damage(c, t, dmg * 0.3f, SkillShapes.hit().noStatus());
                 }
                 SkillServer.schedule(60, () -> {
@@ -205,7 +225,7 @@ public final class SpellUltimate {
                     for (EntityLivingBase t : frozen) {
                         if (t.isDead) continue;
                         SkillStatus.d(t).setLong("za_st_frozen", 0L);
-                        Fx.at(c.w, 3, 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
+                        Fx.at(c.w, Fx.v(3, 1), 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
                         SkillShapes.damage(c, t, dmg * 0.55f * 1.8f, SkillShapes.hit().noStatus());
                     }
                 });

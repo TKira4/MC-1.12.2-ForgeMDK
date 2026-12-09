@@ -167,7 +167,7 @@ final class Engrave {
         ItemStack w = p.getHeldItemMainhand();
         NBTTagCompound e = Engrave.data(w);
         int arch = Engrave.arch(p);
-        if (e == null || arch < 0 || !p.isEntityAlive()) {
+        if (e == null || arch < 0 || !p.isEntityAlive() || Forms.form(p) >= 0 || p.isHandActive()) {
             return false;
         }
         boolean finisher = code >= 1000;
@@ -291,7 +291,7 @@ final class Engrave {
                     }
                 }
                 Fx.send(p.world, 32, f, at.x, at.y + 0.05, at.z, dir.x, 0.0, dir.z, r, 0.0, 30, -1);
-                Fx.send(p.world, 2, f, at.x, at.y + 0.12, at.z, 0.0, 0.0, 0.0, r, 0.0, 10, -1);
+                Fx.send(p.world, Fx.v(2, 4), f, at.x, at.y + 0.12, at.z, 0.0, 0.0, 0.0, r, 0.0, 10, -1);
                 Fx.sound(p.world, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.6f, 1.4f);
                 break;
             }

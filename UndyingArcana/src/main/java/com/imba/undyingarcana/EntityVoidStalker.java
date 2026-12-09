@@ -93,7 +93,7 @@ extends EntityLSBoss {
     public boolean attackEntityFrom(DamageSource source, float amount) {
         if (this.age < this.invulnUntil && source != DamageSource.OUT_OF_WORLD) {
             if (!this.world.isRemote && amount > 0.0f && this.ticksExisted % 4 == 0) {
-                Fx.at(this.world, 23, 10, this.posX, this.posY + 1.6, this.posZ, 1.2);
+                Fx.at(this.world, Fx.v(23, 4), 10, this.posX, this.posY + 1.6, this.posZ, 1.2);
             }
             return false;
         }
@@ -242,7 +242,7 @@ extends EntityLSBoss {
     }
 
     private void vanish() {
-        Fx.at(this.world, 3, 10, this.posX, this.posY + 1.5, this.posZ, 2.2);
+        Fx.at(this.world, Fx.v(3, 2), 10, this.posX, this.posY + 1.5, this.posZ, 2.2);
         this.particles(EnumParticleTypes.SMOKE_LARGE, this.posX, this.posY + 1.5, this.posZ, 25, 0.5, 0.02);
         this.snd("minecraft:entity.endermen.teleport", 1.2f, 0.5f);
         this.setInvisible(true);
@@ -366,7 +366,7 @@ extends EntityLSBoss {
         if (local == 15) {
             this.motionZ = 0.0;
             this.motionX = 0.0;
-            Fx.at(this.world, 10, 10, this.posX, this.posY + 1.0, this.posZ, 1.2);
+            Fx.at(this.world, Fx.v(10, 3), 10, this.posX, this.posY + 1.0, this.posZ, 1.2);
         }
     }
 
@@ -378,7 +378,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 20) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 6, this.posX, this.posY + 1.0, this.posZ, 4.0);
+            Fx.at(this.world, Fx.v(3, 4), 6, this.posX, this.posY + 1.0, this.posZ, 4.0);
             this.fx(2, 6, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             this.ring(EnumParticleTypes.DRAGON_BREATH, 4.0, 0.3, 24);
             this.ring(EnumParticleTypes.DRAGON_BREATH, 8.0, 0.3, 36);
@@ -416,7 +416,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 30) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 5, 10, this.mark.x, this.mark.y + 0.3, this.mark.z, 2.4);
+            Fx.at(this.world, Fx.v(5, 3), 10, this.mark.x, this.mark.y + 0.3, this.mark.z, 2.4);
             Fx.at(this.world, 3, 8, this.mark.x, this.mark.y + 0.8, this.mark.z, 2.0);
             Fx.shake(this.world, this.mark.x, this.mark.y, this.mark.z, 12.0, 0.8f, 7);
             Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, "minecraft:entity.generic.explode", 1.3f, 0.7f);
@@ -469,7 +469,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(10, 22);
             this.snd("minecraft:entity.wither.ambient", 0.8f, 1.6f);
-            Fx.send(this.world, 6, 10, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.7, 16, -1);
+            Fx.send(this.world, Fx.v(6, 1), 10, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.7, 16, -1);
         }
         if (this.moveT == 12) {
             ArrayList<Vec3d> spots = new ArrayList<Vec3d>();
@@ -492,7 +492,7 @@ extends EntityLSBoss {
                 this.telegraphAt(10, at, 2.0, delay);
                 this.fx(30, 10, at, new Vec3d(this.rand.nextDouble() - 0.5, 0.0, this.rand.nextDouble() - 0.5), 3.6, delay, delay + 30);
                 this.later(delay, () -> {
-                    Fx.at(this.world, 10, 10, at.x, at.y + 0.5, at.z, 1.5);
+                    Fx.at(this.world, Fx.v(10, 4), 10, at.x, at.y + 0.5, at.z, 1.5);
                     Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.zombie.attack_iron_door", 0.9f, 0.8f);
                     Fx.shake(this.world, at.x, at.y, at.z, 7.0, 0.4f, 4);
                     if (this.strike(p -> EntityVoidStalker.nearPoint(p, at, 2.0), 0.7f, 0.4, 0.3, false) > 0) {
@@ -527,7 +527,7 @@ extends EntityLSBoss {
         }
         if (this.moveT == 30) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 10, this.posX, this.posY + 1.0, this.posZ, 5.0);
+            Fx.at(this.world, Fx.v(3, 2), 10, this.posX, this.posY + 1.0, this.posZ, 5.0);
             this.fx(2, 8, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 7.0, 0.0, 10);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 18.0, 1.0f, 9);
             this.snd("minecraft:entity.wither.break_block", 1.2f, 0.7f);

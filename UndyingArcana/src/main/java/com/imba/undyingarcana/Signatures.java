@@ -246,7 +246,7 @@ public final class Signatures {
                     }
                 });
             }
-            Fx.at(p.world, 6, 12, p.posX, p.posY, p.posZ, 1.5);
+            Fx.at(p.world, Fx.v(6, 3), 12, p.posX, p.posY, p.posZ, 1.5);
             Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:item.totem.use", 0.8f, 1.0f);
             SkillServer.msg(p, "\u00a7aUndying!");
         }
@@ -363,7 +363,7 @@ public final class Signatures {
             finally {
                 inBurst = false;
             }
-            Fx.at(t.world, 3, 10, t.posX, t.posY + 1.0, t.posZ, 1.2);
+            Fx.at(t.world, Fx.v(3, 2), 10, t.posX, t.posY + 1.0, t.posZ, 1.2);
         }
     }
 
@@ -371,7 +371,7 @@ public final class Signatures {
         World w = p.world;
         int n = 2 + w.rand.nextInt(4);
         Coins.add(p, n);
-        Fx.at(w, 5, 12, t.posX, t.posY + 1.0, t.posZ, 0.8);
+        Fx.at(w, Fx.v(5, 2), 12, t.posX, t.posY + 1.0, t.posZ, 0.8);
         Fx.sound(w, t.posX, t.posY, t.posZ, "minecraft:entity.experience_orb.pickup", 1.0f, 0.6f);
     }
 
@@ -418,7 +418,7 @@ public final class Signatures {
             extra.add(new EntityItem(it.world, it.posX, it.posY, it.posZ, it.getItem().copy()));
         }
         e.getDrops().addAll(extra);
-        Fx.at(dead.world, 23, 12, dead.posX, dead.posY + 1.0, dead.posZ, 0.6);
+        Fx.at(dead.world, Fx.v(23, 3), 12, dead.posX, dead.posY + 1.0, dead.posZ, 0.6);
     }
 
     @SubscribeEvent
@@ -530,7 +530,7 @@ public final class Signatures {
         Fx.at(p.world, 8, 8, p.posX, p.posY + 1.0, p.posZ, 0.8);
         p.setPositionAndUpdate(dest.x, dest.y, dest.z);
         p.fallDistance = 0.0f;
-        Fx.at(p.world, 23, 8, p.posX, p.posY + 1.0, p.posZ, 0.8);
+        Fx.at(p.world, Fx.v(23, 3), 8, p.posX, p.posY + 1.0, p.posZ, 0.8);
         Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.endermen.teleport", 0.8f, 1.3f);
     }
 

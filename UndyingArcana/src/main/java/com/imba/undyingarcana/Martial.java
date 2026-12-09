@@ -104,6 +104,11 @@ public final class Martial {
     public static Item MANUAL;
     private static final Map<UUID, Combo> COMBO;
     private static boolean inner;
+
+    /** True while Martial deals its own extra hits (sweeps, stance bursts, parry counters): other combo systems must not count them. */
+    static boolean innerHit() {
+        return inner;
+    }
     private static boolean shocking;
 
     private Martial() {
@@ -191,6 +196,10 @@ public final class Martial {
     }
 
     public static SkillCatalog.Info heldInfo(EntityPlayer p) {
+        int form = Forms.form(p);
+        if (form >= 0 && Stats.on(p.world)) {
+            return Forms.info(form);
+        }
         ItemStack h = p.getHeldItemMainhand();
         SkillCatalog.Info in = SkillCatalog.identify(h);
         if (!Stats.on(p.world)) {
@@ -356,7 +365,7 @@ public final class Martial {
 
     static void startFlow(EntityPlayer p) {
         p.getEntityData().setLong("ua_flow_until", p.world.getTotalWorldTime() + (long)FLOW_TICKS);
-        Fx.at(p.world, 10, 11, p.posX, p.posY + 1.0, p.posZ, 0.8);
+        Fx.at(p.world, Fx.v(10, 4), 11, p.posX, p.posY + 1.0, p.posZ, 0.8);
     }
 
     /** Quick style switch (key N): next learned style, starts Flow (+20% martial damage for 4 s). */
@@ -422,7 +431,7 @@ public final class Martial {
     public static void onHurt(LivingHurtEvent e) {
         int el;
         boolean finisher;
-        if (inner) {
+        if (inner || MeleeCombat.procActive()) {
             return;
         }
         EntityLivingBase t = e.getEntityLiving();
@@ -431,7 +440,7 @@ public final class Martial {
             return;
         }
         EntityPlayer p = (EntityPlayer)src;
-        if (!Martial.martialHands(p) || Pierce.isMagic(e.getSource()) || e.getSource().getImmediateSource() != p) {
+        if (Forms.form(p) >= 0 || !Martial.martialHands(p) || Pierce.isMagic(e.getSource()) || e.getSource().getImmediateSource() != p) {
             return;
         }
         int st = Martial.style(p);
@@ -527,7 +536,7 @@ public final class Martial {
                     inner = false;
                 }
                 t.knockBack(p, 1.2f, p.posX - t.posX, p.posZ - t.posZ);
-                Fx.at(p.world, 2, 11, p.posX, p.posY + 0.5, p.posZ, 1.2);
+                Fx.at(p.world, Fx.v(2, 2), 11, p.posX, p.posY + 0.5, p.posZ, 1.2);
                 break;
             }
             case 2: {
@@ -538,13 +547,13 @@ public final class Martial {
             case 3: {
                 e.setAmount(e.getAmount() * 1.8f);
                 t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 4));
-                Fx.at(p.world, 2, 5, t.posX, t.posY + 0.1, t.posZ, 1.4);
+                Fx.at(p.world, Fx.v(2, 4), 5, t.posX, t.posY + 0.1, t.posZ, 1.4);
                 break;
             }
             case 4: {
                 t.knockBack(p, 2.2f, p.posX - t.posX, p.posZ - t.posZ);
                 p.heal(2.0f);
-                Fx.at(p.world, 2, 11, t.posX, t.posY + 1.0, t.posZ, 1.0);
+                Fx.at(p.world, Fx.v(2, 1), 11, t.posX, t.posY + 1.0, t.posZ, 1.0);
                 break;
             }
             case 5: {
@@ -568,7 +577,7 @@ public final class Martial {
                 p.velocityChanged = true;
                 e.setAmount(e.getAmount() * 1.25f * kick);
                 t.knockBack(p, 1.8f, p.posX - t.posX, p.posZ - t.posZ);
-                Fx.at(p.world, 2, 11, p.posX, p.posY + 0.5, p.posZ, 1.0);
+                Fx.at(p.world, Fx.v(2, 1), 11, p.posX, p.posY + 0.5, p.posZ, 1.0);
                 break;
             }
             case 1: {
@@ -580,7 +589,7 @@ public final class Martial {
                 finally {
                     inner = false;
                 }
-                Fx.at(p.world, 2, 5, t.posX, t.posY + 0.1, t.posZ, 1.6);
+                Fx.at(p.world, Fx.v(2, 4), 5, t.posX, t.posY + 0.1, t.posZ, 1.6);
                 Fx.sound(p, "minecraft:entity.generic.explode", 0.5f, 1.4f);
                 break;
             }
@@ -599,7 +608,7 @@ public final class Martial {
                 finally {
                     inner = false;
                 }
-                Fx.at(p.world, 2, 11, p.posX, p.posY + 0.2, p.posZ, 1.4);
+                Fx.at(p.world, Fx.v(2, 3), 11, p.posX, p.posY + 0.2, p.posZ, 1.4);
                 break;
             }
         }
@@ -664,7 +673,7 @@ public final class Martial {
         }
         at.knockBack(p, 1.6f, p.posX - at.posX, p.posZ - at.posZ);
         p.heal(p.getMaxHealth() * 0.1f);
-        Fx.at(p.world, 10, 11, at.posX, at.posY + 1.0, at.posZ, 1.2);
+        Fx.at(p.world, Fx.v(10, 1), 11, at.posX, at.posY + 1.0, at.posZ, 1.2);
         Fx.sound(p, "minecraft:item.shield.block", 1.0f, 1.8f);
         p.sendStatusMessage(new TextComponentString("\u00a7bRedirected!"), true);
     }

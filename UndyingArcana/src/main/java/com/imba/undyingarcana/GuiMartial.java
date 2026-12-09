@@ -76,7 +76,9 @@ public class GuiMartial extends GuiScreen {
     }
 
     @Override
-    protected void mouseClicked(int mx, int my, int button) throws IOException {
+    protected void mouseClicked(int rawX, int rawY, int button) throws IOException {
+        int mx = this.unscaleX(rawX);
+        int my = this.unscaleY(rawY);
         super.mouseClicked(mx, my, button);
         JsonObject v = this.view();
         if (v == null || button != 0) {
@@ -101,12 +103,38 @@ public class GuiMartial extends GuiScreen {
         }
     }
 
+    /** The panel is 246 tall: on short screens (240 at GUI scale 3) draw it scaled down around the screen centre. */
+    private float fitScale() {
+        return Math.min(1.0f, (float)(this.height - 8) / 246.0f);
+    }
+
+    private int unscaleX(int mx) {
+        return Math.round(this.width / 2.0f + (mx - this.width / 2.0f) / this.fitScale());
+    }
+
+    private int unscaleY(int my) {
+        return Math.round(this.height / 2.0f + (my - this.height / 2.0f) / this.fitScale());
+    }
+
     @Override
-    public void drawScreen(int mx, int my, float pt) {
+    public void drawScreen(int rawX, int rawY, float pt) {
+        float k = this.fitScale();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(this.width / 2.0f, this.height / 2.0f, 0.0f);
+        GlStateManager.scale(k, k, 1.0f);
+        GlStateManager.translate(-this.width / 2.0f, -this.height / 2.0f, 0.0f);
+        try {
+            this.drawScaled(this.unscaleX(rawX), this.unscaleY(rawY), pt);
+        } finally {
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void drawScaled(int mx, int my, float pt) {
         this.a.frame();
         float open = UiKit.easeOutCubic(this.a.openT(0.22f));
         int dim = Math.round(144.0f * open);
-        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         UiKit.beginOpen(this.a, this.x0 + W / 2, this.y0 + H / 2);
         UiKit.panel(this.x0, this.y0, W, H);
         UiKit.header(this.fontRenderer, this.x0, this.y0, W, "MARTIAL ARTS");

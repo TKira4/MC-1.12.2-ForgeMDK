@@ -65,6 +65,7 @@ public final class SkillNet {
         NET.registerMessage(ClanActHandler.class, MsgClanAct.class, 24, Side.SERVER);
         NET.registerMessage(AllyHudHandler.class, MsgAllyHud.class, 25, Side.CLIENT);
         NET.registerMessage(MartialHandler.class, MsgMartial.class, 26, Side.CLIENT);
+        NET.registerMessage(FormHandler.class, MsgForm.class, 27, Side.CLIENT);
     }
 
     public static class WeaveSaveHandler
@@ -72,6 +73,11 @@ public final class SkillNet {
         @Override
         public IMessage onMessage(MsgWeaveSave msg, MessageContext ctx) {
             EntityPlayerMP p = ctx.getServerHandler().player;
+            if (msg.slot >= 100) {
+                // a woven domain: slots 100-102
+                p.getServerWorld().addScheduledTask(() -> SpellDomains.saveWeave(p, msg.slot - 100, msg.tag));
+                return null;
+            }
             p.getServerWorld().addScheduledTask(() -> Magic.saveGraph(p, msg.slot, msg.tag));
             return null;
         }
@@ -210,6 +216,46 @@ public final class SkillNet {
         @Override
         public void toBytes(ByteBuf buf) {
             ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class FormHandler
+    implements IMessageHandler<MsgForm, IMessage> {
+        @Override
+        public IMessage onMessage(MsgForm msg, MessageContext ctx) {
+            UndyingArcana.proxy.onForm(msg.entity, msg.form, msg.mat);
+            return null;
+        }
+    }
+
+    /** Which beast form a player wears (-1 none) and the golem material, for everyone who sees it. */
+    public static class MsgForm
+    implements IMessage {
+        public int entity;
+        public int form = -1;
+        public int mat;
+
+        public MsgForm() {
+        }
+
+        public MsgForm(int entity, int form, int mat) {
+            this.entity = entity;
+            this.form = form;
+            this.mat = mat;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.entity = buf.readInt();
+            this.form = buf.readByte();
+            this.mat = buf.readByte();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(this.entity);
+            buf.writeByte(this.form);
+            buf.writeByte(this.mat);
         }
     }
 
@@ -496,6 +542,12 @@ public final class SkillNet {
                 // ignore a bad packet
             }
             Engrave.onSwing(p, a, code);
+        } else if (op == 34) {
+            SpellDomains.act(p, a);
+        } else if (op == 35) {
+            Forms.act(p, a);
+        } else if ((op == 4 || op == 24 || op == 7) && Forms.form(p) >= 0) {
+            p.sendStatusMessage(new net.minecraft.util.text.TextComponentString("§7Beasts cannot cast spells (M to change back)."), true);
         } else if (op == 32) {
             Engrave.act(p, a);
         } else if (op == 33) {
@@ -561,7 +613,11 @@ public final class SkillNet {
         public byte meleeCombo;
         public byte stance;
         public byte domainEl = (byte)-1;
-        public byte[] plan = new byte[7];
+        /** Domain Expansion HUD line (empty when locked). */
+        public String dom = "";
+        /** Shapeshift HUD line (empty without a form). */
+        public String form = "";
+        public byte[] plan = new byte[Builds.COUNT];
         public String elements = "-1,-1,0";
         public String spells = "";
         public int[] spellCd = new int[6];
@@ -608,6 +664,8 @@ public final class SkillNet {
             for (i = 0; i < 6; ++i) {
                 this.spellCd[i] = buf.readInt();
             }
+            this.dom = ByteBufUtils.readUTF8String(buf);
+            this.form = ByteBufUtils.readUTF8String(buf);
         }
 
         @Override
@@ -643,6 +701,8 @@ public final class SkillNet {
             for (i = 0; i < 6; ++i) {
                 buf.writeInt(this.spellCd[i]);
             }
+            ByteBufUtils.writeUTF8String(buf, this.dom);
+            ByteBufUtils.writeUTF8String(buf, this.form);
         }
     }
 
@@ -926,7 +986,7 @@ public final class SkillNet {
         public int level;
         public int xp;
         public int build;
-        public int[] s = new int[7];
+        public int[] s = new int[Builds.COUNT];
 
         public MsgStats() {
         }
@@ -944,7 +1004,7 @@ public final class SkillNet {
             this.on = buf.readBoolean();
             this.level = buf.readShort();
             this.xp = buf.readInt();
-            for (int i = 0; i < 7; ++i) {
+            for (int i = 0; i < Builds.COUNT; ++i) {
                 this.s[i] = buf.readShort();
             }
             this.build = buf.readByte();
@@ -955,7 +1015,7 @@ public final class SkillNet {
             buf.writeBoolean(this.on);
             buf.writeShort(this.level);
             buf.writeInt(this.xp);
-            for (int i = 0; i < 7; ++i) {
+            for (int i = 0; i < Builds.COUNT; ++i) {
                 buf.writeShort(this.s[i]);
             }
             buf.writeByte(this.build);
@@ -1095,6 +1155,8 @@ public final class SkillNet {
         public int seed;
         public int dur;
         public int entity = -1;
+        /** Look of the kind (0 = the original one); see FxVariants. */
+        public int variant;
 
         @Override
         public void fromBytes(ByteBuf buf) {
@@ -1111,6 +1173,7 @@ public final class SkillNet {
             this.seed = buf.readInt();
             this.dur = buf.readShort();
             this.entity = buf.readInt();
+            this.variant = buf.readUnsignedByte();
         }
 
         @Override
@@ -1128,6 +1191,7 @@ public final class SkillNet {
             buf.writeInt(this.seed);
             buf.writeShort(this.dur);
             buf.writeInt(this.entity);
+            buf.writeByte(this.variant);
         }
     }
 

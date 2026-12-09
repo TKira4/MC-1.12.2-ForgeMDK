@@ -86,7 +86,7 @@ public final class DebugToggles {
         }
 
         public String getUsage(ICommandSender sender) {
-            return "/uadebug <fx|mesh|shake|hud|pair|sound|glow|near|vanilla|meshfx|jobs|all|off>";
+            return "/uadebug <fx|mesh|shake|hud|pair|sound|glow|near|vanilla|meshfx|jobs|all|off|classic|gain <0.2-2>|hits|shapes|cine|quality <auto|low|medium|high>|fxstats|fxtest <explosion|nova|impact|pillar|ring|flash> [0-4|all] [element]>";
         }
 
         public int getRequiredPermissionLevel() {
@@ -98,7 +98,7 @@ public final class DebugToggles {
         }
 
         public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
-            return args.length == 1 ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList("fx", "mesh", "shake", "hud", "pair", "sound", "glow", "near", "vanilla", "meshfx", "jobs", "all", "off")) : Collections.emptyList();
+            return args.length == 1 ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList("fx", "mesh", "shake", "hud", "pair", "sound", "glow", "near", "vanilla", "meshfx", "jobs", "all", "off", "classic", "gain", "hits", "shapes", "cine", "quality", "fxstats", "fxtest")) : args.length == 2 && "fxtest".equals(args[0]) ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList(FxVariants.KIND_NAMES)) : args.length == 3 && "fxtest".equals(args[0]) ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList("all", "0", "1", "2", "3", "4")) : Collections.emptyList();
         }
 
         public void execute(MinecraftServer server, ICommandSender sender, String[] args) {
@@ -146,6 +146,55 @@ public final class DebugToggles {
                 }
                 case "jobs": {
                     noJobs = !noJobs;
+                    break;
+                }
+                case "classic": {
+                    FxSprite.classic = !FxSprite.classic;
+                    sender.sendMessage(new TextComponentString(FxSprite.classic ? "§eGlow and spark particles: classic (vanilla sheet)" : "§eGlow and spark particles: soft sprites"));
+                    break;
+                }
+                case "quality": {
+                    sender.sendMessage(new TextComponentString("\u00a7e" + FxPerf.setQuality(args.length > 1 ? args[1] : "auto")));
+                    return;
+                }
+                case "fxstats": {
+                    sender.sendMessage(new TextComponentString("\u00a7e" + FxPerf.toggleStats()));
+                    return;
+                }
+                case "cine": {
+                    sender.sendMessage(new TextComponentString("§e" + FxCine.toggle()));
+                    return;
+                }
+                case "shapes": {
+                    FxMesh.noShapes = !FxMesh.noShapes;
+                    sender.sendMessage(new TextComponentString("§eElement shapes (hex ice, flame rims, zigzag lightning, holy rays, dark shadow): " + (FxMesh.noShapes ? "off" : "on")));
+                    return;
+                }
+                case "hits": {
+                    sender.sendMessage(new TextComponentString("§e" + FxHits.toggle()));
+                    return;
+                }
+                case "fxtest": {
+                    int el = 1;
+                    if (args.length > 3) {
+                        try {
+                            el = Integer.parseInt(args[3]);
+                        }
+                        catch (NumberFormatException ex) {
+                            el = Fx.elementOf(args[3].toLowerCase());
+                        }
+                    }
+                    sender.sendMessage(new TextComponentString("§e" + FxVariants.demo(args.length > 1 ? args[1] : "", args.length > 2 ? args[2] : "all", el)));
+                    return;
+                }
+                case "gain": {
+                    try {
+                        FxSprite.gain = Math.max(0.2f, Math.min(2.0f, Float.parseFloat(args.length > 1 ? args[1] : "1")));
+                    }
+                    catch (NumberFormatException ex) {
+                        FxSprite.gain = 1.0f;
+                    }
+                    sender.sendMessage(new TextComponentString("§eSprite brightness x" + FxSprite.gain));
                     break;
                 }
                 case "all": {

@@ -70,7 +70,7 @@ public final class Magic {
     public static final int CHANGE_COST = 0;
     public static Item GRIMOIRE;
     public static Item PAGE;
-    private static final SkillCatalog.Info INFO;
+    static final SkillCatalog.Info INFO;
     private static final Map<UUID, Slot[]> CACHE;
     private static final String[] W_KEY;
     private static final String[] S_KEY;
@@ -118,6 +118,9 @@ public final class Magic {
     }
 
     /** Highest power a spell shape may use: 20 + Magic/2, at most 70 (0.8.0, was uncapped at 999). */
+    /** Highest "size" a Cast Shape may use (x3.9 area); larger values from old saves or edited items are cut. */
+    public static final int SIZE_CAP = 24;
+
     public static int powerCap(EntityPlayer p) {
         return Math.min(70, 20 + Catalyst.blockMagic(p) / 2);
     }
@@ -367,6 +370,7 @@ public final class Magic {
         }
         int cost = Math.round((float)Magic.graphCost(p, slot, g) * costMul);
         int paidMode = 1;
+        float manaBefore = Power.mana(p);
         if (ward) {
             if (Power.mana(p) < (float)Power.cost(p, cost) && !p.capabilities.isCreativeMode) {
                 return false;
@@ -381,6 +385,7 @@ public final class Magic {
         double overcastCd = paidMode == 2 ? 1.35 : 1.0;
         int cd = (int)Math.round((double)Magic.graphCooldown(p, slot, g) * Gear.cooldownMult(p) * Power.cooldownMult(p) * (Relics.has(p, 3) ? 0.9 : 1.0) * overcastCd);
         m.setLong("cd" + slot, now + (long)cd);
+        SpellVM.restoreBudget = Math.max(0.0f, manaBefore - Power.mana(p));
         Power.sync(p, true);
         return true;
     }
@@ -409,7 +414,16 @@ public final class Magic {
             capped = true;
         }
         if (capped) {
-            p.sendMessage(new TextComponentString("§7Power is capped at §f" + cap + "§7 (20 + Magic/2, max 70)."));
+            p.sendMessage(new TextComponentString("\u00a77Power is capped at \u00a7f" + cap + "\u00a77 (20 + Magic/2, max 70)."));
+        }
+        boolean sized = false;
+        for (SpellGraph.Node n : g.nodes) {
+            if (n.type != 40 || n.p.length <= 4 || n.p[4] <= SIZE_CAP) continue;
+            n.p[4] = SIZE_CAP;
+            sized = true;
+        }
+        if (sized) {
+            p.sendMessage(new TextComponentString("\u00a77Size is capped at \u00a7f" + SIZE_CAP + "\u00a77."));
         }
         String bad = g.check(Catalyst.blockMagic(p), Magic.runeSlots(p));
         for (SpellGraph.Node n : g.nodes) {
@@ -471,6 +485,13 @@ public final class Magic {
         t.setIntArray("em", ElementMastery.xpArray(p));
         t.setIntArray("et", ElementMastery.pickArray(p));
         t.setIntArray("mc", ElementMastery.curve());
+        // what the server multiplies a spell's mana by, so the editor can show the real cost
+        t.setFloat("cm", Power.manaEffMult(p) * (1.0f - 0.5f * Power.strength(p, 1)));
+        int[] eml = new int[8];
+        for (int e = 0; e < 8; ++e) {
+            eml[e] = ElementMastery.level(p, e);
+        }
+        t.setIntArray("eml", eml);
         SkillNet.NET.sendTo(new SkillNet.MsgWeave(0, 0, t), p);
     }
 
@@ -554,6 +575,10 @@ public final class Magic {
         }
         NBTTagCompound m = Magic.mg(p);
         if (op == 24 || op == 25) {
+            if (op == 24) {
+                // the server's own clock for how long the rings were charged
+                m.setLong("charge_start", p.world.getTotalWorldTime());
+            }
             if (Magic.hasGrimoire(p)) {
                 Magic.spellPose(p, op == 24 ? 40 : 43, op == 24 && a >= 0 && a < 6 ? Magic.graph(p, a).maxRings() : 0, op == 24 ? Magic.castElement(p, a) : -1);
             }
@@ -692,6 +717,16 @@ public final class Magic {
     }
 
     public static void cast(EntityPlayerMP p, int slot, int charge) {
+        net.minecraft.entity.player.EntityPlayer prevOwner = SkillServer.pushOwner(p);
+        try {
+            castOwn(p, slot, charge);
+        }
+        finally {
+            SkillServer.popOwner(prevOwner);
+        }
+    }
+
+        private static void castOwn(EntityPlayerMP p, int slot, int charge) {
         long ultLeft;
         if (!Stats.on(p.world) || slot < 0 || slot >= 6 || p.isDead || p.isSpectator() || !Magic.hasGrimoire(p)) {
             return;
@@ -699,7 +734,9 @@ public final class Magic {
         NBTTagCompound m = Magic.mg(p);
         long now = p.world.getTotalWorldTime();
         long sinceLast = Math.max(0L, now - m.getLong("last_cast"));
-        int clampedCharge = Math.max(0, (int)Math.min((long)charge, sinceLast));
+        long charged = m.hasKey("charge_start") ? now - m.getLong("charge_start") + 4L : sinceLast;
+        m.removeTag("charge_start");
+        int clampedCharge = Math.max(0, (int)Math.min((long)charge, Math.min(sinceLast, charged)));
         SpellGraph g = Magic.graph(p, slot);
         int baseRings = Math.max(0, Math.min(Relics.maxRings(p, g.maxRings()), clampedCharge / Relics.ringTicks(p)));
         int bonusRing = CombatActive.consumeBonusRing(p);
@@ -745,6 +782,7 @@ public final class Magic {
         int shape = main != null ? SpellGraph.shapeSpell((SpellGraph.Node)main).shape : 0;
         Magic.spellPose(p, !ult && SLAM_SHAPES.indexOf("," + shape + ",") >= 0 ? 42 : 41, 12, el);
         if (ult) {
+            SpellVM.restoreBudget = 0.0f;
             int ultRings = rings - baseRings + 5;
             SpellUltimate.cast(p, slot, g, m, Magic.masteryMult(p, slot) * (1.0f + Catalyst.perRing(p) * (float)ultRings));
             SkillServer.scoreSet(p, "za_t_wand", 1);
@@ -954,10 +992,10 @@ public final class Magic {
 
         @SideOnly(value=Side.CLIENT)
         public void addInformation(ItemStack s, World w, List<String> tip, ITooltipFlag flag) {
-            tip.add("\u00a7dSoulbound Spellbook: learn elements (free swaps), weave up to 6 spells.");
+            tip.add("\u00a7dSoulbound Spellbook: learn elements, weave up to 6 spells.");
             tip.add("\u00a77Right-click or press Shift+V anywhere once bound to open.");
             tip.add("\u00a77Tap V for Spell Mode (1-6 cast), or Right-Click any Catalyst (V + Scroll to switch).");
-            tip.add("\u00a78Tip: 'When Hurt' spells also fire for FREE when you Perfect Parry!");
+            tip.add("\u00a78Tip: 'When Hurt' spells also fire at 50% mana when you Perfect Parry!");
         }
     }
 

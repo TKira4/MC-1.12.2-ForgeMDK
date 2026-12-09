@@ -34,6 +34,10 @@ extends Particle {
     private float g1;
     private float b1;
     private float alpha0 = 1.0f;
+    /** Look in the sprite renderer (FxSprite): 0 plain, 1 ember, 2 star, 3 flicker, 4 shard. */
+    int style;
+    float angle;
+    float spin;
 
     public FxParticle(World w, double x, double y, double z, double vx, double vy, double vz, int sheet) {
         super(w, x, y, z, 0.0, 0.0, 0.0);
@@ -68,6 +72,13 @@ extends Particle {
         this.r2 = c[0];
         this.g2 = c[1];
         this.b2 = c[2];
+        return this;
+    }
+
+    public FxParticle toColor(float r, float g, float b) {
+        this.r2 = r;
+        this.g2 = g;
+        this.b2 = b;
         return this;
     }
 
@@ -111,6 +122,72 @@ extends Particle {
         this.alpha0 = a;
         this.setAlphaF(a);
         return this;
+    }
+
+    public FxParticle style(int s) {
+        this.style = s;
+        if (s == 2 || s == 4) {
+            this.angle = this.rand.nextFloat() * 6.2831855f;
+            this.spin = (this.rand.nextFloat() - 0.5f) * (s == 4 ? 0.5f : 0.12f);
+        }
+        return this;
+    }
+
+    int sheet() {
+        return this.sheet;
+    }
+
+    double ix(float pt) {
+        return this.prevPosX + (this.posX - this.prevPosX) * (double)pt;
+    }
+
+    double iy(float pt) {
+        return this.prevPosY + (this.posY - this.prevPosY) * (double)pt;
+    }
+
+    double iz(float pt) {
+        return this.prevPosZ + (this.posZ - this.prevPosZ) * (double)pt;
+    }
+
+    double vx() {
+        return this.posX - this.prevPosX;
+    }
+
+    double vy() {
+        return this.posY - this.prevPosY;
+    }
+
+    double vz() {
+        return this.posZ - this.prevPosZ;
+    }
+
+    float red() {
+        return this.particleRed;
+    }
+
+    float green() {
+        return this.particleGreen;
+    }
+
+    float blue() {
+        return this.particleBlue;
+    }
+
+    /** Brightness of the colour it was born with: a dark start means a shadow-like particle. */
+    float lum0() {
+        return 0.3f * this.r1 + 0.59f * this.g1 + 0.11f * this.b1;
+    }
+
+    float alphaNow() {
+        return this.particleAlpha;
+    }
+
+    float scaleNow() {
+        return this.particleScale;
+    }
+
+    float lifeT(float pt) {
+        return Math.min(1.0f, ((float)this.particleAge + pt) / (float)Math.max(1, this.particleMaxAge));
     }
 
     public FxParticle collide(boolean c) {
@@ -175,6 +252,7 @@ extends Particle {
         this.motionY *= (double)this.drag;
         this.motionZ *= (double)this.drag;
         this.particleScale = this.baseScale * (1.0f + (this.shrink - 1.0f) * t);
+        this.angle += this.spin;
         if (this.fade) {
             float a = t < 0.6f ? 1.0f : 1.0f - (t - 0.6f) / 0.4f;
             this.setAlphaF(this.alpha0 * Math.max(0.0f, a));

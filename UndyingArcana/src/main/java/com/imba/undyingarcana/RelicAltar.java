@@ -88,7 +88,7 @@ extends Block {
             Gear.setQuality(s, q + 1);
         }
         Gear.rollAffixes(s, p.getRNG());
-        Fx.at(p.world, 6, 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
+        Fx.at(p.world, Fx.v(6, 1), 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
         Fx.sound(p, "minecraft:block.anvil.use", 0.8f, up ? 1.5f : 1.0f);
         StringBuilder sb = new StringBuilder();
         int[] ax = Gear.affixes(s);
@@ -122,7 +122,7 @@ extends Block {
             if (!p.inventory.addItemStackToInventory(r)) {
                 p.dropItem(r, false);
             }
-            Fx.at(w, 6, 8, (double)pos.getX() + 0.5, pos.getY() + 1, (double)pos.getZ() + 0.5, 1.0);
+            Fx.at(w, Fx.v(6, 3), 8, (double)pos.getX() + 0.5, pos.getY() + 1, (double)pos.getZ() + 0.5, 1.0);
             Fx.sound(p, "minecraft:block.enchantment_table.use", 1.0f, 0.8f);
             p.sendStatusMessage(new TextComponentString("\u00a7dThe altar forges " + r.getDisplayName() + "\u00a7d!"), true);
         }
@@ -189,7 +189,7 @@ extends Block {
         if (weapon) {
             Gear.topUpAffixes(k, p.getRNG());
         }
-        Fx.at(p.world, 6, 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
+        Fx.at(p.world, Fx.v(6, 1), 8, p.posX, p.posY + 1.0, p.posZ, 1.0);
         Fx.sound(p, "minecraft:block.anvil.use", 0.8f, 1.2f);
         p.sendMessage(new TextComponentString("\u00a7dThe forge raises " + k.getDisplayName() + "\u00a7d to " + Gear.QUALITY[q + 1] + "!"));
     }

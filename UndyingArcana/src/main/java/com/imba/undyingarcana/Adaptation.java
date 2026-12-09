@@ -168,7 +168,7 @@ final class Adaptation {
                 Fx.at(t.world, 34, Magic.ELEMENT_FX[c.elId], t.posX, y, t.posZ, (double)t.width * 1.5);
                 Fx.sound(t.world, t.posX, y, t.posZ, "minecraft:item.shield.block", 0.6f, 1.4f);
             } else {
-                Fx.at(t.world, 3, Magic.ELEMENT_FX[c.elId], t.posX, y, t.posZ, (double)t.width * 1.2);
+                Fx.at(t.world, Fx.v(3, 4), Magic.ELEMENT_FX[c.elId], t.posX, y, t.posZ, (double)t.width * 1.2);
                 Fx.sound(t.world, t.posX, y, t.posZ, "minecraft:entity.player.attack.crit", 0.8f, 1.2f);
             }
         }

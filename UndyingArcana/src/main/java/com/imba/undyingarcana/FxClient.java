@@ -28,26 +28,26 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 @SideOnly(value=Side.CLIENT)
 public class FxClient {
-    private static final Random RNG = new Random();
-    private static float shakePower;
-    private static int shakeLeft;
-    private static int shakeTotal;
-    private static final List<Job> JOBS;
-    private static World lastWorld;
-    private static final float[][][] PAL;
-    private static final float[][] PAL_RING;
-    private static int palNext;
-    private static int spawnedThisTick;
-    private static double distMul;
-    private static final int LIVE_CAP = 3000;
-    private static int live;
-    private static int quietTicks;
-    private static FxParticle dummy;
-    private static World dummyWorld;
+    static final Random RNG = new Random();
+    static float shakePower;
+    static int shakeLeft;
+    static int shakeTotal;
+    static final List<Job> JOBS;
+    static World lastWorld;
+    static final float[][][] PAL;
+    static final float[][] PAL_RING;
+    static int palNext;
+    static int spawnedThisTick;
+    static double distMul;
+    static final int LIVE_CAP = 3000;
+    static int live;
+    static int quietTicks;
+    static FxParticle dummy;
+    static World dummyWorld;
     static final Vec3d METEOR_FROM;
     static final double METEOR_EASE = 1.8;
 
-    private static float[] pal(int el, int which) {
+    static float[] pal(int el, int which) {
         el = RNG.nextBoolean() ? Fx.primary(el) : Fx.secondary(el);
         float[][] p = PAL[el >= 0 && el < PAL.length ? el : 0];
         float[] c = p[which];
@@ -65,44 +65,44 @@ public class FxClient {
         return PAL[el >= 0 && el < PAL.length ? el : 0][which];
     }
 
-    private static float clamp(float v) {
+    static float clamp(float v) {
         return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
     }
 
-    private static float[] core(int el) {
+    static float[] core(int el) {
         return FxClient.pal(el, 0);
     }
 
-    private static float[] main(int el) {
+    static float[] main(int el) {
         return FxClient.pal(el, 1);
     }
 
-    private static float[] dark(int el) {
+    static float[] dark(int el) {
         return FxClient.pal(el, 2);
     }
 
-    private static World world() {
+    static World world() {
         return Minecraft.getMinecraft().world;
     }
 
-    private static float dens() {
+    static float dens() {
         int s = Minecraft.getMinecraft().gameSettings.particleSetting;
-        return s == 0 ? 1.0f : (s == 1 ? 0.55f : 0.25f);
+        return (s == 0 ? 1.0f : (s == 1 ? 0.55f : 0.25f)) * FxPerf.q;
     }
 
-    private static int n(double count) {
+    static int n(double count) {
         return Math.max(1, (int)Math.round(count * (double)FxClient.dens() * distMul));
     }
 
-    private static int budget() {
+    static int budget() {
         return (int)(350.0f * FxClient.dens());
     }
 
-    private static boolean overBudget() {
+    static boolean overBudget() {
         return ++spawnedThisTick > FxClient.budget();
     }
 
-    private static FxParticle dummy(World w) {
+    static FxParticle dummy(World w) {
         if (dummy == null || dummyWorld != w) {
             dummy = new FxParticle(w, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0);
             dummyWorld = w;
@@ -110,11 +110,11 @@ public class FxClient {
         return dummy;
     }
 
-    private static double rnd(double s) {
+    static double rnd(double s) {
         return (RNG.nextDouble() - 0.5) * 2.0 * s;
     }
 
-    private static FxParticle P(double x, double y, double z, double vx, double vy, double vz, int sheet) {
+    static FxParticle P(double x, double y, double z, double vx, double vy, double vz, int sheet) {
         World w = FxClient.world();
         if (!Double.isFinite(x + y + z + vx + vy + vz)) {
             DebugToggles.report("non-finite particle at " + x + " " + y + " " + z);
@@ -123,24 +123,26 @@ public class FxClient {
         if (DebugToggles.skipParticle(sheet == 1, x, y, z)) {
             return FxClient.dummy(w);
         }
-        if (live >= 3000 || FxClient.overBudget()) {
+        if (live >= FxPerf.liveCap() || FxClient.overBudget()) {
             return FxClient.dummy(w);
         }
         Counted p = new Counted(w, x, y, z, vx, vy, vz, sheet);
         ++live;
         quietTicks = 0;
-        Minecraft.getMinecraft().effectRenderer.addEffect(p);
+        if (sheet > 1 || !FxSprite.take(p)) {
+            Minecraft.getMinecraft().effectRenderer.addEffect(p);
+        }
         return p;
     }
 
-    private static void vanilla(EnumParticleTypes t, double x, double y, double z, double vx, double vy, double vz, int ... args) {
+    static void vanilla(EnumParticleTypes t, double x, double y, double z, double vx, double vy, double vz, int ... args) {
         if (DebugToggles.noVanilla || DebugToggles.skipParticle(false, x, y, z) || FxClient.overBudget()) {
             return;
         }
         FxClient.world().spawnParticle(t, true, x, y, z, vx, vy, vz, args);
     }
 
-    private static void puff(int el, double x, double y, double z, double vx, double vy, double vz, float scale) {
+    static void puff(int el, double x, double y, double z, double vx, double vy, double vz, float scale) {
         switch (RNG.nextBoolean() ? Fx.primary(el) : Fx.secondary(el)) {
             case 1: {
                 if (RNG.nextInt(3) == 0) {
@@ -191,15 +193,15 @@ public class FxClient {
         }
     }
 
-    private static FxParticle glow(int el, double x, double y, double z, float scale, int life) {
-        return FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(scale).life(life).shrink(0.3f);
+    static FxParticle glow(int el, double x, double y, double z, float scale, int life) {
+        return FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(scale).life(life).shrink(0.3f).style(FxSprite.glowStyle(el));
     }
 
-    private static void spark(int el, double x, double y, double z, double vx, double vy, double vz, float scale, int life) {
-        FxClient.P(x, y, z, vx, vy, vz, 0).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(scale).life(life);
+    static void spark(int el, double x, double y, double z, double vx, double vy, double vz, float scale, int life) {
+        FxClient.P(x, y, z, vx, vy, vz, 0).color(FxClient.main(el)).toColor(FxClient.dark(el)).scale(scale).life(life).style(FxSprite.sparkStyle(el));
     }
 
-    private static void debrisAt(double x, double y, double z, double r, int count) {
+    static void debrisAt(double x, double y, double z, double r, int count) {
         BlockPos bp;
         World w = FxClient.world();
         IBlockState st = w.getBlockState(bp = new BlockPos(x, y - 0.5, z));
@@ -240,13 +242,22 @@ public class FxClient {
         }
     }
 
-    private static void playAt(SkillNet.MsgFx m) {
+    static void playAt(SkillNet.MsgFx m) {
         Entity follow;
         Entity entity = follow = m.entity >= 0 ? FxClient.world().getEntityByID(m.entity) : null;
         if (!DebugToggles.noMeshFx) {
             FxMesh.fromMsg(m, follow);
         }
         RNG.setSeed(m.seed);
+        FxHits.onFx(m);
+        FxCine.onFx(m);
+        if (m.kind == Fx.CINE) {
+            FxCine.play(m);
+            return;
+        }
+        if (m.variant > 0 && FxVariants.particles(m, follow)) {
+            return;
+        }
         double x = m.x;
         double y = m.y;
         double z = m.z;
@@ -420,13 +431,13 @@ public class FxClient {
         e.setRoll(e.getRoll() + (RNG.nextFloat() - 0.5f) * s);
     }
 
-    private static void run(Running r) {
+    static void run(Running r) {
         if (!DebugToggles.noJobs && JOBS.size() < 200) {
             JOBS.add(new Job(r, distMul));
         }
     }
 
-    private static void slash(int el, double x, double y, double z, double dx, double dz, double r, double span, double tilt) {
+    static void slash(int el, double x, double y, double z, double dx, double dz, double r, double span, double tilt) {
         double len = Math.sqrt(dx * dx + dz * dz);
         double fx = len < 1.0E-4 ? 0.0 : dx / len;
         double fz = len < 1.0E-4 ? 1.0 : dz / len;
@@ -458,7 +469,7 @@ public class FxClient {
         });
     }
 
-    private static void xslash(int el, double x, double y, double z, double dx, double dz, double s) {
+    static void xslash(int el, double x, double y, double z, double dx, double dz, double s) {
         double len = Math.sqrt(dx * dx + dz * dz);
         double rx = len < 1.0E-4 ? 1.0 : -dz / len;
         double rz = len < 1.0E-4 ? 0.0 : dx / len;
@@ -483,7 +494,7 @@ public class FxClient {
         });
     }
 
-    private static void ring(int el, double x, double y, double z, double rMax, int dur) {
+    static void ring(int el, double x, double y, double z, double rMax, int dur) {
         FxClient.run(age -> {
             double a;
             int i;
@@ -511,7 +522,7 @@ public class FxClient {
         });
     }
 
-    private static void nova(int el, double x, double y, double z, double r) {
+    static void nova(int el, double x, double y, double z, double r) {
         int c = FxClient.n(30.0 + r * 14.0);
         for (int i = 0; i < c; ++i) {
             double u = RNG.nextDouble() * 2.0 - 1.0;
@@ -528,7 +539,7 @@ public class FxClient {
         FxClient.flash(el, x, y, z, r * 0.5);
     }
 
-    private static void beam(int el, double x, double y, double z, double tx, double ty, double tz, double width, int dur) {
+    static void beam(int el, double x, double y, double z, double tx, double ty, double tz, double width, int dur) {
         double dx = tx - x;
         double dy = ty - y;
         double dz = tz - z;
@@ -586,7 +597,7 @@ public class FxClient {
         });
     }
 
-    private static void explosion(int el, double x, double y, double z, double r) {
+    static void explosion(int el, double x, double y, double z, double r) {
         int i;
         FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).scale((float)(4.0 + r * 2.0)).life(5).shrink(0.1f);
         int c = FxClient.n(20.0 + r * 10.0);
@@ -612,7 +623,7 @@ public class FxClient {
         FxClient.debrisAt(x, y, z, r * 0.8, (int)(10.0 + r * 6.0));
     }
 
-    private static void pillar(int el, double x, double y, double z, double h, double w) {
+    static void pillar(int el, double x, double y, double z, double h, double w) {
         FxClient.run(age -> {
             if (age > 8) {
                 return true;
@@ -628,7 +639,7 @@ public class FxClient {
         });
     }
 
-    private static void spiral(int el, double x, double y, double z, double r, double h, int dur) {
+    static void spiral(int el, double x, double y, double z, double r, double h, int dur) {
         FxClient.run(age -> {
             if (age >= dur) {
                 return true;
@@ -647,7 +658,7 @@ public class FxClient {
         });
     }
 
-    private static void gather(int el, Entity e, double x, double y, double z, double r, int tier) {
+    static void gather(int el, Entity e, double x, double y, double z, double r, int tier) {
         double cx = e != null ? e.posX : x;
         double cy = (e != null ? e.posY : y) + 1.1;
         double cz = e != null ? e.posZ : z;
@@ -672,7 +683,7 @@ public class FxClient {
         }
     }
 
-    private static void dash(int el, double x, double y, double z, double tx, double ty, double tz) {
+    static void dash(int el, double x, double y, double z, double tx, double ty, double tz) {
         double dx = tx - x;
         double dy = ty - y;
         double dz = tz - z;
@@ -693,11 +704,11 @@ public class FxClient {
         }
     }
 
-    private static void impact(int el, double x, double y, double z, double s) {
+    static void impact(int el, double x, double y, double z, double s) {
         FxClient.impact(el, x, y, z, s, 0.0, 0.0, 0.0);
     }
 
-    private static void impact(int el, double x, double y, double z, double s, double dx, double dy, double dz) {
+    static void impact(int el, double x, double y, double z, double s, double dx, double dy, double dz) {
         FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).scale((float)(2.0 * Math.max(0.6, s))).life(3).shrink(0.2f);
         boolean dir = dx * dx + dy * dy + dz * dz > 1.0E-4;
         for (int i = 0; i < FxClient.n(8.0 * Math.max(0.6, s)); ++i) {
@@ -707,7 +718,7 @@ public class FxClient {
         FxClient.vanilla(EnumParticleTypes.CRIT, x, y, z, FxClient.rnd(0.3), 0.2, FxClient.rnd(0.3), new int[0]);
     }
 
-    private static void meteor(int el, double x, double y, double z, double r, int dur) {
+    static void meteor(int el, double x, double y, double z, double r, int dur) {
         double sx = x + FxClient.METEOR_FROM.x;
         double sy = y + FxClient.METEOR_FROM.y;
         double sz = z + FxClient.METEOR_FROM.z;
@@ -735,7 +746,7 @@ public class FxClient {
         });
     }
 
-    private static void afterglow(int el, double x, double y, double z, double r) {
+    static void afterglow(int el, double x, double y, double z, double r) {
         int dur = 60;
         FxClient.run(age -> {
             if (age >= 60) {
@@ -756,7 +767,7 @@ public class FxClient {
         });
     }
 
-    private static void runes(int el, double x, double y, double z, double r, int dur) {
+    static void runes(int el, double x, double y, double z, double r, int dur) {
         FxClient.run(age -> {
             if (age >= dur) {
                 return true;
@@ -773,7 +784,7 @@ public class FxClient {
         });
     }
 
-    private static void field(int el, double x, double y, double z, double r, int dur) {
+    static void field(int el, double x, double y, double z, double r, int dur) {
         FxClient.run(age -> {
             if (age >= dur) {
                 return true;
@@ -810,7 +821,7 @@ public class FxClient {
         });
     }
 
-    private static void crescent(int el, double x, double y, double z, double dx, double dz, double width, double speed, int dur) {
+    static void crescent(int el, double x, double y, double z, double dx, double dz, double width, double speed, int dur) {
         double len = Math.sqrt(dx * dx + dz * dz);
         double fx = len < 1.0E-4 ? 0.0 : dx / len;
         double fz = len < 1.0E-4 ? 1.0 : dz / len;
@@ -843,7 +854,7 @@ public class FxClient {
         });
     }
 
-    private static void lightning(int el, double x, double y, double z, double tx, double ty, double tz, double thick) {
+    static void lightning(int el, double x, double y, double z, double tx, double ty, double tz, double thick) {
         int segs = 8 + RNG.nextInt(5);
         double px = x;
         double py = y;
@@ -869,7 +880,7 @@ public class FxClient {
         FxClient.impact(el, tx, ty, tz, 1.0);
     }
 
-    private static void line(int el, double x, double y, double z, double tx, double ty, double tz, double thick) {
+    static void line(int el, double x, double y, double z, double tx, double ty, double tz, double thick) {
         double dx = tx - x;
         double dy = ty - y;
         double dz = tz - z;
@@ -880,7 +891,7 @@ public class FxClient {
         }
     }
 
-    private static void spikes(int el, double x, double y, double z, double dx, double dz, double r, double lineLen, int dur) {
+    static void spikes(int el, double x, double y, double z, double dx, double dz, double r, double lineLen, int dur) {
         double fz;
         double l = Math.sqrt(dx * dx + dz * dz);
         double fx = l < 1.0E-4 ? 0.0 : dx / l;
@@ -906,7 +917,7 @@ public class FxClient {
         }
     }
 
-    private static void spike(int el, double x, double y, double z, double h) {
+    static void spike(int el, double x, double y, double z, double h) {
         for (double d = 0.0; d < h; d += 0.2) {
             double w = (1.0 - d / h) * 0.35;
             FxClient.P(x + FxClient.rnd(w), y + d, z + FxClient.rnd(w), 0.0, 0.02, 0.0, Fx.is(el, 2) ? 1 : 2).color(Fx.is(el, 2) ? FxClient.core(el) : FxClient.main(el)).toColor(FxClient.dark(el)).scale((float)(1.4 * (1.0 - d / h) + 0.4)).life(12 + RNG.nextInt(6)).glow(Fx.is(el, 2)).drag(0.8f);
@@ -914,7 +925,7 @@ public class FxClient {
         FxClient.debrisAt(x, y, z, 0.5, 5);
     }
 
-    private static void heal(int el, double x, double y, double z, double r) {
+    static void heal(int el, double x, double y, double z, double r) {
         int i;
         for (i = 0; i < FxClient.n(16.0 + r * 4.0); ++i) {
             double a = RNG.nextDouble() * Math.PI * 2.0;
@@ -926,7 +937,7 @@ public class FxClient {
         }
     }
 
-    private static void aura(int el, Entity e, double r, int dur) {
+    static void aura(int el, Entity e, double r, int dur) {
         if (e == null) {
             return;
         }
@@ -946,7 +957,7 @@ public class FxClient {
         });
     }
 
-    private static void tierUp(int el, Entity e, double x, double y, double z, int tier) {
+    static void tierUp(int el, Entity e, double x, double y, double z, int tier) {
         float[] fArray;
         double cz;
         double cx = e != null ? e.posX : x;
@@ -976,7 +987,7 @@ public class FxClient {
         FxClient.P(cx, cy, cz, 0.0, 0.0, 0.0, 1).color(col).scale(3.0f + (float)tier).life(4).shrink(0.2f);
     }
 
-    private static void spin(int el, Entity e, double x, double y, double z, double r, int dur) {
+    static void spin(int el, Entity e, double x, double y, double z, double r, int dur) {
         FxClient.run(age -> {
             if (age >= dur) {
                 return true;
@@ -1004,7 +1015,7 @@ public class FxClient {
         });
     }
 
-    private static void barrage(int el, double x, double y, double z, double s) {
+    static void barrage(int el, double x, double y, double z, double s) {
         for (int k = 0; k < 3; ++k) {
             double a = RNG.nextDouble() * Math.PI;
             double b = RNG.nextDouble() * Math.PI * 2.0;
@@ -1016,7 +1027,7 @@ public class FxClient {
         FxClient.impact(el, x, y, z, 0.8);
     }
 
-    private static void flash(int el, double x, double y, double z, double s) {
+    static void flash(int el, double x, double y, double z, double s) {
         FxClient.P(x, y, z, 0.0, 0.0, 0.0, 1).color(FxClient.core(el)).scale((float)(3.0 + s * 2.0)).life(3).shrink(0.1f);
         for (int i = 0; i < FxClient.n(6.0 + s * 4.0); ++i) {
             FxClient.P(x, y, z, FxClient.rnd(0.3), FxClient.rnd(0.3), FxClient.rnd(0.3), 0).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(0.8f).life(8).drag(0.85f);
@@ -1067,7 +1078,7 @@ public class FxClient {
         }
     }
 
-    private static void spellHit(int el, double x, double y, double z, double r) {
+    static void spellHit(int el, double x, double y, double z, double r) {
         if (r >= 2.0) {
             FxClient.explosion(el, x, y, z, r);
         } else {
@@ -1168,7 +1179,7 @@ public class FxClient {
         }
     }
 
-    private static void nuke(int el, double x, double y, double z, double R) {
+    static void nuke(int el, double x, double y, double z, double R) {
         FxClient.P(x, y + R * 0.3, z, 0.0, 0.0, 0.0, 1).color(1.0f, 1.0f, 1.0f).scale((float)(R * 8.0)).life(6).shrink(0.1f);
         for (int i = 0; i < FxClient.n(140.0); ++i) {
             double a = RNG.nextDouble() * Math.PI * 2.0;
@@ -1227,7 +1238,7 @@ public class FxClient {
         METEOR_FROM = new Vec3d(-8.0, 28.0, -4.0);
     }
 
-    private static final class Counted
+    static final class Counted
     extends FxParticle {
         private boolean counted = true;
 
@@ -1245,7 +1256,7 @@ public class FxClient {
         }
     }
 
-    private static final class Job {
+    static final class Job {
         final Running r;
         final double distMul;
         int age;
@@ -1256,7 +1267,7 @@ public class FxClient {
         }
     }
 
-    private static interface Running {
+    static interface Running {
         public boolean tick(int var1);
     }
 }

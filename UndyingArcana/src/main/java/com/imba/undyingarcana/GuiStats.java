@@ -36,7 +36,7 @@ extends GuiScreen {
     private static KeyBinding key;
     private static final int W = 372;
     private static final int H = 246;
-    private static final int ROW = 24;
+    private static final int ROW = 21;
     private static final String[] SHORT;
     private static final ResourceLocation[] ICON;
     private int x0;
@@ -98,7 +98,7 @@ extends GuiScreen {
     }
 
     private int rowY(int i) {
-        return this.y0 + 28 + i * 24;
+        return this.y0 + 28 + i * 21;
     }
 
     private int plusX() {
@@ -117,7 +117,9 @@ extends GuiScreen {
         return this.x0 + 372 - 10 - this.rightX();
     }
 
-    protected void mouseClicked(int mx, int my, int button) throws IOException {
+    protected void mouseClicked(int rawX, int rawY, int button) throws IOException {
+        int mx = this.unscaleX(rawX);
+        int my = this.unscaleY(rawY);
         super.mouseClicked(mx, my, button);
         SkillNet.MsgStats d = this.view();
         if (d == null || button != 0 || this.a.openT(0.28f) < 1.0f) {
@@ -133,9 +135,19 @@ extends GuiScreen {
             this.mc.displayGuiScreen(new GuiMartial(this));
             return;
         }
+        if (UiKit.in(mx, my, this.x0 + 194, this.y0 + 6, 52, 14)) {
+            UiKit.click();
+            this.mc.displayGuiScreen(new GuiForms(this));
+            return;
+        }
+        if (UiKit.in(mx, my, this.x0 + 250, this.y0 + 6, 52, 14)) {
+            UiKit.click();
+            this.mc.displayGuiScreen(new GuiDomain());
+            return;
+        }
         int n = GuiStats.isShiftKeyDown() ? 5 : 1;
-        for (int i = 0; i < 7; ++i) {
-            int y = this.rowY(i) + 4;
+        for (int i = 0; i < Builds.COUNT; ++i) {
+            int y = this.rowY(i) + 3;
             if (UiKit.in(mx, my, this.plusX(), y, 14, 14) && GuiStats.unspent(d) > 0) {
                 int add = Math.min(n, GuiStats.unspent(d));
                 int n2 = i;
@@ -196,31 +208,66 @@ extends GuiScreen {
             case 5: {
                 return String.format("+%.1f armor", Float.valueOf((float)p * 0.15f));
             }
+            case 7: {
+                return "+" + p + "% form dmg & time";
+            }
         }
         return String.format("%.0f%% crit, +%d%% XP", Float.valueOf(Builds.crit(p) * 100.0f), p);
     }
 
-    public void drawScreen(int mx, int my, float pt) {
+    /** The panel is 246 tall: on short screens (240 at GUI scale 3) draw it scaled down around the screen centre. */
+    private float fitScale() {
+        return Math.min(1.0f, (float)(this.height - 8) / 246.0f);
+    }
+
+    private int unscaleX(int mx) {
+        return Math.round(this.width / 2.0f + (mx - this.width / 2.0f) / this.fitScale());
+    }
+
+    private int unscaleY(int my) {
+        return Math.round(this.height / 2.0f + (my - this.height / 2.0f) / this.fitScale());
+    }
+
+    public void drawScreen(int rawX, int rawY, float pt) {
+        float k = this.fitScale();
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(this.width / 2.0f, this.height / 2.0f, 0.0f);
+        GlStateManager.scale(k, k, 1.0f);
+        GlStateManager.translate(-this.width / 2.0f, -this.height / 2.0f, 0.0f);
+        try {
+            this.drawScaled(this.unscaleX(rawX), this.unscaleY(rawY), pt);
+        } finally {
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void drawScaled(int mx, int my, float pt) {
         ArrayList<String> lines;
         this.a.frame();
         float open = UiKit.easeOutCubic(this.a.openT(0.22f));
         int dim = Math.round(144.0f * open);
-        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         SkillNet.MsgStats d = this.view();
         UiKit.beginOpen(this.a, this.x0 + 186, this.y0 + 123);
         UiKit.panel(this.x0, this.y0, 372, 246);
         UiKit.header(this.fontRenderer, this.x0, this.y0, 372, "CHARACTER");
         GlStateManager.enableBlend();
         boolean gh = UiKit.in(mx, my, this.x0 + 82, this.y0 + 6, 52, 14);
-        UiKit.button(this.fontRenderer, this.x0 + 82, this.y0 + 6, 52, 14, "Guide (U)", true, this.a.to("guidebtn", gh ? 1.0f : 0.0f, 20.0f), 0x66CCFF);
+        UiKit.button(this.fontRenderer, this.x0 + 82, this.y0 + 6, 52, 14, UiKit.fit(this.fontRenderer, "", "Guide (" + GuiJournal.keyName() + ")", 48), true, this.a.to("guidebtn", gh ? 1.0f : 0.0f, 20.0f), 0x66CCFF);
         boolean martH = UiKit.in(mx, my, this.x0 + 138, this.y0 + 6, 52, 14);
         UiKit.button(this.fontRenderer, this.x0 + 138, this.y0 + 6, 52, 14, "Martial", true, this.a.to("martialbtn", martH ? 1.0f : 0.0f, 20.0f), 0xE0A050);
+        boolean formH = UiKit.in(mx, my, this.x0 + 194, this.y0 + 6, 52, 14);
+        UiKit.button(this.fontRenderer, this.x0 + 194, this.y0 + 6, 52, 14, "Forms", true, this.a.to("formbtn", formH ? 1.0f : 0.0f, 20.0f), 0x3FA34D);
+        boolean domH = UiKit.in(mx, my, this.x0 + 250, this.y0 + 6, 52, 14);
+        UiKit.button(this.fontRenderer, this.x0 + 250, this.y0 + 6, 52, 14, "Domain", true, this.a.to("dombtn", domH ? 1.0f : 0.0f, 20.0f), 0xD070FF);
         String coins = this.mc.player == null ? "0" : String.valueOf(Coins.count(this.mc.player));
         int cw = this.fontRenderer.getStringWidth(coins);
         UiKit.item(this.itemRender, new ItemStack(ModItems.SOUL_COIN), this.x0 + 372 - 30 - cw, this.y0 + 4);
         this.fontRenderer.drawStringWithShadow(coins, this.x0 + 372 - 12 - cw, this.y0 + 9, 16765008);
-        String hint = "Shift=5  |  K closes";
-        this.fontRenderer.drawString(hint, this.x0 + 372 - 38 - cw - this.fontRenderer.getStringWidth(hint), this.y0 + 9, 8022608);
+        String hint = "Shift=5";
+        if (this.x0 + 372 - 38 - cw - this.fontRenderer.getStringWidth(hint) >= this.x0 + 306) {
+            this.fontRenderer.drawString(hint, this.x0 + 372 - 38 - cw - this.fontRenderer.getStringWidth(hint), this.y0 + 9, 8022608);
+        }
         if (d == null) {
             UiKit.endOpen();
             return;
@@ -264,44 +311,44 @@ extends GuiScreen {
         int hover = -1;
         int tip = -1;
         boolean free = d.level < 16;
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < Builds.COUNT; ++i) {
             int y = this.rowY(i);
             float slide = UiKit.easeOutCubic(UiKit.clamp01((this.a.time() - 0.05f - (float)i * 0.035f) / 0.24f));
             int off = Math.round((1.0f - slide) * 14.0f);
             int al = Math.max(4, Math.round(255.0f * slide)) << 24;
-            boolean over = UiKit.in(mx, my, this.midX(), y, this.midW(), 22);
+            boolean over = UiKit.in(mx, my, this.midX(), y, this.midW(), 20);
             float h = this.a.to("row" + i, over ? 1.0f : 0.0f, 16.0f);
             int x = this.midX() + off;
-            UiKit.inset(x, y, this.midW(), 22, UiKit.blend(-670168054, -534109676, h));
-            UiKit.rect(x + 1, y + 1, x + 3 + Math.round(h), y + 24 - 3, al | Builds.STAT_RGB[i]);
+            UiKit.inset(x, y, this.midW(), 20, UiKit.blend(-670168054, -534109676, h));
+            UiKit.rect(x + 1, y + 1, x + 3 + Math.round(h), y + 20 - 1, al | Builds.STAT_RGB[i]);
             float share = this.a.from("share" + i, 0.0f, tot > 0 ? (float)d.s[i] / (float)tot : 0.0f, 10.0f) * slide;
             int bw0 = (free ? this.minusX() : this.plusX()) - 4 - (x + 24);
-            UiKit.rect(x + 24, y + 24 - 5, x + 24 + bw0, y + 24 - 4, 0x30FFFFFF);
-            this.drawGradientRect(x + 24, y + 24 - 5, x + 24 + Math.round((float)bw0 * Math.min(1.0f, share / 0.6f)), y + 24 - 4, al | Builds.STAT_RGB[i], al | Builds.STAT_RGB[i]);
+            UiKit.rect(x + 24, y + 20 - 3, x + 24 + bw0, y + 20 - 2, 0x30FFFFFF);
+            this.drawGradientRect(x + 24, y + 20 - 3, x + 24 + Math.round((float)bw0 * Math.min(1.0f, share / 0.6f)), y + 20 - 2, al | Builds.STAT_RGB[i], al | Builds.STAT_RGB[i]);
             if (h > 0.01f) {
-                this.drawGradientRect(x + 1, y + 1, x + this.midW() - 1, y + 24 - 3, Math.round(34.0f * h) << 24 | Builds.STAT_RGB[i], 0);
+                this.drawGradientRect(x + 1, y + 1, x + this.midW() - 1, y + 20 - 1, Math.round(34.0f * h) << 24 | Builds.STAT_RGB[i], 0);
             }
             if (slide > 0.6f) {
                 this.mc.getTextureManager().bindTexture(ICON[i]);
                 GlStateManager.enableBlend();
                 GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);
-                GuiStats.drawModalRectWithCustomSizedTexture((int)(x + 5), (int)(y + 3), (float)0.0f, (float)0.0f, (int)16, (int)16, (float)16.0f, (float)16.0f);
+                GuiStats.drawModalRectWithCustomSizedTexture((int)(x + 5), (int)(y + 2), (float)0.0f, (float)0.0f, (int)16, (int)16, (float)16.0f, (float)16.0f);
             }
             this.fontRenderer.drawStringWithShadow(Builds.STAT[i], x + 24, y + 3, al | Builds.STAT_RGB[i]);
             int shown = Math.round(this.a.to("num" + i, d.s[i], 14.0f));
             String v = "\u00a7l" + shown;
             this.fontRenderer.drawStringWithShadow(v, (free ? this.minusX() : this.plusX()) - 4 - this.fontRenderer.getStringWidth(v) + off, y + 3, al | 0xFFFFFF);
-            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", GuiStats.effect(i, d.s[i]), (free ? this.minusX() : this.plusX()) - x - 26), x + 24, y + 12, al | 0x8C8370);
-            if (over && slide >= 1.0f && !UiKit.in(mx, my, this.minusX(), y, 34, 24)) {
+            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", GuiStats.effect(i, d.s[i]), (free ? this.minusX() : this.plusX()) - x - 26), x + 24, y + 11, al | 0x8C8370);
+            if (over && slide >= 1.0f && !UiKit.in(mx, my, this.minusX(), y, 34, 20)) {
                 tip = i;
             }
             if (slide < 1.0f) continue;
-            boolean ph = UiKit.in(mx, my, this.plusX(), y + 4, 14, 14);
+            boolean ph = UiKit.in(mx, my, this.plusX(), y + 3, 14, 14);
             if (free) {
-                boolean mh = UiKit.in(mx, my, this.minusX(), y + 4, 14, 14);
-                UiKit.button(this.fontRenderer, this.minusX(), y + 4, 14, 14, "-", d.s[i] > 0, this.a.to("bm" + i, mh ? 1.0f : 0.0f, 20.0f), Builds.STAT_RGB[i]);
+                boolean mh = UiKit.in(mx, my, this.minusX(), y + 3, 14, 14);
+                UiKit.button(this.fontRenderer, this.minusX(), y + 3, 14, 14, "-", d.s[i] > 0, this.a.to("bm" + i, mh ? 1.0f : 0.0f, 20.0f), Builds.STAT_RGB[i]);
             }
-            UiKit.button(this.fontRenderer, this.plusX(), y + 4, 14, 14, "+", left > 0, this.a.to("bp" + i, ph ? 1.0f : 0.0f, 20.0f), Builds.STAT_RGB[i]);
+            UiKit.button(this.fontRenderer, this.plusX(), y + 3, 14, 14, "+", left > 0, this.a.to("bp" + i, ph ? 1.0f : 0.0f, 20.0f), Builds.STAT_RGB[i]);
             if (!ph || left <= 0) continue;
             hover = i;
         }
@@ -403,7 +450,7 @@ extends GuiScreen {
         if (p != null) {
             return SHORT[p[0]] + " + " + SHORT[p[1]];
         }
-        for (int i = 0; i < 7; ++i) {
+        for (int i = 0; i < Builds.COUNT; ++i) {
             if (Builds.PURE[i] != b) continue;
             return "Pure " + Builds.STAT[i];
         }
@@ -413,7 +460,7 @@ extends GuiScreen {
     private void radar(float cx, float cy, float r, int[] s, int tot, int[] preview, float open) {
         int i;
         int i2;
-        int n = 7;
+        int n = Builds.COUNT;
         float[] ax = new float[n];
         float[] ay = new float[n];
         for (int i3 = 0; i3 < n; ++i3) {
@@ -467,9 +514,9 @@ extends GuiScreen {
     }
 
     static {
-        SHORT = new String[]{"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK"};
-        ICON = new ResourceLocation[7];
-        String[] n = new String[]{"vitality", "magic", "strength", "weapons", "agility", "defense", "luck"};
+        SHORT = new String[]{"VIT", "MAG", "STR", "WPN", "AGI", "DEF", "LCK", "PRI"};
+        ICON = new ResourceLocation[Builds.COUNT];
+        String[] n = new String[]{"vitality", "magic", "strength", "weapons", "agility", "defense", "luck", "primal"};
         for (int i = 0; i < n.length; ++i) {
             GuiStats.ICON[i] = new ResourceLocation("undyingarcana", "textures/gui/stat_" + n[i] + ".png");
         }

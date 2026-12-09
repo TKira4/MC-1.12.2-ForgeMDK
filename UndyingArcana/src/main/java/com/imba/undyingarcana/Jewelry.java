@@ -185,7 +185,7 @@ public final class Jewelry {
                 if (!p.capabilities.isCreativeMode) {
                     scroll.shrink(1);
                 }
-                Fx.at(w, 23, 12, p.posX, p.posY + 1.0, p.posZ, 0.8);
+                Fx.at(w, Fx.v(23, 3), 12, p.posX, p.posY + 1.0, p.posZ, 0.8);
                 Fx.sound(w, p.posX, p.posY, p.posZ, "minecraft:block.anvil.use", 0.6f, 1.4f);
             }
             return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, scroll);

@@ -560,7 +560,7 @@ public final class Gear {
                 amount = Math.max(0.0f, p.getHealth() - 1.0f);
                 p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 100, 1));
                 p.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, 60, 2));
-                Fx.at(p.world, 23, 12, p.posX, p.posY + 1.0, p.posZ, 1.2);
+                Fx.at(p.world, Fx.v(23, 2), 12, p.posX, p.posY + 1.0, p.posZ, 1.2);
                 Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:item.totem.use", 0.7f, 1.2f);
             }
         }
@@ -728,7 +728,7 @@ public final class Gear {
             }
             case 2: {
                 t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 60, 2));
-                Fx.at(t.world, 10, 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 0.6);
+                Fx.at(t.world, Fx.v(10, 4), 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 0.6);
                 break;
             }
             case 3: {
@@ -771,7 +771,7 @@ public final class Gear {
                         o.velocityChanged = true;
                     }
                 }
-                Fx.at(t.world, 23, 8, t.posX, t.posY + 1.0, t.posZ, 0.9);
+                Fx.at(t.world, Fx.v(23, 3), 8, t.posX, t.posY + 1.0, t.posZ, 0.9);
                 break;
             }
         }

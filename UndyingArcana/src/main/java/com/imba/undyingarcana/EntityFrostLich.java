@@ -110,7 +110,7 @@ implements IRangedAttackMob {
         Entity src;
         if (this.age < this.invulnUntil && source != DamageSource.OUT_OF_WORLD) {
             if (!this.world.isRemote && amount > 0.0f && this.ticksExisted % 4 == 0) {
-                Fx.at(this.world, 23, 2, this.posX, this.posY + 1.6, this.posZ, 1.3);
+                Fx.at(this.world, Fx.v(23, 1), 2, this.posX, this.posY + 1.6, this.posZ, 1.3);
             }
             return false;
         }
@@ -281,7 +281,7 @@ implements IRangedAttackMob {
                 this.fx(36, 2, from, g.addVector(0.0, 0.5, 0.0), 0.45, 0.0, 10);
                 this.telegraphAt(2, g, 1.3, 10);
                 this.later(10, () -> {
-                    Fx.at(this.world, 10, 2, g.x, g.y + 0.4, g.z, 1.2);
+                    Fx.at(this.world, Fx.v(10, 3), 2, g.x, g.y + 0.4, g.z, 1.2);
                     Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.glass.break", 0.9f, 1.3f);
                     this.struck.clear();
                     this.strike(q -> EntityFrostLich.nearPoint(q, g, 1.6), 0.55f, 0.3, 0.15, true);
@@ -373,7 +373,7 @@ implements IRangedAttackMob {
             this.playAnim(4, 12);
             this.mark = this.getPositionVector();
             this.fx(2, 2, this.mark.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
-            Fx.at(this.world, 3, 2, this.posX, this.posY + 0.8, this.posZ, 2.5);
+            Fx.at(this.world, Fx.v(3, 1), 2, this.posX, this.posY + 0.8, this.posZ, 2.5);
             this.snd("minecraft:block.glass.break", 1.6f, 0.5f);
         }
         if (this.moveT > 18 && this.moveT <= 30) {
@@ -397,7 +397,7 @@ implements IRangedAttackMob {
     private void icicles(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(10, 40);
-            Fx.send(this.world, 6, 2, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.8, 20, -1);
+            Fx.send(this.world, Fx.v(6, 4), 2, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.8, 20, -1);
             this.snd("minecraft:block.glass.place", 1.4f, 1.4f);
         }
         if (this.moveT >= 8 && this.moveT <= 40 && this.moveT % 4 == 0) {
@@ -417,7 +417,7 @@ implements IRangedAttackMob {
                 this.telegraphAt(2, g, 1.6, 16);
                 this.fx(30, 2, g, new Vec3d(this.rand.nextDouble() - 0.5, 0.0, this.rand.nextDouble() - 0.5), 3.0, 16.0, 46);
                 this.later(16, () -> {
-                    Fx.at(this.world, 10, 2, g.x, g.y + 0.4, g.z, 1.3);
+                    Fx.at(this.world, Fx.v(10, 2), 2, g.x, g.y + 0.4, g.z, 1.3);
                     Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.glass.break", 1.0f, 0.9f);
                     this.strike(q -> EntityFrostLich.nearPoint(q, g, 1.7), 0.5f, 0.3, 0.2, false);
                 });
@@ -441,7 +441,7 @@ implements IRangedAttackMob {
         if (this.moveT == 16) {
             this.playAnim(2, 10);
             for (Vec3d g : this.spots) {
-                Fx.at(this.world, 5, 2, g.x, g.y + 0.3, g.z, 1.6);
+                Fx.at(this.world, Fx.v(5, 2), 2, g.x, g.y + 0.3, g.z, 1.6);
                 this.fx(16, 2, g, Vec3d.ZERO, 2.0, 0.0, 8);
                 Fx.shake(this.world, g.x, g.y, g.z, 10.0, 0.7f, 6);
                 Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.glass.break", 1.6f, 0.6f);
@@ -478,7 +478,7 @@ implements IRangedAttackMob {
                 s.onInitialSpawn(this.world.getDifficultyForLocation(s.getPosition()), null);
                 s.setAttackTarget(t);
                 this.world.spawnEntity(s);
-                Fx.send(this.world, 6, 2, g.x, g.y, g.z, 0.0, 0.0, 0.0, 2.5, 0.6, 8, -1);
+                Fx.send(this.world, Fx.v(6, 3), 2, g.x, g.y, g.z, 0.0, 0.0, 0.0, 2.5, 0.6, 8, -1);
                 this.particles(EnumParticleTypes.SNOW_SHOVEL, g.x, g.y + 1.0, g.z, 20, 0.4, 0.05);
             }
         }
@@ -494,8 +494,8 @@ implements IRangedAttackMob {
             this.snd("minecraft:block.glass.place", 1.2f, 1.6f);
         }
         if (this.moveT == 6) {
-            Fx.at(this.world, 3, 2, this.posX, this.posY + 1.0, this.posZ, 2.0);
-            Fx.at(this.world, 23, 2, this.posX, this.posY + 1.6, this.posZ, 1.6);
+            Fx.at(this.world, Fx.v(3, 2), 2, this.posX, this.posY + 1.0, this.posZ, 2.0);
+            Fx.at(this.world, Fx.v(23, 3), 2, this.posX, this.posY + 1.6, this.posZ, 1.6);
             this.strike(p -> (double)p.getDistance(this) < 3.2, 0.45f, 1.1, 0.3, true);
             this.chill(40, 2);
             Vec3d away = new Vec3d(this.posX - t.posX, 0.0, this.posZ - t.posZ);
@@ -510,7 +510,7 @@ implements IRangedAttackMob {
                 this.setPositionAndUpdate(dest.x, dest.y, dest.z);
                 break;
             }
-            Fx.at(this.world, 23, 2, this.posX, this.posY + 1.6, this.posZ, 1.6);
+            Fx.at(this.world, Fx.v(23, 3), 2, this.posX, this.posY + 1.6, this.posZ, 1.6);
             this.snd("minecraft:entity.endermen.teleport", 1.2f, 1.3f);
             this.face(t);
         }
@@ -536,7 +536,7 @@ implements IRangedAttackMob {
         }
         if (this.moveT == 60) {
             this.playAnim(4, 14);
-            Fx.at(this.world, 3, 2, this.posX, this.posY + 1.0, this.posZ, 8.0);
+            Fx.at(this.world, Fx.v(3, 4), 2, this.posX, this.posY + 1.0, this.posZ, 8.0);
             this.fx(2, 2, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 11.0, 0.0, 10);
             this.fx(16, 2, this.getPositionVector(), Vec3d.ZERO, 6.6, 0.0, 10);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 26.0, 1.3f, 12);
@@ -563,7 +563,7 @@ implements IRangedAttackMob {
         }
         if (this.moveT == 40) {
             this.playAnim(4, 12);
-            Fx.at(this.world, 3, 2, this.posX, this.posY + 1.0, this.posZ, 6.0);
+            Fx.at(this.world, Fx.v(3, 3), 2, this.posX, this.posY + 1.0, this.posZ, 6.0);
             this.fx(2, 2, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 7.0, 0.0, 10);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 20.0, 1.1f, 10);
             this.snd("minecraft:block.glass.break", 1.8f, 0.6f);

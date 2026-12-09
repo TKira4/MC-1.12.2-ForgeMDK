@@ -69,7 +69,7 @@ public final class RangerPerks {
         double headY = t.posY + (double)t.getEyeHeight();
         if (proj.posY + (double)proj.height * 0.5 >= headY - 0.35) {
             e.setAmount(e.getAmount() * 1.5f);
-            Fx.send(t.world, 10, 12, t.posX, headY + 0.2, t.posZ, 0.0, 0.0, 0.0, 1.0, 0.0, 4, -1);
+            Fx.send(t.world, Fx.v(10, 1), 12, t.posX, headY + 0.2, t.posZ, 0.0, 0.0, 0.0, 1.0, 0.0, 4, -1);
             Entity shooter = e.getSource().getTrueSource();
             if (shooter instanceof EntityPlayerMP) {
                 SkillServer.privateSound((EntityPlayerMP)shooter, "minecraft:entity.arrow.hit_player", 0.6f, 1.6f);

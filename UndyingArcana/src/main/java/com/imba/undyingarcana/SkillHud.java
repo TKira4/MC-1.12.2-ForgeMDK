@@ -125,7 +125,7 @@ public class SkillHud {
             String s = "\u00a7b" + SkillHud.cur.name[0] + " \u00a77| \u00a76" + SkillHud.cur.name[1] + " \u00a77| \u00a7d" + SkillHud.cur.name[2];
             int sw = fr.getStringWidth(s);
             GlStateManager.enableBlend();
-            fr.drawStringWithShadow(s, (float)(w - sw) / 2.0f, h - 72, 0xFFFFFF | alpha << 24);
+            fr.drawStringWithShadow(s, (float)(w - sw) / 2.0f, h - 84, 0xFFFFFF | alpha << 24);
             GlStateManager.disableBlend();
         }
         GlStateManager.color((float)1.0f, (float)1.0f, (float)1.0f, (float)1.0f);

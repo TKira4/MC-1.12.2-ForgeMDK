@@ -510,7 +510,7 @@ public final class SkillMoves {
                 break;
             }
             case "shell": {
-                Fx.at(c.w, 5, c.el == 0 ? 1 : c.el, at.x, at.y, at.z, b.radius);
+                Fx.at(c.w, Fx.v(5, 4), c.el == 0 ? 1 : c.el, at.x, at.y, at.z, b.radius);
                 c.direct = b;
                 SkillShapes.area(c, at.x, at.y, at.z, b.radius, b.damage * 0.7f, SkillShapes.hit().push(0.5).lift(0.25).from(at).noFx());
                 c.direct = null;
@@ -526,7 +526,7 @@ public final class SkillMoves {
                 break;
             }
             case "void": {
-                Fx.at(c.w, 5, c.el, at.x, at.y, at.z, 1.6);
+                Fx.at(c.w, Fx.v(5, 3), c.el, at.x, at.y, at.z, 1.6);
                 for (EntityLivingBase t : SkillShapes.around(c.w, at.x, at.y, at.z, b.radius)) {
                     SkillShapes.pull(t, at.x, at.z, 0.6);
                 }
@@ -535,16 +535,16 @@ public final class SkillMoves {
                 break;
             }
             case "arcane": {
-                Fx.at(c.w, 3, c.el, at.x, at.y, at.z, 1.2);
+                Fx.at(c.w, Fx.v(3, 3), c.el, at.x, at.y, at.z, 1.2);
                 break;
             }
             case "shard": {
-                Fx.at(c.w, 3, c.el, at.x, at.y, at.z, 0.8);
+                Fx.at(c.w, Fx.v(3, 1), c.el, at.x, at.y, at.z, 0.8);
                 Fx.sound(c.w, at.x, at.y, at.z, "minecraft:block.glass.break", 0.6f, 1.6f);
                 break;
             }
             case "soul": {
-                Fx.at(c.w, 3, c.el, at.x, at.y, at.z, 1.0);
+                Fx.at(c.w, Fx.v(3, 2), c.el, at.x, at.y, at.z, 1.0);
                 break;
             }
             case "arrow": 
@@ -553,7 +553,7 @@ public final class SkillMoves {
                 break;
             }
             default: {
-                Fx.at(c.w, 10, c.el, at.x, at.y, at.z, 1.0);
+                Fx.at(c.w, Fx.v(10, 4), c.el, at.x, at.y, at.z, 1.0);
             }
         }
     }
@@ -673,7 +673,7 @@ public final class SkillMoves {
                     double x = p.posX;
                     double y = p.posY;
                     double z = p.posZ;
-                    Fx.at(c.w, 5, c.el, x, y, z, r * 0.5);
+                    Fx.at(c.w, Fx.v(5, 4), c.el, x, y, z, r * 0.5);
                     SkillMoves.fx(c, 2, c.el, x, y, z, 0.0, 0.0, 0.0, r, 0.0, 6);
                     SkillShapes.area(c, x, y, z, r, dmg, SkillShapes.hit().lift(lift).push(0.3));
                     Fx.shake(c.w, x, y, z, 14.0, 1.4f, 10);
@@ -697,7 +697,7 @@ public final class SkillMoves {
                 break;
             }
             case "mace": {
-                Fx.at(c.w, 5, c.el, c.fx(1.5), py + 0.5, c.fz(1.5), 1.6);
+                Fx.at(c.w, Fx.v(5, 2), c.el, c.fx(1.5), py + 0.5, c.fz(1.5), 1.6);
                 SkillShapes.area(c, px, py, pz, r, dmg, SkillShapes.hit().stagger());
                 SkillMoves.debuffArea(c, px, py, pz, r, MobEffects.WEAKNESS, 100, 1);
                 SkillMoves.debuffArea(c, px, py, pz, r, MobEffects.SLOWNESS, 60, 1);
@@ -824,7 +824,7 @@ public final class SkillMoves {
                 });
                 if (c.rr >= 4) {
                     SkillServer.schedule(22, () -> {
-                        Fx.at(c.w, 5, 1, aim.x, aim.y, aim.z, 3.0);
+                        Fx.at(c.w, Fx.v(5, 1), 1, aim.x, aim.y, aim.z, 3.0);
                         SkillShapes.area(c, aim.x, aim.y, aim.z, 3.5, dmg * 3.0f, SkillShapes.hit().fire(4).from(aim).push(0.5));
                         Fx.shake(c.w, aim.x, aim.y, aim.z, 14.0, 0.6f, 6);
                     });
@@ -906,7 +906,7 @@ public final class SkillMoves {
                 SkillServer.repeat(0, 2, 6, i -> {
                     Vec3d mz = SkillMoves.muzzle(c);
                     SkillMoves.bullet(c, "bullet", mz, GunLogic.spread(p, p.getLookVec(), 0.05), 4.5, dmg, 0, 10);
-                    Fx.at(c.w, 23, c.el == 0 ? 1 : c.el, mz.x, mz.y, mz.z, 0.5);
+                    Fx.at(c.w, Fx.v(23, 1), c.el == 0 ? 1 : c.el, mz.x, mz.y, mz.z, 0.5);
                     SkillMoves.snd(c, "minecraft:entity.firework.blast", 0.9f, 1.5f + (float)i * 0.05f);
                     SkillNet.NET.sendTo(new SkillNet.MsgShake(0.5f, 3), p);
                 });
@@ -1060,7 +1060,7 @@ public final class SkillMoves {
                 SkillMoves.fx(c, 9, c.el, px, py, pz, px + c.lx * go, py, pz + c.lz * go, 0.0, 0.0, 3);
                 double x = px + c.lx * go;
                 double z = pz + c.lz * go;
-                Fx.at(c.w, 5, c.el, x, py, z, 2.5);
+                Fx.at(c.w, Fx.v(5, 3), c.el, x, py, z, 2.5);
                 SkillShapes.area(c, x, py, z, r, dmg, SkillShapes.hit().push(st[4]).from(new Vec3d(x, py, z)));
                 SkillServer.schedule(8, () -> {
                     Fx.at(c.w, 5, c.el, px, py, pz, 2.0);
@@ -1146,7 +1146,7 @@ public final class SkillMoves {
             case "phoenix": {
                 SkillShapes.area(c, px, py, pz, 7.0, dmg * 0.8f, SkillShapes.hit().lift(0.3).push(0.3).fire(8));
                 SkillMoves.fx(c, 2, 1, px, py, pz, 0.0, 0.0, 0.0, 7.0, 0.0, 7);
-                Fx.at(c.w, 5, 1, px, py, pz, 3.0);
+                Fx.at(c.w, Fx.v(5, 1), 1, px, py, pz, 3.0);
                 SkillMoves.snd(c, "minecraft:entity.enderdragon.growl", 0.5f, 1.6f);
                 break;
             }
@@ -1236,7 +1236,7 @@ public final class SkillMoves {
             }
             case "archon": {
                 SkillServer.schedule(2, () -> {
-                    Fx.at(c.w, 5, 6, p.posX, p.posY, p.posZ, 3.0);
+                    Fx.at(c.w, Fx.v(5, 3), 6, p.posX, p.posY, p.posZ, 3.0);
                     SkillShapes.area(c, p.posX, p.posY, p.posZ, 5.5, dmg * 0.8f, SkillShapes.hit().push(0.8));
                 });
                 break;
@@ -1260,9 +1260,14 @@ public final class SkillMoves {
         EntityPlayerMP p = c.p;
         String col = c.legend.isEmpty() ? "light_purple" : "gold";
         String nm = c.name;
-        SkillServer.cmd("title " + p.getName() + " times 2 26 8");
-        SkillServer.cmd("title " + p.getName() + " subtitle {\"text\":\"" + nm + "\",\"color\":\"" + col + "\",\"bold\":true}");
-        SkillServer.cmd("title " + p.getName() + " title {\"text\":\"\"}");
+        // straight to the player: console /title commands were echoed to every op
+        if (p.connection != null) {
+            net.minecraft.util.text.TextComponentString sub = new net.minecraft.util.text.TextComponentString(nm);
+            sub.getStyle().setColor(c.legend.isEmpty() ? net.minecraft.util.text.TextFormatting.LIGHT_PURPLE : net.minecraft.util.text.TextFormatting.GOLD).setBold(true);
+            p.connection.sendPacket(new net.minecraft.network.play.server.SPacketTitle(2, 26, 8));
+            p.connection.sendPacket(new net.minecraft.network.play.server.SPacketTitle(net.minecraft.network.play.server.SPacketTitle.Type.SUBTITLE, sub));
+            p.connection.sendPacket(new net.minecraft.network.play.server.SPacketTitle(net.minecraft.network.play.server.SPacketTitle.Type.TITLE, new net.minecraft.util.text.TextComponentString("")));
+        }
         Fx.send(c.w, 51, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 0.6, 0.0, 26, -1);
         Fx.send(c.w, 12, c.el, p.posX, p.posY + 0.05, p.posZ, 0.0, 0.0, 0.0, 2.6, 0.0, 22, -1);
         Fx.send(c.w, 8, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 2.2, 3.0, 4, p.getEntityId());
@@ -1280,7 +1285,7 @@ public final class SkillMoves {
     private static void awaken(SkillCtx c, Vec3d at, double r, float dmg) {
         Fx.send(c.w, 50, 12, at.x, at.y, at.z, 0.0, 0.0, 0.0, 0.3, 0.0, 6, -1);
         Fx.send(c.w, 34, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r * 0.7, 0.0, 14, -1);
-        Fx.send(c.w, 6, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, 9.0, 1.6, 16, -1);
+        Fx.send(c.w, Fx.v(6, 3), c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, 9.0, 1.6, 16, -1);
         switch (c.element) {
             case "lightning": {
                 for (EntityLivingBase t : SkillShapes.around(c.w, at.x, at.y, at.z, r)) {
@@ -1312,11 +1317,11 @@ public final class SkillMoves {
                 break;
             }
             default: {
-                Fx.send(c.w, 2, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r * 1.2, 0.0, 8, -1);
+                Fx.send(c.w, Fx.v(2, 3), c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r * 1.2, 0.0, 8, -1);
             }
         }
         SkillServer.schedule(6, () -> {
-            Fx.at(c.w, 5, c.el, at.x, at.y + 0.3, at.z, r * 0.6);
+            Fx.at(c.w, Fx.v(5, 3), c.el, at.x, at.y + 0.3, at.z, r * 0.6);
             SkillShapes.area(c, at.x, at.y, at.z, r, dmg * 0.5f, SkillShapes.hit().lift(0.4).from(at).noFx());
             SkillMoves.artBoom(c, at, 1.0f);
         });
@@ -1372,7 +1377,7 @@ public final class SkillMoves {
                         SkillShapes.damage(c, t, low ? per * 3.0f : per, SkillShapes.hit().noFx());
                         Fx.sound(t, "minecraft:entity.player.attack.crit", 1.0f, low ? 0.6f : 1.3f);
                         if (low) {
-                            Fx.send(c.w, 6, 9, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, 3.0, 0.8, 8, -1);
+                            Fx.send(c.w, Fx.v(6, 1), 9, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, 3.0, 0.8, 8, -1);
                         }
                     });
                 }
@@ -1393,7 +1398,7 @@ public final class SkillMoves {
                 SkillMoves.fx(c, 30, c.el == 0 ? 12 : c.el, at.x, at.y, at.z, c.lx, 0.0, c.lz, 7.0f * c.size, 10.0, 50);
                 SkillMoves.fx(c, 12, 12, at.x, at.y + 0.05, at.z, 0.0, 0.0, 0.0, R, 0.0, 12);
                 SkillServer.schedule(10, () -> {
-                    Fx.at(c.w, 5, 12, at.x, at.y, at.z, R * 0.7);
+                    Fx.at(c.w, Fx.v(5, 4), 12, at.x, at.y, at.z, R * 0.7);
                     SkillShapes.area(c, at.x, at.y, at.z, R, per, SkillShapes.hit().lift(0.6).push(0.6).from(at));
                     for (int k = 0; k < 4; ++k) {
                         double a = 1.5707963267948966 * (double)k + Math.atan2(c.lz, c.lx);
@@ -1512,9 +1517,9 @@ public final class SkillMoves {
                     double x = p.posX;
                     double y = p.posY;
                     double z = p.posZ;
-                    Fx.at(c.w, 5, c.el, x, y, z, R * 0.7);
+                    Fx.at(c.w, Fx.v(5, 1), c.el, x, y, z, R * 0.7);
                     Fx.send(c.w, 16, 5, x, y, z, 0.0, 0.0, 0.0, R * 0.7, 0.0, 1, -1);
-                    Fx.send(c.w, 2, c.el, x, y, z, 0.0, 0.0, 0.0, R, 0.0, 7, -1);
+                    Fx.send(c.w, Fx.v(2, 4), c.el, x, y, z, 0.0, 0.0, 0.0, R, 0.0, 7, -1);
                     for (int k = 0; k < 5; ++k) {
                         double a = Math.PI * 2 * (double)k / 5.0;
                         Fx.send(c.w, 32, 5, x, y, z, Math.cos(a), 0.0, Math.sin(a), R, 0.0, 40, -1);
@@ -1537,7 +1542,7 @@ public final class SkillMoves {
                     double x = px + lx * a;
                     double z = pz + lz * a;
                     Fx.send(c.w, 16, 5, x, py, z, 0.0, 0.0, 0.0, 1.4, 0.0, 1, -1);
-                    Fx.send(c.w, 6, 5, x, py, z, 0.0, 0.0, 0.0, 2.5, 0.9, 8, -1);
+                    Fx.send(c.w, Fx.v(6, 4), 5, x, py, z, 0.0, 0.0, 0.0, 2.5, 0.9, 8, -1);
                     SkillShapes.areaOnce(c, x, py, z, 2.2, per, SkillShapes.hit().lift(0.9).stagger(), once);
                     Fx.shake(c.w, x, py, z, 14.0, 0.9f, 5);
                     Fx.sound(c.w, x, py, z, "minecraft:entity.generic.explode", 0.7f, 0.5f + (float)i * 0.05f);
@@ -1549,7 +1554,7 @@ public final class SkillMoves {
             case "mace": {
                 Fx.send(c.w, 34, c.el == 0 ? 12 : c.el, px, py + 2.2, pz, 0.0, 0.0, 0.0, 2.2, 0.0, 34, -1);
                 SkillServer.repeat(2, 10, 3, i -> {
-                    Fx.send(c.w, 2, 12, px, py, pz, 0.0, 0.0, 0.0, R, 0.0, 6, -1);
+                    Fx.send(c.w, Fx.v(2, 1), 12, px, py, pz, 0.0, 0.0, 0.0, R, 0.0, 6, -1);
                     for (EntityLivingBase t : SkillShapes.around(c.w, px, py, pz, R)) {
                         t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 20, 9, false, false));
                         SkillShapes.damage(c, t, per, SkillShapes.hit().stagger().noFx());
@@ -1558,7 +1563,7 @@ public final class SkillMoves {
                     Fx.shake(c.w, px, py, pz, 14.0, 0.7f, 5);
                 });
                 SkillServer.schedule(32, () -> {
-                    Fx.at(c.w, 5, 12, px, py, pz, R * 0.6);
+                    Fx.at(c.w, Fx.v(5, 4), 12, px, py, pz, R * 0.6);
                     SkillShapes.area(c, px, py, pz, R, per * 2.5f, SkillShapes.hit().push(1.0).lift(0.4));
                     Fx.sound(c.w, px, py, pz, "minecraft:block.anvil.land", 1.0f, 0.5f);
                     SkillMoves.artBoom(c, me, 1.2f);
@@ -1598,7 +1603,7 @@ public final class SkillMoves {
                 SkillServer.repeat(1, 1, steps, i -> SkillShapes.line(c, from.add(dir.scale(2.0 * (double)i)), dir, 2.2, 1.3, per * 0.6f, SkillShapes.hit().push(0.4), once));
                 Vec3d hitAt = from.add(dir.scale(len));
                 SkillServer.schedule(steps + 1, () -> {
-                    Fx.at(c.w, 5, c.el == 0 ? 11 : c.el, hitAt.x, hitAt.y, hitAt.z, 3.0);
+                    Fx.at(c.w, Fx.v(5, 2), c.el == 0 ? 11 : c.el, hitAt.x, hitAt.y, hitAt.z, 3.0);
                     SkillShapes.area(c, hitAt.x, hitAt.y, hitAt.z, 3.5, per, SkillShapes.hit().push(0.8).lift(0.4).from(hitAt));
                     SkillMoves.artBoom(c, hitAt, 1.1f);
                 });
@@ -1660,7 +1665,7 @@ public final class SkillMoves {
                 SkillShapes.areaOnce(c, px, py, pz, 3.2, per, SkillShapes.hit().push(0.4), once);
                 SkillServer.schedule(7, () -> {
                     SkillMoves.fx(c, 0, c.el == 0 ? 8 : c.el, p.posX, p.posY + 1.2, p.posZ, -c.lx, 0.0, -c.lz, R, Math.PI * 2, 8);
-                    Fx.send(c.w, 2, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, R + 1.0, 0.0, 6, -1);
+                    Fx.send(c.w, Fx.v(2, 2), c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, R + 1.0, 0.0, 6, -1);
                     SkillShapes.area(c, p.posX, p.posY, p.posZ, R, per * 1.3f, SkillShapes.hit().push(0.9).lift(0.3));
                     SkillMoves.artBoom(c, new Vec3d(p.posX, p.posY, p.posZ), 1.0f);
                 });
@@ -1746,7 +1751,7 @@ public final class SkillMoves {
                     }
                 });
                 SkillServer.schedule(32, () -> {
-                    Fx.at(c.w, 5, 8, at.x, at.y, at.z, 4.0);
+                    Fx.at(c.w, Fx.v(5, 3), 8, at.x, at.y, at.z, 4.0);
                     SkillShapes.area(c, at.x, at.y, at.z, R, per * 3.0f, SkillShapes.hit().lift(0.5).from(at));
                     SkillMoves.artBoom(c, at, 1.2f);
                 });
@@ -1765,7 +1770,7 @@ public final class SkillMoves {
                     SkillMoves.fx(c, 4, c.el == 0 ? 3 : c.el, from.x, from.y, from.z, end.x, end.y, end.z, 1.0, 0.0, 8);
                     SkillMoves.fx(c, 31, c.el, from.x, from.y, from.z, dir.x, dir.y, dir.z, 2.5, 6.0, 8);
                     SkillShapes.line(c, from, dir, len, 1.4, per, SkillShapes.hit().push(1.5).lift(0.3), null);
-                    Fx.at(c.w, 5, c.el, end.x, end.y, end.z, 3.0);
+                    Fx.at(c.w, Fx.v(5, 2), c.el, end.x, end.y, end.z, 3.0);
                     SkillShapes.area(c, end.x, end.y, end.z, 3.0, per * 0.5f, SkillShapes.hit().from(end).noFx());
                     SkillShapes.launch(p, -dir.x * 1.0, 0.2, -dir.z * 1.0);
                     SkillMoves.artBoom(c, end, 1.3f);
@@ -1817,7 +1822,7 @@ public final class SkillMoves {
                     SkillMoves.fx(c, 31, c.el, at.x, at.y + 12.0, at.z, 0.0, -1.0, 0.0, 6.0, 4.0, 8);
                     SkillMoves.fx(c, 4, c.el, at.x, at.y + 14.0, at.z, at.x, at.y, at.z, 1.1, 0.0, 6);
                     SkillServer.schedule(3, () -> {
-                        Fx.at(c.w, 5, c.el, at.x, at.y, at.z, 4.5);
+                        Fx.at(c.w, Fx.v(5, 1), c.el, at.x, at.y, at.z, 4.5);
                         SkillMoves.fx(c, 32, c.el, at.x, at.y + 0.05, at.z, 1.0, 0.0, 0.0, 6.0, 0.0, 30);
                         SkillShapes.area(c, at.x, at.y, at.z, 6.0 * (double)c.size, per * 8.0f, SkillShapes.hit().lift(0.6).from(at));
                         SkillMoves.artBoom(c, at, 1.3f);
@@ -1862,7 +1867,7 @@ public final class SkillMoves {
                 SkillMoves.effect(p, MobEffects.SLOWNESS, 18, 3);
                 for (EntityLivingBase t : marks) {
                     Fx.send(c.w, 12, 9, t.posX, t.posY + (double)t.height + 0.3, t.posZ, 0.0, 0.0, 0.0, 0.6, 0.0, 16, -1);
-                    Fx.send(c.w, 6, 9, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.6, 0.5, 16, -1);
+                    Fx.send(c.w, Fx.v(6, 3), 9, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.6, 0.5, 16, -1);
                 }
                 SkillMoves.snd(c, "minecraft:block.note.hat", 1.0f, 0.5f);
                 for (int i = 0; i < marks.size(); ++i) {
@@ -1874,7 +1879,7 @@ public final class SkillMoves {
                         Vec3d mz = SkillMoves.muzzle(c);
                         Vec3d to = new Vec3d(t.posX, t.posY + (double)t.getEyeHeight() - 0.1, t.posZ);
                         SkillMoves.fx(c, 4, c.el == 0 ? 1 : c.el, mz.x, mz.y, mz.z, to.x, to.y, to.z, 0.15, 0.0, 4);
-                        Fx.at(c.w, 23, 1, mz.x, mz.y, mz.z, 0.6);
+                        Fx.at(c.w, Fx.v(23, 1), 1, mz.x, mz.y, mz.z, 0.6);
                         SkillShapes.damage(c, t, per, SkillShapes.hit());
                         SkillMoves.snd(c, "minecraft:entity.firework.blast", 1.0f, 1.4f);
                     });
@@ -1909,7 +1914,7 @@ public final class SkillMoves {
                     end = from.add(dir.scale(len));
                     SkillMoves.fx(c, 4, c.el, from.x, from.y, from.z, end.x, end.y, end.z, 0.6, 0.0, 8);
                     SkillShapes.line(c, from, dir, len, 1.0, per, SkillShapes.hit().push(0.8), null);
-                    Fx.at(c.w, 5, c.el, end.x, end.y, end.z, 3.0);
+                    Fx.at(c.w, Fx.v(5, 2), c.el, end.x, end.y, end.z, 3.0);
                     SkillShapes.area(c, end.x, end.y, end.z, 3.0, per * 0.5f, SkillShapes.hit().from(end).noFx());
                     GunLogic.recoil(p, 3.0f, -0.8);
                     SkillMoves.snd(c, "minecraft:entity.firework.large_blast", 1.4f, 0.6f);
@@ -1928,7 +1933,7 @@ public final class SkillMoves {
                     double z = at.z + (RNG.nextDouble() * 2.0 - 1.0) * R;
                     Fx.send(c.w, 36, 1, x - 3.0, at.y + 18.0, z - 2.0, x, at.y, z, 0.7, 0.0, 8, -1);
                     SkillServer.schedule(8, () -> {
-                        Fx.at(c.w, 5, c.el == 0 ? 1 : c.el, x, at.y, z, 3.0);
+                        Fx.at(c.w, Fx.v(5, 1), c.el == 0 ? 1 : c.el, x, at.y, z, 3.0);
                         SkillShapes.area(c, x, at.y, z, 3.2, per, SkillShapes.hit().lift(0.5).push(0.6).from(new Vec3d(x, at.y, z)));
                         Fx.shake(c.w, x, at.y, z, 20.0, 1.2f, 6);
                         Fx.sound(c.w, x, at.y, z, "minecraft:entity.generic.explode", 1.2f, 0.8f);
@@ -1978,7 +1983,7 @@ public final class SkillMoves {
                 float chillTick = c.dmg(2.0, true);
                 SkillServer.repeat(15, 15, 3, i -> SkillShapes.area(c, aim.x, aim.y, aim.z, r, chillTick, SkillShapes.hit().noFx().noStatus()));
                 SkillServer.schedule(60, () -> {
-                    Fx.at(c.w, 3, c.el, aim.x, aim.y + 1.0, aim.z, r * 0.5);
+                    Fx.at(c.w, Fx.v(3, 1), c.el, aim.x, aim.y + 1.0, aim.z, r * 0.5);
                     Fx.send(c.w, 16, c.el, aim.x, aim.y, aim.z, 0.0, 0.0, 0.0, r * 0.6, 0.0, 1, -1);
                     for (EntityLivingBase t : SkillShapes.around(c.w, aim.x, aim.y, aim.z, r)) {
                         boolean frozen = t.getEntityData().getLong("za_st_frozen") > c.w.getTotalWorldTime();
@@ -2038,7 +2043,7 @@ public final class SkillMoves {
                 SkillServer.repeat(0, 6, 3, i -> {
                     double r = R * (double)(i + 1) / 3.0;
                     Fx.send(c.w, 16, c.el, x, y, z, 0.0, 0.0, 0.0, r, 0.0, 1, -1);
-                    Fx.send(c.w, 2, c.el, x, y, z, 0.0, 0.0, 0.0, r, 0.0, 4, -1);
+                    Fx.send(c.w, Fx.v(2, 4), c.el, x, y, z, 0.0, 0.0, 0.0, r, 0.0, 4, -1);
                     SkillShapes.areaOnce(c, x, y, z, r, per, SkillShapes.hit().lift(0.8).stagger(), once);
                     Fx.shake(c.w, x, y, z, 18.0, 1.4f, 6);
                     Fx.sound(c.w, x, y, z, "minecraft:entity.generic.explode", 0.9f, 0.5f + (float)i * 0.1f);
@@ -2058,7 +2063,7 @@ public final class SkillMoves {
                     }
                 });
                 SkillServer.schedule(40, () -> {
-                    Fx.at(c.w, 5, c.el, aim.x, aim.y + 0.5, aim.z, R * 0.6);
+                    Fx.at(c.w, Fx.v(5, 3), c.el, aim.x, aim.y + 0.5, aim.z, R * 0.6);
                     SkillShapes.area(c, aim.x, aim.y, aim.z, R * 0.7, per, SkillShapes.hit().push(1.0).lift(0.4).from(aim));
                     Fx.shake(c.w, aim.x, aim.y, aim.z, 18.0, 1.6f, 10);
                     Fx.sound(c.w, aim.x, aim.y, aim.z, "minecraft:entity.endermen.teleport", 1.2f, 0.5f);

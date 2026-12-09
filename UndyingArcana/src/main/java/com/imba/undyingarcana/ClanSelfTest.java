@@ -451,6 +451,18 @@ public class ClanSelfTest extends CommandBase {
             this.at(60, () -> EngraveSelfTest.later(this));
             this.at(1, () -> ScrollSelfTest.run(this));
             this.at(60, () -> ScrollSelfTest.later(this));
+            this.at(1, () -> DomainSelfTest.run(this));
+            this.at(30, () -> DomainSelfTest.mid(this));
+            this.at(60, () -> DomainSelfTest.later(this));
+            this.at(60, () -> DomainSelfTest.clash(this));
+            this.at(1, () -> FormSelfTest.run(this));
+            this.at(30, () -> FormSelfTest.mid(this));
+            this.at(20, () -> FormSelfTest.later(this));
+            this.at(1, () -> PolishSelfTest.run(this));
+            this.at(12, () -> PolishSelfTest.later(this));
+            this.at(1, () -> DomainWeaveSelfTest.run(this));
+            this.at(30, () -> DomainWeaveSelfTest.mid(this));
+            this.at(10, () -> DomainWeaveSelfTest.later(this));
             this.at(1, () -> {
                 this.say((this.fail == 0 ? "\u00a7a" : "\u00a7c") + "[selftest] done: " + this.pass + " passed, " + this.fail + " failed. " + this.r.getName() + " now leads Self Test.");
                 LOG.info("SELFTEST RESULT: " + this.pass + " passed, " + this.fail + " failed");
@@ -584,6 +596,16 @@ public class ClanSelfTest extends CommandBase {
             // bosses in a fight: give them a mercenary to fight for 11 s
             this.bait = new EntityMercenary(this.w);
             BlockPos bp = this.s.add(-14, 0, -14);
+            // a flat stone floor with open air for the fight, so a random hill, tree or pond can not stop the
+            // bosses' moves (the High Priest raises zombies only onto open ground)
+            for (int dx = -7; dx <= 15; ++dx) {
+                for (int dz = -7; dz <= 11; ++dz) {
+                    this.w.setBlockState(bp.add(dx, -1, dz), Blocks.STONE.getDefaultState(), 2);
+                    for (int dy = 0; dy < 8; ++dy) {
+                        this.w.setBlockState(bp.add(dx, dy, dz), Blocks.AIR.getDefaultState(), 2);
+                    }
+                }
+            }
             this.bait.setLocationAndAngles(bp.getX() + 0.5, bp.getY(), bp.getZ() + 0.5, 0.0f, 0.0f);
             this.bait.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH).setBaseValue(2000.0);
             this.bait.setHealth(2000.0f);
@@ -1240,7 +1262,9 @@ public class ClanSelfTest extends CommandBase {
                     this.check(!this.merc.attackEntityFrom(DamageSource.causePlayerDamage(this.c), 5.0f), "players can't hurt a mercenary");
                     this.merc.until = this.w.getTotalWorldTime() + 10L;
                 }
-                // respawn a week later
+                // respawn a week later: a camp only refills with no player within 48 blocks, checked every 200
+                // ticks, so walk the test player home (75 blocks away) instead of leaving them at the camp
+                this.place(this.c, this.s);
                 this.camp.clearedDay = this.w.getWorldTime() / 24000L - BanditCamps.RESPAWN_DAYS;
                 TileEntity te = this.w.getTileEntity(new BlockPos(this.camp.x - 4, this.camp.y, this.camp.z));
                 if (te instanceof TileEntityChest) {

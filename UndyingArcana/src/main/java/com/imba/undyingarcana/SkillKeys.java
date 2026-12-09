@@ -105,6 +105,11 @@ public class SkillKeys {
             for (int i = 2; i >= 0; --i) {
                 KeyBinding k = KEYS[i];
                 if (k == null || !SkillKeys.physicallyDown(k.getKeyCode()) || !SkillKeys.modifierHeld(k.getKeyModifier())) continue;
+                if (i == 1 && k.getKeyModifier() == net.minecraftforge.client.settings.KeyModifier.NONE && net.minecraft.client.gui.GuiScreen.isShiftKeyDown()) {
+                    // Shift + Heavy switches stance (CombatClient): never also charge the Heavy skill
+                    latch = true;
+                    continue;
+                }
                 active = i;
                 break;
             }

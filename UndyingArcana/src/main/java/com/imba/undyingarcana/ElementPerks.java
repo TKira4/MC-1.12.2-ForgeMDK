@@ -864,7 +864,7 @@ public final class ElementPerks {
             if (o == t) continue;
             SkillStatus.d(o).setLong("za_st_frozen", now + 30L);
             o.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 6, false, false));
-            Fx.send(c.w, 6, 2, o.posX, o.posY, o.posZ, 0.0, 0.0, 0.0, (double)o.height + 0.4, (double)o.width + 0.4, 10, -1);
+            Fx.send(c.w, Fx.v(6, 4), 2, o.posX, o.posY, o.posZ, 0.0, 0.0, 0.0, (double)o.height + 0.4, (double)o.width + 0.4, 10, -1);
         }
     }
 
@@ -907,7 +907,7 @@ public final class ElementPerks {
         SkillCtx k = c.child();
         Fx.send(c.w, 15, 3, at.x, at.y, at.z, next.posX, next.posY + (double)next.height * 0.5, next.posZ, 1.0, 0.0, 6, -1);
         Vec3d n = ElementPerks.mid(next);
-        Fx.at(c.w, 5, 3, n.x, n.y, n.z, 3.0);
+        Fx.at(c.w, Fx.v(5, 4), 3, n.x, n.y, n.z, 3.0);
         ElementPerks.area(k, n, 3.0, boom * 0.6f, false);
     }
 
@@ -959,7 +959,10 @@ public final class ElementPerks {
         }
         if (c.elId == POISON && on(c, POISON, 1, 1) && dead.isPotionActive(MobEffects.POISON)) {
             int n = 0;
-            for (EntityLivingBase o : SkillShapes.around(c.w, at.x, at.y, at.z, 5.0)) {
+            // the 3 nearest, hostile mobs before passive animals, so a stray cow never takes an infection
+            List<EntityLivingBase> list = SkillShapes.around(c.w, at.x, at.y, at.z, 5.0);
+            list.sort(java.util.Comparator.comparingDouble(o -> (o instanceof net.minecraft.entity.monster.IMob ? 0.0 : 1000.0) + o.getDistanceSq(at.x, at.y, at.z)));
+            for (EntityLivingBase o : list) {
                 if (o == dead || n >= 3) continue;
                 ++n;
                 o.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 1, false, false));

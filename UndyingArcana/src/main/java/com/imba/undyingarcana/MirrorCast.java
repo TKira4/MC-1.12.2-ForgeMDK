@@ -377,7 +377,7 @@ final class MirrorCast {
                     l.telegraphAt(f, g, 1.6, d);
                     l.fx(4, f, g.addVector(0.0, 12.0, 0.0), g, 0.5, 0.0, d);
                     MirrorCast.after(l, d, () -> {
-                        Fx.at(l.world, 10, f, g.x, g.y + 0.3, g.z, 1.4);
+                        Fx.at(l.world, Fx.v(10, 2), f, g.x, g.y + 0.3, g.z, 1.4);
                         MirrorCast.hit(l, s, p -> EntityLSBoss.nearPoint(p, g, 1.6), m * 0.45f, 0.2, 0.0, g);
                     });
                 }
@@ -450,7 +450,7 @@ final class MirrorCast {
                     }
                     for (int i = 0; i <= 8; i += 2) {
                         Vec3d q = a.add(side.scale((double)i));
-                        Fx.at(l.world, 6, f, q.x, q.y + 0.5, q.z, 1.0);
+                        Fx.at(l.world, Fx.v(6, 4), f, q.x, q.y + 0.5, q.z, 1.0);
                     }
                     MirrorCast.hit(l, s, p -> EntityLSBoss.nearLine(p, a, side, 8.0, 0.9), m * 0.3f, 0.8, 0.1, mid);
                 });
@@ -473,7 +473,7 @@ final class MirrorCast {
                 int w = Math.max(10, tel / 2);
                 l.telegraphAt(f, at, 3.2, w);
                 MirrorCast.after(l, w, () -> {
-                    Fx.at(l.world, 3, f, at.x, at.y + 1.0, at.z, 2.0);
+                    Fx.at(l.world, Fx.v(3, 2), f, at.x, at.y + 1.0, at.z, 2.0);
                     l.snd("minecraft:entity.player.attack.sweep", 1.4f, 0.6f);
                     MirrorCast.hit(l, s, p -> EntityLSBoss.nearPoint(p, at, 3.2), m, 0.9, 0.3, at);
                 });
@@ -495,7 +495,7 @@ final class MirrorCast {
                     z.setLocationAndAngles(g.x, g.y, g.z, l.getRNG().nextFloat() * 360.0f, 0.0f);
                     z.setAttackTarget(t);
                     l.world.spawnEntity(z);
-                    Fx.send(l.world, 6, f, g.x, g.y, g.z, 0.0, 0.0, 0.0, 2.0, 0.6, 8, -1);
+                    Fx.send(l.world, Fx.v(6, 2), f, g.x, g.y, g.z, 0.0, 0.0, 0.0, 2.0, 0.6, 8, -1);
                     ++n;
                 }
                 l.snd("minecraft:entity.zombie_villager.converted", 1.2f, 0.7f);

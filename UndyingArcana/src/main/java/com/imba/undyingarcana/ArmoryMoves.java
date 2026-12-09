@@ -30,14 +30,27 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 @Mod.EventBusSubscriber(modid="undyingarcana")
 public final class ArmoryMoves {
-    private static final String[][] T = new String[][]{{"twinblades", "blade", "steel", "Twin Cut", "Blade Tornado", "Dance of Eight"}, {"sickles", "blade", "blood", "Hook Slash", "Reaping Hooks", "Pounce"}, {"claws", "blade", "blood", "Rake", "Shred Dash", "Frenzy"}, {"nunchaku", "blade", "wind", "Flurry Combo", "Whirling Guard", "Hundred Strikes"}, {"cleaver", "heavy", "blood", "Butcher Chop", "Grinder Slam", "Execution"}, {"greataxe", "heavy", "earth", "Overhead Chop", "Double Whirl", "Earth Rend"}, {"handaxe", "heavy", "steel", "Returning Axe", "Axe Fan", "Axe Orbit"}, {"flail", "heavy", "steel", "Flail Lash", "Spinning Crush", "Chain Hook"}, {"gauntlets", "heavy", "earth", "Triple Jab", "Haymaker", "Earthshaker Fist"}, {"scythe", "polearm", "necromancy", "Wide Reap", "Soul Harvest", "Death Wheel"}, {"trident", "polearm", "lightning", "Tide Thrust", "Storm Call", "Tidal Surge"}, {"whip", "polearm", "steel", "Lash", "Snare Pull", "Five-Way Lash"}, {"repeater", "bow", "steel", "Burst Fire", "Bolt Spray", "Bolt Storm"}, {"knives", "bow", "shadow", "Knife Toss", "Blade Ring", "Mark of Death"}, {"chakram", "bow", "wind", "Ricochet", "Spinning Ring", "Triple Orbit"}, {"boomerang", "bow", "wind", "Boomerang", "Wide Arc", "Giant Boomerang"}, {"javelin", "bow", "steel", "Piercing Javelin", "Explosive Javelin", "Skyfall Javelin"}, {"m_wand", "wand", "", "Quick Bolt", "Chain Bolt", "Bolt Storm"}, {"m_staff", "wand", "", "Grand Orb", "Pillar", "Elemental Meteor"}, {"m_orb", "wand", "", "Seeker", "Orbiting Wisps", "Singularity"}, {"m_scepter", "wand", "", "Royal Bolt", "Sanctum", "Blessing"}, {"m_rune", "wand", "", "Rune Mine", "Triple Trap", "Grand Circle"}, {"fist_brawler", "fist", "steel", "One-Two", "Rising Uppercut", "Haymaker Rush"}, {"fist_ironleg", "fist", "wind", "Snap Kick", "Whirlwind Kick", "Sky Drop"}, {"fist_tiger", "fist", "blood", "Tiger Rake", "Pounce", "Tiger Frenzy"}, {"fist_stone", "fist", "earth", "Stone Jab", "Earthbreaker", "Mountain Stance"}, {"fist_palm", "fist", "wind", "Palm Push", "Redirect", "Hundred Palms"}, {"fist_arcane", "fist", "", "Spark Jab", "Arcane Burst", "Elemental Avatar"}};
-    private static final String[][] DESC = new String[][]{{"Dash a short way and cut twice.", "A tornado of blades spins around you, hitting 6 times.", "Blink to the target and cut it 8 times."}, {"Two hooking cuts in front of you; enemies bleed.", "Hook enemies around you in, then a spinning cut.", "Leap onto the target and cut it 6 times."}, {"Three fast rakes in front of you.", "Dash through enemies, raking everything on the way.", "Frenzy for 5s: much faster attacks, Strength and Speed."}, {"A 4-hit combo in front of you.", "Spin the sticks for 3s: half damage taken and part of it struck back.", "Ten strikes on one enemy, then it is stunned."}, {"A heavy chop in front of you; enemies bleed.", "Slam the ground: everyone around you bleeds.", "Execute one enemy: more damage the less health it has."}, {"A slow overhead chop that cracks the ground ahead.", "Two full spins with the axe.", "Split the ground 14 blocks ahead, throwing enemies up."}, {"Throw the axe; it flies back to your hand.", "Throw three axes in a fan.", "Three axes circle you for 4s."}, {"Lash 4 blocks ahead with the ball.", "Spin the ball and crush: Weakness on everyone hit.", "Throw the ball: the first enemy hit is dragged to you."}, {"Three quick jabs.", "A charged punch that launches enemies away.", "Punch the ground: three shockwaves roll outwards."}, {"A wide reaping sweep in front of you.", "A full 360 reap; you heal for every enemy hit.", "Throw the scythe: it spins out and back, hitting twice."}, {"A piercing thrust that hits a line.", "Throw the trident: lightning strikes where it lands.", "Three tidal waves push enemies back."}, {"A long lash that reaches 6 blocks.", "Lash and drag enemies to you; they are slowed.", "Lash in five directions; everything hit is slowed."}, {"Fire 5 bolts in quick succession.", "Fire 12 bolts in a wide fan.", "Bolts rain on the area you aim at in three waves."}, {"Throw three knives in a narrow fan.", "Eight knives fly out in a ring.", "Mark up to 5 enemies; the marks explode after 3s."}, {"Throw the chakram; it bounces to 3 enemies.", "The chakram spins in place for 3s, cutting around it.", "Three chakrams circle you, then fly at enemies."}, {"Throw the boomerang; it comes back, hitting twice.", "The boomerang flies a wide circle around you.", "A giant boomerang pierces everything, out and back."}, {"Throw a javelin that pierces 5 enemies.", "Throw a javelin that explodes where it lands.", "A giant javelin falls from the sky at your aim."}, {"A fast, cheap bolt of your element.", "A bolt that chains to 2 more enemies.", "Bolts pour from the wand for 2s at enemies ahead."}, {"A big, slow orb that explodes.", "A pillar of your element erupts at your aim.", "Call down a meteor of your element."}, {"A seeking orb that follows its target.", "Three wisps circle you for 4s and burn what they touch.", "A black hole at your aim pulls enemies in, then bursts."}, {"A bolt; allies near you get Speed and a little health.", "Heal allies around you, with Absorption and Resistance.", "Allies within 10 blocks deal 20% more damage for 8s."}, {"Place a rune at your aim that explodes when an enemy steps on it.", "Three runes: slowing, exploding and rooting.", "A great circle at your aim burns enemies for 5s."}, {"Two fast jabs; the second knocks back.", "A charged uppercut that launches enemies.", "Rush the target: six punches, then a huge knockback."}, {"A long, fast kick that pushes enemies away.", "Two spinning kicks hit everything around you.", "Leap high and drop: a shockwave where you land."}, {"Three rakes in front of you; enemies bleed.", "Pounce forward through enemies; they bleed heavily.", "Frenzy for 6s: much faster hits, every hit bleeds."}, {"One heavy jab that weakens the target.", "Smash the ground: enemies around you are stunned.", "Stance for 6s: Resistance, no knockback, hits send shockwaves."}, {"A palm strike that blows enemies far away.", "Guard for 1.5s: a melee hit on you is redirected back.", "Twelve palm strikes on the target; each heals you a little."}, {"A jab that bursts with your element.", "Your fist explodes with your element around you.", "For 8s your hits burst with your element (2 mana each)."}};
-    private static final double[][] QS = new double[][]{{4.5, 3.0, 80.0}, {4.5, 3.5, 80.0}, {2.5, 3.0, 70.0}, {2.2, 3.0, 70.0}, {6.0, 3.5, 100.0}, {8.0, 4.0, 110.0}, {6.0, 1.0, 80.0}, {6.0, 4.0, 90.0}, {2.5, 3.0, 70.0}, {6.0, 4.5, 90.0}, {6.5, 6.0, 80.0}, {5.0, 6.0, 70.0}, {4.0, 0.0, 70.0}, {4.0, 0.0, 60.0}, {5.0, 0.0, 70.0}, {5.0, 0.0, 70.0}, {8.0, 0.0, 80.0}, {5.0, 0.0, 40.0}, {9.0, 2.5, 80.0}, {6.0, 0.0, 60.0}, {5.0, 0.0, 70.0}, {10.0, 2.5, 80.0}, {3.0, 3.0, 50.0}, {4.0, 4.0, 60.0}, {2.4, 3.0, 60.0}, {7.0, 3.0, 80.0}, {2.0, 4.0, 60.0}, {4.0, 3.0, 50.0}};
-    private static final double[][] HS = new double[][]{{3.5, 3.5, 160.0, 0.0, 0.2, 0.0}, {6.0, 5.0, 180.0, 0.0, 0.3, 0.0}, {7.0, 6.0, 160.0, 0.0, 0.2, 0.0}, {3.0, 3.0, 220.0, 0.0, 0.4, 0.0}, {8.0, 4.5, 200.0, 0.2, 0.4, 0.0}, {9.0, 4.5, 220.0, 0.0, 0.8, 0.0}, {7.0, 0.0, 160.0, 0.0, 0.0, 0.0}, {9.0, 4.0, 220.0, 0.0, 0.6, 0.0}, {14.0, 3.5, 200.0, 0.35, 1.6, 0.0}, {7.0, 5.0, 200.0, 0.0, 0.4, 0.0}, {10.0, 3.0, 220.0, 0.0, 0.3, 0.0}, {6.0, 7.0, 180.0, 0.0, 0.0, 0.0}, {3.5, 0.0, 180.0, 0.0, 0.0, 0.0}, {3.5, 0.0, 180.0, 0.0, 0.0, 0.0}, {3.0, 2.5, 200.0, 0.0, 0.0, 0.0}, {6.0, 5.0, 180.0, 0.0, 0.0, 0.0}, {10.0, 3.0, 200.0, 0.3, 0.5, 0.0}, {6.0, 0.0, 160.0, 0.0, 0.0, 0.0}, {10.0, 2.5, 200.0, 0.6, 0.0, 0.0}, {4.0, 2.2, 240.0, 0.0, 0.0, 0.0}, {0.0, 8.0, 400.0, 0.0, 0.0, 0.0}, {9.0, 2.5, 240.0, 0.0, 0.0, 0.0}, {11.0, 3.0, 160.0, 0.7, 0.3, 0.0}, {6.0, 3.5, 180.0, 0.2, 0.6, 0.0}, {9.0, 7.0, 180.0, 0.0, 0.2, 0.0}, {10.0, 4.0, 200.0, 0.4, 0.2, 0.0}, {6.0, 0.0, 200.0, 0.0, 0.0, 0.0}, {9.0, 3.0, 180.0, 0.0, 0.4, 0.0}};
-    private static final double[][] AS = new double[][]{{5.0, 10.0, 1200.0}, {6.0, 8.0, 1200.0}, {6.0, 3.0, 1200.0}, {3.0, 8.0, 1200.0}, {22.0, 6.0, 1200.0}, {14.0, 14.0, 1200.0}, {4.0, 2.2, 1200.0}, {14.0, 18.0, 1200.0}, {14.0, 7.0, 1200.0}, {10.0, 10.0, 1200.0}, {12.0, 10.0, 1200.0}, {10.0, 7.0, 1200.0}, {5.0, 4.0, 1200.0}, {22.0, 12.0, 1200.0}, {6.0, 2.2, 1200.0}, {20.0, 20.0, 1200.0}, {28.0, 6.0, 1200.0}, {5.0, 16.0, 1200.0}, {26.0, 6.0, 1200.0}, {4.0, 5.0, 1200.0}, {0.0, 10.0, 1200.0}, {4.0, 6.0, 1200.0}, {4.0, 10.0, 1000.0}, {16.0, 5.0, 1000.0}, {6.0, 4.0, 1000.0}, {12.0, 4.0, 1000.0}, {2.5, 8.0, 1000.0}, {6.0, 4.0, 1000.0}};
-    private static final int[] CHARGE = new int[]{12, 12, 12, 14, 20, 24, 14, 20, 22, 18, 18, 14, 15, 13, 14, 14, 16, 16, 18, 18, 18, 18, 14, 14, 12, 20, 10, 14};
+    private static final String[][] T = ArmoryMoves.join(new String[][]{{"twinblades", "blade", "steel", "Twin Cut", "Blade Tornado", "Dance of Eight"}, {"sickles", "blade", "blood", "Hook Slash", "Reaping Hooks", "Pounce"}, {"claws", "blade", "blood", "Rake", "Shred Dash", "Frenzy"}, {"nunchaku", "blade", "wind", "Flurry Combo", "Whirling Guard", "Hundred Strikes"}, {"cleaver", "heavy", "blood", "Butcher Chop", "Grinder Slam", "Execution"}, {"greataxe", "heavy", "earth", "Overhead Chop", "Double Whirl", "Earth Rend"}, {"handaxe", "heavy", "steel", "Returning Axe", "Axe Fan", "Axe Orbit"}, {"flail", "heavy", "steel", "Flail Lash", "Spinning Crush", "Chain Hook"}, {"gauntlets", "heavy", "earth", "Triple Jab", "Haymaker", "Earthshaker Fist"}, {"scythe", "polearm", "necromancy", "Wide Reap", "Soul Harvest", "Death Wheel"}, {"trident", "polearm", "lightning", "Tide Thrust", "Storm Call", "Tidal Surge"}, {"whip", "polearm", "steel", "Lash", "Snare Pull", "Five-Way Lash"}, {"repeater", "bow", "steel", "Burst Fire", "Bolt Spray", "Bolt Storm"}, {"knives", "bow", "shadow", "Knife Toss", "Blade Ring", "Mark of Death"}, {"chakram", "bow", "wind", "Ricochet", "Spinning Ring", "Triple Orbit"}, {"boomerang", "bow", "wind", "Boomerang", "Wide Arc", "Giant Boomerang"}, {"javelin", "bow", "steel", "Piercing Javelin", "Explosive Javelin", "Skyfall Javelin"}, {"m_wand", "wand", "", "Quick Bolt", "Chain Bolt", "Bolt Storm"}, {"m_staff", "wand", "", "Grand Orb", "Pillar", "Elemental Meteor"}, {"m_orb", "wand", "", "Seeker", "Orbiting Wisps", "Singularity"}, {"m_scepter", "wand", "", "Royal Bolt", "Sanctum", "Blessing"}, {"m_rune", "wand", "", "Rune Mine", "Triple Trap", "Grand Circle"}, {"fist_brawler", "fist", "steel", "One-Two", "Rising Uppercut", "Haymaker Rush"}, {"fist_ironleg", "fist", "wind", "Snap Kick", "Whirlwind Kick", "Sky Drop"}, {"fist_tiger", "fist", "blood", "Tiger Rake", "Pounce", "Tiger Frenzy"}, {"fist_stone", "fist", "earth", "Stone Jab", "Earthbreaker", "Mountain Stance"}, {"fist_palm", "fist", "wind", "Palm Push", "Redirect", "Hundred Palms"}, {"fist_arcane", "fist", "", "Spark Jab", "Arcane Burst", "Elemental Avatar"}}, FormMoves.T);
+    private static final String[][] DESC = ArmoryMoves.join(new String[][]{{"Dash a short way and cut twice.", "A tornado of blades spins around you, hitting 6 times.", "Blink to the target and cut it 8 times."}, {"Two hooking cuts in front of you; enemies bleed.", "Hook enemies around you in, then a spinning cut.", "Leap onto the target and cut it 6 times."}, {"Three fast rakes in front of you.", "Dash through enemies, raking everything on the way.", "Frenzy for 5s: much faster attacks, Strength and Speed."}, {"A 4-hit combo in front of you.", "Spin the sticks for 3s: half damage taken and part of it struck back.", "Ten strikes on one enemy, then it is stunned."}, {"A heavy chop in front of you; enemies bleed.", "Slam the ground: everyone around you bleeds.", "Execute one enemy: more damage the less health it has."}, {"A slow overhead chop that cracks the ground ahead.", "Two full spins with the axe.", "Split the ground 14 blocks ahead, throwing enemies up."}, {"Throw the axe; it flies back to your hand.", "Throw three axes in a fan.", "Three axes circle you for 4s."}, {"Lash 4 blocks ahead with the ball.", "Spin the ball and crush: Weakness on everyone hit.", "Throw the ball: the first enemy hit is dragged to you."}, {"Three quick jabs.", "A charged punch that launches enemies away.", "Punch the ground: three shockwaves roll outwards."}, {"A wide reaping sweep in front of you.", "A full 360 reap; you heal for every enemy hit.", "Throw the scythe: it spins out and back, hitting twice."}, {"A piercing thrust that hits a line.", "Throw the trident: lightning strikes where it lands.", "Three tidal waves push enemies back."}, {"A long lash that reaches 6 blocks.", "Lash and drag enemies to you; they are slowed.", "Lash in five directions; everything hit is slowed."}, {"Fire 5 bolts in quick succession.", "Fire 12 bolts in a wide fan.", "Bolts rain on the area you aim at in three waves."}, {"Throw three knives in a narrow fan.", "Eight knives fly out in a ring.", "Mark up to 5 enemies; the marks explode after 3s."}, {"Throw the chakram; it bounces to 3 enemies.", "The chakram spins in place for 3s, cutting around it.", "Three chakrams circle you, then fly at enemies."}, {"Throw the boomerang; it comes back, hitting twice.", "The boomerang flies a wide circle around you.", "A giant boomerang pierces everything, out and back."}, {"Throw a javelin that pierces 5 enemies.", "Throw a javelin that explodes where it lands.", "A giant javelin falls from the sky at your aim."}, {"A fast, cheap bolt of your element.", "A bolt that chains to 2 more enemies.", "Bolts pour from the wand for 2s at enemies ahead."}, {"A big, slow orb that explodes.", "A pillar of your element erupts at your aim.", "Call down a meteor of your element."}, {"A seeking orb that follows its target.", "Three wisps circle you for 4s and burn what they touch.", "A black hole at your aim pulls enemies in, then bursts."}, {"A bolt; allies near you get Speed and a little health.", "Heal allies around you, with Absorption and Resistance.", "Allies within 10 blocks deal 20% more damage for 8s."}, {"Place a rune at your aim that explodes when an enemy steps on it.", "Three runes: slowing, exploding and rooting.", "A great circle at your aim burns enemies for 5s."}, {"Two fast jabs; the second knocks back.", "A charged uppercut that launches enemies.", "Rush the target: six punches, then a huge knockback."}, {"A long, fast kick that pushes enemies away.", "Two spinning kicks hit everything around you.", "Leap high and drop: a shockwave where you land."}, {"Three rakes in front of you; enemies bleed.", "Pounce forward through enemies; they bleed heavily.", "Frenzy for 6s: much faster hits, every hit bleeds."}, {"One heavy jab that weakens the target.", "Smash the ground: enemies around you are stunned.", "Stance for 6s: Resistance, no knockback, hits send shockwaves."}, {"A palm strike that blows enemies far away.", "Guard for 1.5s: a melee hit on you is redirected back.", "Twelve palm strikes on the target; each heals you a little."}, {"A jab that bursts with your element.", "Your fist explodes with your element around you.", "For 8s your hits burst with your element (2 mana each)."}}, FormMoves.DESC);
+    private static final double[][] QS = ArmoryMoves.join(new double[][]{{4.5, 3.0, 80.0}, {4.5, 3.5, 80.0}, {2.5, 3.0, 70.0}, {2.2, 3.0, 70.0}, {6.0, 3.5, 100.0}, {8.0, 4.0, 110.0}, {6.0, 1.0, 80.0}, {6.0, 4.0, 90.0}, {2.5, 3.0, 70.0}, {6.0, 4.5, 90.0}, {6.5, 6.0, 80.0}, {5.0, 6.0, 70.0}, {4.0, 0.0, 70.0}, {4.0, 0.0, 60.0}, {5.0, 0.0, 70.0}, {5.0, 0.0, 70.0}, {8.0, 0.0, 80.0}, {5.0, 0.0, 40.0}, {9.0, 2.5, 80.0}, {6.0, 0.0, 60.0}, {5.0, 0.0, 70.0}, {10.0, 2.5, 80.0}, {3.0, 3.0, 50.0}, {4.0, 4.0, 60.0}, {2.4, 3.0, 60.0}, {7.0, 3.0, 80.0}, {2.0, 4.0, 60.0}, {4.0, 3.0, 50.0}}, FormMoves.QS);
+    private static final double[][] HS = ArmoryMoves.join(new double[][]{{3.5, 3.5, 160.0, 0.0, 0.2, 0.0}, {6.0, 5.0, 180.0, 0.0, 0.3, 0.0}, {7.0, 6.0, 160.0, 0.0, 0.2, 0.0}, {3.0, 3.0, 220.0, 0.0, 0.4, 0.0}, {8.0, 4.5, 200.0, 0.2, 0.4, 0.0}, {9.0, 4.5, 220.0, 0.0, 0.8, 0.0}, {7.0, 0.0, 160.0, 0.0, 0.0, 0.0}, {9.0, 4.0, 220.0, 0.0, 0.6, 0.0}, {14.0, 3.5, 200.0, 0.35, 1.6, 0.0}, {7.0, 5.0, 200.0, 0.0, 0.4, 0.0}, {10.0, 3.0, 220.0, 0.0, 0.3, 0.0}, {6.0, 7.0, 180.0, 0.0, 0.0, 0.0}, {3.5, 0.0, 180.0, 0.0, 0.0, 0.0}, {3.5, 0.0, 180.0, 0.0, 0.0, 0.0}, {3.0, 2.5, 200.0, 0.0, 0.0, 0.0}, {6.0, 5.0, 180.0, 0.0, 0.0, 0.0}, {10.0, 3.0, 200.0, 0.3, 0.5, 0.0}, {6.0, 0.0, 160.0, 0.0, 0.0, 0.0}, {10.0, 2.5, 200.0, 0.6, 0.0, 0.0}, {4.0, 2.2, 240.0, 0.0, 0.0, 0.0}, {0.0, 8.0, 400.0, 0.0, 0.0, 0.0}, {9.0, 2.5, 240.0, 0.0, 0.0, 0.0}, {11.0, 3.0, 160.0, 0.7, 0.3, 0.0}, {6.0, 3.5, 180.0, 0.2, 0.6, 0.0}, {9.0, 7.0, 180.0, 0.0, 0.2, 0.0}, {10.0, 4.0, 200.0, 0.4, 0.2, 0.0}, {6.0, 0.0, 200.0, 0.0, 0.0, 0.0}, {9.0, 3.0, 180.0, 0.0, 0.4, 0.0}}, FormMoves.HS);
+    private static final double[][] AS = ArmoryMoves.join(new double[][]{{5.0, 10.0, 1200.0}, {6.0, 8.0, 1200.0}, {6.0, 3.0, 1200.0}, {3.0, 8.0, 1200.0}, {22.0, 6.0, 1200.0}, {14.0, 14.0, 1200.0}, {4.0, 2.2, 1200.0}, {14.0, 18.0, 1200.0}, {14.0, 7.0, 1200.0}, {10.0, 10.0, 1200.0}, {12.0, 10.0, 1200.0}, {10.0, 7.0, 1200.0}, {5.0, 4.0, 1200.0}, {22.0, 12.0, 1200.0}, {6.0, 2.2, 1200.0}, {20.0, 20.0, 1200.0}, {28.0, 6.0, 1200.0}, {5.0, 16.0, 1200.0}, {26.0, 6.0, 1200.0}, {4.0, 5.0, 1200.0}, {0.0, 10.0, 1200.0}, {4.0, 6.0, 1200.0}, {4.0, 10.0, 1000.0}, {16.0, 5.0, 1000.0}, {6.0, 4.0, 1000.0}, {12.0, 4.0, 1000.0}, {2.5, 8.0, 1000.0}, {6.0, 4.0, 1000.0}}, FormMoves.AS);
+    private static final int[] CHARGE = ArmoryMoves.joinInt(new int[]{12, 12, 12, 14, 20, 24, 14, 20, 22, 18, 18, 14, 15, 13, 14, 14, 16, 16, 18, 18, 18, 18, 14, 14, 12, 20, 10, 14}, FormMoves.CHARGE);
 
     private ArmoryMoves() {
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <A> A[] join(A[] a, A[] b) {
+        A[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+
+    private static int[] joinInt(int[] a, int[] b) {
+        int[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
     }
 
     private static int idx(String t) {
@@ -230,6 +243,9 @@ public final class ArmoryMoves {
     }
 
     public static boolean cast(SkillCtx c) {
+        if (FormMoves.cast(c)) {
+            return true;
+        }
         int i = ArmoryMoves.idx(c.in.type);
         if (i < 0) {
             return false;
@@ -237,8 +253,10 @@ public final class ArmoryMoves {
         if (c.slot == 0) {
             ArmoryMoves.quick(c, i);
         } else if (c.slot == 2) {
-            SkillMoves.artIntro(c);
             ArmoryMoves.art(c, i);
+            if (!c.aborted) {
+                SkillMoves.artIntro(c);
+            }
         } else {
             ArmoryMoves.heavy(c, i);
         }
@@ -294,7 +312,7 @@ public final class ArmoryMoves {
             case "nunchaku": {
                 SkillServer.repeat(0, 2, 4, k -> {
                     SkillShapes.cone(c, r, Math.toRadians(50.0), dmg, SkillShapes.hit().push(k == 3 ? 0.6 : 0.05));
-                    Fx.at(c.w, 10, c.el, p.posX + c.lx * 1.6, p.posY + 1.1, p.posZ + c.lz * 1.6, 0.6);
+                    Fx.at(c.w, Fx.v(10, 1), c.el, p.posX + c.lx * 1.6, p.posY + 1.1, p.posZ + c.lz * 1.6, 0.6);
                     SkillMoves.snd(c, "minecraft:entity.player.attack.knockback", 0.7f, 1.4f + (float)k * 0.15f);
                 });
                 break;
@@ -329,14 +347,14 @@ public final class ArmoryMoves {
             case "flail": {
                 Vec3d from = new Vec3d(px, py + 1.0, pz);
                 SkillShapes.line(c, from, f, r, 1.2, dmg, SkillShapes.hit().push(0.5), null);
-                Fx.at(c.w, 10, c.el, px + c.lx * r, py + 1.0, pz + c.lz * r, 1.0);
+                Fx.at(c.w, Fx.v(10, 2), c.el, px + c.lx * r, py + 1.0, pz + c.lz * r, 1.0);
                 SkillMoves.snd(c, "minecraft:entity.irongolem.attack", 0.9f, 1.1f);
                 break;
             }
             case "gauntlets": {
                 SkillServer.repeat(0, 3, 3, k -> {
                     SkillShapes.cone(c, r, Math.toRadians(40.0), dmg, SkillShapes.hit().push(k == 2 ? 0.8 : 0.1));
-                    Fx.at(c.w, 10, c.el, p.posX + c.lx * 1.5, p.posY + 1.2, p.posZ + c.lz * 1.5, 0.7);
+                    Fx.at(c.w, Fx.v(10, 4), c.el, p.posX + c.lx * 1.5, p.posY + 1.2, p.posZ + c.lz * 1.5, 0.7);
                     SkillMoves.snd(c, "minecraft:entity.player.attack.knockback", 0.9f, 1.2f + (float)k * 0.15f);
                 });
                 break;
@@ -373,7 +391,7 @@ public final class ArmoryMoves {
                     if (!SkillShapes.damage(c, t, dmg, SkillShapes.hit().push(0.5))) continue;
                     SkillMoves.effect(t, MobEffects.WEAKNESS, 80, 1);
                 }
-                Fx.at(c.w, 10, c.el, px + c.lx * 1.6, py + 1.2, pz + c.lz * 1.6, 1.0);
+                Fx.at(c.w, Fx.v(10, 2), c.el, px + c.lx * 1.6, py + 1.2, pz + c.lz * 1.6, 1.0);
                 SkillMoves.snd(c, "minecraft:entity.irongolem.attack", 0.8f, 1.3f);
                 break;
             }
@@ -568,7 +586,7 @@ public final class ArmoryMoves {
             case "flail": {
                 Fx.send(c.w, 21, c.el, px, py, pz, 0.0, 0.0, 0.0, r * 0.6, 0.0, 10, p.getEntityId());
                 SkillServer.schedule(10, () -> {
-                    Fx.at(c.w, 5, c.el, p.posX + c.lx * 2.0, p.posY, p.posZ + c.lz * 2.0, r * 0.6);
+                    Fx.at(c.w, Fx.v(5, 4), c.el, p.posX + c.lx * 2.0, p.posY, p.posZ + c.lz * 2.0, r * 0.6);
                     for (EntityLivingBase t : SkillShapes.around(c.w, p.posX, p.posY, p.posZ, r)) {
                         if (!SkillShapes.damage(c, t, dmg, SkillShapes.hit().push(0.6).noFx())) continue;
                         SkillMoves.effect(t, MobEffects.WEAKNESS, 100, 1);
@@ -627,14 +645,14 @@ public final class ArmoryMoves {
                 break;
             }
             case "fist_arcane": {
-                Fx.at(c.w, 5, c.el, px + c.lx, py + 1.0, pz + c.lz, 1.4);
+                Fx.at(c.w, Fx.v(5, 3), c.el, px + c.lx, py + 1.0, pz + c.lz, 1.4);
                 SkillShapes.area(c, px + c.lx, py, pz + c.lz, r, dmg, SkillShapes.hit().push(st[4]));
                 SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.6f, 1.4f);
                 break;
             }
             case "gauntlets": {
                 SkillShapes.cone(c, r, Math.toRadians(45.0), dmg, SkillShapes.hit().lift(st[3]).push(st[4]));
-                Fx.at(c.w, 5, c.el, px + c.lx * 1.8, py + 1.1, pz + c.lz * 1.8, 1.2);
+                Fx.at(c.w, Fx.v(5, 4), c.el, px + c.lx * 1.8, py + 1.1, pz + c.lz * 1.8, 1.2);
                 SkillMoves.shake(c, 8.0, 0.8f, 5);
                 SkillMoves.snd(c, "minecraft:entity.irongolem.attack", 1.0f, 1.0f);
                 break;
@@ -655,7 +673,7 @@ public final class ArmoryMoves {
                 double rr = r;
                 b.onEnd = (bb, at) -> {
                     bb.world.addWeatherEffect(new EntityLightningBolt(bb.world, at.x, at.y, at.z, true));
-                    Fx.at(bb.world, 5, 3, at.x, at.y, at.z, rr);
+                    Fx.at(bb.world, Fx.v(5, 1), 3, at.x, at.y, at.z, rr);
                     SkillShapes.area(bb.ctx, at.x, at.y, at.z, rr, big, SkillShapes.hit().lift(0.3).from((Vec3d)at).noFx());
                 };
                 SkillMoves.snd(c, "minecraft:entity.arrow.shoot", 1.0f, 0.5f);
@@ -790,13 +808,13 @@ public final class ArmoryMoves {
             }
             done[0] = true;
             if (kind == 1) {
-                Fx.at(c.w, 3, c.el, at.x, at.y + 0.5, at.z, r);
+                Fx.at(c.w, Fx.v(3, 3), c.el, at.x, at.y + 0.5, at.z, r);
                 for (EntityLivingBase t : SkillShapes.around(c.w, at.x, at.y, at.z, r)) {
                     SkillShapes.damage(c, t, dmg * 0.4f, SkillShapes.hit().noFx());
                     SkillMoves.effect(t, MobEffects.SLOWNESS, 80, 2);
                 }
             } else if (kind == 3) {
-                Fx.at(c.w, 6, c.el, at.x, at.y, at.z, r * 0.6);
+                Fx.at(c.w, Fx.v(6, 3), c.el, at.x, at.y, at.z, r * 0.6);
                 for (EntityLivingBase t : SkillShapes.around(c.w, at.x, at.y, at.z, r)) {
                     SkillShapes.damage(c, t, dmg * 0.4f, SkillShapes.hit().noFx());
                     SkillMoves.effect(t, MobEffects.SLOWNESS, 50, 6);
@@ -873,7 +891,7 @@ public final class ArmoryMoves {
                 SkillServer.repeat(0, 2, 10, k -> {
                     if (!t4.isDead && !p.isDead) {
                         SkillShapes.damage(c, t4, per, SkillShapes.hit().noFx());
-                        Fx.at(c.w, 10, c.el, t4.posX, t4.posY + (double)t4.height * 0.6, t4.posZ, 0.6);
+                        Fx.at(c.w, Fx.v(10, 1), c.el, t4.posX, t4.posY + (double)t4.height * 0.6, t4.posZ, 0.6);
                         SkillMoves.snd(c, "minecraft:entity.player.attack.knockback", 0.7f, 1.0f + (float)k * 0.08f);
                         if (k == 9) {
                             SkillMoves.effect(t4, MobEffects.SLOWNESS, 40, 6);
@@ -891,7 +909,7 @@ public final class ArmoryMoves {
                 }
                 float miss = 1.0f - t5.getHealth() / Math.max(1.0f, t5.getMaxHealth());
                 SkillShapes.damage(c, t5, per * (1.0f + 2.0f * miss), SkillShapes.hit().push(0.5));
-                Fx.at(c.w, 5, 9, t5.posX, t5.posY + (double)t5.height * 0.5, t5.posZ, 1.5);
+                Fx.at(c.w, Fx.v(5, 2), 9, t5.posX, t5.posY + (double)t5.height * 0.5, t5.posZ, 1.5);
                 SkillMoves.fx(c, 30, 9, t5.posX, t5.posY, t5.posZ, c.lx, 0.0, c.lz, 4.0, 6.0, 20);
                 SkillMoves.shake(c, 10.0, 1.0f, 6);
                 SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.8f, 0.8f);
@@ -948,7 +966,7 @@ public final class ArmoryMoves {
                     Martial.pose(p, k == 5 ? 2 : (k % 2 == 0 ? 3 : 4), k == 5 ? 10 : 4);
                     if (!t6.isDead) {
                         SkillShapes.damage(c, t6, k == 5 ? per * 2.0f : per, k == 5 ? SkillShapes.hit().push(2.2).lift(0.4) : SkillShapes.hit().noFx());
-                        Fx.at(c.w, 10, c.el, t6.posX, t6.posY + (double)t6.height * 0.6, t6.posZ, k == 5 ? 1.4 : 0.6);
+                        Fx.at(c.w, Fx.v(10, 3), c.el, t6.posX, t6.posY + (double)t6.height * 0.6, t6.posZ, k == 5 ? 1.4 : 0.6);
                         SkillMoves.snd(c, "minecraft:entity.player.attack.strong", 0.8f, 1.0f + (float)k * 0.1f);
                     }
                 });
@@ -1009,7 +1027,7 @@ public final class ArmoryMoves {
                     if (!t8.isDead && !p.isDead) {
                         SkillShapes.damage(c, t8, per, k == 11 ? SkillShapes.hit().push(2.5) : SkillShapes.hit().noFx());
                         p.heal(0.5f);
-                        Fx.at(c.w, 10, c.el, t8.posX, t8.posY + (double)t8.height * 0.6, t8.posZ, 0.5);
+                        Fx.at(c.w, Fx.v(10, 4), c.el, t8.posX, t8.posY + (double)t8.height * 0.6, t8.posZ, 0.5);
                         SkillMoves.snd(c, "minecraft:entity.player.attack.weak", 0.7f, 1.2f + (float)k * 0.04f);
                     }
                 });
@@ -1018,7 +1036,7 @@ public final class ArmoryMoves {
             case "fist_arcane": {
                 p.getEntityData().setLong("ua_avatar_until", c.w.getTotalWorldTime() + 160L);
                 Fx.on(p, 19, c.el, 1.0, 0.0, 160);
-                Fx.at(c.w, 3, c.el, px, py + 1.0, pz, 1.6);
+                Fx.at(c.w, Fx.v(3, 2), c.el, px, py + 1.0, pz, 1.6);
                 SkillShapes.area(c, px, py, pz, R, per, SkillShapes.hit().push(0.5));
                 SkillMoves.snd(c, "minecraft:entity.evocation_illager.cast_spell", 0.9f, 1.2f);
                 break;
@@ -1089,7 +1107,7 @@ public final class ArmoryMoves {
                     Fx.send(c.w, 12, 10, t10.posX, t10.posY + 0.05, t10.posZ, 0.0, 0.0, 0.0, 1.0, 0.0, 60, t10.getEntityId());
                     SkillServer.schedule(60, () -> {
                         if (!t10.isDead) {
-                            Fx.at(c.w, 5, 10, t10.posX, t10.posY + (double)t10.height * 0.5, t10.posZ, 1.6);
+                            Fx.at(c.w, Fx.v(5, 3), 10, t10.posX, t10.posY + (double)t10.height * 0.5, t10.posZ, 1.6);
                             SkillShapes.damage(c, t10, per, SkillShapes.hit().push(0.3).noFx());
                             Fx.sound(c.w, t10.posX, t10.posY, t10.posZ, "minecraft:entity.generic.explode", 0.6f, 1.6f);
                         }
@@ -1195,6 +1213,7 @@ public final class ArmoryMoves {
     }
 
     private static void refundMiss(SkillCtx c) {
+        c.aborted = true;
         SkillServer.clearCooldown(c.p, c.in, c.slot);
         if (!c.in.isWand() && Stats.on(c.w)) {
             Power.addFocus(c.p, Power.focusCost(c.p, SkillServer.focusCost(c.slot, c.tier)));

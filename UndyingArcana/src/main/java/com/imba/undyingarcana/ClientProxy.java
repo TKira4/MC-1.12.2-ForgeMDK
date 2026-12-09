@@ -50,6 +50,10 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new SkillHud());
         MinecraftForge.EVENT_BUS.register(new FxClient());
         MinecraftForge.EVENT_BUS.register(new FxMesh());
+        MinecraftForge.EVENT_BUS.register(new FxSprite());
+        MinecraftForge.EVENT_BUS.register(new FxHits());
+        MinecraftForge.EVENT_BUS.register(new FxCine());
+        MinecraftForge.EVENT_BUS.register(new FxPerf());
         MinecraftForge.EVENT_BUS.register(new SkillTooltips());
         MinecraftForge.EVENT_BUS.register(new ZombieClient());
         GuiStats.registerKey();
@@ -68,6 +72,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new AllyHud());
         GuiMartial.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiMartial.Keys());
+        MinecraftForge.EVENT_BUS.register(new FormClient());
         MinecraftForge.EVENT_BUS.register(new CombatClient());
         MinecraftForge.EVENT_BUS.register(new WeaponClient());
         MinecraftForge.EVENT_BUS.register(new LockOnClient());
@@ -148,7 +153,16 @@ extends CommonProxy {
 
     @Override
     public void onMartial(String json) {
+        if (json.startsWith("F")) {
+            Minecraft.getMinecraft().addScheduledTask(() -> GuiForms.set(json.substring(1)));
+            return;
+        }
         Minecraft.getMinecraft().addScheduledTask(() -> GuiMartial.set(json));
+    }
+
+    @Override
+    public void onForm(int entity, int form, int mat) {
+        Minecraft.getMinecraft().addScheduledTask(() -> FormClient.receive(entity, form, mat));
     }
 
     @Override
@@ -177,6 +191,10 @@ extends CommonProxy {
 
     @Override
     public void onWeave(SkillNet.MsgWeave msg) {
+        if (msg.mode == 1) {
+            Minecraft.getMinecraft().addScheduledTask(() -> GuiWeave.receiveDomain(msg.tag));
+            return;
+        }
         Minecraft.getMinecraft().addScheduledTask(() -> GuiWeave.receive(msg.tag));
     }
 

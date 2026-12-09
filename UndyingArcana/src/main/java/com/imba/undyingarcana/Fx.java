@@ -43,6 +43,8 @@ public final class Fx {
     public static final int FLASH = 23;
     public static final int SPELL_HIT = 24;
     public static final int ULTIMATE = 25;
+    /** The big moments (client FxCine), the moment in extra: 0 domain open, 1 domain fade, 2 domain break, 3 transform, 4 boss phase, 5 boss death. */
+    public static final int CINE = 26;
     public static final int M_SWORD = 30;
     public static final int M_SPEAR = 31;
     public static final int M_CRACK = 32;
@@ -71,6 +73,11 @@ public final class Fx {
     public static final int METEOR_TICKS = 30;
 
     private Fx() {
+    }
+
+    /** A kind with one of its alternative looks (FxVariants): pass it anywhere a kind goes. Variant 0 is the original look. */
+    public static int v(int kind, int variant) {
+        return kind | variant << 8;
     }
 
     public static int combo(int a, int b) {
@@ -143,7 +150,8 @@ public final class Fx {
             return;
         }
         SkillNet.MsgFx m = new SkillNet.MsgFx();
-        m.kind = kind;
+        m.kind = kind & 0xFF;
+        m.variant = kind >> 8 & 0xFF;
         m.element = el;
         m.x = (float)x;
         m.y = (float)y;
@@ -164,7 +172,7 @@ public final class Fx {
     }
 
     static int atDur(int kind) {
-        return kind == 2 ? 7 : 20;
+        return (kind & 0xFF) == 2 ? 7 : 20;
     }
 
     public static void on(Entity e, int kind, int el, double size, double extra, int dur) {
