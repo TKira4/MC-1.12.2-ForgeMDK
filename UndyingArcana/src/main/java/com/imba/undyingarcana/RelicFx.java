@@ -347,7 +347,7 @@ public final class RelicFx {
         return t instanceof EntityLSBoss || t.getTags().contains("ua_warlord") || t.getTags().contains("ua_miniboss")
                 || t instanceof EntityFaction && ((EntityFaction) t).isBoss()
                 || t instanceof EntityBandit && ((EntityBandit) t).type() == EntityBandit.CHIEF
-                || t instanceof EntityUAZombie && ((EntityUAZombie) t).isElite();
+                || Affixes.isElite(t);
     }
 
     static int targetBits(EntityPlayer p, EntityLivingBase t) {
@@ -793,7 +793,7 @@ public final class RelicFx {
         if (dead instanceof EntityArcanist && ((EntityArcanist) dead).adept()) {
             return "adept";
         }
-        if (dead instanceof EntityUAZombie && ((EntityUAZombie) dead).isElite() && ZombieDirector.isBloodMoon(dead.world)) {
+        if (Affixes.isElite(dead) && ZombieDirector.isBloodMoon(dead.world)) {
             return "bloodmoon";
         }
         return "";

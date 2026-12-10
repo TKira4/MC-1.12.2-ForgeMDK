@@ -54,7 +54,7 @@ extends RenderLiving<T> {
         float age = (float)((EntityLiving)entity).ticksExisted + partialTicks;
         float t = MathHelper.clamp((float)((age - (float)start) / (float)Math.max(1, dur)), (float)0.0f, (float)1.0f);
         float yOff = 0.0f;
-        if (("frost_lich".equals(this.boss) || "mirror_lich".equals(this.boss)) && state != 5) {
+        if (("frost_lich".equals(this.boss) || "mirror_lich".equals(this.boss) || "gale_sovereign".equals(this.boss)) && state != 5) {
             yOff -= 0.24f + MathHelper.sin((float)(age * 0.11f)) * 0.08f;
         }
         if (state == 5) {

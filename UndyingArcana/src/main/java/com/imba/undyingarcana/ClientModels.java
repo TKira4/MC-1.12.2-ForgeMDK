@@ -65,6 +65,9 @@ public final class ClientModels {
         RenderingRegistry.registerEntityRenderingHandler(EntityBoneColossus.class, m -> new RenderLSBoss(m, "bone_colossus", 2.2f, 2.2f, 2.2f));
         RenderingRegistry.registerEntityRenderingHandler(EntityThunderWarden.class, m -> new RenderLSBoss(m, "thunder_warden", 1.8f, 1.8f, 1.8f));
         RenderingRegistry.registerEntityRenderingHandler(EntityUndyingKing.class, m -> new RenderLSBoss(m, "undying_king", 1.9f, 1.9f, 1.9f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityCrimsonMatriarch.class, m -> new RenderLSBoss(m, "crimson_matriarch", 1.45f, 1.45f, 1.45f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityGaleSovereign.class, m -> new RenderLSBoss(m, "gale_sovereign", 1.55f, 1.55f, 1.55f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityFallenSeraph.class, m -> new RenderLSBoss(m, "fallen_seraph", 1.55f, 1.55f, 1.55f));
         RenderingRegistry.registerEntityRenderingHandler(EntityZombieWarlord.class, m -> new RenderLSBoss(m, "zombie_warlord", 1.35f, 1.35f, 1.35f));
         RenderingRegistry.registerEntityRenderingHandler(EntitySkillBolt.class, RenderSkillBolt::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityUAZombie.class, RenderUAZombie::new);

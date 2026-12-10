@@ -81,7 +81,7 @@ public class RenderFaction extends RenderLiving<EntityFaction> {
 
     @Override
     protected void preRenderCallback(EntityFaction e, float pt) {
-        float s = SCALE[e.kind()] * e.scale();
+        float s = SCALE[e.kind()] * e.scale() * Affixes.renderScale(e.affixes());
         GlStateManager.scale(s, s, s);
         int t = TINT[e.kind()];
         if (e.isBoss() && e.kind() == EntityFaction.BOAR) {

@@ -325,6 +325,9 @@ public final class BanditCamps implements IWorldGenerator {
     }
 
     /** Spawns the camp's missing bandits: a chief plus 2 + level more. Bandits still alive at the camp count. */
+    /** Selftest notes: the last gang (re)spawn, raid refusal and camp bandit death. */
+    static String gangWhy = "", raidWhy = "", lastCampDeath = "";
+
     static List<EntityBandit> gang(World w, Camp c, int idx, Random r) {
         List<EntityBandit> out = new ArrayList<>();
         int n = 3 + c.level;
@@ -332,25 +335,39 @@ public final class BanditCamps implements IWorldGenerator {
         for (EntityBandit b : w.getEntitiesWithinAABB(EntityBandit.class, new net.minecraft.util.math.AxisAlignedBB(c.pos()).grow(48.0), b -> b.isEntityAlive() && b.camp == idx)) {
             have.add(b.type());
         }
+        int had = have.size();
         for (int i = 0; i < n; ++i) {
             int type = i == 0 ? EntityBandit.CHIEF : (i <= c.level - 1 ? EntityBandit.BRUTE : (i % 2 == 0 ? EntityBandit.ARCHER : EntityBandit.THUG));
             if (have.remove((Integer) type)) {
                 continue;
             }
             EntityBandit b = new EntityBandit(w);
-            double a = r.nextDouble() * Math.PI * 2.0;
-            double rad = i == 0 ? 2.5 : 3.0 + r.nextDouble() * 2.0;
-            double bx = c.x + 0.5 + Math.cos(a) * rad, bz = c.z + 0.5 + Math.sin(a) * rad;
-            BlockPos at = new BlockPos(bx, c.y, bz);
-            for (int k = 0; k < 4 && !w.isAirBlock(at); ++k) {
-                at = at.up();
+            // a spot where the whole body is clear: a bandit put with its head in a tent wall suffocates
+            for (int tries = 0; tries < 8; ++tries) {
+                double a = r.nextDouble() * Math.PI * 2.0;
+                double rad = i == 0 ? 2.5 : 3.0 + r.nextDouble() * 2.0;
+                double bx = c.x + 0.5 + Math.cos(a) * rad, bz = c.z + 0.5 + Math.sin(a) * rad;
+                BlockPos at = new BlockPos(bx, c.y, bz);
+                for (int k = 0; k < 4 && !(w.isAirBlock(at) && w.isAirBlock(at.up())); ++k) {
+                    at = at.up();
+                }
+                b.setLocationAndAngles(bx, at.getY(), bz, r.nextFloat() * 360.0f, 0.0f);
+                if (w.getCollisionBoxes(b, b.getEntityBoundingBox()).isEmpty() && !w.containsAnyLiquid(b.getEntityBoundingBox())) {
+                    break;
+                }
             }
-            b.setLocationAndAngles(bx, at.getY(), bz, r.nextFloat() * 360.0f, 0.0f);
             b.setup(type);
             if (type == EntityBandit.CHIEF) {
                 b.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH)
                         .setBaseValue(b.getMaxHealth() * (1.0 + 0.35 * (c.level - 1)));
                 b.setHealth(b.getMaxHealth());
+                // a level 3 camp is led by a champion
+                if (c.level >= 3) {
+                    b.elite(Affixes.champion(r));
+                }
+            } else if (i == 1 && c.level >= 2) {
+                // the chief's right hand is an elite
+                b.elite(Affixes.pick(r, c.level - 1));
             }
             b.camp = idx;
             b.enablePersistence();
@@ -358,6 +375,11 @@ public final class BanditCamps implements IWorldGenerator {
             w.spawnEntity(b);
             out.add(b);
         }
+        StringBuilder sb = new StringBuilder("had " + had + ", spawned " + out.size() + ":");
+        for (EntityBandit b : out) {
+            sb.append(' ').append(b.type()).append('@').append(b.getPosition().getY() - c.y).append(w.isAirBlock(b.getPosition()) ? "" : "(in block)");
+        }
+        gangWhy = sb.toString();
         return out;
     }
 
@@ -434,11 +456,14 @@ public final class BanditCamps implements IWorldGenerator {
     /** Rolls (or with force, always starts) tonight's raid on the clan. Returns the raiders, or an empty list. */
     public static List<EntityBandit> tryRaid(WorldServer w, Data d, Clans.Clan cl, long day, boolean force) {
         List<EntityBandit> out = new ArrayList<>();
+        raidWhy = "";
         if (!cl.hasBase || cl.dim != 0 || cl.broken) {
+            raidWhy = "base " + cl.hasBase + ", dim " + cl.dim + ", broken " + cl.broken;
             return out;
         }
         int idx = campNear(d, cl);
         if (idx < 0) {
+            raidWhy = "no standing camp in range";
             return out;
         }
         Camp camp = d.camps.get(idx);
@@ -483,6 +508,7 @@ public final class BanditCamps implements IWorldGenerator {
             }
         }
         if (at == null) {
+            raidWhy = "no dry ground outside the border";
             return out;
         }
         int n = 2 + camp.level + (int) Math.min(3L, EntityUAZombie.week(w) / 2L);
@@ -492,6 +518,9 @@ public final class BanditCamps implements IWorldGenerator {
             b.setLocationAndAngles(at.getX() + 0.5 + w.rand.nextGaussian(), at.getY(), at.getZ() + 0.5 + w.rand.nextGaussian(), 0.0f, 0.0f);
             b.setup(type);
             b.setCustomNameTag("Bandit Raider");
+            if (w.rand.nextFloat() < Balance.get().banditRaidElite) {
+                b.elite(Affixes.pick(w.rand, 1 + w.rand.nextInt(2)));
+            }
             b.raid = cl.id;
             b.enablePersistence();
             w.spawnEntity(b);

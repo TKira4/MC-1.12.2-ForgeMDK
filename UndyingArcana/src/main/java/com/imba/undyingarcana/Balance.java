@@ -40,9 +40,15 @@ public final class Balance {
         public Target bloodMoon = new Target(36, 2, 48);
         public double weeklyHealth = 0.12;
         public double weeklyDamage = 0.06;
-        public float eliteBase = 0.03f;
-        public float elitePerWeek = 0.01f;
-        public float eliteMax = 0.12f;
+        public String _elites = "Elites: chance a spawning monster is an elite = eliteBase + elitePerWeek * week, capped at eliteMax (faction mobs x eliteFaction); champions (3 affixes, boss bar) on Blood Moon spawns, bandit raiders' elite chance; roaming boss chance on a quiet night, Boss Night every N days.";
+        public float eliteBase = 0.06f;
+        public float elitePerWeek = 0.015f;
+        public float eliteMax = 0.25f;
+        public float eliteFaction = 0.8f;
+        public float championBloodMoon = 0.05f;
+        public float banditRaidElite = 0.2f;
+        public float roamingBossChance = 0.15f;
+        public int bossNightEvery = 7;
         public double bossHealth = 1.0;
         public boolean bandits = true;
         /** Chance per newly generated chunk (overworld, dry land) to hold a bandit camp. */
@@ -180,6 +186,17 @@ public final class Balance {
                     throw new IllegalStateException("empty file");
                 }
                 c._help = new Config()._help;
+                c._elites = new Config()._elites;
+                // 0.16.0 doubled the elites: a file still holding the old defaults gets the new ones
+                if (c.eliteBase == 0.03f && c.elitePerWeek == 0.01f && c.eliteMax == 0.12f) {
+                    Config n = new Config();
+                    c.eliteBase = n.eliteBase;
+                    c.elitePerWeek = n.elitePerWeek;
+                    c.eliteMax = n.eliteMax;
+                }
+                if (c.bossNightEvery < 1) {
+                    c.bossNightEvery = 7;
+                }
                 // 0.13.1 rebalanced the forms: a file still holding the old defaults gets the new ones
                 if (java.util.Arrays.equals(c.formBasic, new float[]{5.0f, 4.0f, 8.0f, 4.0f, 3.0f, 4.0f})) {
                     c.formBasic = new Config().formBasic;

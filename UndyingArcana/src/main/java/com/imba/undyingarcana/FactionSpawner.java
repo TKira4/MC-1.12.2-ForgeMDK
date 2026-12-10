@@ -136,7 +136,8 @@ public final class FactionSpawner {
                 if (!out.isEmpty() && !ok(w, at, bm)) {
                     at = base;
                 }
-                EntityFaction f = EntityFaction.create(w, k, false, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                EntityFaction f = EntityFaction.create(w, k, false, at.getX() + 0.5, at.getY(), at.getZ() + 0.5)
+                        .elite(Affixes.roll(w.rand, EntityUAZombie.week(w), Balance.get().eliteFaction));
                 w.spawnEntity(f);
                 out.add(f);
             }

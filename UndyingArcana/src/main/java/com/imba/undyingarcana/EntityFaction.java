@@ -2,6 +2,7 @@ package com.imba.undyingarcana;
 
 import java.util.List;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIAttackMelee;
@@ -48,7 +49,9 @@ import net.minecraftforge.common.BiomeDictionary;
  * Monster factions: Cult of the Undying, Bone Legion, mutant beasts, Rogue Mages, and the deep Burrower.
  * One class, many kinds; a kind can also be a lair boss (bigger, boss bar, extra moves).
  */
-public class EntityFaction extends EntityMob {
+public class EntityFaction extends EntityMob implements Affixes.Holder {
+    /** Health of an elite faction mob (a champion gets twice that). */
+    public static final double ELITE_HP = 2.2;
     public static final int CULTIST = 0, PRIEST = 1, LEGIONARY = 2, BONE_ARCHER = 3, BEARER = 4, BOAR = 5, SPIDER = 6, MAGE = 7, BURROWER = 8;
     public static final int KINDS = 9;
     public static final int F_CULT = 0, F_LEGION = 1, F_MUTANT = 2, F_MAGE = 3, F_DEEP = 4;
@@ -72,11 +75,14 @@ public class EntityFaction extends EntityMob {
     private static final DataParameter<Boolean> BOSS = EntityDataManager.createKey(EntityFaction.class, DataSerializers.BOOLEAN);
     private static final DataParameter<Byte> ELEM = EntityDataManager.createKey(EntityFaction.class, DataSerializers.BYTE);
     private static final DataParameter<Boolean> AIMING = EntityDataManager.createKey(EntityFaction.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Integer> AFFIX = EntityDataManager.createKey(EntityFaction.class, DataSerializers.VARINT);
 
     /** Lair index in FactionLairs, or -1. */
     public int lair = -1;
     private BossInfoServer bar;
     private int cd, cd2, blinkCd;
+    /** A boss priest's raise that found no ground (knocked into the air, standing at an edge): tried again each second. */
+    private boolean raiseDue;
     private boolean phase2;
     /** Entity id of the summoner, for summoned helpers. */
     public int summoner = -1;
@@ -96,6 +102,38 @@ public class EntityFaction extends EntityMob {
         this.dataManager.register(BOSS, false);
         this.dataManager.register(ELEM, (byte) 0);
         this.dataManager.register(AIMING, false);
+        this.dataManager.register(AFFIX, 0);
+    }
+
+    @Override
+    public int affixes() {
+        return this.dataManager.get(AFFIX);
+    }
+
+    @Override
+    public void setAffixes(int mask) {
+        this.dataManager.set(AFFIX, mask);
+    }
+
+    @Override
+    public EntityLiving minion() {
+        int k = this.kind();
+        // a mage's apprentices, a bearer's legionaries: the rank and file of its faction
+        int m = k == PRIEST ? CULTIST : (k == BEARER ? LEGIONARY : k);
+        return create(this.world, m, false, this.posX, this.posY, this.posZ);
+    }
+
+    /** Makes this (non-boss) mob an elite with the given affixes. */
+    public EntityFaction elite(int mask) {
+        if (!this.isBoss() && mask != 0) {
+            Affixes.apply(this, mask, ELITE_HP, this.getName());
+            this.eliteXp();
+        }
+        return this;
+    }
+
+    void eliteXp() {
+        this.experienceValue = Affixes.xp(this.affixes(), this.experienceValue);
     }
 
     public int kind() {
@@ -271,7 +309,7 @@ public class EntityFaction extends EntityMob {
 
     @Override
     protected boolean canDespawn() {
-        return !this.isBoss() && this.lair < 0 && this.summoner < 0 && super.canDespawn();
+        return !this.isBoss() && !Affixes.isChampion(this) && this.lair < 0 && this.summoner < 0 && super.canDespawn();
     }
 
     @Override
@@ -283,6 +321,7 @@ public class EntityFaction extends EntityMob {
         if (this.kind() == BURROWER && this.isInvisible()) {
             return false;
         }
+        amount = Affixes.onHurt(this, src, amount);
         return super.attackEntityFrom(src, amount);
     }
 
@@ -293,6 +332,7 @@ public class EntityFaction extends EntityMob {
             return hit;
         }
         EntityLivingBase l = (EntityLivingBase) t;
+        Affixes.onAttack(this, l);
         switch (this.kind()) {
             case CULTIST:
                 this.heal(2.0f);
@@ -335,6 +375,7 @@ public class EntityFaction extends EntityMob {
         if (this.bar != null) {
             this.bar.setPercent(this.getHealth() / this.getMaxHealth());
         }
+        Affixes.tick(this);
         if (this.ticksExisted % 20 != 0) {
             return;
         }
@@ -387,7 +428,10 @@ public class EntityFaction extends EntityMob {
         switch (k) {
             case PRIEST:
                 if (this.cd2 % 10 == 0) {
-                    this.summon(3, 6);
+                    this.raiseDue = true;
+                }
+                if (this.raiseDue) {
+                    this.raiseDue = this.summon(3, 6) == 0;
                 }
                 if (this.cd2 % 5 == 0) {
                     float healed = 0.0f;
@@ -449,7 +493,7 @@ public class EntityFaction extends EntityMob {
         BlockPos base = new BlockPos(this.posX, this.posY, this.posZ);
         for (int tries = 0; tries < 8; ++tries) {
             BlockPos c = base.add(this.rand.nextInt(7) - 3, 0, this.rand.nextInt(7) - 3);
-            for (int dy : new int[]{0, 1, -1}) {
+            for (int dy : new int[]{0, 1, -1, -2, -3}) {
                 BlockPos p = c.up(dy);
                 if (this.world.isAirBlock(p) && this.world.isAirBlock(p.up()) && this.world.getBlockState(p.down()).getMaterial().isSolid()) {
                     return p;
@@ -459,14 +503,19 @@ public class EntityFaction extends EntityMob {
         return null;
     }
 
-    /** Raises zombies around the caster (counts its living summons). */
-    void summon(int n, int cap) {
+    /** Raises zombies around the caster (counts its living summons). Returns how many rose, or -1 when it already has its cap. */
+    int summon(int n, int cap) {
         int mine = this.world.getEntitiesWithinAABB(EntityUAZombie.class, this.getEntityBoundingBox().grow(24.0), z -> z.getEntityData().getInteger("ua_summoner") == this.getEntityId()).size();
+        if (mine >= cap) {
+            return -1;
+        }
+        int raised = 0;
         for (int i = 0; i < n && mine < cap; ++i, ++mine) {
             BlockPos p = this.summonSpot();
             if (p == null) {
                 continue;
             }
+            ++raised;
             EntityUAZombie z = new EntityUAZombie(this.world);
             z.setLocationAndAngles(p.getX() + 0.5, p.getY(), p.getZ() + 0.5, 0.0f, 0.0f);
             z.setup(this.rand.nextInt(3) == 0 ? ZType.RUNNER : ZType.WALKER, 0, true, false);
@@ -476,6 +525,7 @@ public class EntityFaction extends EntityMob {
             this.getEntityData().setInteger("ua_raised", this.getEntityData().getInteger("ua_raised") + 1);
             ((WorldServer) this.world).spawnParticle(EnumParticleTypes.SMOKE_LARGE, z.posX, z.posY + 0.5, z.posZ, 12, 0.3, 0.5, 0.3, 0.02);
         }
+        return raised;
     }
 
     void summonKind(int kind, int n) {
@@ -554,6 +604,16 @@ public class EntityFaction extends EntityMob {
             return;
         }
         Loot.roll(LOOT[this.kind()], this, looting);
+        if (Affixes.isElite(this)) {
+            Loot.roll(LOOT[this.kind()], this, looting);
+            if (this.rand.nextInt(100) < 5 + Loot.cfg.eliteBonus * 2) {
+                this.entityDropItem(new ItemStack(ModItems.RELIC_SHARD), 0.5f);
+            }
+        }
+        if (Affixes.isChampion(this)) {
+            Loot.roll(LOOT[this.kind()], this, looting);
+            this.entityDropItem(new ItemStack(ModItems.RELIC_SHARD), 0.5f);
+        }
         if (this.isBoss()) {
             Loot.roll("faction_boss", this, looting);
             this.entityDropItem(Martial.manual(FactionLairs.MANUAL[this.faction()]), 0.5f);
@@ -563,6 +623,7 @@ public class EntityFaction extends EntityMob {
     @Override
     public void onDeath(DamageSource cause) {
         super.onDeath(cause);
+        Affixes.onDeath(this, cause);
         if (!this.world.isRemote && this.isBoss() && this.lair >= 0) {
             FactionLairs.bossDied(this.world, this.lair, cause.getTrueSource());
         }
@@ -576,6 +637,7 @@ public class EntityFaction extends EntityMob {
     @Override
     public void addTrackingPlayer(EntityPlayerMP p) {
         super.addTrackingPlayer(p);
+        Affixes.track(this, p, true);
         if (this.isBoss()) {
             if (this.bar == null) {
                 this.bar = new BossInfoServer(this.getDisplayName(), BossInfo.Color.PURPLE, BossInfo.Overlay.NOTCHED_10);
@@ -587,6 +649,7 @@ public class EntityFaction extends EntityMob {
     @Override
     public void removeTrackingPlayer(EntityPlayerMP p) {
         super.removeTrackingPlayer(p);
+        Affixes.track(this, p, false);
         if (this.bar != null) {
             this.bar.removePlayer(p);
         }
@@ -609,6 +672,7 @@ public class EntityFaction extends EntityMob {
         n.setInteger("UALair", this.lair);
         n.setBoolean("UAPhase2", this.phase2);
         n.setBoolean("UASummoned", this.summoner >= 0);
+        n.setInteger("UAAffix", this.affixes());
     }
 
     @Override
@@ -620,6 +684,7 @@ public class EntityFaction extends EntityMob {
         this.lair = n.hasKey("UALair") ? n.getInteger("UALair") : -1;
         this.phase2 = n.getBoolean("UAPhase2");
         this.summoner = n.getBoolean("UASummoned") ? 0 : -1;
+        this.dataManager.set(AFFIX, n.getInteger("UAAffix"));
         this.resize();
     }
 

@@ -68,6 +68,16 @@ extends GlintItem {
         if ("undying_king".equals(this.boss)) {
             return dim == 0 && !world.isDaytime() ? "" : "The Crown of the Undying only answers at night in the Overworld.";
         }
+        if ("crimson_matriarch".equals(this.boss)) {
+            return dim == 0 && !world.isDaytime() && biome instanceof net.minecraft.world.biome.BiomeForest
+                    ? "" : "The Crimson Sigil only answers at night in a forest.";
+        }
+        if ("gale_sovereign".equals(this.boss)) {
+            return pos.getY() >= 90 ? "" : "The Gale Sigil only answers up high (Y 90 or above).";
+        }
+        if ("fallen_seraph".equals(this.boss)) {
+            return dim == 0 && world.isDaytime() && world.canSeeSky(pos.up()) ? "" : "The Seraph Sigil only answers under the open sky by day.";
+        }
         return "";
     }
 
@@ -112,6 +122,15 @@ extends GlintItem {
             }
             case "mirror_lich": {
                 return new EntityMirrorLich(world);
+            }
+            case "crimson_matriarch": {
+                return new EntityCrimsonMatriarch(world);
+            }
+            case "gale_sovereign": {
+                return new EntityGaleSovereign(world);
+            }
+            case "fallen_seraph": {
+                return new EntityFallenSeraph(world);
             }
         }
         return new EntityUndyingKing(world);

@@ -473,6 +473,13 @@ public class ClanSelfTest extends CommandBase {
             this.at(5, () -> GateSelfTest.fail(this));
             this.at(45, () -> GateSelfTest.later(this));
             this.at(30, () -> GateSelfTest.boss(this));
+            this.at(1, () -> EliteSelfTest.run(this));
+            this.at(1, () -> BossSelfTest.start(this));
+            for (int k = 0; k <= BossSelfTest.MOVES; ++k) {
+                int kk = k;
+                this.at(k == 0 ? 20 : BossSelfTest.STEP, () -> BossSelfTest.step(this, kk));
+            }
+            this.at(5, () -> BossSelfTest.end(this));
             this.at(1, () -> PerfSelfTest.start(this));
             this.at(PerfSelfTest.TOTAL + 5, () -> PerfSelfTest.end(this));
             this.at(1, () -> {
@@ -648,7 +655,7 @@ public class ClanSelfTest extends CommandBase {
             int raised = this.w.getEntities(EntityUAZombie.class, z -> z.isEntityAlive() && z.getEntityData().getInteger("ua_summoner") == priest.getEntityId()).size();
             // count every raise: the mercenary bait may already have killed them
             int ever = priest.getEntityData().getInteger("ua_raised");
-            this.check(raised > 0 || ever > 0, "High Priest raised zombies (" + raised + " alive, " + ever + " raised)");
+            this.check(raised > 0 || ever > 0, "High Priest raised zombies (" + raised + " alive, " + ever + " raised" + (ever > 0 ? "" : String.format("; priest alive=%s at %s onGround=%s, %d ticks old", priest.isEntityAlive(), priest.getPosition(), priest.onGround, priest.ticksExisted)) + ")");
             for (EntityFaction b : this.w.getEntities(EntityFaction.class, e -> true)) {
                 b.setDead();
             }
@@ -1229,7 +1236,7 @@ public class ClanSelfTest extends CommandBase {
                 for (EntityBandit b : this.raiders) {
                     outside &= Math.max(Math.abs(b.posX - this.clan.x), Math.abs(b.posZ - this.clan.z)) > this.clan.radius();
                 }
-                this.check(this.raiders.size() >= 4 && outside, "raid sent from the camp, gathering outside the border (" + this.raiders.size() + " raiders)");
+                this.check(this.raiders.size() >= 4 && outside, "raid sent from the camp, gathering outside the border (" + this.raiders.size() + " raiders" + (this.raiders.isEmpty() ? ": " + BanditCamps.raidWhy : "") + ")");
                 // the seed decides the land out there: start them on the test's flat ground, 26 blocks out, to check the AI itself
                 for (int i = 0; i < this.raiders.size(); ++i) {
                     BlockPos rp = this.s.add(-26, 0, -2 + i);
@@ -1278,6 +1285,7 @@ public class ClanSelfTest extends CommandBase {
                 // ticks, so walk the test player home (75 blocks away) instead of leaving them at the camp
                 this.place(this.c, this.s);
                 this.camp.clearedDay = this.w.getWorldTime() / 24000L - BanditCamps.RESPAWN_DAYS;
+                BanditCamps.lastCampDeath = "";
                 TileEntity te = this.w.getTileEntity(new BlockPos(this.camp.x - 4, this.camp.y, this.camp.z));
                 if (te instanceof TileEntityChest) {
                     ((TileEntityChest) te).clear();
@@ -1291,7 +1299,7 @@ public class ClanSelfTest extends CommandBase {
                 this.check(alive == 0, "raiders leave at dawn (" + alive + " left)");
                 this.check(this.merc == null || !this.merc.isEntityAlive(), "mercenary leaves when the contract ends");
                 int idx = BanditCamps.data(this.w).camps.indexOf(this.camp);
-                this.check(!this.camp.cleared && this.campBandits(idx).size() == 5, "camp re-populated after a week (" + this.campBandits(idx).size() + " bandits)");
+                this.check(!this.camp.cleared && this.campBandits(idx).size() == 5, "camp re-populated after a week (" + this.campBandits(idx).size() + " bandits; " + BanditCamps.gangWhy + (BanditCamps.lastCampDeath.isEmpty() ? "" : "; last death: " + BanditCamps.lastCampDeath) + ")");
                 this.check(this.countItems(new BlockPos(this.camp.x - 4, this.camp.y, this.camp.z)) > 0, "camp chest refilled");
                 for (EntityBandit b : this.campBandits(idx)) {
                     b.setDead();

@@ -1324,7 +1324,7 @@ public final class Gates {
     }
 
     static int affix(Random r, int rank, int chance) {
-        return rank >= 2 && r.nextInt(100) < chance ? 1 << r.nextInt(EntityUAZombie.AFFIX_NAMES.length) : 0;
+        return rank >= 2 && r.nextInt(100) < chance ? Affixes.pick(r, 1) : 0;
     }
 
     /** One rank-and-file monster of the theme. */
@@ -1366,13 +1366,15 @@ public final class Gates {
         EntityLiving e;
         if (theme < 4 && theme != 2) {
             int kind = new int[]{EntityFaction.PRIEST, EntityFaction.BEARER, EntityFaction.BOAR, EntityFaction.MAGE}[theme];
-            e = EntityFaction.create(w, kind, false, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            e.setCustomNameTag("§6Captain " + EntityFaction.NAME[kind]);
+            EntityFaction f = EntityFaction.create(w, kind, false, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            // rank B and up: a champion captain
+            Affixes.apply(f, rank >= 3 ? Affixes.champion(r) : Affixes.pick(r, 2), EntityFaction.ELITE_HP, "Captain " + EntityFaction.NAME[kind]);
+            f.eliteXp();
+            e = f;
         } else {
             int v = theme == 4 ? BiomeZombies.FROST : (theme == 5 ? BiomeZombies.CINDER : (theme == 2 ? BiomeZombies.BOG : BiomeZombies.NONE));
-            int aff = (1 << r.nextInt(6)) | (1 << r.nextInt(6));
+            int aff = rank >= 3 ? Affixes.champion(r) : Affixes.pick(r, 2);
             e = zombie(w, rank >= 2 ? ZType.BRUTE : ZType.ARMORED, v, aff, at);
-            e.setCustomNameTag("§6Elite " + (rank >= 2 ? "Brute" : "Armored"));
         }
         return e;
     }

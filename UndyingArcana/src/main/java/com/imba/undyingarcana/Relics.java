@@ -506,7 +506,7 @@ public final class Relics {
     }
 
     private static boolean elite(Entity t) {
-        return t instanceof EntityLSBoss || t.getTags().contains("ua_warlord") || t instanceof EntityUAZombie && ((EntityUAZombie)t).isElite();
+        return t instanceof EntityLSBoss || t.getTags().contains("ua_warlord") || Affixes.isElite(t);
     }
 
     @SubscribeEvent(priority=EventPriority.LOW)

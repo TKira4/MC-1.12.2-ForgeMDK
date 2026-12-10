@@ -238,6 +238,19 @@ Từ phản hồi người chơi: "mở cổng vô" thay vì đập lồng spawn
 - [ ] Nếu server thật vẫn nặng khi Blood Moon: giảm trần zombie (`balance.json`), hoặc giảm tầm truy đuổi Blood Moon (48 khối, đường dài hơn = tìm đường tốn hơn).
 - [ ] Check "gates fit on level ground" còn trượt ngẫu nhiên (khoảng 1/5 lượt), chưa rõ lý do (không phải địa hình: nền thử đã đặt lơ lửng ở y=200); `Gates.siteWhy` đã ghi lý do vào thông báo check, xem lần trượt tới.
 
+## Elite & Boss (0.16.0)
+Từ yêu cầu "thêm nhiều elite với boss hơn".
+- [x] Gặp nhiều hơn: elite 6% + 1,5%/tuần, tối đa 25% (balance.json `eliteBase/elitePerWeek/eliteMax`, file cũ còn số mặc định 3%/1%/12% tự đổi sang số mới). Affix thứ 2 từ tuần 2 (1/3), thứ 3 từ tuần 6 (1/4), không trùng.
+- [x] `Affixes.java` dùng chung cho zombie, quái phe, bandit; mask lưu VARINT (zombie lưu byte ở bản cũ vẫn đọc được). Elite to hơn ×1,1, có hạt bao quanh.
+- [x] 6 affix mới: Blinking (lướt ra sau lưng từ xa), Thorned (phản 25% cận chiến), Summoner (gọi 2 quái thường, tối đa 4), Frozen (đòn làm chậm, nổ băng khi chết), Enraged (dưới 40% máu: +40% sát thương, +25% tốc độ), Mending (hồi 5% cho đồng loại trong 8 khối).
+- [x] Champion: 3 affix, máu ×4 (quái phe ×4,4), to ×1,25, thanh máu boss vàng, chắc chắn rơi relic shard. Gặp ở Blood Moon (`championBloodMoon` 5%), chief trại bandit cấp 3, cổng hạng B trở lên.
+- [x] Quái phe elite (`eliteFaction` = 0,8 × tỉ lệ zombie, mỗi hang ổ 1 lính canh elite, đội trưởng cổng có affix thật); bandit elite (trại cấp 2+ có 1 elite, raider 20% `banditRaidElite`). Coins, quest "elite", relic, chữ ký, cấp vũ khí đều tính elite mọi loại.
+- [x] Boss lang thang: đêm thường 15% (`roamingBossChance`) một boss lớn xuất hiện cách một người chơi 48–64 khối, báo hướng; bình minh mà chưa ai đánh thì rời đi. Boss Night mỗi 7 ngày (`bossNightEvery`).
+- [x] 3 boss mới (11 boss): Crimson Matriarch (máu, rừng rậm ban đêm: giáo máu, dây hút máu đứt ở 10 khối, vũng máu, dơi, lướt ra sau, Blood Frenzy hồi máu theo đòn), Gale Sovereign (gió, Y 90+: lốc xoáy di chuyển, gió hình nón, mưa lông vũ, kéo rồi đập, bổ nhào, bão chỉ chừa vùng lặng xoay, chặn 25% đạn), Fallen Seraph (thánh, trời trống ban ngày: lưới cột sáng, tia quét 120°, khiên thánh ×0,2 sát thương tới khi bị phá posture, vòng thánh hoá, kiếm bay, Final Judgement với 3 chỗ trú). Model, texture, sigil + công thức, GuideBook.
+- [x] Selftest: `EliteSelfTest` (tỉ lệ, từng affix, NBT cũ, champion, quái phe, bandit, trại cấp 3), `BossSelfTest` (3 boss chạy đủ 8 chiêu vào người chơi giả, đổi phase, khiên, rơi Mythic Core, boss lang thang, lịch Boss Night). Tổng 574 check, 3 lượt cuối đạt 574/574. Hiệu năng: đêm 3–4,4 ms / tick, Blood Moon 5–11 ms (0.15.1: 5,5 ms), không tick nào quá 50 ms trừ một lần 50,2 ms.
+- [x] Lỗi tìm ra khi test: đòn cận chiến trễ của mob lên người chơi (`CombatActive`) bỏ qua hiệu ứng khi trúng, nên zombie biome (Frost, Husk, Bog, Cinder) và Vampiric/Frozen chưa từng tác dụng lên người chơi thật; bandit hồi sinh kẹt đầu trong tường lều rồi chết ngạt; tên lạc của cung thủ khiến brute quay sang giết đồng bọn (giờ bandit không làm hại nhau); boss lang thang chỉ thử một người chơi (người đó ở biển thì mất lượt), giờ thử lần lượt từng người.
+- [ ] Chơi thử: dáng và texture 3 boss, độ khó, độ dày elite trong một đêm thật, cảm giác Blinking / Summoner.
+
 ## Gỡ mod quái ngoài
 Server còn 24 mod quái/liên quan. Có thể gỡ sớm vì trùng chức năng elite affix của mod: Champions, Rough Mobs 2
 (Rough Mobs 2 còn gây lag worldgen ở Nether). Progressive Bosses xem lại khi có boss phe. Mỗi lần gỡ: thử trên world test trước.

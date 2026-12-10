@@ -16,6 +16,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class ModelLSBoss
 extends ModelBiped {
     private final String boss;
+    /** The Fallen Seraph's wings (flap slowly). */
+    private ModelRenderer wingL, wingR;
 
     public ModelLSBoss(String boss) {
         super(0.0f, 0.0f, 128, 64);
@@ -606,6 +608,38 @@ extends ModelBiped {
             r13.rotateAngleZ = 0.4363f;
             r12.addChild(r13);
         }
+        if ("crimson_matriarch".equals(boss)) {
+            this.part(this.bipedHead, 64, 0, -4.5f, -8.9f, -4.5f, 9, 1, 9, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            for (float x : new float[]{-3.8f, -1.3f, 1.3f, 3.8f}) {
+                this.part(this.bipedHead, 100, 0, x - 0.5f, -11.6f + (Math.abs(x) < 2f ? -1.2f : 0f), -4.5f, 1, Math.abs(x) < 2f ? 4 : 3, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            }
+            this.part(this.bipedBody, 64, 10, -5.0f, -4.5f, 1.2f, 10, 5, 2, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedBody, 64, 18, -4.5f, 0.0f, 2.2f, 9, 20, 1, 0f, 0f, 0f, 0.12f, 0f, 0f, false);
+            this.part(this.bipedBody, 88, 18, -4.6f, 0.0f, -2.6f, 9, 10, 5, 0f, 11.5f, 0f, -0.06f, 0f, 0f, false);
+            this.part(this.bipedRightArm, 64, 40, -3.5f, -2.6f, -2.5f, 4, 2, 5, 0f, 0f, 0f, 0f, 0f, 0.2f, false);
+            this.part(this.bipedLeftArm, 64, 40, -0.5f, -2.6f, -2.5f, 4, 2, 5, 0f, 0f, 0f, 0f, 0f, -0.2f, true);
+        }
+        if ("gale_sovereign".equals(boss)) {
+            this.part(this.bipedHead, 70, 0, -4.5f, -6.0f, -4.7f, 9, 2, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            for (int i = -1; i <= 1; ++i) {
+                this.part(this.bipedHead, 64, 0, -0.5f, -7.0f, -0.5f, 1, 7, 1, i * 2.6f, -7.5f, -1.0f, -0.25f, 0f, i * 0.35f, false);
+            }
+            this.part(this.bipedBody, 64, 10, -5.0f, 0.0f, -3.0f, 10, 12, 6, 0f, 11.0f, 0f, 0.04f, 0f, 0f, false);
+            this.part(this.bipedRightArm, 96, 10, -2.0f, -3.0f, 1.0f, 1, 8, 6, 0f, 0f, 0f, 0.35f, -0.25f, 0.2f, false);
+            this.part(this.bipedLeftArm, 96, 10, 1.0f, -3.0f, 1.0f, 1, 8, 6, 0f, 0f, 0f, 0.35f, 0.25f, -0.2f, true);
+        }
+        if ("fallen_seraph".equals(boss)) {
+            this.part(this.bipedHead, 64, 0, -3.0f, -12.0f, -3.0f, 6, 1, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedHead, 64, 0, -3.0f, -12.0f, 2.0f, 6, 1, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedHead, 80, 0, -3.0f, -12.0f, -2.0f, 1, 1, 4, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedHead, 80, 0, 2.0f, -12.0f, -2.0f, 1, 1, 4, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedHead, 64, 6, -4.5f, -8.9f, -4.5f, 9, 2, 9, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.wingL = this.part(this.bipedBody, 64, 20, 0.0f, -4.0f, 0.0f, 1, 15, 10, 2.0f, 1.5f, 2.0f, 0.15f, 0.55f, -0.25f, false);
+            this.wingR = this.part(this.bipedBody, 64, 20, -1.0f, -4.0f, 0.0f, 1, 15, 10, -2.0f, 1.5f, 2.0f, 0.15f, -0.55f, 0.25f, true);
+            this.part(this.bipedBody, 90, 20, -4.0f, 0.0f, -2.6f, 8, 12, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedRightArm, 64, 46, -3.5f, -2.8f, -2.5f, 5, 3, 5, 0f, 0f, 0f, 0f, 0f, 0.15f, false);
+            this.part(this.bipedLeftArm, 64, 46, -1.5f, -2.8f, -2.5f, 5, 3, 5, 0f, 0f, 0f, 0f, 0f, -0.15f, true);
+        }
         if ("zombie_warlord".equals(boss)) {
             r1 = new ModelRenderer(this, 64, 0);
             r1.setRotationPoint(0.0f, 0.0f, 0.0f);
@@ -684,6 +718,20 @@ extends ModelBiped {
             r12.rotateAngleZ = 0.0f;
             this.bipedBody.addChild(r12);
         }
+    }
+
+    /** One extra box on a body part: texture (u, v), box, pivot, rotation. */
+    private ModelRenderer part(ModelRenderer parent, int u, int v, float x, float y, float z, int w, int h, int d,
+                               float px, float py, float pz, float rx, float ry, float rz, boolean mirror) {
+        ModelRenderer r = new ModelRenderer(this, u, v);
+        r.mirror = mirror;
+        r.setRotationPoint(px, py, pz);
+        r.addBox(x, y, z, w, h, d, 0.0f);
+        r.rotateAngleX = rx;
+        r.rotateAngleY = ry;
+        r.rotateAngleZ = rz;
+        parent.addChild(r);
+        return r;
     }
 
     private static float clamp01(float v) {
@@ -779,12 +827,39 @@ extends ModelBiped {
             this.bipedRightArm.rotateAngleZ = 0.14f;
             this.bipedLeftArm.rotateAngleX = 0.14f - walk * 0.35f;
             this.bipedLeftArm.rotateAngleZ = -0.18f - breathe * 0.03f;
+        } else if ("crimson_matriarch".equals(this.boss)) {
+            this.bipedBody.rotateAngleX = 0.03f + breathe * 0.02f;
+            this.bipedRightArm.rotateAngleX = -0.35f + walk * 0.3f + breathe * 0.04f;
+            this.bipedRightArm.rotateAngleZ = 0.22f;
+            this.bipedLeftArm.rotateAngleX = -0.35f - walk * 0.3f - breathe * 0.04f;
+            this.bipedLeftArm.rotateAngleZ = -0.22f;
+        } else if ("gale_sovereign".equals(this.boss)) {
+            skyCaster = true;
+            this.bipedBody.rotateAngleX = 0.05f + breathe * 0.03f;
+            this.bipedRightArm.rotateAngleX = -0.4f + breathe * 0.1f;
+            this.bipedRightArm.rotateAngleZ = 0.55f + sway * 0.08f;
+            this.bipedLeftArm.rotateAngleX = -0.4f - breathe * 0.1f;
+            this.bipedLeftArm.rotateAngleZ = -0.55f - sway * 0.08f;
+            this.bipedRightLeg.rotateAngleX = 0.2f + breathe * 0.06f;
+            this.bipedLeftLeg.rotateAngleX = 0.12f - breathe * 0.06f;
+        } else if ("fallen_seraph".equals(this.boss)) {
+            skyCaster = true;
+            this.bipedBody.rotateAngleX = 0.02f;
+            this.bipedRightArm.rotateAngleX = -0.6f + walk * 0.3f + breathe * 0.04f;
+            this.bipedRightArm.rotateAngleZ = 0.12f;
+            this.bipedLeftArm.rotateAngleX = -0.2f - walk * 0.3f;
+            this.bipedLeftArm.rotateAngleZ = -0.12f;
         } else if ("zombie_warlord".equals(this.boss)) {
             this.bipedBody.rotateAngleX = 0.15f;
             this.bipedRightArm.rotateAngleX = -0.95f + walk * 0.4f + breathe * 0.04f;
             this.bipedRightArm.rotateAngleZ = 0.14f;
             this.bipedLeftArm.rotateAngleX = -0.55f - walk * 0.4f;
             this.bipedLeftArm.rotateAngleZ = -0.16f;
+        }
+        if (this.wingL != null) {
+            float flap = MathHelper.sin(ageInTicks * 0.09f) * 0.12f;
+            this.wingL.rotateAngleY = 0.55f + flap;
+            this.wingR.rotateAngleY = -0.55f - flap;
         }
         int state = 0;
         int start = 0;

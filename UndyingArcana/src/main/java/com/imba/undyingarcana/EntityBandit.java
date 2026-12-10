@@ -2,7 +2,10 @@ package com.imba.undyingarcana;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.EntityAIAttackMelee;
@@ -36,11 +39,12 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
 
 /** Bandits live in camps, raid clan bases at night and drop the "bandit" loot table. */
-public class EntityBandit extends EntityMob {
+public class EntityBandit extends EntityMob implements Affixes.Holder {
     public static final int THUG = 0, ARCHER = 1, BRUTE = 2, CHIEF = 3;
     public static final String[] NAMES = {"Bandit", "Bandit Archer", "Bandit Brute", "Bandit Chief"};
     private static final DataParameter<Byte> TYPE = EntityDataManager.createKey(EntityBandit.class, DataSerializers.BYTE);
     private static final DataParameter<Boolean> AIMING = EntityDataManager.createKey(EntityBandit.class, DataSerializers.BOOLEAN);
+    private static final DataParameter<Integer> AFFIX = EntityDataManager.createKey(EntityBandit.class, DataSerializers.VARINT);
 
     /** Camp index in BanditCamps, or -1. */
     public int camp = -1;
@@ -63,6 +67,58 @@ public class EntityBandit extends EntityMob {
         super.entityInit();
         this.dataManager.register(TYPE, (byte) 0);
         this.dataManager.register(AIMING, false);
+        this.dataManager.register(AFFIX, 0);
+    }
+
+    @Override
+    public int affixes() {
+        return this.dataManager.get(AFFIX);
+    }
+
+    @Override
+    public void setAffixes(int mask) {
+        this.dataManager.set(AFFIX, mask);
+    }
+
+    @Override
+    public EntityLiving minion() {
+        EntityBandit b = new EntityBandit(this.world);
+        b.setLocationAndAngles(this.posX, this.posY, this.posZ, 0.0f, 0.0f);
+        b.setup(this.rand.nextInt(3) == 0 ? ARCHER : THUG);
+        return b;
+    }
+
+    /** Makes this bandit an elite with the given affixes (a chief's health is already high: half the bonus). */
+    public EntityBandit elite(int mask) {
+        if (mask != 0) {
+            Affixes.apply(this, mask, this.type() == CHIEF ? 1.0 : 2.0, this.getCustomNameTag());
+            this.experienceValue = Affixes.xp(mask, this.experienceValue);
+            if (Affixes.isChampion(this)) {
+                this.enablePersistence();
+            }
+        }
+        return this;
+    }
+
+    @Override
+    public boolean attackEntityAsMob(Entity t) {
+        boolean hit = super.attackEntityAsMob(t);
+        if (hit && t instanceof EntityLivingBase) {
+            Affixes.onAttack(this, (EntityLivingBase) t);
+        }
+        return hit;
+    }
+
+    @Override
+    public void addTrackingPlayer(EntityPlayerMP p) {
+        super.addTrackingPlayer(p);
+        Affixes.track(this, p, true);
+    }
+
+    @Override
+    public void removeTrackingPlayer(EntityPlayerMP p) {
+        super.removeTrackingPlayer(p);
+        Affixes.track(this, p, false);
     }
 
     public int type() {
@@ -153,6 +209,9 @@ public class EntityBandit extends EntityMob {
     @Override
     public void onLivingUpdate() {
         super.onLivingUpdate();
+        if (!this.world.isRemote) {
+            Affixes.tick(this);
+        }
         if (this.world.isRemote || this.ticksExisted % 20 != 0) {
             return;
         }
@@ -171,14 +230,41 @@ public class EntityBandit extends EntityMob {
 
     @Override
     protected void dropFewItems(boolean wasRecentlyHit, int looting) {
-        if (wasRecentlyHit) {
+        if (wasRecentlyHit && !this.getTags().contains("ua_minion")) {
             Loot.roll(this.type() == CHIEF ? "bandit_chief" : "bandit", this, looting);
+            if (Affixes.isElite(this)) {
+                Loot.roll("bandit", this, looting);
+            }
+            if (Affixes.isChampion(this)) {
+                Loot.roll("bandit_chief", this, looting);
+                this.entityDropItem(new ItemStack(ModItems.RELIC_SHARD), 0.5f);
+            }
         }
+    }
+
+    @Override
+    public boolean attackEntityFrom(DamageSource src, float amount) {
+        // camp bandits wander through their own fire pit: it must not burn the gang down
+        if (this.camp >= 0 && (src == DamageSource.IN_FIRE || src == DamageSource.ON_FIRE)) {
+            this.extinguish();
+            return false;
+        }
+        // no friendly fire: an archer's stray arrow used to turn a brute on its own gang
+        if (src.getTrueSource() instanceof EntityBandit && src.getTrueSource() != this) {
+            return false;
+        }
+        amount = Affixes.onHurt(this, src, amount);
+        return super.attackEntityFrom(src, amount);
     }
 
     @Override
     public void onDeath(DamageSource cause) {
         super.onDeath(cause);
+        Affixes.onDeath(this, cause);
+        if (!this.world.isRemote && this.camp >= 0) {
+            BanditCamps.lastCampDeath = "type " + this.type() + " died of " + cause.getDamageType()
+                    + (cause.getTrueSource() == null ? "" : " by " + cause.getTrueSource().getName()) + " at " + this.getPosition();
+        }
         if (!this.world.isRemote && this.type() == CHIEF && this.camp >= 0) {
             BanditCamps.chiefDied(this.world, this.camp, cause.getTrueSource());
         }
@@ -189,6 +275,7 @@ public class EntityBandit extends EntityMob {
         super.writeEntityToNBT(n);
         n.setByte("UAType", (byte) this.type());
         n.setInteger("UACamp", this.camp);
+        n.setInteger("UAAffix", this.affixes());
         n.setString("UARaid", this.raid);
         if (this.raidPos != null) {
             n.setLong("UARaidPos", this.raidPos.toLong());
@@ -200,6 +287,7 @@ public class EntityBandit extends EntityMob {
         super.readEntityFromNBT(n);
         this.dataManager.set(TYPE, n.getByte("UAType"));
         this.camp = n.hasKey("UACamp") ? n.getInteger("UACamp") : -1;
+        this.dataManager.set(AFFIX, n.getInteger("UAAffix"));
         this.raid = n.getString("UARaid");
         this.raidPos = n.hasKey("UARaidPos") ? BlockPos.fromLong(n.getLong("UARaidPos")) : null;
     }

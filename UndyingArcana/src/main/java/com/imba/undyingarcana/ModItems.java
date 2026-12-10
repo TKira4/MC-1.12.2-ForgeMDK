@@ -261,6 +261,9 @@ public final class ModItems {
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityFaction.class).id(new ResourceLocation("undyingarcana", "faction_mob"), 17).name("undyingarcana.faction_mob").tracker(80, 3, true).egg(0x3A2050, 0x9A60C0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityWraith.class).id(new ResourceLocation("undyingarcana", "wraith"), 18).name("undyingarcana.wraith").tracker(80, 3, true).egg(0x202838, 0x8090B0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityMirrorLich.class).id(new ResourceLocation("undyingarcana", "mirror_lich"), 19).name("undyingarcana.mirror_lich").tracker(80, 3, true).egg(0x3A2458, 0xD8C8F0).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityCrimsonMatriarch.class).id(new ResourceLocation("undyingarcana", "crimson_matriarch"), 20).name("undyingarcana.crimson_matriarch").tracker(80, 3, true).egg(0x3A0A12, 0xC01830).spawn(EnumCreatureType.MONSTER, 1, 1, 1, Biomes.ROOFED_FOREST, Biomes.MUTATED_ROOFED_FOREST).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityGaleSovereign.class).id(new ResourceLocation("undyingarcana", "gale_sovereign"), 21).name("undyingarcana.gale_sovereign").tracker(80, 3, true).egg(0xD8E4E8, 0x6FB8A8).spawn(EnumCreatureType.MONSTER, 1, 1, 1, Biomes.EXTREME_HILLS, Biomes.EXTREME_HILLS_WITH_TREES, Biomes.MUTATED_EXTREME_HILLS, Biomes.EXTREME_HILLS_EDGE).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityFallenSeraph.class).id(new ResourceLocation("undyingarcana", "fallen_seraph"), 22).name("undyingarcana.fallen_seraph").tracker(80, 3, true).egg(0xF0E6C0, 0xE0B030).spawn(EnumCreatureType.MONSTER, 1, 1, 1, Biomes.PLAINS, Biomes.MUTATED_PLAINS, Biomes.DESERT).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityMercenary.class).id(new ResourceLocation("undyingarcana", "mercenary"), 16).name("undyingarcana.mercenary").tracker(80, 3, true).egg(0x6B4A2A, 0xC0C0C0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityArcanist.class).id(new ResourceLocation("undyingarcana", "arcanist"), 13).name("undyingarcana.arcanist").tracker(80, 3, true).egg(4071016, 13469695).spawn(EnumCreatureType.MONSTER, 6, 1, 1, EntityArcanist.spawnBiomes()).build());
     }
@@ -319,7 +322,7 @@ public final class ModItems {
         MYTHIC_MATS = new ArrayList<ItemArmor.ArmorMaterial>();
         BLUEPRINTS = new ArrayList<Item>();
         TOMES = new ArrayList<Item>();
-        BOSSES = new String[]{"infernal_brute", "frost_lich", "void_stalker", "plague_mother", "bone_colossus", "thunder_warden", "mirror_lich", "undying_king"};
+        BOSSES = new String[]{"infernal_brute", "frost_lich", "void_stalker", "plague_mother", "bone_colossus", "thunder_warden", "mirror_lich", "crimson_matriarch", "gale_sovereign", "fallen_seraph", "undying_king"};
     }
 }
 

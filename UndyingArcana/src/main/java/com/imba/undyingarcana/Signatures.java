@@ -406,7 +406,7 @@ public final class Signatures {
         EntityPlayer p = (EntityPlayer)src;
         float chance = Math.min(0.5f, 0.005f * (float)Stats.stats(p)[6]) + 0.15f * Signatures.sig(p, 22);
         EntityLivingBase dead = e.getEntityLiving();
-        boolean bl = elite = dead instanceof EntityUAZombie && ((EntityUAZombie)dead).isElite() || dead instanceof EntityLSBoss && !((EntityLSBoss)dead).isLesser() || dead instanceof EntityArcanist && ((EntityArcanist)dead).adept();
+        boolean bl = elite = Affixes.isElite(dead) || dead instanceof EntityLSBoss && !((EntityLSBoss)dead).isLesser() || dead instanceof EntityArcanist && ((EntityArcanist)dead).adept();
         if (elite && Signatures.sig(p, 7) > 0.0f) {
             chance = 1.0f;
         }

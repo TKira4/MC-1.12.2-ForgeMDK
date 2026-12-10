@@ -373,7 +373,11 @@ public final class CombatActive {
         }
     }
 
-    private static void applyMobMeleeExtras(EntityLivingBase att, EntityPlayerMP target, float dmg) {
+    /** On-hit effects of a mob's delayed melee strike on a player (the mob's own attackEntityAsMob does not run for it). */
+    static void applyMobMeleeExtras(EntityLivingBase att, EntityPlayerMP target, float dmg) {
+        if (att instanceof net.minecraft.entity.EntityLiving) {
+            Affixes.onAttack((net.minecraft.entity.EntityLiving) att, target);
+        }
         if (att instanceof EntityInfernalBrute) {
             target.setFire(4);
         } else if (att instanceof EntityVoidStalker) {
@@ -382,10 +386,7 @@ public final class CombatActive {
             target.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 1));
         } else if (att instanceof EntityUAZombie) {
             EntityUAZombie z = (EntityUAZombie)att;
-            if (z.has(4)) {
-                z.heal(dmg * 0.4f);
-                Fx.at(z.world, 18, 9, z.posX, z.posY + (double)z.height * 0.6, z.posZ, 0.6);
-            }
+            BiomeZombies.onHit(z, target);
             if (z.type() == ZType.BRUTE) {
                 Vec3d v = new Vec3d(target.posX - z.posX, 0.0, target.posZ - z.posZ).normalize();
                 SkillShapes.launch(target, target.motionX + v.x * 1.3, 0.45, target.motionZ + v.z * 1.3);

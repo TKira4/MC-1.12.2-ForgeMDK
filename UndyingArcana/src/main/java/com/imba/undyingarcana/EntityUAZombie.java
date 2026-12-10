@@ -39,6 +39,7 @@ import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.MobEffects;
 import net.minecraft.init.SoundEvents;
@@ -60,9 +61,9 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 public class EntityUAZombie
-extends EntityMob {
+extends EntityMob implements Affixes.Holder {
     private static final DataParameter<Byte> TYPE = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
-    private static final DataParameter<Byte> AFFIX = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
+    private static final DataParameter<Integer> AFFIX = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Integer> ANIM_START = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_DUR = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
@@ -73,7 +74,7 @@ extends EntityMob {
     public static final int SPLITTER = 8;
     public static final int BOMBER = 16;
     public static final int WARDED = 32;
-    public static final String[] AFFIX_NAMES = new String[]{"Shielded", "Swift", "Vampiric", "Splitter", "Bomber", "Warded"};
+    public static final String[] AFFIX_NAMES = Affixes.NAMES;
     public boolean night;
     public boolean bloodMoon;
     public UUID owner;
@@ -86,7 +87,6 @@ extends EntityMob {
     long resistFxAt = -1000L;
     private long nextSkill;
     private long fuseEnd = -1L;
-    private boolean shieldRefilled;
     private double lastX;
     private double lastZ;
     int stuck;
@@ -102,7 +102,7 @@ extends EntityMob {
     protected void entityInit() {
         super.entityInit();
         this.dataManager.register(TYPE, (byte)0);
-        this.dataManager.register(AFFIX, (byte)0);
+        this.dataManager.register(AFFIX, 0);
         this.dataManager.register(ANIM_STATE, (byte)0);
         this.dataManager.register(ANIM_START, 0);
         this.dataManager.register(ANIM_DUR, (byte)10);
@@ -144,7 +144,25 @@ extends EntityMob {
     }
 
     public int affixes() {
-        return ((Byte)this.dataManager.get(AFFIX)).byteValue();
+        return (Integer)this.dataManager.get(AFFIX);
+    }
+
+    @Override
+    public void setAffixes(int mask) {
+        this.dataManager.set(AFFIX, mask);
+    }
+
+    @Override
+    public EntityLiving minion() {
+        EntityUAZombie z = new EntityUAZombie(this.world);
+        z.setLocationAndAngles(this.posX, this.posY, this.posZ, 0.0f, 0.0f);
+        z.setVariant(this.variant());
+        z.setup(ZType.RUNNER, 0, this.night, this.bloodMoon);
+        return z;
+    }
+
+    public boolean isChampion() {
+        return (this.affixes() & Affixes.CHAMPION) != 0;
     }
 
     public boolean has(int affix) {
@@ -168,7 +186,7 @@ extends EntityMob {
 
     public EntityUAZombie setup(ZType t, int affixes, boolean night, boolean bloodMoon) {
         this.dataManager.set(TYPE, (byte)t.ordinal());
-        this.dataManager.set(AFFIX, (byte)affixes);
+        this.dataManager.set(AFFIX, affixes);
         this.setSize(t.width, t.height);
         this.night = night;
         this.bloodMoon = bloodMoon;
@@ -188,29 +206,18 @@ extends EntityMob {
         this.scaled = true;
         ZType t = this.type();
         this.week = (int)EntityUAZombie.week(this.world);
-        double hp = t.health * (1.0 + Balance.get().weeklyHealth * (double)this.week) * (this.isElite() ? 2.0 : 1.0);
+        double hp = t.health * (1.0 + Balance.get().weeklyHealth * (double)this.week);
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(hp);
-        this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(t.damage * (1.0 + Balance.get().weeklyDamage * (double)this.week) * (this.isElite() ? 1.3 : 1.0));
-        this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(t.speed * (this.has(2) ? 1.4 : 1.0));
+        this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(t.damage * (1.0 + Balance.get().weeklyDamage * (double)this.week));
+        this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(t.speed);
         this.getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(Math.min(30.0, t.armor + Math.min(6.0, 0.5 * (double)this.week)));
         this.getEntityAttribute(SharedMonsterAttributes.ARMOR_TOUGHNESS).setBaseValue(t.toughness);
         this.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).setBaseValue(t.kbResist);
         this.getEntityAttribute(SharedMonsterAttributes.FOLLOW_RANGE).setBaseValue(this.bloodMoon ? 48.0 : 35.0);
         this.setHealth(this.getMaxHealth());
-        if (this.has(1)) {
-            this.setAbsorptionAmount((float)hp * 0.4f);
-        }
-        this.experienceValue = t.xp * (this.isElite() ? 3 : 1);
+        this.experienceValue = Affixes.xp(this.affixes(), t.xp);
         if (this.isElite()) {
-            StringBuilder sb = new StringBuilder("\u00a76");
-            for (int i = 0; i < AFFIX_NAMES.length; ++i) {
-                if ((this.affixes() & 1 << i) == 0) continue;
-                sb.append(AFFIX_NAMES[i]).append(' ');
-            }
-            if (this.variant() != 0) {
-                sb.append(BiomeZombies.NAMES[this.variant()]).append(' ');
-            }
-            this.setCustomNameTag(sb.append(t.display()).toString());
+            Affixes.apply(this, this.affixes(), 2.0, (this.variant() != 0 ? BiomeZombies.NAMES[this.variant()] + " " : "") + t.display());
         }
     }
 
@@ -274,6 +281,9 @@ extends EntityMob {
             }
         }
         super.onLivingUpdate();
+        if (!this.world.isRemote) {
+            Affixes.tick(this);
+        }
     }
 
     private void directorRules() {
@@ -310,11 +320,6 @@ extends EntityMob {
         super.updateAITasks();
         this.scale();
         long now = this.world.getTotalWorldTime();
-        if (this.has(1) && !this.shieldRefilled && this.getHealth() < this.getMaxHealth() * 0.5f) {
-            this.shieldRefilled = true;
-            this.setAbsorptionAmount(this.getMaxHealth() * 0.3f);
-            Fx.at(this.world, 34, 12, this.posX, this.posY + (double)this.height * 0.5, this.posZ, (double)this.width * 1.6);
-        }
         if ((target = this.getAttackTarget()) == null || !target.isEntityAlive()) {
             this.fuseEnd = -1L;
             return;
@@ -455,10 +460,7 @@ extends EntityMob {
             return hit;
         }
         BiomeZombies.onHit(this, (EntityLivingBase)target);
-        if (this.has(4)) {
-            this.heal((float)this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * 0.4f);
-            Fx.at(this.world, 18, 9, this.posX, this.posY + (double)this.height * 0.6, this.posZ, 0.6);
-        }
+        Affixes.onAttack(this, (EntityLivingBase)target);
         if (this.type() == ZType.BRUTE) {
             Vec3d v = new Vec3d(target.posX - this.posX, 0.0, target.posZ - this.posZ).normalize();
             if (target instanceof EntityPlayerMP) {
@@ -477,6 +479,7 @@ extends EntityMob {
         if (this.variant() == BiomeZombies.FROST && source.isFireDamage()) {
             amount *= 1.5f;
         }
+        amount = Affixes.onHurt(this, source, amount);
         return super.attackEntityFrom(source, amount);
     }
 
@@ -488,18 +491,19 @@ extends EntityMob {
         if (this.type() == ZType.BLOATER && this.fuseEnd < 0L) {
             this.burst(false);
         }
-        if (this.has(16)) {
-            this.world.newExplosion(this, this.posX, this.posY + 0.5, this.posZ, 2.5f, false, false);
-        }
-        if (this.has(8)) {
-            for (int i = 0; i < 2; ++i) {
-                EntityUAZombie z = new EntityUAZombie(this.world);
-                z.setLocationAndAngles(this.posX + this.rand.nextGaussian() * 0.5, this.posY, this.posZ + this.rand.nextGaussian() * 0.5, this.rand.nextFloat() * 360.0f, 0.0f);
-                z.setup(ZType.RUNNER, 0, this.night, this.bloodMoon);
-                z.setAttackTarget(this.getAttackTarget());
-                this.world.spawnEntity(z);
-            }
-        }
+        Affixes.onDeath(this, cause);
+    }
+
+    @Override
+    public void addTrackingPlayer(EntityPlayerMP p) {
+        super.addTrackingPlayer(p);
+        Affixes.track(this, p, true);
+    }
+
+    @Override
+    public void removeTrackingPlayer(EntityPlayerMP p) {
+        super.removeTrackingPlayer(p);
+        Affixes.track(this, p, false);
     }
 
     protected void dropLoot(boolean wasRecentlyHit, int looting, DamageSource source) {
@@ -615,12 +619,11 @@ extends EntityMob {
     public void writeEntityToNBT(NBTTagCompound tag) {
         super.writeEntityToNBT(tag);
         tag.setString("UAType", this.type().id());
-        tag.setByte("UAAffix", (byte)this.affixes());
+        tag.setInteger("UAAffix", this.affixes());
         tag.setByte("UAVariant", (byte)this.variant());
         tag.setBoolean("UANight", this.night);
         tag.setBoolean("UABloodMoon", this.bloodMoon);
         tag.setBoolean("UAScaled", this.scaled);
-        tag.setBoolean("UAShieldRef", this.shieldRefilled);
         tag.setInteger("UAXp", this.experienceValue);
         tag.setInteger("UAWeek", this.week);
         if (this.owner != null) {
@@ -632,16 +635,18 @@ extends EntityMob {
         super.readEntityFromNBT(tag);
         ZType t = ZType.byId(tag.getString("UAType"));
         this.dataManager.set(TYPE, (byte)(t == null ? 0 : t.ordinal()));
-        this.dataManager.set(AFFIX, tag.getByte("UAAffix"));
+        this.dataManager.set(AFFIX, tag.getInteger("UAAffix"));
         this.dataManager.set(VARIANT, tag.getByte("UAVariant"));
         this.night = tag.getBoolean("UANight");
         this.bloodMoon = tag.getBoolean("UABloodMoon");
         this.scaled = tag.getBoolean("UAScaled") || tag.hasKey("UAType") && !tag.hasKey("UAScaled");
-        this.shieldRefilled = tag.getBoolean("UAShieldRef");
+        if (tag.getBoolean("UAShieldRef")) {
+            this.getEntityData().setBoolean("uaShieldRef", true);
+        }
         this.week = tag.getInteger("UAWeek");
         this.owner = tag.hasUniqueId("UAOwner") ? tag.getUniqueId("UAOwner") : null;
         ZType tt = this.type();
-        this.experienceValue = tag.hasKey("UAXp") ? tag.getInteger("UAXp") : tt.xp * (this.isElite() ? 3 : 1);
+        this.experienceValue = tag.hasKey("UAXp") ? tag.getInteger("UAXp") : Affixes.xp(this.affixes(), tt.xp);
         this.setSize(tt.width, tt.height);
     }
 

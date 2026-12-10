@@ -100,8 +100,15 @@ public final class Coins {
         } else if (dead instanceof IMob) {
             n = Coins.mobCoins(dead, r);
         }
+        // elite faction mobs and bandits pay like elite zombies; champions pay a small boss's purse
+        if (Affixes.isElite(dead) && !(dead instanceof EntityUAZombie)) {
+            n += 5 + r.nextInt(4);
+        }
+        if (Affixes.isChampion(dead)) {
+            n += 20 + r.nextInt(11);
+        }
         float fortune = Gear.fortune(killer);
-        int gems = boss ? (king ? 4 : 2 + r.nextInt(2)) : (dead instanceof EntityUAZombie && ((EntityUAZombie)dead).isElite() && r.nextFloat() < 0.12f * fortune || adept && r.nextFloat() < 0.1f * fortune ? 1 : 0);
+        int gems = boss ? (king ? 4 : 2 + r.nextInt(2)) : (Affixes.isChampion(dead) ? 1 : (Affixes.isElite(dead) && r.nextFloat() < 0.12f * fortune || adept && r.nextFloat() < 0.1f * fortune ? 1 : 0));
         for (int i = 0; i < gems; ++i) {
             e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Coins.randomGem(r)));
         }

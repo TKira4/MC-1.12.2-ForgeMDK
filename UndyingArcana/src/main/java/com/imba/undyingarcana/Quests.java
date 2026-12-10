@@ -407,6 +407,9 @@ public final class Quests {
     }
 
     private static boolean matches(String target, EntityLivingBase e) {
+        if ("elite".equals(target) && !(e instanceof EntityUAZombie) && Affixes.isElite(e)) {
+            return true;
+        }
         if (e instanceof EntityUAZombie) {
             EntityUAZombie z = (EntityUAZombie)e;
             if (z.owner != null) {

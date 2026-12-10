@@ -278,7 +278,7 @@ public final class WeaponLevel {
         int x = 10;
         if (dead instanceof EntityLSBoss && !((EntityLSBoss) dead).isLesser() || dead instanceof EntityUndyingKing || dead instanceof EntityFaction && ((EntityFaction) dead).isBoss()) {
             x = 250;
-        } else if (dead instanceof EntityUAZombie && ((EntityUAZombie) dead).isElite() || dead instanceof EntityLSBoss || dead instanceof EntityZombieWarlord) {
+        } else if (Affixes.isElite(dead) || dead instanceof EntityLSBoss || dead instanceof EntityZombieWarlord) {
             x = 50;
         }
         addXp(p, s, x);

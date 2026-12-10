@@ -355,8 +355,10 @@ public final class FactionLairs implements IWorldGenerator {
     static List<EntityFaction> guards(World w, Lair l, int idx) {
         List<EntityFaction> out = new ArrayList<>();
         List<Integer> have = new ArrayList<>();
+        boolean elite = false;
         for (EntityFaction f : w.getEntitiesWithinAABB(EntityFaction.class, new net.minecraft.util.math.AxisAlignedBB(l.pos()).grow(32.0), f -> f.isEntityAlive() && f.lair == idx && !f.isBoss())) {
             have.add(f.kind());
+            elite |= Affixes.isElite(f);
         }
         int[] g = GUARDS[l.type];
         for (int i = 0; i < g.length; ++i) {
@@ -371,6 +373,11 @@ public final class FactionLairs implements IWorldGenerator {
                 p = p.up();
             }
             EntityFaction f = EntityFaction.create(w, g[i], false, gx, p.getY(), gz);
+            if (!elite) {
+                // every lair keeps one elite guard
+                elite = true;
+                f.elite(Affixes.pick(w.rand, 1 + (int) Math.min(2L, EntityUAZombie.week(w) / 3L)));
+            }
             f.lair = idx;
             f.enablePersistence();
             f.setHomePosAndDistance(l.pos(), 12);

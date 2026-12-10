@@ -34,6 +34,14 @@ public class RenderBandit<T extends EntityLiving> extends RenderBiped<T> {
     }
 
     @Override
+    protected void preRenderCallback(T e, float pt) {
+        if (e instanceof EntityBandit) {
+            float s = Affixes.renderScale(((EntityBandit) e).affixes());
+            net.minecraft.client.renderer.GlStateManager.scale(s, s, s);
+        }
+    }
+
+    @Override
     protected ResourceLocation getEntityTexture(T e) {
         if (e instanceof EntityMercenary) {
             return MERC;

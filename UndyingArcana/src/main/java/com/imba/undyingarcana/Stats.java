@@ -457,7 +457,7 @@ public final class Stats {
             if (z.owner != null) {
                 return;
             }
-            xp = z.type().xp * 2 * (z.isElite() ? 3 : 1);
+            xp = Affixes.xp(z.affixes(), z.type().xp * 2);
         } else if (dead instanceof EntityLSBoss) {
             xp = 400;
         } else if (dead instanceof IMob) {

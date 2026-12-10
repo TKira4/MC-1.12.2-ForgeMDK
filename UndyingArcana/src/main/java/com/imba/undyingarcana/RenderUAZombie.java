@@ -40,7 +40,7 @@ extends RenderLiving<EntityUAZombie> {
 
     @Override
     protected void preRenderCallback(EntityUAZombie e, float partialTicks) {
-        float s = e.type().scale;
+        float s = e.type().scale * Affixes.renderScale(e.affixes());
         GlStateManager.scale((float)s, (float)s, (float)s);
         int tint = BiomeZombies.TINT[e.variant()];
         if (tint != 0xFFFFFF) {

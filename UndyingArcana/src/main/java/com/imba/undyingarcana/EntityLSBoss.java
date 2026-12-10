@@ -356,6 +356,8 @@ extends EntityMob {
             case "undying_king": return Fx.NECRO;
             case "void_stalker": return Fx.SHADOW;
             case "bone_colossus": return Fx.EARTH;
+            case "gale_sovereign": return Fx.WIND;
+            case "fallen_seraph": return Fx.HOLY;
             default: return Fx.BLOOD;
         }
     }

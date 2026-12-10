@@ -784,6 +784,12 @@ public final class SpellDomains {
     }
 
     static int bossElement(EntityLSBoss b) {
+        if (b instanceof EntityGaleSovereign) {
+            return 3;
+        }
+        if (b instanceof EntityFallenSeraph) {
+            return 6;
+        }
         if (b instanceof EntityFrostLich) {
             return 1;
         }

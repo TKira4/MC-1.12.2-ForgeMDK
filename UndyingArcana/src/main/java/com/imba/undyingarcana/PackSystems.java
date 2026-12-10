@@ -763,6 +763,9 @@ public final class PackSystems {
             SIGIL_TIP.put("bone_colossus", "Use in a Desert/Mesa to summon the Bone Colossus");
             SIGIL_TIP.put("thunder_warden", "Use in Mountains/Hills to summon the Thunder Warden");
             SIGIL_TIP.put("mirror_lich", "Use at night once one of your spells has been cast 20 times: the Mirror Lich copies your favourite spell");
+            SIGIL_TIP.put("crimson_matriarch", "Use at night in a forest to summon the Crimson Matriarch");
+            SIGIL_TIP.put("gale_sovereign", "Use up high (Y 90+) to summon the Gale Sovereign");
+            SIGIL_TIP.put("fallen_seraph", "Use under the open sky by day to summon the Fallen Seraph");
             SIGIL_TIP.put("undying_king", "Use anywhere in the Overworld at night to summon the Undying King");
         }
     }

@@ -273,7 +273,7 @@ public final class ZombieDirector {
                 if (!(!(t.height > 2.5f) || w.isAirBlock(pos.up(2)) && w.isAirBlock(pos.up(3)))) {
                     t = ZType.WALKER;
                 }
-                if (ZombieDirector.spawn(w, t, pos, ZombieDirector.eliteAffixes(w, week), night, bm, p) == null) continue;
+                if (ZombieDirector.spawn(w, t, pos, bm ? ZombieDirector.bloodMoonAffixes(w, week) : ZombieDirector.eliteAffixes(w, week), night, bm, p) == null) continue;
                 ++made;
             }
             return made;
@@ -316,16 +316,12 @@ public final class ZombieDirector {
     }
 
     static int eliteAffixes(World w, long week) {
-        Balance.Config bc = Balance.get();
-        float chance = Math.min(bc.eliteMax, bc.eliteBase + bc.elitePerWeek * (float)week);
-        if (w.rand.nextFloat() >= chance) {
-            return 0;
-        }
-        int a = 1 << w.rand.nextInt(EntityUAZombie.AFFIX_NAMES.length);
-        if (week >= 4L && w.rand.nextInt(3) == 0) {
-            a |= 1 << w.rand.nextInt(EntityUAZombie.AFFIX_NAMES.length);
-        }
-        return a;
+        return Affixes.roll(w.rand, week, 1.0f);
+    }
+
+    /** A Blood Moon spawn: now and then a champion instead of a rolled elite. */
+    static int bloodMoonAffixes(World w, long week) {
+        return w.rand.nextFloat() < Balance.get().championBloodMoon ? Affixes.champion(w.rand) : Affixes.roll(w.rand, week, 1.0f);
     }
 
     public static EntityUAZombie spawn(World w, ZType t, BlockPos pos, int affixes, boolean night, boolean bm, EntityLivingBase target) {
@@ -461,6 +457,9 @@ public final class ZombieDirector {
                     int count = args.length > 2 ? Command.parseInt((String)args[2], (int)1, (int)20) : 1;
                     int affix = 0;
                     for (int i = 3; i < args.length; ++i) {
+                        if ("champion".equalsIgnoreCase(args[i])) {
+                            affix |= Affixes.CHAMPION;
+                        }
                         for (int k = 0; k < EntityUAZombie.AFFIX_NAMES.length; ++k) {
                             if (!EntityUAZombie.AFFIX_NAMES[k].equalsIgnoreCase(args[i])) continue;
                             affix |= 1 << k;
@@ -553,6 +552,8 @@ public final class ZombieDirector {
         public long warlordDay = -1L;
         public long bossWarnedDay = -1L;
         public long bossRisenDay = -1L;
+        /** Last night the roaming boss was rolled. */
+        public long roamDay = -1L;
 
         public StateData() {
             super(KEY);
@@ -568,6 +569,7 @@ public final class ZombieDirector {
             this.warlordDay = nbt.hasKey("wld") ? nbt.getLong("wld") : -1L;
             this.bossWarnedDay = nbt.hasKey("bwd") ? nbt.getLong("bwd") : -1L;
             this.bossRisenDay = nbt.hasKey("brd") ? nbt.getLong("brd") : -1L;
+            this.roamDay = nbt.hasKey("roam") ? nbt.getLong("roam") : -1L;
         }
 
         public NBTTagCompound writeToNBT(NBTTagCompound nbt) {
@@ -576,6 +578,7 @@ public final class ZombieDirector {
             nbt.setLong("wld", this.warlordDay);
             nbt.setLong("bwd", this.bossWarnedDay);
             nbt.setLong("brd", this.bossRisenDay);
+            nbt.setLong("roam", this.roamDay);
             return nbt;
         }
     }
