@@ -205,6 +205,8 @@ public class EntityBandit extends EntityMob {
     }
 
     static class AIShoot extends EntityAIBase {
+        /** Ticks until the path to the target is worked out again. */
+        private int repath;
         private final EntityBandit b;
         private int cd;
 
@@ -241,7 +243,9 @@ public class EntityBandit extends EntityMob {
             this.b.getLookHelper().setLookPositionWithEntity(t, 30.0f, 30.0f);
             if (see && d < 196.0) {
                 this.b.getNavigator().clearPath();
-            } else {
+                this.repath = 0;
+            } else if (--this.repath <= 0) {
+                this.repath = 10;
                 this.b.getNavigator().tryMoveToEntityLiving(t, 1.0);
             }
             if (--this.cd > 0 || !see) {

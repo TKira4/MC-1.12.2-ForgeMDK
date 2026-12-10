@@ -145,6 +145,7 @@ public final class ModItems {
         SHRINE.setCreativeTab(UndyingArcana.TAB);
         event.getRegistry().register(SHRINE);
         FoodBlocks.registerBlocks(event);
+        GateBlocks.registerBlocks(event);
     }
 
     private static void registerLegends() {
@@ -305,6 +306,7 @@ public final class ModItems {
         Econ.register(ALL);
         Food.register(ALL);
         FoodBlocks.registerItems(ALL);
+        GateBlocks.registerItems(ALL);
         ModItems.registerBuild1();
         ModItems.registerGuns();
         Armory.register(ALL);

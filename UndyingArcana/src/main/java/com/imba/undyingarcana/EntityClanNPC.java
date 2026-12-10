@@ -445,6 +445,8 @@ public class EntityClanNPC extends EntityCreature {
     // ------------------------------------------------------------------ AI
 
     static class AIShoot extends EntityAIBase {
+        /** Ticks until the path to the target is worked out again. */
+        private int repath;
         private final EntityClanNPC n;
         private int cd;
 
@@ -475,7 +477,9 @@ public class EntityClanNPC extends EntityCreature {
             this.n.getLookHelper().setLookPositionWithEntity(t, 30.0f, 30.0f);
             if (see && d < 144.0) {
                 this.n.getNavigator().clearPath();
-            } else {
+                this.repath = 0;
+            } else if (--this.repath <= 0) {
+                this.repath = 10;
                 this.n.getNavigator().tryMoveToEntityLiving(t, 1.0);
             }
             if (--this.cd > 0 || !see) {

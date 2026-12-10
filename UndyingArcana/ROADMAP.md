@@ -214,6 +214,30 @@ và đổi "danh sách tin cậy" thành clan + liên minh. Chơi một mình = 
 - [ ] Chơi thử đợt 5: bật `/uadebug fxstats` trong trận đông, xem FPS và chất lượng tự hạ có hợp lý không.
 - [x] 0.14.7: Priest (cult) tìm được chỗ triệu hồi zombie trên địa hình gồ ghề (8 chỗ trong 3 khối, lệch ±1 khối, nền cứng); Contagion lây cho 3 kẻ địch gần nhất, quái thù địch trước thú. Selftest: check High Priest, trại bandit hồi sinh, Contagion không còn phụ thuộc địa hình ngẫu nhiên hay thứ tự chạy (3 lượt cuối đạt 468/468, mỗi check đạt ở mọi lượt kể từ khi sửa).
 
+## Cổng hầm ngục (0.15.0)
+Từ phản hồi người chơi: "mở cổng vô" thay vì đập lồng spawn dưới đất.
+- [x] Chiều không gian riêng `ua_gate` (id 77, đổi bằng `gateDimension` trong balance.json, trùng id thì lấy id trống): chunk rỗng biome Void, tối, không thời tiết, không quái tự sinh, không hồi sinh ở đó. Mỗi lượt đi xây trong một ô riêng (64 ô cách nhau 1024 khối), dọn ô cũ trước khi xây, xây 3000 khối mỗi tick.
+- [x] Cổng ở overworld: khung đá đen 5×6, mặt cổng xoáy màu theo hạng E–S, cột sáng mỗi 2 s thấy từ 160 khối. Cổng hoang mọc mỗi 20 phút (35% mỗi người chơi, cách 60–150 khối, nền phẳng, ngoài căn cứ clan, tối đa 6), hạng theo tuần của world. Gate Key (Shop bán E/D/C; boss phe rơi D/C 15%; boss LS rơi A/S 20%; dọn cổng 25% ra key hạng trên) mở cổng riêng trước mặt, không vỡ, tàn sau 1 ngày không dùng.
+- [x] Vào cổng: người đầu tiên mở lượt, 30 s ai đứng gần cũng vào được (tối đa E3 D4 C4 B5 A6 S6), sau đó niêm phong; thành viên vào lại được. Hạn giờ E10 D12 C15 B18 A22 S30 phút; hết giờ hoặc không ai trong cổng 2 phút thì thất bại, cổng hoang nghỉ 2 phút.
+- [x] Bố cục theo seed: lưới ô 28 khối, đường chính từ phòng đầu tới phòng boss + 1–3 nhánh. Phòng 15×15 (boss 25×25), hành lang rộng 3, 8 chủ đề (Crypt, Legion Fort, Mutant Den, Mage Sanctum, Frost Vault, Inferno, Storm Spire, Void Rift) với bảng khối và quái riêng.
+- [x] Loại phòng: Combat (2–3 đợt), Elite (đội trưởng / brute affix), Trap (ô sàn loé rồi nổ, chạy tới tấm nhấn giữa phòng), Puzzle (4 cột chiếu thứ tự, gạt sai ra quái và chiếu lại), Treasure (lính canh, 20% Mimic), Rest (hồi máu, mana mỗi người 1 lần), Mini-boss (A/S), Boss. Cửa rune đóng khi bước vào, mở khi dọn xong.
+- [x] Boss: chủ đề phe dưới hạng A gặp boss phe (yếu ở E/D), còn lại boss LS theo chủ đề (yếu đi ở hạng thấp). Máu quái × hạng (1 / 1,4 / 2 / 2,8 / 4 / 6) × đội (1 + 0,35 mỗi người thêm), sát thương + 15% mỗi hạng.
+- [x] Dọn xong: rương thưởng `gate_e`..`gate_s` (loot.json), Soul Coin mỗi người theo hạng (gấp đôi lần đầu dọn mỗi hạng), bảng `za_lb_gate`, cổng ra ở phòng boss, cổng overworld đóng, 3 phút sau hầm ngục sập.
+- [x] Cổng vỡ: cổng hoang để quá E5 D4 C3 B3 A2 S2 ngày thì vỡ, báo cả server; khi có người trong 64 khối ra 3 đợt quái cách nhau 30 s rồi boss bước ra; giết boss thì cổng đóng và để lại rương.
+- [x] Luật trong cổng: không phá / đặt khối (trừ creative), nổ không phá khối, quái không phá tường; chết trong cổng giữ đồ và cấp; thoát sớm bằng `/uagate leave` hoặc ngồi xuống trên cổng ra (mất thưởng); đăng nhập vào cổng đã mất thì về chỗ cũ; quái sót của lượt cũ tự biến mất khi chunk tải lại.
+- [x] HUD một dòng (hạng, chủ đề, phòng, giờ, số người), Gate Compass, `/uagate leave|info`, op: `list|spawn|break|clear|tp|enter`. GuideBook chương Gates. `GateSelfTest` 52 check (tổng 520). Sau khi sửa check nền phẳng (nền test từng rơi vào biome sông/biển), 3 lượt cuối đạt 520/520. Check cũ "camp re-populated" từng trượt 1 lượt (4/5 bandit), chưa rõ nguyên nhân.
+- [x] Hiệu năng xây (2026-12-10): bản đầu đặt 3000 khối mỗi tick bằng `setBlockState` (tính ánh sáng từng khối), chunk của chiều không người bị dỡ rồi nạp lại liên tục, server tụt 2–3 s mỗi lần vào cổng. Giờ khối thường ghi thẳng vào `ExtendedBlockStorage` như worldgen, đèn và rương đặt cuối theo đường thường, tính lại heightmap mỗi chunk và gửi lại cho client đang xem, tối đa 8 ms mỗi tick, `canDropChunk` giữ chunk của ô đang xây / dọn. Hai hầm ngục (34 nghìn khối) xây xong trong khoảng 3 s, không còn "Can't keep up"; lần đầu xây ở mỗi ô tạo file region (1 tick khoảng 60 ms, một lần mỗi ô). Selftest 521/521 ba lượt.
+- [ ] Chơi thử: dịch chuyển thật vào và ra, cảm giác từng loại phòng, độ khó theo hạng, mod ngoài có sinh vật thể lạ trong chiều không, ánh sáng trong phòng.
+- [ ] Đo hiệu năng toàn mod trên server thật khi đông người (Spark hoặc `/forge tps`).
+
+## Hiệu năng server (0.15.1)
+- [x] `PerfSelfTest`: cảnh tải trong selftest, 4 người chơi giả (3 người tung Meteor / Chain / Barrage, cả 4 chém), tick người chơi của Forge chạy cho họ, 2 cửa sổ 30 s (đêm thường, Blood Moon); đo thời gian tick server và lấy mẫu stack luồng server mỗi 2 ms (hàm của mod, mọi hàm, hàm mod sâu nhất, hàm lá) ghi vào log với tiền tố `PERF`.
+- [x] Kết quả trước khi sửa: đêm 5,3 ms / tick, Blood Moon 7,9 ms. Mã riêng của mod dưới 5% thời gian bận; phần lớn là AI tìm đường và va chạm của vanilla theo số quái, và orb XP (24% ở Blood Moon).
+- [x] Sửa: quái chết rơi 1 orb XP (vanilla 2–4, tổng XP giữ nguyên); quái phe đánh xa, cung thủ bandit, lính bắn của clan tìm đường lại mỗi 10 tick thay vì mỗi tick; `ZType.of` không chép mảng `values()` mỗi lần; ô hầm ngục đặt giữa một file region.
+- [x] Sau khi sửa: đêm khoảng 3 ms, Blood Moon khoảng 5,5 ms, không tick nào quá 50 ms. Selftest 523 check.
+- [ ] Nếu server thật vẫn nặng khi Blood Moon: giảm trần zombie (`balance.json`), hoặc giảm tầm truy đuổi Blood Moon (48 khối, đường dài hơn = tìm đường tốn hơn).
+- [ ] Check "gates fit on level ground" còn trượt ngẫu nhiên (khoảng 1/5 lượt), chưa rõ lý do (không phải địa hình: nền thử đã đặt lơ lửng ở y=200); `Gates.siteWhy` đã ghi lý do vào thông báo check, xem lần trượt tới.
+
 ## Gỡ mod quái ngoài
 Server còn 24 mod quái/liên quan. Có thể gỡ sớm vì trùng chức năng elite affix của mod: Champions, Rough Mobs 2
 (Rough Mobs 2 còn gây lag worldgen ở Nether). Progressive Bosses xem lại khi có boss phe. Mỗi lần gỡ: thử trên world test trước.

@@ -93,6 +93,11 @@ public final class Shop {
             d.offers.add(Shop.o("undyingarcana:" + r.id, r.kind == 12 ? 450 : (r.cursed ? 320 : (r.kind == 9 ? 180 : 260))));
         }
         d.offers.add(Shop.o("minecraft:experience_bottle*4", 20));
+        int[] keys = Balance.get().gateKeyPrice;
+        for (k = 0; k < 3; ++k) {
+            d.offers.add(Shop.o("gatekey:" + k, keys != null && keys.length > k ? keys[k] : new int[]{60, 140, 280}[k]));
+        }
+        d.offers.add(Shop.o("undyingarcana:gate_compass", 80));
         ArrayList<String> specs = new ArrayList<String>();
         ArrayList<Integer> prices = new ArrayList<Integer>();
         Armory.shopOffers(specs, prices);
@@ -108,7 +113,7 @@ public final class Shop {
             Throwable throwable;
             String cur;
             String string = cur = f.isFile() ? Files.readAllLines(f.toPath(), StandardCharsets.UTF_8).toString() : "";
-            if (!(!f.isFile() || cur.contains(":arm_") && cur.contains(":waterskin") && cur.contains("arcane:") && cur.contains(":ring_power") && cur.contains(":relic_recall") && cur.contains(":blank_scroll"))) {
+            if (!(!f.isFile() || cur.contains(":arm_") && cur.contains(":waterskin") && cur.contains("arcane:") && cur.contains(":ring_power") && cur.contains(":relic_recall") && cur.contains(":blank_scroll") && cur.contains("gatekey:"))) {
                 Files.move(f.toPath(), new File(f.getParentFile(), "shop.json.old").toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             if (!f.isFile()) {
@@ -157,6 +162,9 @@ public final class Shop {
         }
         if (spec.startsWith("manual:")) {
             return Martial.manual(Integer.parseInt(spec.substring(7).trim()));
+        }
+        if (spec.startsWith("gatekey:")) {
+            return GateBlocks.Key.of(Integer.parseInt(spec.substring(8).trim()));
         }
         if (spec.startsWith("scroll:")) {
             String[] p = spec.split(":");

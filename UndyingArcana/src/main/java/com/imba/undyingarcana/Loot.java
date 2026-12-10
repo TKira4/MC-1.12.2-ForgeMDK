@@ -202,6 +202,57 @@ public final class Loot {
                 Entry.special("manual", 1, 1, 30),
                 Entry.special("legend_gem", 1, 1, 25),
                 Entry.special("armory", 1, 1, 50))));
+        // gate dungeon chests, one roll each (reward chests roll several times)
+        c.tables.put("gate_e", new ArrayList<>(Arrays.asList(
+                Entry.item("minecraft:iron_ingot", 2, 5, 60),
+                Entry.item("minecraft:gold_ingot", 1, 3, 35),
+                Entry.special("shard", 1, 2, 50),
+                Entry.special("gem", 1, 1, 25),
+                Entry.special("scroll", 1, 1, 25),
+                Entry.special("mana_orb", 1, 1, 20))));
+        c.tables.put("gate_d", new ArrayList<>(Arrays.asList(
+                Entry.item("minecraft:gold_ingot", 2, 4, 45),
+                Entry.item("minecraft:diamond", 1, 1, 15),
+                Entry.special("shard", 1, 3, 60),
+                Entry.special("gem", 1, 1, 35),
+                Entry.special("scroll", 1, 1, 30),
+                Entry.special("relic", 1, 1, 4))));
+        c.tables.put("gate_c", new ArrayList<>(Arrays.asList(
+                Entry.item("minecraft:diamond", 1, 2, 30),
+                Entry.special("shard", 2, 4, 70),
+                Entry.special("gem", 1, 2, 45),
+                Entry.special("rare_scroll", 1, 1, 15),
+                Entry.special("armory", 1, 1, 12),
+                Entry.special("relic", 1, 1, 7))));
+        c.tables.put("gate_b", new ArrayList<>(Arrays.asList(
+                Entry.item("minecraft:diamond", 1, 3, 40),
+                Entry.special("shard", 3, 5, 80),
+                Entry.special("gem", 1, 2, 55),
+                Entry.special("rare_scroll", 1, 1, 25),
+                Entry.special("arcane_art", 1, 1, 8),
+                Entry.special("armory", 1, 1, 18),
+                Entry.special("relic", 1, 1, 11))));
+        c.tables.put("gate_a", new ArrayList<>(Arrays.asList(
+                Entry.item("minecraft:diamond", 2, 4, 55),
+                Entry.special("shard", 4, 7, 90),
+                Entry.special("gem", 2, 3, 60),
+                Entry.special("rare_scroll", 1, 1, 35),
+                Entry.special("arcane_art", 1, 1, 12),
+                Entry.special("manual", 1, 1, 10),
+                Entry.special("armory_rare", 1, 1, 14),
+                Entry.special("legend_gem", 1, 1, 8),
+                Entry.special("relic", 1, 1, 15))));
+        c.tables.put("gate_s", new ArrayList<>(Arrays.asList(
+                Entry.item("minecraft:diamond", 3, 6, 70),
+                Entry.item("minecraft:nether_star", 1, 1, 8),
+                Entry.special("shard", 6, 10, 100),
+                Entry.special("gem", 2, 4, 70),
+                Entry.special("rare_scroll", 1, 2, 45),
+                Entry.special("arcane_art", 1, 1, 18),
+                Entry.special("manual", 1, 1, 15),
+                Entry.special("armory_rare", 1, 1, 22),
+                Entry.special("legend_gem", 1, 1, 15),
+                Entry.special("relic", 1, 1, 22))));
         return c;
     }
 

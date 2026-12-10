@@ -70,6 +70,8 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new SpellWheel());
         MinecraftForge.EVENT_BUS.register(new PowerHud());
         MinecraftForge.EVENT_BUS.register(new AllyHud());
+        MinecraftForge.EVENT_BUS.register(new GateHud());
+        GateBlocks.initClient();
         GuiMartial.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiMartial.Keys());
         MinecraftForge.EVENT_BUS.register(new FormClient());
@@ -149,6 +151,11 @@ extends CommonProxy {
     @Override
     public void onAllyHud(String json) {
         Minecraft.getMinecraft().addScheduledTask(() -> AllyHud.set(json));
+    }
+
+    @Override
+    public void onGateHud(String json) {
+        Minecraft.getMinecraft().addScheduledTask(() -> GateHud.set(json));
     }
 
     @Override

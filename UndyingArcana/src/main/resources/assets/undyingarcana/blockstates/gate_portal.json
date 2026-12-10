@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "rank=0": {
+   "model": "undyingarcana:gate_portal"
+  },
+  "rank=1": {
+   "model": "undyingarcana:gate_portal"
+  },
+  "rank=2": {
+   "model": "undyingarcana:gate_portal"
+  },
+  "rank=3": {
+   "model": "undyingarcana:gate_portal"
+  },
+  "rank=4": {
+   "model": "undyingarcana:gate_portal"
+  },
+  "rank=5": {
+   "model": "undyingarcana:gate_portal"
+  }
+ }
+}

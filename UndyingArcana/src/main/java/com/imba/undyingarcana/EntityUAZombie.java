@@ -701,7 +701,7 @@ extends EntityMob {
                 return false;
             }
             float hard = s.getBlockHardness(this.z.world, p);
-            if (hard < 0.0f) {
+            if (hard < 0.0f || GateDimension.is(this.z.world)) {
                 return false;
             }
             Material m = s.getMaterial();

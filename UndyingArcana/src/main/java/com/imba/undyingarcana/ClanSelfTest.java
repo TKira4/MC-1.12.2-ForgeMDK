@@ -96,6 +96,11 @@ public class ClanSelfTest extends CommandBase {
         /** FakePlayers ignore all damage; a vulnerable one can be hit by bosses in tests. */
         boolean vulnerable;
 
+        /** A FakePlayer never ticks, so its attack cooldown never fills: fill it before a swing. */
+        void readySwing() {
+            this.ticksSinceLastSwing = 100;
+        }
+
         /** Takes damage from now on, with a large health pool (a FakePlayer never ticks, so hurt and respawn timers never run out). */
         void makeVulnerable(float hp) {
             this.vulnerable = true;
@@ -463,6 +468,13 @@ public class ClanSelfTest extends CommandBase {
             this.at(1, () -> DomainWeaveSelfTest.run(this));
             this.at(30, () -> DomainWeaveSelfTest.mid(this));
             this.at(10, () -> DomainWeaveSelfTest.later(this));
+            this.at(1, () -> GateSelfTest.run(this));
+            this.at(60, () -> GateSelfTest.inside(this));
+            this.at(5, () -> GateSelfTest.fail(this));
+            this.at(45, () -> GateSelfTest.later(this));
+            this.at(30, () -> GateSelfTest.boss(this));
+            this.at(1, () -> PerfSelfTest.start(this));
+            this.at(PerfSelfTest.TOTAL + 5, () -> PerfSelfTest.end(this));
             this.at(1, () -> {
                 this.say((this.fail == 0 ? "\u00a7a" : "\u00a7c") + "[selftest] done: " + this.pass + " passed, " + this.fail + " failed. " + this.r.getName() + " now leads Self Test.");
                 LOG.info("SELFTEST RESULT: " + this.pass + " passed, " + this.fail + " failed");

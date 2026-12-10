@@ -367,6 +367,21 @@ public final class ZombieDirector {
         }
     }
 
+    /**
+     * One orb per kill instead of vanilla's 2-4: a Blood Moon leaves hundreds of orbs that each tick their own
+     * collisions, and a player only absorbs one orb every 2 ticks. Same total XP.
+     */
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
+    public static void onXpDrop(net.minecraftforge.event.entity.living.LivingExperienceDropEvent e) {
+        EntityLivingBase dead = e.getEntityLiving();
+        int xp = e.getDroppedExperience();
+        if (e.isCanceled() || dead.world.isRemote || dead instanceof EntityPlayer || xp <= 1) {
+            return;
+        }
+        e.setDroppedExperience(0);
+        dead.world.spawnEntity(new net.minecraft.entity.item.EntityXPOrb(dead.world, dead.posX, dead.posY, dead.posZ, xp));
+    }
+
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent e) {
         float mr;

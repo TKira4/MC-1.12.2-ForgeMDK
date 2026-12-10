@@ -45,6 +45,9 @@ public class CommonProxy {
     public void onAllyHud(String json) {
     }
 
+    public void onGateHud(String json) {
+    }
+
     public void onMartial(String json) {
     }
 

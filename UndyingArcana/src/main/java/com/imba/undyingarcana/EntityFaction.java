@@ -627,6 +627,8 @@ public class EntityFaction extends EntityMob {
     static class AICast extends EntityAIBase {
         private final EntityFaction f;
         private int cd, heal;
+        /** Ticks until the path to the target is worked out again (not every tick: pathfinding is the costliest AI step). */
+        private int repath;
 
         AICast(EntityFaction f) {
             this.f = f;
@@ -660,11 +662,13 @@ public class EntityFaction extends EntityMob {
             this.f.getLookHelper().setLookPositionWithEntity(t, 30.0f, 30.0f);
             if (see && d < 144.0 && d > 25.0) {
                 this.f.getNavigator().clearPath();
+                this.repath = 0;
             } else if (d <= 25.0 && this.f.kind() != BONE_ARCHER) {
                 if (--this.f.blinkCd <= 0 && this.f.kind() == MAGE && this.f.blink(t)) {
                     this.f.blinkCd = this.f.isBoss() ? 60 : 100;
                 }
-            } else {
+            } else if (--this.repath <= 0) {
+                this.repath = 10;
                 this.f.getNavigator().tryMoveToEntityLiving(t, 1.0);
             }
             int k = this.f.kind();

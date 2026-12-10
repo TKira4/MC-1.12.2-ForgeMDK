@@ -66,6 +66,7 @@ public final class SkillNet {
         NET.registerMessage(AllyHudHandler.class, MsgAllyHud.class, 25, Side.CLIENT);
         NET.registerMessage(MartialHandler.class, MsgMartial.class, 26, Side.CLIENT);
         NET.registerMessage(FormHandler.class, MsgForm.class, 27, Side.CLIENT);
+        NET.registerMessage(GateHudHandler.class, MsgGateHud.class, 28, Side.CLIENT);
     }
 
     public static class WeaveSaveHandler
@@ -296,6 +297,37 @@ public final class SkillNet {
         public IMessage onMessage(MsgAllyHud msg, MessageContext ctx) {
             UndyingArcana.proxy.onAllyHud(msg.json);
             return null;
+        }
+    }
+
+    public static class GateHudHandler
+    implements IMessageHandler<MsgGateHud, IMessage> {
+        @Override
+        public IMessage onMessage(MsgGateHud msg, MessageContext ctx) {
+            UndyingArcana.proxy.onGateHud(msg.json);
+            return null;
+        }
+    }
+
+    public static class MsgGateHud
+    implements IMessage {
+        public String json = "";
+
+        public MsgGateHud() {
+        }
+
+        public MsgGateHud(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
         }
     }
 

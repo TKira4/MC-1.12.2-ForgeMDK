@@ -64,9 +64,11 @@ public enum ZType {
         return null;
     }
 
+    /** values() copies the array on every call; type() runs many times per zombie per tick. */
+    private static final ZType[] ALL = ZType.values();
+
     public static ZType of(int ordinal) {
-        ZType[] v = ZType.values();
-        return ordinal >= 0 && ordinal < v.length ? v[ordinal] : WALKER;
+        return ordinal >= 0 && ordinal < ALL.length ? ALL[ordinal] : WALKER;
     }
 
     public static ZType pick(Random r, long week) {
