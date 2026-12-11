@@ -61,7 +61,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 public class EntityUAZombie
-extends EntityMob implements Affixes.Holder {
+extends EntityMob implements Affixes.Holder, MobAnim.Animated {
+    private static final DataParameter<Integer> CLIP = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> TYPE = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Integer> AFFIX = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityUAZombie.class, (DataSerializer)DataSerializers.BYTE);
@@ -107,6 +108,12 @@ extends EntityMob implements Affixes.Holder {
         this.dataManager.register(ANIM_START, 0);
         this.dataManager.register(ANIM_DUR, (byte)10);
         this.dataManager.register(VARIANT, (byte)0);
+        this.dataManager.register(CLIP, 0);
+    }
+
+    @Override
+    public DataParameter<Integer> clipKey() {
+        return CLIP;
     }
 
     public void playAnim(int state, int durationTicks) {

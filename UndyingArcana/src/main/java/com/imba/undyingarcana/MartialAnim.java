@@ -174,6 +174,10 @@ public final class MartialAnim {
             ParryAnim.receive(m);
             return;
         }
+        if (PlayerMotion.handles(m.pose)) {
+            PlayerMotion.receive(m);
+            return;
+        }
         if (m.pose >= 200) {
             WeaponAnim.receive(m);
             return;
@@ -300,6 +304,10 @@ public final class MartialAnim {
         m.bipedLeftLeg.rotateAngleX = o[11];
         m.bipedLeftLeg.rotateAngleY = o[12];
         m.bipedLeftLeg.rotateAngleZ = o[13];
+        if (m.bipedBody.rotationPointY != 0.0f || m.bipedBody.rotationPointZ != 0.0f) {
+            // the body leans at the hips (PlayerMotion): keep the shoulders and head on the moved neck
+            MobAnimClient.hipPivot(m, false);
+        }
         if (m instanceof ModelPlayer) {
             ModelPlayer p = (ModelPlayer)m;
             ModelBase.copyModelAngles((ModelRenderer)m.bipedLeftLeg, (ModelRenderer)p.bipedLeftLegwear);
@@ -493,10 +501,12 @@ public final class MartialAnim {
 
         public void setRotationAngles(float limbSwing, float limbAmount, float age, float yaw, float pitch, float scale, Entity e) {
             MartialAnim.resetArmPivots(this);
+            PlayerMotion.begin(this);
             super.setRotationAngles(limbSwing, limbAmount, age, yaw, pitch, scale, e);
             if (age == 0.0f && limbSwing == 0.0f && limbAmount == 0.0f && yaw == 0.0f && pitch == 0.0f) {
                 return;
             }
+            PlayerMotion.apply(this, e, limbSwing, limbAmount, age);
             MartialAnim.apply(this, e, age, limbAmount);
             WeaponAnim.apply(this, e, age, limbAmount);
             SpellAnim.apply(this, e, age);
@@ -512,12 +522,14 @@ public final class MartialAnim {
 
         public void setRotationAngles(float limbSwing, float limbAmount, float age, float yaw, float pitch, float scale, Entity e) {
             MartialAnim.resetArmPivots(this);
+            PlayerMotion.begin(this);
             super.setRotationAngles(limbSwing, limbAmount, age, yaw, pitch, scale, e);
             if (age == 0.0f && limbSwing == 0.0f && limbAmount == 0.0f && yaw == 0.0f && pitch == 0.0f) {
                 ModelBase.copyModelAngles(this.bipedLeftArm, this.bipedLeftArmwear);
                 ModelBase.copyModelAngles(this.bipedRightArm, this.bipedRightArmwear);
                 return;
             }
+            PlayerMotion.apply(this, e, limbSwing, limbAmount, age);
             MartialAnim.apply(this, e, age, limbAmount);
             WeaponAnim.apply(this, e, age, limbAmount);
             SpellAnim.apply(this, e, age);

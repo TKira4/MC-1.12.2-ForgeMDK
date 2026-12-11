@@ -718,6 +718,19 @@ extends ModelBiped {
             r12.rotateAngleZ = 0.0f;
             this.bipedBody.addChild(r12);
         }
+        GeoModel.Rig rig = GeoModel.apply(this, "boss/" + boss);
+        if (rig != null && this.wingL != null) {
+            // the new model's wings flap at rest the way the old ones did
+            this.wingL = rig.bones.get("wingL");
+            this.wingR = rig.bones.get("wingR");
+        }
+    }
+
+    @Override
+    public void postRenderArm(float scale, net.minecraft.util.EnumHandSide side) {
+        if (!GeoModel.postRenderArm(this, scale, side)) {
+            super.postRenderArm(scale, side);
+        }
     }
 
     /** One extra box on a body part: texture (u, v), box, pivot, rotation. */
@@ -755,7 +768,9 @@ extends ModelBiped {
         float s;
         float in;
         float p;
+        GeoModel.prepare(this);
         super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor, e);
+        GeoModel.begin(this, limbSwing, limbSwingAmount);
         this.bipedBody.rotateAngleX = 0.0f;
         this.bipedBody.rotateAngleY = 0.0f;
         this.bipedBody.rotateAngleZ = 0.0f;
@@ -856,7 +871,7 @@ extends ModelBiped {
             this.bipedLeftArm.rotateAngleX = -0.55f - walk * 0.4f;
             this.bipedLeftArm.rotateAngleZ = -0.16f;
         }
-        if (this.wingL != null) {
+        if (this.wingL != null && this.wingR != null) {
             float flap = MathHelper.sin(ageInTicks * 0.09f) * 0.12f;
             this.wingL.rotateAngleY = 0.55f + flap;
             this.wingR.rotateAngleY = -0.55f - flap;
@@ -864,8 +879,10 @@ extends ModelBiped {
         int state = 0;
         int start = 0;
         int dur = 10;
+        int move = -1;
         if (e instanceof EntityLSBoss) {
             EntityLSBoss b = (EntityLSBoss)e;
+            move = b.animMove();
             state = b.animState();
             start = b.animStart();
             dur = b.animDur();
@@ -875,7 +892,8 @@ extends ModelBiped {
             start = w.animStart();
             dur = w.animDur();
         }
-        if (state == 0) {
+        if (state == 0 || MobAnimClient.applyState(this, this.boss, move, state, ageInTicks, start, dur)) {
+            MobAnimClient.applyBiped(this, e, ageInTicks);
             return;
         }
         float t = ModelLSBoss.clamp01((ageInTicks - (float)start) / (float)Math.max(1, dur));
@@ -1030,6 +1048,7 @@ extends ModelBiped {
             this.bipedLeftLeg.rotationPointY = 12.0f - 2.2f * lean;
             this.bipedHead.rotationPointY = 1.2f * lean;
         }
+        MobAnimClient.applyBiped(this, e, ageInTicks);
     }
 }
 

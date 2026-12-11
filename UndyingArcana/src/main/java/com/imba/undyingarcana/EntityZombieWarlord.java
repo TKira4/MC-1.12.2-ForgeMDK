@@ -17,7 +17,8 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.world.World;
 
 public class EntityZombieWarlord
-extends EntityZombie {
+extends EntityZombie implements MobAnim.Animated {
+    private static final DataParameter<Integer> CLIP = EntityDataManager.createKey(EntityZombieWarlord.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityZombieWarlord.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Integer> ANIM_START = EntityDataManager.createKey(EntityZombieWarlord.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_DUR = EntityDataManager.createKey(EntityZombieWarlord.class, (DataSerializer)DataSerializers.BYTE);
@@ -32,6 +33,12 @@ extends EntityZombie {
         this.dataManager.register(ANIM_STATE, (byte)0);
         this.dataManager.register(ANIM_START, 0);
         this.dataManager.register(ANIM_DUR, (byte)10);
+        this.dataManager.register(CLIP, 0);
+    }
+
+    @Override
+    public DataParameter<Integer> clipKey() {
+        return CLIP;
     }
 
     public void playAnim(int state, int durationTicks) {

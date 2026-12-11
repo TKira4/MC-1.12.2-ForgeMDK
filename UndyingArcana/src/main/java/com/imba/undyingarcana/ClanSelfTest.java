@@ -480,6 +480,12 @@ public class ClanSelfTest extends CommandBase {
                 this.at(k == 0 ? 20 : BossSelfTest.STEP, () -> BossSelfTest.step(this, kk));
             }
             this.at(5, () -> BossSelfTest.end(this));
+            this.at(1, () -> AnimSelfTest.start(this));
+            for (int k = 1; k < 40; ++k) {
+                int kk = k;
+                this.at(1, () -> AnimSelfTest.at(this, kk));
+            }
+            this.at(1, () -> AnimSelfTest.end(this));
             this.at(1, () -> PerfSelfTest.start(this));
             this.at(PerfSelfTest.TOTAL + 5, () -> PerfSelfTest.end(this));
             this.at(1, () -> {

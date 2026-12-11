@@ -49,7 +49,8 @@ import net.minecraftforge.common.BiomeDictionary;
  * Monster factions: Cult of the Undying, Bone Legion, mutant beasts, Rogue Mages, and the deep Burrower.
  * One class, many kinds; a kind can also be a lair boss (bigger, boss bar, extra moves).
  */
-public class EntityFaction extends EntityMob implements Affixes.Holder {
+public class EntityFaction extends EntityMob implements Affixes.Holder, MobAnim.Animated {
+    private static final DataParameter<Integer> CLIP = EntityDataManager.createKey(EntityFaction.class, DataSerializers.VARINT);
     /** Health of an elite faction mob (a champion gets twice that). */
     public static final double ELITE_HP = 2.2;
     public static final int CULTIST = 0, PRIEST = 1, LEGIONARY = 2, BONE_ARCHER = 3, BEARER = 4, BOAR = 5, SPIDER = 6, MAGE = 7, BURROWER = 8;
@@ -96,6 +97,11 @@ public class EntityFaction extends EntityMob implements Affixes.Holder {
     }
 
     @Override
+    public DataParameter<Integer> clipKey() {
+        return CLIP;
+    }
+
+    @Override
     protected void entityInit() {
         super.entityInit();
         this.dataManager.register(KIND, (byte) 0);
@@ -103,6 +109,7 @@ public class EntityFaction extends EntityMob implements Affixes.Holder {
         this.dataManager.register(ELEM, (byte) 0);
         this.dataManager.register(AIMING, false);
         this.dataManager.register(AFFIX, 0);
+        this.dataManager.register(CLIP, 0);
     }
 
     @Override
@@ -776,6 +783,7 @@ public class EntityFaction extends EntityMob implements Affixes.Holder {
 
     /** Boars charge at targets a few blocks away. */
     static class AICharge extends EntityAIBase {
+        static final int WINDUP = 14;
         private final EntityFaction f;
         private int time, cd;
         private Vec3d dir;
@@ -804,22 +812,47 @@ public class EntityFaction extends EntityMob implements Affixes.Holder {
         public void startExecuting() {
             EntityLivingBase t = this.f.getAttackTarget();
             this.dir = new Vec3d(t.posX - this.f.posX, 0.0, t.posZ - this.f.posZ).normalize();
-            this.time = 20;
+            // paws the ground and lowers its head first (red flash: dodge, it cannot be parried)
+            this.time = WINDUP + 20;
             this.cd = this.f.isBoss() ? 60 : 100;
-            this.f.playSound(SoundEvents.ENTITY_PIG_DEATH, 1.2f, 0.5f);
+            MobAnim.play(this.f, "boar.charge");
+            this.f.playSound(SoundEvents.ENTITY_PIG_AMBIENT, 1.2f, 0.5f);
+        }
+
+        @Override
+        public void resetTask() {
+            if (MobAnim.playing(this.f) == MobAnim.get("boar.charge")) {
+                MobAnim.stop(this.f);
+            }
         }
 
         @Override
         public void updateTask() {
             --this.time;
             this.f.getNavigator().clearPath();
+            if (this.time >= 20) {
+                // the wind-up: turn to the target, stamp, stay put
+                EntityLivingBase t = this.f.getAttackTarget();
+                if (t != null) {
+                    this.dir = new Vec3d(t.posX - this.f.posX, 0.0, t.posZ - this.f.posZ).normalize();
+                }
+                this.f.rotationYaw = (float) (MathHelper.atan2(this.dir.z, this.dir.x) * 180.0 / Math.PI) - 90.0f;
+                this.f.renderYawOffset = this.f.rotationYaw;
+                this.f.motionX = 0.0;
+                this.f.motionZ = 0.0;
+                if (this.time == 20) {
+                    this.f.playSound(SoundEvents.ENTITY_PIG_DEATH, 1.2f, 0.5f);
+                }
+                return;
+            }
             this.f.rotationYaw = (float) (MathHelper.atan2(this.dir.z, this.dir.x) * 180.0 / Math.PI) - 90.0f;
             this.f.renderYawOffset = this.f.rotationYaw;
             double sp = this.f.isBoss() ? 0.55 : 0.45;
             this.f.motionX = this.dir.x * sp;
             this.f.motionZ = this.dir.z * sp;
             for (EntityLivingBase hit : this.f.world.getEntitiesWithinAABB(EntityLivingBase.class, this.f.getEntityBoundingBox().grow(0.4), e -> e != this.f && !(e instanceof EntityFaction))) {
-                hit.attackEntityFrom(DamageSource.causeMobDamage(this.f), (float) this.f.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * 1.3f);
+                float dmg = (float) this.f.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * 1.3f;
+                CombatActive.runRawHit(true, () -> hit.attackEntityFrom(DamageSource.causeMobDamage(this.f), dmg));
                 this.f.push(hit, 1.5, 0.5);
                 this.time = 0;
             }

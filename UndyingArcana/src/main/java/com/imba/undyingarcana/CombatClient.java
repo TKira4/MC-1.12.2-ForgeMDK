@@ -129,6 +129,7 @@ public class CombatClient {
                     lastDodgeMs = now;
                     if (mc.getConnection() != null) {
                         SkillNet.NET.sendToServer(new SkillNet.MsgAct(21, i, ""));
+                        PlayerMotion.dodgeLocal(i);
                     }
                 } else {
                     CombatClient.LAST_TAP[i] = now;

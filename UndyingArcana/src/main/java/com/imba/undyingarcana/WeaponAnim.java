@@ -336,6 +336,9 @@ public class WeaponAnim {
         float[] v = MartialAnim.vanilla(m);
         float[] o = new float[14];
         float walk = Math.min(1.0f, limbAmount * 3.0f);
+        if (cur != null && PlayerMotion.executing(e, age)) {
+            return; // the execution lunge carries the arms
+        }
         if (cur != null) {
             Clip c = (Clip) cur[0];
             float[] target = c.at((Float) cur[1]);
@@ -351,6 +354,9 @@ public class WeaponAnim {
                 o[i] = v[i] + (tv - v[i]) * w;
             }
         } else {
+            if (PlayerMotion.armsPosed(e, age)) {
+                return; // the stance and stride already carry the weapon
+            }
             int arch = WeaponKit.archOf(p);
             String type = typeOf(p);
             float[] hold = HOLD.get(arch + "|" + type);

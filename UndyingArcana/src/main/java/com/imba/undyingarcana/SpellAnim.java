@@ -305,12 +305,98 @@ public final class SpellAnim {
         return o;
     }
 
-    private static float[] chargePose(float pitch, float lvl, float age) {
-        float tr = (float)Math.sin((double)age * 2.7) * 0.035f * lvl;
-        return new float[]{-0.06f, 0.18f, -1.25f - 0.25f * lvl + pitch * 0.7f + tr, -0.25f, 0.05f, -1.05f - 0.2f * lvl + pitch * 0.5f - tr, 0.6f, -0.05f};
+    /** Degrees to the 8 channels (body x, y; right arm x, y, z; left arm x, y, z) in radians. */
+    private static float[] deg(float... d) {
+        float[] o = new float[8];
+        for (int i = 0; i < 8; ++i) {
+            o[i] = d[i] * 0.017453292f;
+        }
+        return o;
     }
 
-    private static float[] releasePose(int kind, float t, float pitch, float[] charge) {
+    /** The element a pose follows: a combo uses its first element. */
+    static int poseEl(int el) {
+        return Fx.primary(el);
+    }
+
+    /**
+     * Charging stance by element (arm x negative = forward, -180 = straight up; body x positive leans in):
+     * fire gathers a ball at the right hip, ice spreads both palms low and still, lightning calls the sky with the
+     * right hand, wind circles the hands, earth sinks with fists down, shadow shields the face with a clawed hand
+     * back, holy raises both arms in a V, poison cups the hands at the belly; anything else holds the hand out.
+     */
+    static float[] chargePose(int el, float pitch, float lvl, float age) {
+        float tr = (float) Math.sin(age * 2.7) * 0.035f * lvl;
+        float sw = (float) Math.sin(age * 0.35);
+        float cw = (float) Math.cos(age * 0.35);
+        float[] o;
+        switch (poseEl(el)) {
+            case Fx.FIRE:
+                o = deg(-6 + 6 * lvl, 30 + 10 * lvl, -40 - 10 * lvl, -10, 10, -40 - 10 * lvl, 45, -10);
+                break;
+            case Fx.ICE:
+                o = deg(-4, 0, -30 - 20 * lvl, 0, 40 - 10 * lvl, -30 - 20 * lvl, 0, -40 + 10 * lvl);
+                tr *= 0.3f;
+                break;
+            case Fx.LIGHTNING_E:
+                o = deg(-12 - 6 * lvl, 16, -165 - 10 * lvl, -10, 14, -85, 20, -10);
+                o[5] += pitch * 0.7f;
+                tr *= 2.2f;
+                break;
+            case Fx.WIND:
+                o = deg(0, 20 * sw, -80 + 25 * sw, 30 * cw, 10, -80 - 25 * sw, -30 * cw, -10);
+                break;
+            case Fx.EARTH:
+                o = deg(14 + 8 * lvl, 0, -10 + 10 * lvl, 0, 26, -10 + 10 * lvl, 0, -26);
+                break;
+            case Fx.SHADOW:
+                o = deg(16, -20, 30, 20, 20, -110, 60, 0);
+                break;
+            case Fx.HOLY:
+                o = deg(-12 - 8 * lvl, 0, -160, 0, 28 + 6 * lvl, -160, 0, -28 - 6 * lvl);
+                break;
+            case Fx.POISON:
+                o = deg(18, 0, -40, -30, 0, -40, 30, 0);
+                break;
+            default:
+                return new float[]{-0.06f, 0.18f, -1.25f - 0.25f * lvl + pitch * 0.7f + tr, -0.25f, 0.05f, -1.05f - 0.2f * lvl + pitch * 0.5f - tr, 0.6f, -0.05f};
+        }
+        o[2] += tr;
+        o[5] -= tr;
+        return o;
+    }
+
+    /** Release by element: where the hands end when the spell leaves them (a thrust), before the slam is shared. */
+    static float[] thrustPose(int el, float pitch) {
+        switch (poseEl(el)) {
+            case Fx.FIRE: // both palms driven forward from the hip
+                return add(deg(16, -10, -90, -12, 0, -90, 12, 0), pitch, pitch);
+            case Fx.ICE: // palms pressed straight ahead, locked
+                return add(deg(4, 0, -95, -6, 0, -95, 6, 0), pitch, pitch);
+            case Fx.LIGHTNING_E: // the raised hand whips down to point
+                return add(deg(18, -20, -100, -14, 0, -20, 10, -30), pitch, 0);
+            case Fx.WIND: // a flat sweep across the body
+                return add(deg(4, -40, -90, -60, 0, -70, 30, -20), pitch, 0);
+            case Fx.EARTH: // a punch driven at the ground
+                return deg(30, 0, -50, -10, 0, -30, 10, -20);
+            case Fx.SHADOW: // a clawed rake forward
+                return add(deg(20, 30, -110, -50, 0, 10, 0, -30), pitch, 0);
+            case Fx.HOLY: // both arms brought down onto the target
+                return add(deg(10, 0, -100, -8, 6, -100, 8, -6), pitch, pitch);
+            case Fx.POISON: // a flicked throw from the belly
+                return add(deg(12, -20, -120, -30, 0, -30, 20, -10), pitch, 0);
+            default:
+                return new float[]{0.12f, -0.35f, -1.65f + pitch, 0.05f, 0.0f, -0.35f, 0.2f, -0.15f};
+        }
+    }
+
+    private static float[] add(float[] o, float right, float left) {
+        o[2] += right;
+        o[5] += left;
+        return o;
+    }
+
+    private static float[] releasePose(int kind, int el, float t, float pitch, float[] charge) {
         if (kind == 42) {
             float[] up = new float[]{-0.18f, 0.0f, -2.9f, 0.1f, 0.15f, -2.9f, -0.1f, -0.15f};
             float[] down = new float[]{0.35f, 0.0f, -0.7f + pitch * 0.3f, 0.25f, 0.0f, -0.7f + pitch * 0.3f, -0.25f, 0.0f};
@@ -319,8 +405,7 @@ public final class SpellAnim {
             }
             return SpellAnim.lerp(up, down, SpellAnim.smooth((t - 0.3f) / 0.2f));
         }
-        float[] thrust = new float[]{0.12f, -0.35f, -1.65f + pitch, 0.05f, 0.0f, -0.35f, 0.2f, -0.15f};
-        return SpellAnim.lerp(charge, thrust, SpellAnim.smooth(t / 0.22f));
+        return SpellAnim.lerp(charge, thrustPose(el, pitch), SpellAnim.smooth(t / 0.22f));
     }
 
     private static float relWeight(float t) {
@@ -341,7 +426,7 @@ public final class SpellAnim {
         }
         float pitch = m.bipedHead.rotateAngleX;
         float lvl = s.chargeStart < 0.0f ? 0.0f : (p == Minecraft.getMinecraft().player ? SpellKeys.charge() : Math.min(1.0f, (age - s.chargeStart) / 60.0f));
-        float[] charge = SpellAnim.chargePose(pitch, lvl, age);
+        float[] charge = SpellAnim.chargePose(s.el, pitch, lvl, age);
         float[] target = null;
         float w = 0.0f;
         if (s.relStart >= 0.0f) {
@@ -349,7 +434,7 @@ public final class SpellAnim {
             if (t >= 1.0f) {
                 s.relStart = -1.0f;
             } else if (t >= 0.0f) {
-                target = SpellAnim.releasePose(s.rel, t, pitch, charge);
+                target = SpellAnim.releasePose(s.rel, s.el, t, pitch, charge);
                 w = SpellAnim.relWeight(t);
             }
         }

@@ -1,0 +1,793 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.undyingarcana.beast.spider",
+    "texture_width": 128,
+    "texture_height": 64,
+    "visible_bounds_width": 4,
+    "visible_bounds_height": 4,
+    "visible_bounds_offset": [
+     0,
+     1.5,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "body",
+     "pivot": [
+      0.0,
+      9.0,
+      0.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -3.0,
+        6.0,
+        -3.0
+       ],
+       "size": [
+        6,
+        6,
+        6
+       ],
+       "uv": [
+        82,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "abdomen",
+     "pivot": [
+      0.0,
+      9.0,
+      3.0
+     ],
+     "parent": "body",
+     "rotation": [
+      12.0,
+      0.0,
+      0.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -6.0,
+        4.0,
+        3.0
+       ],
+       "size": [
+        12,
+        10,
+        13
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -2.0,
+        13.5,
+        5.0
+       ],
+       "size": [
+        4,
+        2,
+        8
+       ],
+       "uv": [
+        0,
+        23
+       ]
+      }
+     ]
+    },
+    {
+     "name": "spine0",
+     "pivot": [
+      0.0,
+      14.0,
+      5.0
+     ],
+     "parent": "abdomen",
+     "rotation": [
+      16.699,
+      0.0,
+      0.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        14.0,
+        4.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        54,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "spine1",
+     "pivot": [
+      0.0,
+      14.0,
+      8.5
+     ],
+     "parent": "abdomen",
+     "rotation": [
+      16.699,
+      0.0,
+      0.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        14.0,
+        8.0
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        58,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "spine2",
+     "pivot": [
+      0.0,
+      14.0,
+      12.0
+     ],
+     "parent": "abdomen",
+     "rotation": [
+      16.699,
+      0.0,
+      0.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        14.0,
+        11.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        62,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "head",
+     "pivot": [
+      0.0,
+      9.0,
+      -3.0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        5.0,
+        -11.0
+       ],
+       "size": [
+        8,
+        8,
+        8
+       ],
+       "uv": [
+        50,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "rightFang",
+     "pivot": [
+      -1.5,
+      6.0,
+      -10.5
+     ],
+     "parent": "head",
+     "rotation": [
+      -21.417,
+      0.0,
+      -168.69
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.0,
+        6.0,
+        -11.0
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        66,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "leftFang",
+     "pivot": [
+      1.5,
+      6.0,
+      -10.5
+     ],
+     "parent": "head",
+     "rotation": [
+      -21.417,
+      0.0,
+      168.69
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.0,
+        6.0,
+        -11.0
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        70,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "backLegR",
+     "pivot": [
+      -4.0,
+      9.0,
+      2.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -11.0,
+        8.0,
+        1.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        24,
+        23
+       ]
+      }
+     ]
+    },
+    {
+     "name": "backLegRShin",
+     "pivot": [
+      -11.0,
+      9.0,
+      2.0
+     ],
+     "parent": "backLegR",
+     "rotation": [
+      0.0,
+      0.0,
+      -91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -21.0,
+        8.5,
+        1.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        74,
+        33
+       ],
+       "inflate": 0.2
+      }
+     ]
+    },
+    {
+     "name": "backLegL",
+     "pivot": [
+      4.0,
+      9.0,
+      2.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      -68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        4.0,
+        8.0,
+        1.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        42,
+        23
+       ]
+      }
+     ]
+    },
+    {
+     "name": "backLegLShin",
+     "pivot": [
+      11.0,
+      9.0,
+      2.0
+     ],
+     "parent": "backLegL",
+     "rotation": [
+      0.0,
+      0.0,
+      91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        11.0,
+        8.5,
+        1.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        96,
+        33
+       ],
+       "inflate": 0.2
+      }
+     ]
+    },
+    {
+     "name": "hindLegR",
+     "pivot": [
+      -4.0,
+      9.0,
+      1.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -11.0,
+        8.0,
+        0.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        60,
+        23
+       ]
+      }
+     ]
+    },
+    {
+     "name": "hindLegRShin",
+     "pivot": [
+      -11.0,
+      9.0,
+      1.0
+     ],
+     "parent": "hindLegR",
+     "rotation": [
+      0.0,
+      0.0,
+      -91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -21.0,
+        8.5,
+        0.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        0,
+        37
+       ],
+       "inflate": 0.2
+      }
+     ]
+    },
+    {
+     "name": "hindLegL",
+     "pivot": [
+      4.0,
+      9.0,
+      1.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      -68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        4.0,
+        8.0,
+        0.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        78,
+        23
+       ]
+      }
+     ]
+    },
+    {
+     "name": "hindLegLShin",
+     "pivot": [
+      11.0,
+      9.0,
+      1.0
+     ],
+     "parent": "hindLegL",
+     "rotation": [
+      0.0,
+      0.0,
+      91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        11.0,
+        8.5,
+        0.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        22,
+        37
+       ],
+       "inflate": 0.2
+      }
+     ]
+    },
+    {
+     "name": "midLegR",
+     "pivot": [
+      -4.0,
+      9.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -11.0,
+        8.0,
+        -1.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        96,
+        23
+       ]
+      }
+     ]
+    },
+    {
+     "name": "midLegRShin",
+     "pivot": [
+      -11.0,
+      9.0,
+      0.0
+     ],
+     "parent": "midLegR",
+     "rotation": [
+      0.0,
+      0.0,
+      -91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -21.0,
+        8.5,
+        -0.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        44,
+        37
+       ],
+       "inflate": 0.2
+      }
+     ]
+    },
+    {
+     "name": "midLegL",
+     "pivot": [
+      4.0,
+      9.0,
+      0.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      -68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        4.0,
+        8.0,
+        -1.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        0,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "midLegLShin",
+     "pivot": [
+      11.0,
+      9.0,
+      0.0
+     ],
+     "parent": "midLegL",
+     "rotation": [
+      0.0,
+      0.0,
+      91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        11.0,
+        8.5,
+        -0.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        66,
+        37
+       ],
+       "inflate": 0.2
+      }
+     ]
+    },
+    {
+     "name": "frontLegR",
+     "pivot": [
+      -4.0,
+      9.0,
+      -1.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -11.0,
+        8.0,
+        -2.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        18,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "frontLegRShin",
+     "pivot": [
+      -11.0,
+      9.0,
+      -1.0
+     ],
+     "parent": "frontLegR",
+     "rotation": [
+      0.0,
+      0.0,
+      -91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -21.0,
+        8.5,
+        -1.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        88,
+        37
+       ],
+       "inflate": 0.2
+      }
+     ]
+    },
+    {
+     "name": "frontLegL",
+     "pivot": [
+      4.0,
+      9.0,
+      -1.0
+     ],
+     "rotation": [
+      0.0,
+      0.0,
+      -68.75
+     ],
+     "cubes": [
+      {
+       "origin": [
+        4.0,
+        8.0,
+        -2.0
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        36,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "frontLegLShin",
+     "pivot": [
+      11.0,
+      9.0,
+      -1.0
+     ],
+     "parent": "frontLegL",
+     "rotation": [
+      0.0,
+      0.0,
+      91.7
+     ],
+     "cubes": [
+      {
+       "origin": [
+        11.0,
+        8.5,
+        -1.5
+       ],
+       "size": [
+        10,
+        1,
+        1
+       ],
+       "uv": [
+        0,
+        39
+       ],
+       "inflate": 0.2
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

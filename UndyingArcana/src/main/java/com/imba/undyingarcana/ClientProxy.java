@@ -88,6 +88,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new SpellAnim());
         MinecraftForge.EVENT_BUS.register(new ParryAnim());
         MinecraftForge.EVENT_BUS.register(new WeaponAnim());
+        MinecraftForge.EVENT_BUS.register(new PlayerMotion());
         MinecraftForge.EVENT_BUS.register(new PackSystems.ClientTooltips());
         DebugToggles.init();
     }

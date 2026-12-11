@@ -44,6 +44,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentString;
@@ -72,11 +73,28 @@ public final class CombatActive {
     private static final Map<UUID, State> STATES = new HashMap<UUID, State>();
     private static final Map<Integer, PendingStrike> PENDING = new HashMap<Integer, PendingStrike>();
     private static boolean executingWindup;
+    /** True while a blow that cannot be parried or guarded is being dealt. */
+    static boolean redHit;
+    /** The windup strike being dealt right now, so a parry knows whether more blows follow. */
+    private static PendingStrike current;
+    /** Half-angle of the cone in front of a mob that its blow covers when it lands. */
+    public static final double CONE_HALF_DEG = 40.0;
+    /** How fast a winding-up mob may turn (degrees a tick) before the glint; after it, it is committed. */
+    public static final float WINDUP_TURN = 10.0f;
     public static final int POSE_GUARD = 50;
     public static final int POSE_GUARD_END = 51;
     public static final int POSE_PARRY = 52;
     public static final int POSE_BLOCK = 53;
     public static final int POSE_BREAK = 54;
+    /** The dodge as others see it: 60 + direction (0 forward, 1 back, 2 left, 3 right), drawn by PlayerMotion. */
+    public static final int POSE_DODGE = 60;
+    /** The execution lunge (coil, leap, plunge to a knee), drawn by PlayerMotion. */
+    public static final int POSE_EXEC = 64;
+
+    /** Tells the player and everyone watching them to play a PlayerMotion pose. */
+    public static void motionPose(EntityPlayerMP p, int pose, int dur) {
+        guardPose(p, pose, dur, 0);
+    }
 
     public static boolean consumeDodgeStrike(EntityPlayerMP p) {
         State s = STATES.get(p.getUniqueID());
@@ -231,6 +249,17 @@ public final class CombatActive {
         return rl != null && ("spartanshields".equals(rl.getResourceDomain()) || rl.getResourcePath().contains("shield"));
     }
 
+    public static void runRawHit(boolean red, Runnable r) {
+        boolean prev = redHit;
+        redHit = red;
+        try {
+            CombatActive.runRawHit(r);
+        }
+        finally {
+            redHit = prev;
+        }
+    }
+
     public static void runRawHit(Runnable r) {
         boolean prev = executingWindup;
         executingWindup = true;
@@ -295,6 +324,8 @@ public final class CombatActive {
         SkillShapes.launch(p, dx * spd, vy, dz * spd);
         Fx.send(p.world, 9, 11, p.posX, p.posY + 0.6, p.posZ, p.posX + dx * 3.0, p.posY + 0.6, p.posZ + dz * 3.0, 0.8, 0.0, 6, -1);
         Fx.sound(p, "minecraft:entity.enderdragon.flap", 0.35f, 1.85f);
+        // everyone sees the roll; the dodger started it on the key press and ignores the echo
+        guardPose(p, POSE_DODGE + Math.max(0, Math.min(3, dir)), 9, 0);
         SpellVM.onDodge(p, oldPos);
         Power.sync(p, true);
     }
@@ -322,9 +353,6 @@ public final class CombatActive {
         }
     }
 
-    /*
-     * WARNING - Removed try catching itself - possible behaviour change.
-     */
     @SubscribeEvent
     public static void onWorldTick(TickEvent.WorldTickEvent e) {
         World w = e.world;
@@ -341,35 +369,115 @@ public final class CombatActive {
                 it.remove();
                 continue;
             }
-            if (now < ps.fireTick) continue;
-            it.remove();
-            if (due == null) {
-                due = new ArrayList<PendingStrike>();
+            int t = (int)(now - ps.start);
+            if (t >= ps.end) {
+                it.remove();
+                continue;
             }
-            due.add(ps);
+            if (!(ps.attacker instanceof EntityLSBoss) || ps.next < ps.hits.length) {
+                CombatActive.holdStance(ps, t);
+            }
+            if (ps.legacy) {
+                for (int i = 0; i < ps.hits.length; ++i) {
+                    if (t == ps.hits[i] - 6) {
+                        MobAnim.glint(ps.attacker, ps.red[i], ps.attacker instanceof EntityLSBoss);
+                    }
+                    if (t == ps.hits[i] - 3 && !CombatActive.hasCustomAnim(ps.attacker)) {
+                        ps.attacker.swingArm(EnumHand.MAIN_HAND);
+                    }
+                }
+            }
+            if (ps.next < ps.hits.length && t >= ps.hits[ps.next]) {
+                if (due == null) {
+                    due = new ArrayList<PendingStrike>();
+                }
+                due.add(ps);
+            }
         }
         if (due == null || w.getMinecraftServer() == null) {
             return;
         }
         for (PendingStrike ps : due) {
-            boolean landed;
-            EntityPlayerMP target;
-            if (ps.attacker instanceof EntityLSBoss && ((EntityLSBoss)ps.attacker).isStunned() || (target = w.getMinecraftServer().getPlayerList().getPlayerByUUID(ps.targetId)) == null || target.world != w || target.isDead || target.isSpectator()) continue;
-            if (ps.attacker.getDistanceSq(target) > ps.maxRangeSq) {
+            int i = ps.next++;
+            CombatActive.landBlow(w, ps, i);
+        }
+    }
+
+    /** A winding-up mob slows down and turns slowly; from the glint on it is committed to its aim. */
+    private static void holdStance(PendingStrike ps, int t) {
+        EntityLivingBase a = ps.attacker;
+        a.motionX *= 0.3;
+        a.motionZ *= 0.3;
+        boolean committed = ps.next >= ps.hits.length || t >= ps.hits[ps.next] - MobAnim.GLINT_LEAD;
+        float turn = committed ? 0.0f : WINDUP_TURN;
+        float d = MathHelper.wrapDegrees(a.rotationYaw - ps.yaw);
+        ps.yaw += MathHelper.clamp(d, -turn, turn);
+        a.rotationYaw = ps.yaw;
+        a.renderYawOffset = ps.yaw;
+        a.rotationYawHead = ps.yaw;
+    }
+
+    /** True if the target stands inside the blow's reach and the cone in front of the mob. */
+    static boolean inArc(EntityLivingBase a, float yaw, Entity target, double reachSq) {
+        if (a.getDistanceSq(target) > reachSq) {
+            return false;
+        }
+        double dx = target.posX - a.posX;
+        double dz = target.posZ - a.posZ;
+        double d2 = dx * dx + dz * dz;
+        double near = a.width * 0.5 + target.width * 0.5 + 0.35;
+        if (d2 <= near * near) {
+            return true;
+        }
+        double fx = -MathHelper.sin(yaw * 0.017453292f);
+        double fz = MathHelper.cos(yaw * 0.017453292f);
+        return (fx * dx + fz * dz) / Math.sqrt(d2) >= Math.cos(Math.toRadians(CONE_HALF_DEG));
+    }
+
+    private static void landBlow(World w, PendingStrike ps, int i) {
+        boolean landed;
+        EntityPlayerMP target;
+        target = w.getMinecraftServer().getPlayerList().getPlayerByUUID(ps.targetId);
+        if (target == null) {
+            target = ps.targetRef;
+        }
+        if (ps.attacker instanceof EntityLSBoss && ((EntityLSBoss)ps.attacker).isStunned() || target == null || target.world != w || target.isDead || target.isSpectator()) {
+            return;
+        }
+        if (!CombatActive.inArc(ps.attacker, ps.yaw, target, ps.maxRangeSq)) {
+            if (ps.legacy) {
                 CombatActive.playMobAnim(ps.attacker, 2, 8);
-                Fx.sound(w, ps.attacker.posX, ps.attacker.posY + 1.0, ps.attacker.posZ, "minecraft:entity.player.attack.nodamage", 0.6f, 0.9f);
-                continue;
             }
+            ps.missed++;
+            Fx.sound(w, ps.attacker.posX, ps.attacker.posY + 1.0, ps.attacker.posZ, "minecraft:entity.player.attack.nodamage", 0.6f, 0.9f);
+            return;
+        }
+        if (ps.legacy) {
             CombatActive.playMobAnim(ps.attacker, 2, 9);
-            executingWindup = true;
-            try {
-                landed = target.attackEntityFrom(ps.source, ps.amount);
-            }
-            finally {
-                executingWindup = false;
-            }
-            if (!landed) continue;
-            CombatActive.applyMobMeleeExtras(ps.attacker, target, ps.amount);
+        }
+        boolean boss = ps.attacker instanceof EntityLSBoss;
+        Fx.sound(w, ps.attacker.posX, ps.attacker.posY + 1.0, ps.attacker.posZ, "minecraft:entity.player.attack.sweep", 0.85f, boss ? 0.65f : 1.15f);
+        float amount = ps.amount * ps.mult[i];
+        PendingStrike prevCur = current;
+        boolean prevRed = redHit;
+        current = ps;
+        redHit = ps.red[i];
+        executingWindup = true;
+        if (i > 0) {
+            // every blow of a combo lands in full, not just its excess over the last one
+            target.hurtResistantTime = 0;
+        }
+        try {
+            landed = target.attackEntityFrom(ps.source, amount);
+        }
+        finally {
+            executingWindup = false;
+            redHit = prevRed;
+            current = prevCur;
+        }
+        if (landed) {
+            ps.landed++;
+            CombatActive.applyMobMeleeExtras(ps.attacker, target, amount);
         }
     }
 
@@ -394,13 +502,17 @@ public final class CombatActive {
         }
     }
 
+
     private static boolean hasCustomAnim(EntityLivingBase mob) {
         return mob instanceof EntityLSBoss || mob instanceof EntityZombieWarlord || mob instanceof EntityUAZombie;
     }
 
     private static void playMobAnim(EntityLivingBase mob, int state, int dur) {
         if (mob instanceof EntityLSBoss) {
-            ((EntityLSBoss)mob).playAnim(state, dur);
+            EntityLSBoss b = (EntityLSBoss)mob;
+            b.quietWindup = true;
+            b.playAnim(state, dur);
+            b.quietWindup = false;
         } else if (mob instanceof EntityZombieWarlord) {
             ((EntityZombieWarlord)mob).playAnim(state, dur);
         } else if (mob instanceof EntityUAZombie) {
@@ -432,17 +544,59 @@ public final class CombatActive {
             return;
         }
         EntityLivingBase mob = (EntityLivingBase)src;
+        CombatActive.beginStrike(mob, p, ds, e.getAmount(), null);
+    }
+
+    /**
+     * Starts a melee blow of mob at player p: the mob plays its attack clip (or the plain timed swing) and the
+     * damage lands on the clip's hit marks. clip null = pick one for the mob. Returns the pending strike.
+     */
+    static PendingStrike beginStrike(EntityLivingBase mob, EntityPlayerMP p, DamageSource ds, float amount, MobAnim.Clip clip) {
         boolean boss = mob instanceof EntityLSBoss;
-        int delay = boss ? 9 : 7;
-        double reach = Math.max(3.2, (double)mob.getDistance(p) + 1.8);
-        PENDING.put(id, new PendingStrike(mob, p.getUniqueID(), ds, e.getAmount(), p.world.getTotalWorldTime() + (long)delay, reach * reach));
-        if (CombatActive.hasCustomAnim(mob)) {
-            CombatActive.playMobAnim(mob, 1, delay);
-        } else {
-            mob.swingArm(EnumHand.MAIN_HAND);
+        double dist = mob.getDistance(p);
+        double reach = Math.max(3.2, dist + 1.8);
+        long now = p.world.getTotalWorldTime();
+        if (clip == null) {
+            clip = MobAnim.attackFor(mob, dist, mob.getRNG());
         }
-        Fx.at(p.world, Fx.v(23, 1), boss ? 9 : 1, mob.posX, mob.posY + (double)mob.height * 0.7, mob.posZ, boss ? 1.2 : 0.75);
-        Fx.sound(p.world, mob.posX, mob.posY + 1.0, mob.posZ, "minecraft:entity.player.attack.sweep", 0.85f, boss ? 0.65f : 1.15f);
+        PendingStrike ps;
+        if (clip != null && clip.hits.length > 0 && MobAnim.play(mob, clip)) {
+            ps = new PendingStrike(mob, p.getUniqueID(), ds, amount, now, clip.hits, clip.mult, clip.red, clip.length, reach * reach, false);
+        } else {
+            int delay = boss ? 12 : 10;
+            ps = new PendingStrike(mob, p.getUniqueID(), ds, amount, now, new int[]{delay}, new float[]{1.0f}, new boolean[]{false}, delay + 6, reach * reach, true);
+            if (CombatActive.hasCustomAnim(mob)) {
+                CombatActive.playMobAnim(mob, 1, delay);
+            }
+            if (delay <= 6) {
+                MobAnim.glint(mob, false, boss);
+            }
+        }
+        ps.yaw = mob.rotationYaw;
+        ps.targetRef = p;
+        PENDING.put(mob.getEntityId(), ps);
+        return ps;
+    }
+
+    /** A parried clip mob reels back and cannot strike again until it recovers. */
+    private static void staggerClip(EntityLivingBase att, long now) {
+        if (att instanceof EntityLSBoss || !(att instanceof MobAnim.Animated)) {
+            return;
+        }
+        PendingStrike ps = PENDING.get(att.getEntityId());
+        if (ps == null || ps.legacy) {
+            return;
+        }
+        MobAnim.Clip st = MobAnim.get("biped.stagger");
+        if (st != null && MobAnim.play(att, st)) {
+            ps.next = ps.hits.length;
+            ps.end = (int)(now - ps.start) + st.length;
+        }
+    }
+
+    /** The strike a mob is winding up or recovering from, or null. */
+    static PendingStrike pending(Entity mob) {
+        return PENDING.get(mob.getEntityId());
     }
 
     @SubscribeEvent(priority=EventPriority.HIGH)
@@ -476,7 +630,10 @@ public final class CombatActive {
             }
             return;
         }
-        if (now <= s.parryUntil) {
+        if (now <= s.parryUntil && redHit) {
+            p.sendStatusMessage(new TextComponentString("\u00a7c\u2716 Unblockable! \u00a77Dodge the red attacks."), true);
+        }
+        if (now <= s.parryUntil && !redHit) {
             int catEl;
             e.setCanceled(true);
             s.parriedThisPress = true;
@@ -511,8 +668,13 @@ public final class CombatActive {
             if (ds.isProjectile() || imm != null && imm != src) {
                 deflected = CombatActive.deflectProjectile(p, imm, src, e.getAmount());
             }
-            if (!deflected && src instanceof EntityLivingBase && src != p && SkillShapes.isTarget(src)) {
+            boolean comboGoesOn = current != null && current.attacker == src && current.moreAfterCurrent();
+            if (comboGoesOn) {
+                HitStop.pin((EntityLivingBase)src, 2);
+            }
+            if (!deflected && !comboGoesOn && src instanceof EntityLivingBase && src != p && SkillShapes.isTarget(src)) {
                 EntityLivingBase att = (EntityLivingBase)src;
+                CombatActive.staggerClip(att, now);
                 SkillShapes.mark(att, "za_stg_", String.valueOf(now + 100L), true);
                 att.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 40, 2));
                 att.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 40, 0));
@@ -601,7 +763,7 @@ public final class CombatActive {
         }
         DamageSource ds = e.getSource();
         long now = target.world.getTotalWorldTime();
-        if (target instanceof EntityPlayerMP && !ds.isUnblockable() && ds != DamageSource.FALL && (s = STATES.get((p = (EntityPlayerMP)target).getUniqueID())) != null && s.guarding && now > s.parryUntil) {
+        if (target instanceof EntityPlayerMP && !ds.isUnblockable() && !redHit && ds != DamageSource.FALL && (s = STATES.get((p = (EntityPlayerMP)target).getUniqueID())) != null && s.guarding && now > s.parryUntil) {
             float cost = Math.min(28.0f, Math.max(6.0f, e.getAmount() * 2.0f));
             if (Power.spendStamina(p, cost, true)) {
                 e.setAmount(e.getAmount() * 0.4f);
@@ -643,21 +805,45 @@ public final class CombatActive {
         }
     }
 
-    private static final class PendingStrike {
+    static final class PendingStrike {
         final EntityLivingBase attacker;
         final UUID targetId;
         final DamageSource source;
         final float amount;
-        final long fireTick;
+        final long start;
+        /** Ticks from start of each blow, its damage factor and whether it is red. */
+        final int[] hits;
+        final float[] mult;
+        final boolean[] red;
+        /** Ticks from start when the mob may act again. */
+        int end;
         final double maxRangeSq;
+        /** No clip: the old timed swing with the zombie/boss pose states. */
+        final boolean legacy;
+        int next;
+        float yaw;
+        /** The target itself, for targets not in the player list (test players). */
+        EntityPlayerMP targetRef;
+        int landed;
+        int missed;
 
-        PendingStrike(EntityLivingBase attacker, UUID targetId, DamageSource source, float amount, long fireTick, double maxRangeSq) {
+        PendingStrike(EntityLivingBase attacker, UUID targetId, DamageSource source, float amount, long start, int[] hits, float[] mult, boolean[] red, int end, double maxRangeSq, boolean legacy) {
             this.attacker = attacker;
             this.targetId = targetId;
             this.source = source;
             this.amount = amount;
-            this.fireTick = fireTick;
+            this.start = start;
+            this.hits = hits;
+            this.mult = mult;
+            this.red = red;
+            this.end = end;
             this.maxRangeSq = maxRangeSq;
+            this.legacy = legacy;
+        }
+
+        /** Blows still to come after the one being dealt. */
+        boolean moreAfterCurrent() {
+            return this.next < this.hits.length;
         }
     }
 

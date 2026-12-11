@@ -19,11 +19,11 @@ import net.minecraftforge.fml.common.SidedProxy;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
-@Mod(modid="undyingarcana", name="Undying Arcana", version="0.5.0", acceptedMinecraftVersions="[1.12.2]")
+@Mod(modid=UndyingArcana.MODID, name=UndyingArcana.NAME, version=UndyingArcana.VERSION, acceptedMinecraftVersions="[1.12.2]")
 public class UndyingArcana {
     public static final String MODID = "undyingarcana";
     public static final String NAME = "Undying Arcana";
-    public static final String VERSION = "0.16.0";
+    public static final String VERSION = "0.18.0";
     @SidedProxy(clientSide="com.imba.undyingarcana.ClientProxy", serverSide="com.imba.undyingarcana.CommonProxy")
     public static CommonProxy proxy;
     public static final CreativeTabs TAB;
@@ -38,7 +38,10 @@ public class UndyingArcana {
         event.registerServerCommand(new ClanCommand());
         event.registerServerCommand(new ClanCommand.Chat(false));
         event.registerServerCommand(new ClanCommand.Chat(true));
-        event.registerServerCommand(new ClanSelfTest());
+        // the selftest builds on the world and spawns fake players: only on test servers started with -Dua.selftest=true or -Dua.selftestcmd=true
+        if (Boolean.getBoolean("ua.selftest") || Boolean.getBoolean("ua.selftestcmd")) {
+            event.registerServerCommand(new ClanSelfTest());
+        }
         event.registerServerCommand(new WeaponCommand());
         if (Boolean.getBoolean("ua.selftest")) {
             ClanSelfTest.auto(event.getServer());

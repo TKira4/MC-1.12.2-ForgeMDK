@@ -191,7 +191,9 @@ extends EntityLSBoss {
         double d2 = spread = this.phase >= 3 ? 18.0 : 24.0;
         if (this.moveT == 1) {
             this.face(t);
-            this.playAnim(1, 16);
+            if (!MobAnim.play(this, "boss.colossus.slam")) {
+                this.playAnim(1, 16);
+            }
             for (k = 0; k < n; ++k) {
                 Vec3d d = EntityBoneColossus.turn(this.facing(), ((double)k - (double)(n - 1) / 2.0) * spread);
                 for (int i = 1; i <= 3; ++i) {
@@ -201,7 +203,9 @@ extends EntityLSBoss {
             this.snd("minecraft:entity.skeleton.ambient", 1.5f, 0.3f);
         }
         if (this.moveT == 16) {
-            this.playAnim(4, 16);
+            if (MobAnim.playing(this) == null) {
+                this.playAnim(4, 16);
+            }
             this.mark = this.feet();
             for (k = 0; k < n; ++k) {
                 Vec3d d = EntityBoneColossus.turn(this.facing(), ((double)k - (double)(n - 1) / 2.0) * spread);

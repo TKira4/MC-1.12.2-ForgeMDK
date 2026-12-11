@@ -23,6 +23,7 @@ extends RenderLiving<EntityUAZombie> {
 
     public RenderUAZombie(RenderManager manager) {
         super(manager, new ModelUAZombie(0), 0.5f);
+        this.addLayer(new GeoModel.GlowLayer(this));
         for (ZType t : TYPES) {
             this.models[t.ordinal()] = new ModelUAZombie(t.ordinal());
             this.textures[t.ordinal()] = new ResourceLocation("undyingarcana", "textures/entity/zombie/" + t.id() + ".png");
@@ -42,6 +43,7 @@ extends RenderLiving<EntityUAZombie> {
     protected void preRenderCallback(EntityUAZombie e, float partialTicks) {
         float s = e.type().scale * Affixes.renderScale(e.affixes());
         GlStateManager.scale((float)s, (float)s, (float)s);
+        MobAnimClient.applyRoot(e, partialTicks);
         int tint = BiomeZombies.TINT[e.variant()];
         if (tint != 0xFFFFFF) {
             GlStateManager.color((tint >> 16 & 0xFF) / 255.0f, (tint >> 8 & 0xFF) / 255.0f, (tint & 0xFF) / 255.0f, 1.0f);
@@ -50,6 +52,9 @@ extends RenderLiving<EntityUAZombie> {
 
     @Override
     protected ResourceLocation getEntityTexture(EntityUAZombie e) {
+        if (GeoModel.rigOf(this.models[e.type().ordinal()]) != null) {
+            return GeoModel.rigOf(this.models[e.type().ordinal()]).texture;
+        }
         return this.textures[e.type().ordinal()];
     }
 }

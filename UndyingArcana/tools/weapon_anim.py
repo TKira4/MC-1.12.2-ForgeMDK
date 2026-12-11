@@ -135,11 +135,53 @@ def clip(arch, step, keys, typ="", spin=0, legs=False, times=None):
     CLIPS.append(c)
 
 
+# How much body each archetype throws into a blow: the wind-up coils further, the strike steps in and carries
+# past its line, and the blade settles before it returns.
+WEIGHT = {BLADE: 1.0, IAI: 0.8, FENCER: 0.55, DUAL: 0.7, HEAVY: 1.6, CRUSHER: 1.4, REACH: 1.0, LANCE: 1.3, CHAIN: 1.1,
+          FIST: 0.6, THROWN: 0.7, CASTER: 0.5, BOW: 0.4, GUN: 0.4}
+
+
+def _sign(x):
+    return 1 if x > 0 else -1 if x < 0 else 0
+
+
+def _legs_free(p):
+    return p["RL"] == IDLE["RL"] and p["LL"] == IDLE["LL"]
+
+
+def weighted(arch, wind, strike):
+    """Wind-up loaded onto the back foot with the hips coiled; strike stepping in; follow-through past the line;
+    a settled recovery a little lower than rest."""
+    w = WEIGHT.get(arch, 1.0)
+    turn = strike["B"][1] - wind["B"][1]
+    wd = dict(wind)
+    wd["B"] = (wind["B"][0] - 3 * w, wind["B"][1] - _sign(turn) * 7 * w)
+    if _legs_free(wind):
+        wd["RL"], wd["LL"] = (9 * w, 0, 3), (-5 * w, 0, -3)
+    st = dict(strike)
+    st["B"] = (strike["B"][0] + 4 * w, strike["B"][1])
+    if _legs_free(strike):
+        st["RL"], st["LL"] = (-13 * w, 0, 4), (9 * w, 0, -4)
+    fo = dict(st)
+    fo["B"] = (st["B"][0] + 3 * w, st["B"][1] + _sign(turn) * 6 * w)
+    fo["R"] = tuple(a + (a - b) * 0.07 * w for a, b in zip(st["R"], wd["R"]))
+    fo["L"] = tuple(a + (a - b) * 0.05 * w for a, b in zip(st["L"], wd["L"]))
+    return wd, st, fo
+
+
 def swing(arch, step, wind, strike, fp, typ="", spin=0, legs=False, times=None, pre=None):
-    """Standard swing: start between rest and wind-up, full wind-up, strike end, back to rest."""
+    """A swing with weight: start between rest and the wind-up, a coiled wind-up, the strike (stepping in), a
+    follow-through past the line, a settled recovery, back to rest."""
     r = rest(arch, typ)
-    start = pre or blend(r, wind, 0.6)
-    clip(arch, step, [(start, fp[0]), (wind, fp[1]), (strike, fp[2])], typ, spin, legs, times)
+    wd, st, fo = weighted(arch, wind, strike)
+    start = pre or blend(r, wd, 0.6)
+    settle = blend(fo, r, 0.4)
+    settle["B"] = (settle["B"][0] + 2 * WEIGHT.get(arch, 1.0), settle["B"][1])
+    t = times or [0, 0.22, 0.48, 1.0]
+    a, b = t[1], t[2]
+    tt = [0, a, b, round(b + (1 - b) * 0.16, 3), round(b + (1 - b) * 0.5, 3), 1.0]
+    f2 = fp[2]
+    clip(arch, step, [(start, fp[0]), (wd, fp[1]), (st, f2), (fo, f2), (settle, tuple(x * 0.45 for x in f2))], typ, spin, True, tt)
 
 
 def blend(a, b, w):

@@ -26,6 +26,21 @@ extends RenderBiped<EntityArcanist> {
         for (int i = 0; i < TEX.length; ++i) {
             this.textures[i] = new ResourceLocation("undyingarcana", "textures/entity/mage/" + TEX[i] + ".png");
         }
+        this.addLayer(new GeoModel.GlowLayer(this));
+    }
+
+    private static final String[] GEO = {"mage/pyromancer", "mage/cryomancer", "mage/stormcaller", "mage/hexer", "mage/arcanist"};
+    private final net.minecraft.client.model.ModelBase old = this.mainModel;
+
+    /** 0.18: each school's robe is its own geo model (the old body if the jar has none). */
+    private net.minecraft.client.model.ModelBase modelFor(EntityArcanist e) {
+        return GeoHuman.of(GEO[Math.max(0, Math.min(GEO.length - 1, e.school()))], true, this.old);
+    }
+
+    @Override
+    public void doRender(EntityArcanist e, double x, double y, double z, float yaw, float pt) {
+        this.mainModel = this.modelFor(e);
+        super.doRender(e, x, y, z, yaw, pt);
     }
 
     @Override
@@ -36,7 +51,7 @@ extends RenderBiped<EntityArcanist> {
 
     @Override
     protected ResourceLocation getEntityTexture(EntityArcanist e) {
-        return this.textures[Math.max(0, Math.min(TEX.length - 1, e.school()))];
+        return GeoModel.texture(this.modelFor(e), this.textures[Math.max(0, Math.min(TEX.length - 1, e.school()))]);
     }
 
     static final class Model

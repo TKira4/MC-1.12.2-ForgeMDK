@@ -28,11 +28,12 @@ extends RenderLiving<T> {
     public RenderLSBoss(RenderManager manager, String boss, float sx, float sy, float sz) {
         super(manager, new ModelLSBoss(boss), 0.9f * sx);
         this.boss = boss;
-        this.texture = new ResourceLocation("undyingarcana", "textures/entity/boss/" + boss + ".png");
+        this.texture = GeoModel.texture(this.mainModel, new ResourceLocation("undyingarcana", "textures/entity/boss/" + boss + ".png"));
         this.sx = sx;
         this.sy = sy;
         this.sz = sz;
         this.addLayer(new LayerHeldItem(this));
+        this.addLayer(new GeoModel.GlowLayer(this));
     }
 
     @Override
@@ -40,8 +41,10 @@ extends RenderLiving<T> {
         int state = 0;
         int start = 0;
         int dur = 10;
+        int move = -1;
         if (entity instanceof EntityLSBoss) {
             EntityLSBoss b = (EntityLSBoss)entity;
+            move = b.animMove();
             state = b.animState();
             start = b.animStart();
             dur = b.animDur();
@@ -57,7 +60,10 @@ extends RenderLiving<T> {
         if (("frost_lich".equals(this.boss) || "mirror_lich".equals(this.boss) || "gale_sovereign".equals(this.boss)) && state != 5) {
             yOff -= 0.24f + MathHelper.sin((float)(age * 0.11f)) * 0.08f;
         }
-        if (state == 5) {
+        boolean clip = state != 0 && state != 5 && MobAnim.forState(this.boss, move, state) != null;
+        if (clip) {
+            // the move's clip moves the body itself (after the scale, below)
+        } else if (state == 5) {
             float env = Math.min(1.0f, t * 6.0f) * (t > 0.85f ? (1.0f - t) / 0.15f : 1.0f);
             yOff += 0.28f * env;
         } else if (state == 3) {
@@ -81,6 +87,10 @@ extends RenderLiving<T> {
             GlStateManager.translate((float)0.0f, (float)yOff, (float)0.0f);
         }
         GlStateManager.scale((float)this.sx, (float)this.sy, (float)this.sz);
+        if (clip) {
+            MobAnimClient.applyStateRoot(this.boss, move, state, age, start, dur);
+        }
+        MobAnimClient.applyRoot(entity, partialTicks);
     }
 
     @Override

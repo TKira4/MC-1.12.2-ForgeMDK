@@ -51,7 +51,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
 public abstract class EntityLSBoss
-extends EntityMob {
+extends EntityMob implements MobAnim.Animated {
+    private static final DataParameter<Integer> CLIP = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.VARINT);
     public static final int ANIM_IDLE = 0;
     public static final int ANIM_WINDUP = 1;
     public static final int ANIM_CLEAVE = 2;
@@ -66,6 +67,8 @@ extends EntityMob {
     private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Integer> ANIM_START = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_DUR = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
+    /** The move a move state belongs to (-1 = a plain melee swing), so each move can show its own clip. */
+    private static final DataParameter<Byte> ANIM_MOVE = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Byte> POSTURE_SYNC = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Byte> STUN_SYNC = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     protected final BossInfoServer bossInfo;
@@ -92,13 +95,20 @@ extends EntityMob {
     private final List<Telegraph> later = new ArrayList<Telegraph>();
     protected boolean summoned;
 
+    @Override
+    public DataParameter<Integer> clipKey() {
+        return CLIP;
+    }
+
     protected void entityInit() {
         super.entityInit();
         this.dataManager.register(ANIM_STATE, (byte)0);
         this.dataManager.register(ANIM_START, 0);
         this.dataManager.register(ANIM_DUR, (byte)10);
+        this.dataManager.register(ANIM_MOVE, (byte)-1);
         this.dataManager.register(POSTURE_SYNC, (byte)0);
         this.dataManager.register(STUN_SYNC, (byte)0);
+        this.dataManager.register(CLIP, 0);
     }
 
     public int postureSynced() {
@@ -116,6 +126,49 @@ extends EntityMob {
         this.dataManager.set(ANIM_STATE, (byte)state);
         this.dataManager.set(ANIM_START, this.ticksExisted);
         this.dataManager.set(ANIM_DUR, (byte)Math.max(1, Math.min(120, durationTicks)));
+        this.dataManager.set(ANIM_MOVE, (byte)(this.quietWindup ? -1 : this.move));
+        if (!this.quietWindup) {
+            this.windupGlint(state, durationTicks);
+        }
+    }
+
+    /** Set while CombatActive plays the plain melee swing, which flashes its own glint. */
+    boolean quietWindup;
+    /** World tick of the glint already scheduled (several telegraphs in one tick share it). */
+    private long glintAt = -1L;
+    /** Blows struck up to this world tick are red: no parry, no guard. */
+    private long redUntil;
+
+    /**
+     * Every boss move winds up with a state of its own for a set time and strikes as it ends. The glint
+     * comes 6 ticks before: gold for a raised weapon (1), red for spells, charges and leaps (3, 6, 9, 10).
+     */
+    private void windupGlint(int state, int dur) {
+        boolean red = state == 3 || state == 6 || state == 9 || state == 10;
+        if (state != 1 && !red || dur < 6 || dur > 30) {
+            return;
+        }
+        int lead = Math.max(1, dur - MobAnim.GLINT_LEAD);
+        long at = this.world.getTotalWorldTime() + lead;
+        if (at == this.glintAt) {
+            return;
+        }
+        this.glintAt = at;
+        int start = this.ticksExisted;
+        this.later(lead, () -> {
+            if (this.isStunned() || this.animStart() != start) {
+                return;
+            }
+            MobAnim.glint(this, red, true);
+            if (red) {
+                this.redUntil = this.world.getTotalWorldTime() + MobAnim.GLINT_LEAD + 14L;
+            }
+        });
+    }
+
+    /** True while the boss's current blows are red (a red clip, or a red wind-up just flashed). */
+    public boolean redNow() {
+        return MobAnim.redNow(this) || this.world.getTotalWorldTime() <= this.redUntil;
     }
 
     public int animState() {
@@ -124,6 +177,10 @@ extends EntityMob {
 
     public int animStart() {
         return (Integer)this.dataManager.get(ANIM_START);
+    }
+
+    public int animMove() {
+        return ((Byte)this.dataManager.get(ANIM_MOVE)).byteValue();
     }
 
     public int animDur() {
@@ -177,7 +234,7 @@ extends EntityMob {
         Fx.sound(this.world, x, y, z, "minecraft:block.note.bass", 1.1f, 0.65f);
         this.telegraphs.add(new Telegraph(delayTicks, () -> {
             this.playAnim(4, 9);
-            CombatActive.runRawHit(fire);
+            CombatActive.runRawHit(this.redNow(), fire);
         }));
     }
 
@@ -505,7 +562,7 @@ extends EntityMob {
                 this.struck.add(p.getEntityId());
             }
             boolean[] landed = new boolean[]{false};
-            CombatActive.runRawHit(() -> {
+            CombatActive.runRawHit(this.redNow(), () -> {
                 landed[0] = p.attackEntityFrom(DamageSource.causeMobDamage((EntityLivingBase)this), this.dmg(mult));
             });
             if (!landed[0]) continue;

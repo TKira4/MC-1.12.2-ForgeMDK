@@ -462,6 +462,14 @@ extends ModelBiped {
             r15.addBox(-1.5f, 11.0f, -1.5f, 3, 3, 3, 0.0f);
             this.bipedLeftArm.addChild(r15);
         }
+        GeoModel.apply(this, "zombie/" + ZType.values()[type].id());
+    }
+
+    @Override
+    public void postRenderArm(float scale, net.minecraft.util.EnumHandSide side) {
+        if (!GeoModel.postRenderArm(this, scale, side)) {
+            super.postRenderArm(scale, side);
+        }
     }
 
     public void render(Entity e, float limbSwing, float limbSwingAmount, float age, float yaw, float pitch, float scale) {
@@ -480,7 +488,9 @@ extends ModelBiped {
     public void setRotationAngles(float limbSwing, float limbSwingAmount, float age, float yaw, float pitch, float scale, Entity e) {
         EntityUAZombie z;
         int st;
+        GeoModel.prepare(this);
         super.setRotationAngles(limbSwing, limbSwingAmount, age, yaw, pitch, scale, e);
+        GeoModel.begin(this, limbSwing, limbSwingAmount);
         float[] p = POSE[this.type];
         float walk = MathHelper.cos((float)(limbSwing * 0.6662f)) * limbSwingAmount;
         float hit = MathHelper.sin((float)(this.swingProgress * (float)Math.PI));
@@ -529,6 +539,6 @@ extends ModelBiped {
                 this.bipedLeftArm.rotateAngleZ -= 0.55f * w;
             }
         }
+        MobAnimClient.applyBiped(this, e, age);
     }
 }
-

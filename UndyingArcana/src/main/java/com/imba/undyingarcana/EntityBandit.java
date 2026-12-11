@@ -39,7 +39,8 @@ import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.World;
 
 /** Bandits live in camps, raid clan bases at night and drop the "bandit" loot table. */
-public class EntityBandit extends EntityMob implements Affixes.Holder {
+public class EntityBandit extends EntityMob implements Affixes.Holder, MobAnim.Animated {
+    private static final DataParameter<Integer> CLIP = EntityDataManager.createKey(EntityBandit.class, DataSerializers.VARINT);
     public static final int THUG = 0, ARCHER = 1, BRUTE = 2, CHIEF = 3;
     public static final String[] NAMES = {"Bandit", "Bandit Archer", "Bandit Brute", "Bandit Chief"};
     private static final DataParameter<Byte> TYPE = EntityDataManager.createKey(EntityBandit.class, DataSerializers.BYTE);
@@ -63,11 +64,17 @@ public class EntityBandit extends EntityMob implements Affixes.Holder {
     }
 
     @Override
+    public DataParameter<Integer> clipKey() {
+        return CLIP;
+    }
+
+    @Override
     protected void entityInit() {
         super.entityInit();
         this.dataManager.register(TYPE, (byte) 0);
         this.dataManager.register(AIMING, false);
         this.dataManager.register(AFFIX, 0);
+        this.dataManager.register(CLIP, 0);
     }
 
     @Override

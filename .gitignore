@@ -23,3 +23,5 @@ run
 UndyingArcana/_sync/
 UndyingArcana/_backup_removed/
 _backup_*/
+UndyingArcana/tools/preview/
+__pycache__/

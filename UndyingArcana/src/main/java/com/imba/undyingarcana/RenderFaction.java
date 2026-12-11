@@ -2,11 +2,9 @@ package com.imba.undyingarcana;
 
 import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBiped;
-import net.minecraft.client.model.ModelPig;
 import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.model.ModelSilverfish;
-import net.minecraft.client.model.ModelSpider;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLiving;
 import net.minecraft.client.renderer.entity.RenderManager;
@@ -35,19 +33,37 @@ public class RenderFaction extends RenderLiving<EntityFaction> {
     private static final float[] SCALE = {1.0f, 1.0f, 1.0f, 1.0f, 1.2f, 1.6f, 1.15f, 1.0f, 2.2f};
     private static final int[] TINT = {0xFFFFFF, 0xD8B8FF, 0xFFFFFF, 0xE8E0D0, 0xFFFFFF, 0xC07468, 0x9AE080, 0xFFFFFF, 0xB8A088};
 
-    private final ModelBiped human = new ModelPlayer(0.0f, false);
+    private final ModelBiped human = new MobAnimClient.AnimPlayer();
     private final ModelBiped bone = new ModelBone();
-    private final ModelBase pig = new ModelPig();
-    private final ModelBase spider = new ModelSpider();
+    private final ModelBase pig = new MobAnimClient.AnimPig();
+    private final ModelBase spider = new MobAnimClient.AnimSpider();
     private final ModelBase silverfish = new ModelSilverfish();
+    /** 0.18 geo models per kind (the old body when the jar has none). */
+    private final ModelBase[] geo = new ModelBase[EntityFaction.KINDS];
 
     public RenderFaction(RenderManager m) {
         super(m, new ModelPlayer(0.0f, false), 0.5f);
         this.addLayer(new BipedOnly(new LayerHeldItem(this)));
         this.addLayer(new BipedOnly(new LayerBipedArmor(this)));
+        this.addLayer(new GeoModel.GlowLayer(this));
+        String[] ids = {"human/cultist", "human/priest", "bone/legionary", "bone/bone_archer", "bone/bearer", "beast/boar",
+                "beast/spider", "human/rogue_mage", "beast/burrower"};
+        for (int k = 0; k < EntityFaction.KINDS; ++k) {
+            ModelBase old = this.oldModel(k);
+            if (old instanceof ModelBiped) {
+                this.geo[k] = GeoHuman.of(ids[k], false, old);
+            } else {
+                GeoBeast b = new GeoBeast(ids[k], k == EntityFaction.BOAR ? GeoBeast.QUAD : (k == EntityFaction.SPIDER ? GeoBeast.SPIDER : GeoBeast.WORM));
+                this.geo[k] = b.rig == null ? old : b;
+            }
+        }
     }
 
     private ModelBase model(int k) {
+        return this.geo[k];
+    }
+
+    private ModelBase oldModel(int k) {
         switch (k) {
             case EntityFaction.LEGIONARY:
             case EntityFaction.BONE_ARCHER:
@@ -83,7 +99,9 @@ public class RenderFaction extends RenderLiving<EntityFaction> {
     protected void preRenderCallback(EntityFaction e, float pt) {
         float s = SCALE[e.kind()] * e.scale() * Affixes.renderScale(e.affixes());
         GlStateManager.scale(s, s, s);
-        int t = TINT[e.kind()];
+        MobAnimClient.applyRoot(e, pt);
+        // a geo model is painted in its own colours; the mage keeps its element's tint
+        int t = GeoModel.rigOf(this.model(e.kind())) != null && e.kind() != EntityFaction.MAGE ? 0xFFFFFF : TINT[e.kind()];
         if (e.isBoss() && e.kind() == EntityFaction.BOAR) {
             t = 0x905048;
         }
@@ -97,6 +115,10 @@ public class RenderFaction extends RenderLiving<EntityFaction> {
 
     @Override
     protected ResourceLocation getEntityTexture(EntityFaction e) {
+        return GeoModel.texture(this.model(e.kind()), this.oldTexture(e));
+    }
+
+    private ResourceLocation oldTexture(EntityFaction e) {
         switch (e.kind()) {
             case EntityFaction.LEGIONARY:
             case EntityFaction.BONE_ARCHER:
@@ -160,6 +182,12 @@ public class RenderFaction extends RenderLiving<EntityFaction> {
             this.bipedLeftLeg.mirror = true;
             this.bipedLeftLeg.addBox(-1.0f, 0.0f, -1.0f, 2, 12, 2, 0.0f);
             this.bipedLeftLeg.setRotationPoint(2.0f, 12.0f, 0.0f);
+        }
+
+        @Override
+        public void setRotationAngles(float limbSwing, float limbSwingAmount, float age, float yaw, float pitch, float scale, net.minecraft.entity.Entity e) {
+            super.setRotationAngles(limbSwing, limbSwingAmount, age, yaw, pitch, scale, e);
+            MobAnimClient.applyBiped(this, e, age);
         }
 
         @Override

@@ -330,7 +330,7 @@ public final class MeleeCombat {
         dir = (dir = new Vec3d(target.posX - p.posX, 0.0, target.posZ - p.posZ)).lengthSquared() < 1.0E-4 ? new Vec3d(p.getLookVec().x, 0.0, p.getLookVec().z).normalize() : dir.normalize();
         Fx.send(p.world, 9, 12, p.posX, p.posY + 0.9, p.posZ, target.posX + dir.x * 1.6, target.posY + 0.9, target.posZ + dir.z * 1.6, 1.4, 0.0, 8, -1);
         SkillShapes.launch(p, dir.x * 1.1, 0.16, dir.z * 1.1);
-        Fx.swing(p, EnumHand.MAIN_HAND);
+        CombatActive.motionPose(p, CombatActive.POSE_EXEC, 16);
         EntityLivingBase execTarget = target;
         int[] stats = Stats.stats(p);
         float execDmg = boss ? Math.max(22.0f, 18.0f + 0.85f * (float)(stats[3] + stats[2])) : MeleeCombat.execDamage(execTarget);

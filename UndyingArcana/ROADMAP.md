@@ -251,6 +251,94 @@ Từ yêu cầu "thêm nhiều elite với boss hơn".
 - [x] Lỗi tìm ra khi test: đòn cận chiến trễ của mob lên người chơi (`CombatActive`) bỏ qua hiệu ứng khi trúng, nên zombie biome (Frost, Husk, Bog, Cinder) và Vampiric/Frozen chưa từng tác dụng lên người chơi thật; bandit hồi sinh kẹt đầu trong tường lều rồi chết ngạt; tên lạc của cung thủ khiến brute quay sang giết đồng bọn (giờ bandit không làm hại nhau); boss lang thang chỉ thử một người chơi (người đó ở biển thì mất lượt), giờ thử lần lượt từng người.
 - [ ] Chơi thử: dáng và texture 3 boss, độ khó, độ dày elite trong một đêm thật, cảm giác Blinking / Summoner.
 
+## Animation đòn đánh (0.17.0)
+Từ yêu cầu "động tác đánh rõ ràng như game open world để parry có tác dụng".
+- [x] `MobAnim` + `MobAnimClient`: clip keyframe dạng Bedrock/Blockbench trong `assets/undyingarcana/animations/*.json`. Server đọc cùng file nên sát thương nổ đúng mốc `hit` của clip. Clip đồng bộ bằng 1 key VARINT (id + số thứ tự). Thân nghiêng quanh hông, tay theo thân, bone `root` di chuyển cả người.
+- [x] `CombatActive`: bỏ độ trễ cố định 7/9 tick. Đòn theo clip: lấy đà → glint vàng 6 tick trước đòn → trúng → hồi đòn (quái đứng yên tới hết clip). Từ lúc glint quái khoá hướng; người chơi phải trong hình nón 80° và trong tầm, né ngang là trượt. Trong lúc vung quái chậm còn 30%, xoay tối đa 10°/tick.
+- [x] Đòn đỏ (`hit_red` / `ua_unparryable`): không parry, không đỡ được, chỉ né. Combo: mỗi nhát một glint, parry nhát giữa không làm quái choáng, nhát cuối mới làm choáng (clip `biped.stagger`, quái không đánh được tới hết clip).
+- [x] Làm thử: Walker (cào, bổ giữ đà), Brute (đập giữ đà, quét, tóm đỏ), zombie còn lại dùng `zombie.swipe`, Legionary (chém, đập khiên), người khác dùng `human.slash`, Bandit Thug (combo 2 nhát), Bone Colossus (chém đôi tay; cú đập đất đỏ). Crawler, nhện, lợn, silverfish và boss khác giữ đòn hẹn giờ cũ (10/12 tick, glint 6 tick trước).
+- [x] `tools/anim_preview.py`: dựng GIF từ file clip (cùng phép tính bone như game), có mốc glint/đòn; GIF ở `tools/preview/`.
+- [x] `AnimSelfTest`: clip đọc được, bone hợp lệ, đòn nổ đúng tick, parry trên glint chặn được, parry sớm vào đòn giữ đà trượt, đòn đỏ không parry được, combo cần parry từng nhát, né ngang trượt, Colossus.
+- [x] Bạn chơi thử bản pilot: ổn, làm tiếp.
+- [x] Đợt 2, đủ 9 loại zombie: Runner (combo 2 nhát, chồm vồ khi ở xa), Crawler (chồm lên rồi cắn), Screamer (xô hai tay), Spitter (cào), Bloater (ngả người giữ đà rồi húc bụng), Armored (giơ tay chặt giữ đà, đập khiên), Necromancer (giơ gậy rồi nện). `tools/anim_preview.py` dựng đúng dáng đứng, khiên, gậy, bụng và tư thế bò của từng loại.
+- [x] Đợt 3, quái phe và bandit: Cultist (đâm dao 2 nhát), Priest và Rogue Mage (giơ gậy rồi nện), Bone Archer và Bandit Archer (đá khi bị áp sát), Standard-Bearer (kéo vũ khí ra sau, giữ, quét ngang), Bandit Brute (giơ rìu hai tay, giữ, bổ), Bandit Chief (combo 3 nhát: chém, chém ngược, đâm). Thân không phải người cũng có động tác: Mutant Boar (húc hất đầu lên; cú lao giờ có 14 tick cào đất, cúi đầu, chớp đỏ, trúng là đòn đỏ), Mutant Spider (cắn; chồm lên giơ chân trước rồi vồ), Deep Burrower (ngóc đầu rồi lao).
+- [x] Đợt 4, Warlord và 11 boss: mọi chiêu boss đều lấy đà bằng một tư thế kéo dài D tick rồi đánh khi hết D, nên `EntityLSBoss.playAnim` tự nháy glint 6 tick trước: vàng khi giơ vũ khí (1), đỏ khi niệm phép, thủ thế lao, gom lực nhảy (3, 6, 9, 10). Đòn trong cửa sổ đỏ (glint + 20 tick) không parry hay đỡ được, kể cả vòng phép `telegraph`. Không phải sửa 184 chỗ gọi chiêu.
+  Động tác: 4 dáng (nặng: Infernal Brute, Bone Colossus, Plague Mother; phù thuỷ: Frost Lich, Mirror Lich, Thunder Warden, Gale Sovereign; kiếm sĩ: Undying King, Fallen Seraph, Warlord; nhanh nhẹn: Void Stalker, Crimson Matriarch) × 9 tư thế chiêu, clip kéo giãn theo đúng thời gian của tư thế nên khớp với lúc gây sát thương. Có thể thêm clip riêng `boss.<id>.s<n>` cho từng boss sau. Choáng (5) giữ dáng cũ. Zombie Warlord có đòn riêng (bổ giữ đà, combo 2 nhát).
+  Sửa lỗi: model boss bỏ qua clip khi chưa có tư thế nào (cú đập đỏ đầu tiên của Colossus có thể không hiện).
+- [x] Đợt 4b, mỗi boss một bộ động tác riêng: bỏ 4 dáng dùng chung. Server đồng bộ thêm chiêu đang dùng (`ANIM_MOVE`), client chọn clip `boss.<id>.m<chiêu>.s<tư thế>`; 192 cặp chiêu–tư thế mà code 11 boss gọi đều có clip riêng (đọc thẳng từ mã nguồn bằng `tools/usage.py`, selftest giữ danh sách), cộng đòn cận chiến riêng `boss.<id>.s1/s2` cho cả Warlord. Clip đánh nối tiếp clip lấy đà của chính chiêu đó (không blend), chạm đích ở ~8% thời gian = tick gây sát thương.
+  Bộ sinh: `tools/make_clips.py` + `tools/boss_clips.py`; tay được ghi theo ý đồ (độ nâng, độ dang) rồi đổi sang Euler Z·Y·X, nên tay giơ cao dang rộng không còn gập vào trong.
+- [x] Đợt 5: phát hành 0.17.0 (SERVER_CHANGES §67, HUONG_DAN_CHOI.txt mục 3, triển khai lên server và gói client).
+
+## Model mới và chuyển động người chơi (0.18.0)
+Model khối tay cũ thay bằng model Blockbench (`assets/undyingarcana/geo/<id>.geo.json`, mod tự đọc, không thêm
+mod phụ): có khuỷu tay, đầu gối, giáp, vũ khí là bone riêng, lớp phát sáng. Texture pixel-art tự sinh. Người chơi
+có dáng đứng, thủ thế, bước, chạy riêng theo loại vũ khí, cùng nhảy, rơi, tiếp đất, giật khi trúng đòn và né.
+- [x] Đợt 1 (làm thử):
+  - Bộ đọc `GeoData`/`GeoModel`: bone chuẩn của biped để clip 0.17 chạy nguyên; pivot cũ dời sang khớp của model mới; khuỷu và gối gập theo bước. Thiếu file geo thì dùng model cũ.
+  - Lớp phát sáng: lava và mắt sáng trong tối.
+  - Model Infernal Brute (búa obsidian, sừng, khe lava) và Walker (áo rách, hàm trễ).
+  - `PlayerMotion` + 25 clip `player.*` cho 4 nhóm vũ khí (tay không, kiếm, vũ khí nặng, pháp).
+  - Né có pose 60–63, đồng bộ cho người khác thấy.
+  - Công cụ: `tools/geo_gen.py` (model + texture), `tools/geo_render.py` (xem trước có texture), `tools/player_clips.py`.
+- [x] Đợt 2: 8 zombie còn lại (`tools/geo_zombies.py`):
+  - Runner: áo hoodie, quần thể thao sọc, giày, mắt đỏ.
+  - Crawler: da tái, lộ sườn và xương sống, ruột thòng, chân cụt trên gối, hàm há.
+  - Brute: lưng gù, tạp dề đẫm máu, còng sắt đứt xích ở tay phải.
+  - Screamer: váy rách, tóc dài che gáy, hàm há rộng.
+  - Spitter: mụn axit phát sáng, túi axit ở họng và lưng.
+  - Bloater: bụng phình có đường khâu, mụn mủ sáng.
+  - Armored: mũ có khe mắt đỏ, giáp tấm và lưới xích, khiên tháp là bone riêng.
+  - Necromancer: đầu lâu mắt tím trong mũ trùm, áo choàng viền vàng, trượng pha lê.
+- [x] Đợt 3: quái phe, bandit, NPC clan, pháp sư; lợn, nhện, silverfish đột biến (`tools/geo_humans.py`):
+  - `GeoHuman`: người và xương trên khung biped vanilla (giáp và đồ cầm tay vẫn khớp), có khuỷu và gối.
+  - `GeoBeast`: thú không có bone biped. Lợn rừng đi bốn chân, nhện 8 chân có gối, sâu đào hang có thân đốt uốn lượn. Clip đòn của thú chạy trên tư thế nghỉ của model.
+  - Phe: Cultist (mũ trùm đỏ, mắt đỏ sáng), Priest (mũ sừng, áo tím viền vàng), Rogue Mage (áo sáng màu để nhuộm theo nguyên tố). Legionary (mũ có chỏm đỏ, giáp gỉ), Bone Archer (mũ trùm rách, ống tên), Bearer (xương đen, sừng, mắt xanh sáng, cờ sau lưng). Lợn rừng có nanh, bờm gai, giáp xương; nhện có nọc phát sáng; sâu đào hang có vỏ đá và hàm kìm.
+  - Bandit: thường (khăn đỏ che mặt), cung thủ (mũ trùm xanh, ống tên), brute (vai gai, râu đỏ), thủ lĩnh (áo khoác đỏ, bịt mắt, mũ); lính đánh thuê (giáp ngực, áo choàng xanh).
+  - NPC clan: guard (tabard xanh), archer, healer (áo trắng chữ thập đỏ), smith (tạp dề da), merchant (mũ lông chim), farmer (mũ rơm, quần yếm), miner (mũ có đèn sáng).
+  - Pháp sư 5 hệ: lửa, băng (gai băng ở vai), sấm (vòng vàng), hex (mũ phù thủy, chuỗi sọ), arcane; rune phát sáng theo hệ.
+- [x] Đợt 4: 10 boss còn lại và Warlord (`tools/geo_bosses.py`). Giữ dáng cũ và tư thế nghỉ nên các chiêu đọc như cũ; vũ khí là bone dưới cẳng tay phải (Warlord vẫn cầm kiếm sắt là đồ cầm tay):
+  - Bone Colossus: xương cát, sọ có sừng, mắt hổ phách, lồng sườn hở, gai sống lưng, chùy xương đùi.
+  - Plague Mother: mụ phù thủy xanh ủ bệnh, mũ trùm rách, mũi dài, vuốt, túi trứng phát sáng trên lưng.
+  - Frost Lich / Mirror Lich: sọ trong mũ trùm, vương miện gai pha lê, áo choàng viền rune, trượng pha lê. Mirror Lich có thêm hai tấm gương bay bên vai.
+  - Thunder Warden: golem đá có vân sét xanh phát sáng, vai to, ba cột thu lôi trên lưng.
+  - Gale Sovereign: mặt nạ trắng mắt ngọc, mũ lông vũ, áo choàng ngọc, dải gió sau lưng, vòng tay phát sáng.
+  - Undying King: vua zombie mắt đỏ, vương miện vàng có ngọc, áo choàng đỏ viền lông chồn, giáp ngực vàng, đại kiếm có rãnh đỏ.
+  - Fallen Seraph: giáp vàng xỉn, khe mắt sáng, vòng hào quang, cánh lông vũ đầu đen (giữ pivot và góc cánh cũ cho clip), kiếm sáng.
+  - Void Stalker: thân hư không lấm tấm sao tím, đầu dài nhiều mắt, sừng, gai lưng, vuốt dài.
+  - Crimson Matriarch: ma cà rồng da tái, mắt đỏ, tóc búi, vương miện ruby, cổ áo cao, áo choàng đen, váy đỏ thẫm.
+  - Zombie Warlord: mũ sắt có sừng, giáp tấm và lưới xích dính máu, vai gai, áo choàng đỏ rách.
+- [x] Đợt 4b (pilot2): animation boss và người chơi không còn giống nhau. Trước đó 151/256 clip boss có bản gần y hệt ở boss khác (cùng khuôn tư thế, cùng nhịp), khuỷu tay thẳng.
+  - `boss_clips.St`: tính cách từng boss phủ lên mọi clip: nhịp lấy đà, lấy đà ngược, vung quá rồi bật lại, nảy sau cú đập, rung, chuyển động gối nhau khi niệm, bay lơ lửng, nét thẳng (Warden, Mirror Lich), về thế thủ (Stalker), dáng đứng.
+  - Clip điều khiển khuỷu tay (gập khi lấy đà, giơ cao thì gập ít), vũ khí / trượng, hàm (Brute, Colossus), áo choàng (Warlord), cổ áo (Matriarch), dải gió (Gale) trễ theo thân, gương Mirror Lich.
+  - Khoảng 60 chiêu viết lại thành động tác riêng (Colossus chém chéo một tay, húc vai, dậm chân trái, rã xương rồi ráp lại; King kiếm hai tay, cắm kiếm; Seraph lao chém, bọc cánh rồi bung; Stalker chém xuyên, vồ, co tròn rồi bung; Matriarch ôm mình rồi bung tay, vung tay ngược; Warden quỳ chống nắm đấm, cắm giáo; Brute đấm ngực rồi gầm…).
+  - Người chơi: 4 nhóm đứng / đi / chạy tách hẳn (tay không dồn một chân, kiếm đứng nghiêng tay chống hông và chạy kéo kiếm sau lưng, vũ khí nặng vác vai cả khi chạy, phép đứng thẳng chống gậy).
+  - `tools/clip_diff.py` và selftest: hai boss không có clip nào gần hơn 9–10° (hiện gần nhất 10,1°, trung vị 13,9°), các nhóm vũ khí của người chơi cách nhau ≥ 12° (hiện 14,2°).
+- [x] Đợt 5 (pilot3): người chơi.
+  - **14 nhóm di chuyển**, mỗi nhóm vũ khí (`WeaponKit` archetype) một bộ idle / combat / walk / run riêng: iai tay đặt chuôi kiếm bên hông, fencer đứng nghiêng tay trái sau lưng, dual hai lưỡi cầm thấp, crusher hai tay chống chùy, reach giáo dựng / chĩa ngang khi chạy, lance kẹp nách, chain quả chùy xích lủng lẳng bên sườn, thrown tay cầm sẵn để ném, bow đứng nghiêng, gun ghì súng ngang ngực.
+  - `PlayerMotion.groupOf(arch)` = archetype; `MobAnim.PLAYER_GROUPS` có 14 nhóm theo thứ tự `WeaponKit`.
+  - Selftest: mỗi trạng thái của hai nhóm bất kỳ cách nhau từ 7° trở lên, cả 4 trạng thái gộp lại từ 12° trở lên. `tools/clip_diff.py` kiểm tra giống vậy.
+  - **Đòn vũ khí có sức nặng** (`weapon_anim.py` `weighted()`, hệ số `WEIGHT` theo nhóm):
+    - lúc vung: hông gồng sâu hơn, dồn lên chân sau;
+    - lúc chém: bước chân tới, người đổ về trước;
+    - sau đó: vung quá đà rồi dừng hẳn, tư thế hạ thấp, mới về thủ thế.
+    - Hit-stop và mốc trúng đòn giữ nguyên.
+  - **Dáng phép theo nguyên tố** (`SpellAnim.chargePose` / `thrustPose`):
+
+    | Nguyên tố | Gồng | Phóng |
+    |---|---|---|
+    | Lửa | ôm quả cầu bên hông phải | hai tay đẩy thẳng |
+    | Băng | hai tay dang thấp, đứng im | hai bàn tay ép ra trước |
+    | Sét | tay phải giơ lên trời | quật xuống chỉ vào mục tiêu |
+    | Gió | hai tay xoay vòng | quét ngang |
+    | Đất | khom người, nắm tay xuống đất | đấm xuống |
+    | Bóng tối | che mặt, tay kia vuốt ra sau | cào tới |
+    | Ánh sáng | hai tay giơ chữ V | hạ xuống mục tiêu |
+    | Độc | chụm tay trước bụng | hất tay ném |
+
+    Phép đôi (combo) theo nguyên tố đầu.
+  - **Execution**: pose 64 (`CombatActive.POSE_EXEC`). Clip `player.execute` 0,8 s: gồng, bật lên, cắm xuống rồi quỳ một gối, đứng dậy. Server gửi cho người chơi và những người xung quanh.
+- [x] Đợt 6: phát hành 0.18.0 (SERVER_CHANGES §68, HUONG_DAN_CHOI.txt, sách hướng dẫn: dáng theo vũ khí, Execution, dáng phép; triển khai lên server và gói client).
+
 ## Gỡ mod quái ngoài
 Server còn 24 mod quái/liên quan. Có thể gỡ sớm vì trùng chức năng elite affix của mod: Champions, Rough Mobs 2
 (Rough Mobs 2 còn gây lag worldgen ở Nether). Progressive Bosses xem lại khi có boss phe. Mỗi lần gỡ: thử trên world test trước.
