@@ -156,6 +156,12 @@ public final class Gates {
         return s == null ? null : s.getWorld(GateDimension.ID);
     }
 
+    /** Marks the gate dimension keep-loaded and loads it immediately if Forge already unloaded it. */
+    static WorldServer ensureGateWorld() {
+        DimensionManager.keepDimensionLoaded(GateDimension.ID, true);
+        return gateWorld();
+    }
+
     // ------------------------------------------------------------------ saved data
 
     /** A gate standing in the Overworld. */
@@ -895,7 +901,7 @@ public final class Gates {
         }
         r.queue.addAll(late);
         RUNS.put(r.id, r);
-        DimensionManager.keepDimensionLoaded(GateDimension.ID, true);
+        ensureGateWorld();
         LOG.info("Gate " + g.id + " (rank " + GateBlocks.RANK[g.rank] + ", " + GateBuilder.THEME[g.theme] + ") run " + r.id + " building in slot " + slot + ": " + r.queue.size() + " blocks");
         return r;
     }
@@ -1186,6 +1192,9 @@ public final class Gates {
             }
         }
         long now = w.getTotalWorldTime();
+        if ((!RUNS.isEmpty() || !CLEARING.isEmpty()) && DimensionManager.getWorld(GateDimension.ID) == null) {
+            ensureGateWorld();
+        }
         for (Run r : new ArrayList<Run>(RUNS.values())) {
             List<EntityPlayerMP> in = r.inside();
             if (!in.isEmpty()) {
