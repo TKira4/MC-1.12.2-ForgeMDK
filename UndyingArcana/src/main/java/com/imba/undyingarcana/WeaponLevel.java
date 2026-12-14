@@ -272,7 +272,7 @@ public final class WeaponLevel {
         }
         EntityPlayerMP p = (EntityPlayerMP) src;
         ItemStack s = p.getHeldItemMainhand();
-        if (!levelable(s) || !SkillShapes.isTarget(dead)) {
+        if (!levelable(s) || !SkillShapes.isFoe(dead)) {
             return;
         }
         int x = 10;

@@ -38,7 +38,12 @@ public final class SkillShapes {
     }
 
     public static boolean isTarget(Entity e) {
-        if (!(e instanceof EntityLivingBase) || e.isDead || ((EntityLivingBase)e).getHealth() <= 0.0f) {
+        return e instanceof EntityLivingBase && !e.isDead && ((EntityLivingBase)e).getHealth() > 0.0f && SkillShapes.isFoe(e);
+    }
+
+    /** isTarget without the alive check, for death events: the victim's health is already 0 there. */
+    public static boolean isFoe(Entity e) {
+        if (!(e instanceof EntityLivingBase)) {
             return false;
         }
         if (e instanceof EntityPlayer || e instanceof EntityArmorStand || e.getTags().contains("za_caravan") || e.getTags().contains(Forms.PET)) {

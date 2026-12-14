@@ -23,7 +23,6 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -171,8 +170,20 @@ final class WeaponSelfTest {
         ItemStack ls = lv.getHeldItemMainhand();
         net.minecraft.entity.monster.EntityZombie victim = new net.minecraft.entity.monster.EntityZombie(r.w);
         victim.setLocationAndAngles(lv.posX + 1.5, lv.posY, lv.posZ, 0.0f, 0.0f);
-        WeaponLevel.onDeath(new LivingDeathEvent(victim, DamageSource.causePlayerDamage(lv)));
+        // a real kill through the damage code: at the death event the victim's health is already 0
+        victim.attackEntityFrom(DamageSource.causePlayerDamage(lv), 1000.0f);
+        r.check(victim.getHealth() <= 0.0f, "the weapon XP victim is dead");
         r.check(WeaponLevel.xp(ls) == 10, "a kill gives the weapon 1 XP (" + WeaponLevel.xp(ls) / 10.0 + ")");
+        EntityZombieWarlord bigV = new EntityZombieWarlord(r.w);
+        EntityBoneColossus bossV = new EntityBoneColossus(r.w);
+        int xb0 = WeaponLevel.xp(ls);
+        bigV.setHealth(0.0f);
+        WeaponLevel.onDeath(new net.minecraftforge.event.entity.living.LivingDeathEvent(bigV, DamageSource.causePlayerDamage(lv)));
+        int xb1 = WeaponLevel.xp(ls);
+        bossV.setHealth(0.0f);
+        WeaponLevel.onDeath(new net.minecraftforge.event.entity.living.LivingDeathEvent(bossV, DamageSource.causePlayerDamage(lv)));
+        int xb2 = WeaponLevel.xp(ls);
+        r.check(xb1 - xb0 == 50 && xb2 - xb1 == 250, "a dead Warlord gives 5 weapon XP, a dead boss 25 (" + (xb1 - xb0) / 10.0 + ", " + (xb2 - xb1) / 10.0 + ")");
         r.check(!WeaponLevel.pick(lv, 0, 1), "no talent before weapon level 3");
         WeaponLevel.addXp(lv, ls, WeaponLevel.XP[2]);
         int tier = -1, choice = -1;

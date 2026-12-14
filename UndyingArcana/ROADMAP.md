@@ -338,6 +338,7 @@ có dáng đứng, thủ thế, bước, chạy riêng theo loại vũ khí, cù
     Phép đôi (combo) theo nguyên tố đầu.
   - **Execution**: pose 64 (`CombatActive.POSE_EXEC`). Clip `player.execute` 0,8 s: gồng, bật lên, cắm xuống rồi quỳ một gối, đứng dậy. Server gửi cho người chơi và những người xung quanh.
 - [x] Đợt 6: phát hành 0.18.0 (SERVER_CHANGES §68, HUONG_DAN_CHOI.txt, sách hướng dẫn: dáng theo vũ khí, Execution, dáng phép; triển khai lên server và gói client).
+- [x] 0.18.1 (SERVER_CHANGES §69): giết quái cộng lại XP vũ khí. `isTarget` loại con hết máu nên `WeaponLevel.onDeath` luôn bỏ qua; sự kiện chết dùng `SkillShapes.isFoe`. Test giết zombie thật, Warlord và boss ở máu 0.
 
 ## Gỡ mod quái ngoài
 Server còn 24 mod quái/liên quan. Có thể gỡ sớm vì trùng chức năng elite affix của mod: Champions, Rough Mobs 2
