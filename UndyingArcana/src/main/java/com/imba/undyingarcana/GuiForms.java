@@ -33,7 +33,7 @@ public class GuiForms extends GuiScreen {
     @Override
     public void initGui() {
         this.x0 = (this.width - W) / 2;
-        this.y0 = (this.height - H) / 2;
+        this.y0 = HubNav.panelY(this.height, H);
         SkillNet.NET.sendToServer(new SkillNet.MsgAct(35, 3, ""));
     }
 
@@ -68,13 +68,19 @@ public class GuiForms extends GuiScreen {
         int mx = this.unscaleX(rawX);
         int my = this.unscaleY(rawY);
         super.mouseClicked(mx, my, button);
-        JsonObject v = this.view();
-        if (v == null || button != 0) {
+        if (button != 0) {
             return;
         }
-        if (UiKit.in(mx, my, this.x0 + W - 70, this.y0 + 6, 58, 14)) {
+        if (HubNav.click(this.mc, this, HubNav.MARTIAL, this.x0, this.y0, W, mx, my)) {
+            return;
+        }
+        if (UiKit.in(mx, my, this.x0 + W - 74, this.y0 + 6, 62, 14)) {
             UiKit.click();
-            this.mc.displayGuiScreen(this.parent);
+            this.mc.displayGuiScreen(new GuiMartial(null));
+            return;
+        }
+        JsonObject v = this.view();
+        if (v == null) {
             return;
         }
         JsonArray known = v.getAsJsonArray("known");
@@ -93,7 +99,7 @@ public class GuiForms extends GuiScreen {
 
     /** The panel is 246 tall: on short screens (240 at GUI scale 3) draw it scaled down around the screen centre. */
     private float fitScale() {
-        return Math.min(1.0f, (float)(this.height - 8) / 246.0f);
+        return UiKit.fit(this, W, H + HubNav.HEIGHT + HubNav.GAP);
     }
 
     private int unscaleX(int mx) {
@@ -124,10 +130,11 @@ public class GuiForms extends GuiScreen {
         int dim = Math.round(144.0f * open);
         this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         UiKit.beginOpen(this.a, this.x0 + W / 2, this.y0 + H / 2);
+        HubNav.draw(this.fontRenderer, this.a, HubNav.MARTIAL, this.x0, this.y0, W, mx, my);
         UiKit.panel(this.x0, this.y0, W, H);
         UiKit.header(this.fontRenderer, this.x0, this.y0, W, "SHAPESHIFTING");
-        boolean bh = UiKit.in(mx, my, this.x0 + W - 70, this.y0 + 6, 58, 14);
-        UiKit.button(this.fontRenderer, this.x0 + W - 70, this.y0 + 6, 58, 14, "Character", true, this.a.to("back", bh ? 1.0f : 0.0f, 20.0f), 0x66CCFF);
+        boolean bh = UiKit.in(mx, my, this.x0 + W - 74, this.y0 + 6, 62, 14);
+        UiKit.button(this.fontRenderer, this.x0 + W - 74, this.y0 + 6, 62, 14, "Martial Arts", true, this.a.to("back", bh ? 1.0f : 0.0f, 20.0f), 0xE0A050);
         JsonObject v = this.view();
         if (v == null) {
             this.fontRenderer.drawString("Loading...", this.x0 + 14, this.y0 + 32, 0xA0A0A0);

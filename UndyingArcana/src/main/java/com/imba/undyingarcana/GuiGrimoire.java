@@ -185,7 +185,7 @@ extends GuiScreen {
 
     /** The panel is 296 tall: on short screens (240 at GUI scale 3) draw it scaled down around the screen centre. */
     private float fitScale() {
-        return Math.min(1.0f, (float)(this.height - 8) / 296.0f);
+        return UiKit.fit(this, 360, 296);
     }
 
     private int unscaleX(int mx) {

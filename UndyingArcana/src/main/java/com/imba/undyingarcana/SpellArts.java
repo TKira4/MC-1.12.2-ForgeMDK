@@ -324,6 +324,9 @@ public final class SpellArts {
                 float d = c.dmg(2.2, true);
                 SkillServer.repeat(0, 10, 12, k -> {
                     Fx.at(c.w, 22, c.el, ground.x, ground.y + 6.0, ground.z, 4.0f * R);
+                    if (k % 2 == 0) {
+                        ElementalWorld.pulseWorld(c, ground, 4.5f * R, ElementalWorld.ICE);
+                    }
                     for (EntityLivingBase t : SkillShapes.around(c.w, ground.x, ground.y, ground.z, 5.0f * R)) {
                         t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 2));
                         SpellArts.hitOne(c, t, d, ground, hooks);
@@ -333,12 +336,14 @@ public final class SpellArts {
             }
             case 3: {
                 Fx.at(c.w, Fx.v(3, 4), c.el, ground.x, ground.y + 0.5, ground.z, 4.0f * R);
+                ElementalWorld.impact(c, ground, 4.0f * R, c.dmg(5.0, false), true);
                 for (EntityLivingBase t : SkillShapes.around(c.w, ground.x, ground.y, ground.z, 4.0f * R)) {
                     t.getEntityData().setLong("za_st_frozen", c.w.getTotalWorldTime() + (long)(60.0f * R));
                     t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, (int)(60.0f * R), 6));
                     Fx.on(t, 19, c.el, 1.2, 0.0, (int)(60.0f * R));
                     SpellArts.hitOne(c, t, c.dmg(5.0, false), ground, hooks);
                 }
+                ElementalWorld.sustainExplosion(c, ground, 4.0f * R, c.dmg(4.5, false), 12, (int)(56.0f * R), 14, false);
                 break;
             }
             case 4: {
@@ -387,6 +392,7 @@ public final class SpellArts {
                     Vec3d pos = me.add(dir.scale(2.0 + (double)k * 0.5)).addVector(0.0, 0.2, 0.0);
                     if (k % 4 == 0) {
                         Fx.send(c.w, 33, c.el, pos.x, pos.y, pos.z, 0.0, 0.0, 0.0, 1.5 * (double)R, 5.0, 24, -1);
+                        ElementalWorld.pulseWorld(c, pos, 3.0f * R, ElementalWorld.WIND);
                     }
                     for (EntityLivingBase t : SkillShapes.around(c.w, pos.x, pos.y, pos.z, 3.0f * R)) {
                         SkillShapes.pull(t, pos.x, pos.z, 0.25);
@@ -399,6 +405,7 @@ public final class SpellArts {
             }
             case 7: {
                 Fx.at(c.w, Fx.v(3, 1), c.el, me.x, me.y + 1.0, me.z, 7.0f * R);
+                ElementalWorld.impact(c, me, 7.0f * R, c.dmg(6.0, false), true);
                 for (EntityLivingBase t : SkillShapes.around(c.w, me.x, me.y, me.z, 7.0f * R)) {
                     double dx = t.posX - me.x;
                     double dz = t.posZ - me.z;
@@ -420,6 +427,7 @@ public final class SpellArts {
                     double r = 4.0f + (float)(k * 3) * R;
                     Fx.at(c.w, Fx.v(2, 4), 5, p.posX, p.posY + 0.1, p.posZ, r);
                     Fx.shake(c.w, p.posX, p.posY, p.posZ, 14.0, 0.4f, 6);
+                    ElementalWorld.impact(c, new Vec3d(p.posX, p.posY, p.posZ), Math.min(7.5, r * 0.75), d, true);
                     for (EntityLivingBase t : SkillShapes.around(c.w, p.posX, p.posY, p.posZ, r)) {
                         if (!((double)t.getDistance(p) > r - 3.5)) continue;
                         t.motionY = 0.55;
@@ -451,13 +459,20 @@ public final class SpellArts {
             case 10: {
                 Fx.send(c.w, 33, c.el, ground.x, ground.y + 1.2, ground.z, 0.0, 0.0, 0.0, 2.5 * (double)R, 8.0, 60, -1);
                 SkillServer.repeat(0, 5, 12, k -> {
+                    if (k % 4 == 0) {
+                        ElementalWorld.pulseWorld(c, ground, 5.0f * R, ElementalWorld.SHADOW);
+                    }
                     for (EntityLivingBase t : SkillShapes.around(c.w, ground.x, ground.y, ground.z, 9.0f * R)) {
                         SkillShapes.pull(t, ground.x, ground.z, 0.45);
                     }
                 });
                 SkillServer.schedule(62, () -> {
-                    SpellArts.boom(c, ground.addVector(0.0, 1.0, 0.0), 5.0f * R, c.dmg(14.0, false), 0.2, hooks);
+                    Vec3d center = ground.addVector(0.0, 1.0, 0.0);
+                    float bd = c.dmg(14.0, false);
+                    SpellArts.boom(c, center, 5.0f * R, bd, 0.2, hooks);
                     Fx.shake(c.w, ground.x, ground.y, ground.z, 14.0, 0.5f, 8);
+                    Fx.send(c.w, 13, c.el, ground.x, ground.y + 0.1, ground.z, 0.0, 0.0, 0.0, 4.0f * R, 0.0, 60, -1);
+                    ElementalWorld.sustainExplosion(c, ground, 4.2f * R, bd * 0.45f, 10, 52, 12, true);
                 });
                 break;
             }
@@ -492,8 +507,17 @@ public final class SpellArts {
                 SkillServer.repeat(0, 20, 6, k -> {
                     for (EntityPlayer o : c.w.getEntitiesWithinAABB(EntityPlayer.class, new AxisAlignedBB(me.x - (double)(5.0f * R), me.y - 2.0, me.z - (double)(5.0f * R), me.x + (double)(5.0f * R), me.y + 3.0, me.z + (double)(5.0f * R)))) {
                         o.heal(1.5f * R);
+                        if (o.isBurning()) {
+                            o.extinguish();
+                        }
+                        o.removePotionEffect(MobEffects.POISON);
+                        o.removePotionEffect(MobEffects.WITHER);
+                        o.removePotionEffect(MobEffects.BLINDNESS);
                     }
                     for (EntityLivingBase t : SkillShapes.around(c.w, me.x, me.y, me.z, 5.0f * R)) {
+                        if (t.isEntityUndead()) {
+                            t.setFire(4);
+                        }
                         SpellArts.hitOne(c, t, t.isEntityUndead() ? d * 2.0f : d, me, hooks);
                     }
                 });
@@ -505,6 +529,9 @@ public final class SpellArts {
                 SkillServer.repeat(0, 10, (int)(10.0f * R), k -> {
                     Vec3d pos = ground.add(dir.scale((double)k * 0.4));
                     Fx.at(c.w, 13, 13, pos.x, pos.y, pos.z, 3.0f * R);
+                    if (k % 2 == 0) {
+                        ElementalWorld.pulseWorld(c, pos, 3.2 * (double)R, ElementalWorld.POISON);
+                    }
                     for (EntityLivingBase t : SkillShapes.around(c.w, pos.x, pos.y, pos.z, 3.5 * (double)R)) {
                         t.addPotionEffect(new PotionEffect(MobEffects.POISON, 60, 1));
                         SpellArts.hitOne(c, t, c.dmg(1.2, true), pos, hooks);
@@ -514,11 +541,14 @@ public final class SpellArts {
             }
             default: {
                 Fx.at(c.w, Fx.v(3, 2), 13, me.x, me.y + 0.5, me.z, 6.0f * R);
+                ElementalWorld.impact(c, me, 6.0f * R, c.dmg(5.0, false), true);
                 for (EntityLivingBase t : SkillShapes.around(c.w, me.x, me.y, me.z, 6.0f * R)) {
                     t.addPotionEffect(new PotionEffect(MobEffects.POISON, (int)(120.0f * R), 1));
                     t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, (int)(120.0f * R), 0));
                     SpellArts.hitOne(c, t, c.dmg(5.0, false), me, hooks);
                 }
+                Fx.send(c.w, 13, 13, me.x, me.y + 0.08, me.z, 0.0, 0.0, 0.0, 4.5f * R, 0.0, 60, -1);
+                ElementalWorld.sustainExplosion(c, me, 4.8f * R, c.dmg(4.5, false), 12, 52, 12, true);
             }
         }
         Fx.sound(p, CAST_SOUND[el], 0.9f, 0.9f);
@@ -541,6 +571,7 @@ public final class SpellArts {
     private static void boom(SkillCtx c, Vec3d at, double r, float dmg, double push, SpellVM.Hooks hooks) {
         Fx.at(c.w, 5, c.el, at.x, at.y, at.z, r);
         SpellTerrain.blast(c, at, r);
+        ElementalWorld.impact(c, at, r, dmg, r >= 3.0);
         for (EntityLivingBase t : SkillShapes.around(c.w, at.x, at.y, at.z, r)) {
             SkillShapes.Hit h = SkillShapes.hit();
             h.from = at;
@@ -558,7 +589,11 @@ public final class SpellArts {
     private static void zone(SkillCtx c, Vec3d at, double r, int halfSeconds, float dmgBase, SpellVM.Hooks hooks) {
         Fx.send(c.w, 13, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r, 0.0, halfSeconds * 10, -1);
         float d = c.dmg(dmgBase, true);
+        int el = ElementalWorld.resolveElement(c);
         SkillServer.repeat(10, 10, halfSeconds, k -> {
+            if (el >= 0 && k % 2 == 0) {
+                ElementalWorld.pulseWorld(c, at, r * 0.85, el);
+            }
             for (EntityLivingBase t : SkillShapes.around(c.w, at.x, at.y, at.z, r)) {
                 SpellArts.hitOne(c, t, d, at, null);
             }

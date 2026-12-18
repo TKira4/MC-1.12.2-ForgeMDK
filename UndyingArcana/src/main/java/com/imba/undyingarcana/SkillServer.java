@@ -513,7 +513,75 @@ public final class SkillServer {
             return;
         }
         if (down) {
-            SkillServer.tryCast(p, slot, 1);
+            SkillServer.tryCast(p, slot, 1, false);
+        }
+    }
+
+    public static int artWindTicks(int arch) {
+        switch (arch) {
+            case WeaponKit.IAI:
+            case WeaponKit.FENCER:
+            case WeaponKit.DUAL:
+            case WeaponKit.FIST:
+            case WeaponKit.THROWN:
+                return 6;
+            case WeaponKit.HEAVY:
+            case WeaponKit.CRUSHER:
+            case WeaponKit.LANCE:
+                return 10;
+            default:
+                return 8;
+        }
+    }
+
+    private static int quickAnimDur(int arch) {
+        switch (arch) {
+            case WeaponKit.FENCER:
+            case WeaponKit.DUAL:
+            case WeaponKit.IAI:
+            case WeaponKit.FIST:
+                return 10;
+            case WeaponKit.HEAVY:
+            case WeaponKit.CRUSHER:
+                return 15;
+            default:
+                return 12;
+        }
+    }
+
+    private static int heavyAnimDur(int arch) {
+        switch (arch) {
+            case WeaponKit.HEAVY:
+            case WeaponKit.CRUSHER:
+            case WeaponKit.LANCE:
+                return 20;
+            case WeaponKit.FENCER:
+            case WeaponKit.IAI:
+            case WeaponKit.DUAL:
+                return 14;
+            default:
+                return 16;
+        }
+    }
+
+    private static int artStrikeDur(int arch) {
+        switch (arch) {
+            case WeaponKit.HEAVY:
+            case WeaponKit.CRUSHER:
+            case WeaponKit.LANCE:
+                return 22;
+            case WeaponKit.FENCER:
+            case WeaponKit.IAI:
+                return 16;
+            default:
+                return 18;
+        }
+    }
+
+    private static void stopChargePose(EntityPlayerMP p, State s) {
+        if (s != null && s.chargeArch >= 0) {
+            WeaponKit.sendSkillPose(p, WeaponKit.skillPose(s.chargeArch, WeaponKit.SK_CHARGE), 0, 0);
+            s.chargeArch = -1;
         }
     }
 
@@ -587,7 +655,14 @@ public final class SkillServer {
         s.item = in.id;
         s.need = SkillServer.chargeNeed(p, in);
         s.tierShown = 0;
-        Fx.sound(p, "minecraft:block.note.hat", 0.6f, 0.6f);
+        Fx.sound(p, ModSounds.id("skill_charge"), 0.7f, 0.95f);
+        if (!in.type.startsWith("form_")) {
+            int arch = WeaponKit.arch(in.type, in.family);
+            s.chargeArch = arch;
+            WeaponKit.sendSkillPose(p, WeaponKit.skillPose(arch, WeaponKit.SK_CHARGE), Math.min(120, s.need * 2 + 65), 0);
+        } else {
+            s.chargeArch = -1;
+        }
         s.hudHash = 0;
     }
 
@@ -604,10 +679,12 @@ public final class SkillServer {
         s.lastSignal = p.world.getTotalWorldTime();
         SkillCatalog.Info held = Martial.heldInfo(p);
         if (held == null || !held.id.equals(chargedItem)) {
+            SkillServer.stopChargePose(p, s);
             SkillServer.msg(p, "\u00a77Charge cancelled");
             return;
         }
         if (el < (long)need) {
+            SkillServer.stopChargePose(p, s);
             if (el > 4L) {
                 SkillServer.msg(p, "\u00a77Charge cancelled");
             }
@@ -620,27 +697,36 @@ public final class SkillServer {
                 --tier;
             }
         }
-        SkillServer.tryCast(p, 1, tier);
+        s.chargeArch = -1;
+        SkillServer.tryCast(p, 1, tier, false);
     }
 
     /** Self-test hook: casts slot at a tier as if the key had been held long enough. */
     static void castNow(EntityPlayerMP p, int slot, int tier) {
-        SkillServer.tryCast(p, slot, tier);
+        SkillServer.tryCast(p, slot, tier, true);
     }
 
-    private static void tryCast(EntityPlayerMP p, int slot, int tier) {
+    private static void tryCast(EntityPlayerMP p, int slot, int tier, boolean instant) {
         net.minecraft.entity.player.EntityPlayer prevOwner = SkillServer.pushOwner(p);
         try {
-            tryCastOwn(p, slot, tier);
+            tryCastOwn(p, slot, tier, instant);
         }
         finally {
             SkillServer.popOwner(prevOwner);
         }
     }
 
-        private static void tryCastOwn(EntityPlayerMP p, int slot, int tier) {
+    private static void tryCastOwn(EntityPlayerMP p, int slot, int tier, boolean instant) {
         String ac;
         boolean wandFree;
+        if (WeaponUltimate.isActive(p)) {
+            return;
+        }
+        State st = SkillServer.state(p);
+        long now = p.world.getTotalWorldTime();
+        if (slot == 2 && !instant && now < st.artCastUntil) {
+            return;
+        }
         SkillCatalog.Info in = Martial.heldInfo(p);
         if (in == null) {
             SkillServer.msg(p, "\u00a77Hold a weapon, bow or wand to use a skill.");
@@ -674,14 +760,47 @@ public final class SkillServer {
         }
         int cd = c.freeCast ? 10 : SkillServer.cooldownTicks(c, SkillServer.baseCooldown(in, slot));
         SkillServer.setCooldown(p, in, slot, c.now + (long)cd, cd);
-        SkillServer.state((EntityPlayer)p).hudHash = 0;
-        if (!in.isRanged()) {
+        st.hudHash = 0;
+        boolean formMove = in.type.startsWith("form_");
+        int arch = WeaponKit.arch(in.type, in.family);
+        if (slot == 2 && !formMove && !instant) {
+            int wind = SkillServer.artWindTicks(arch);
+            st.artCastUntil = now + (long)wind + 2L;
+            WeaponKit.sendSkillPose(p, WeaponKit.skillPose(arch, WeaponKit.SK_ART_WIND), wind + 2, 0);
+            Fx.sound(p, ModSounds.id("skill_art"), 0.85f, wind >= 10 ? 0.85f : (wind <= 6 ? 1.15f : 1.0f));
+            int windFx = (arch == WeaponKit.CASTER || in.isWand()) ? Fx.RUNES : Fx.GATHER;
+            Fx.send(p.world, windFx, c.el, p.posX, p.posY + (windFx == Fx.RUNES ? 0.08 : 0.9), p.posZ, 0.0, 0.0, 0.0, windFx == Fx.RUNES ? 2.2 : 1.8, 0.0, wind, p.getEntityId());
+            p.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, wind, 1, false, false));
+            SkillServer.schedule(wind, () -> {
+                if (p.isDead || WeaponUltimate.isActive(p)) {
+                    return;
+                }
+                c.refreshAim();
+                WeaponKit.sendSkillPose(p, WeaponKit.skillPose(arch, WeaponKit.SK_ART_STRIKE), SkillServer.artStrikeDur(arch), 3);
+                SkillServer.executeSkillCast(p, in, slot, tier, c);
+            });
+            return;
+        }
+        if (!formMove) {
+            if (slot == 0) {
+                WeaponKit.sendSkillPose(p, WeaponKit.skillPose(arch, WeaponKit.SK_QUICK), SkillServer.quickAnimDur(arch), 0);
+            } else if (slot == 1) {
+                WeaponKit.sendSkillPose(p, WeaponKit.skillPose(arch, WeaponKit.SK_HEAVY), SkillServer.heavyAnimDur(arch), tier >= 3 ? 3 : (tier == 2 ? 2 : 0));
+            } else if (slot == 2) {
+                WeaponKit.sendSkillPose(p, WeaponKit.skillPose(arch, WeaponKit.SK_ART_STRIKE), SkillServer.artStrikeDur(arch), 3);
+            }
+        } else if (!in.isRanged()) {
             Fx.swing(p, EnumHand.MAIN_HAND);
         }
+        SkillServer.executeSkillCast(p, in, slot, tier, c);
+    }
+
+    private static void executeSkillCast(EntityPlayerMP p, SkillCatalog.Info in, int slot, int tier, SkillCtx c) {
         SkillMoves.cast(c);
         if (c.aborted) {
             return;
         }
+        Quests.recordAction(p, "weapon_skill", 1);
         if ("warden".equals(c.build)) {
             p.addPotionEffect(new PotionEffect(MobEffects.ABSORPTION, 160, 0, false, true));
         }
@@ -752,6 +871,7 @@ public final class SkillServer {
             if (in == null || !in.id.equals(s.item) || p.isDead) {
                 s.src = 0;
                 s.hudHash = 0;
+                SkillServer.stopChargePose(p, s);
                 SkillServer.msg(p, "\u00a77Charge cancelled");
             } else if (s.src == 1 && now - s.lastSignal > 6L) {
                 SkillServer.release(p);
@@ -762,7 +882,7 @@ public final class SkillServer {
                 if (tier > s.tierShown) {
                     s.tierShown = tier;
                     Fx.send(p.world, 20, elId, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 1.0, tier, 6, p.getEntityId());
-                    Fx.sound(p, "minecraft:block.note.pling", 0.7f, 0.9f + 0.3f * (float)tier);
+                    Fx.sound(p, ModSounds.id("skill_tier"), 0.8f, 0.85f + 0.18f * (float)tier);
                 }
                 if (el % 3L == 0L) {
                     Fx.send(p.world, 8, elId, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 1.8, tier, 4, p.getEntityId());
@@ -909,6 +1029,8 @@ public final class SkillServer {
         if (s != null) {
             s.src = 0;
             s.hudHash = 0;
+            s.chargeArch = -1;
+            s.artCastUntil = 0L;
         }
     }
 
@@ -933,6 +1055,8 @@ public final class SkillServer {
         String drawKey = "";
         long drawUntil;
         int drawTotal = 1;
+        int chargeArch = -1;
+        long artCastUntil;
 
         private State() {
         }

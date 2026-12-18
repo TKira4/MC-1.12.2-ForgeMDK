@@ -53,7 +53,7 @@ public final class Shop {
         return f;
     }
 
-    private static Offers defaults() {
+    static Offers defaults() {
         int k;
         Offers d = new Offers();
         for (int g = 0; g < 18; ++g) {
@@ -72,6 +72,13 @@ public final class Shop {
         d.offers.add(Shop.o("undyingarcana:mana_potion", 15));
         d.offers.add(Shop.o("undyingarcana:grimoire", 150));
         d.offers.add(Shop.o("undyingarcana:relic_shard", 40));
+        d.offers.add(Shop.o("undyingarcana:echo_vessel", 120));
+        d.offers.add(Shop.o("undyingarcana:abyssal_key", 350));
+        d.offers.add(Shop.o("undyingarcana:arcane_turret", 260));
+        d.offers.add(Shop.o("undyingarcana:pantheon_chalice", 250));
+        d.offers.add(Shop.o("undyingarcana:spectral_steed_whistle", 420));
+        d.offers.add(Shop.o("undyingarcana:wisp_lantern", 380));
+        d.offers.add(Shop.o("undyingarcana:shadow_hound_charm", 380));
         d.offers.add(Shop.o("undyingarcana:scroll_rebirth", 300));
         d.offers.add(Shop.o("undyingarcana:ammo_bullet*16", 10));
         d.offers.add(Shop.o("undyingarcana:ammo_shell*8", 12));
@@ -113,7 +120,7 @@ public final class Shop {
             Throwable throwable;
             String cur;
             String string = cur = f.isFile() ? Files.readAllLines(f.toPath(), StandardCharsets.UTF_8).toString() : "";
-            if (!(!f.isFile() || cur.contains(":arm_") && cur.contains(":waterskin") && cur.contains("arcane:") && cur.contains(":ring_power") && cur.contains(":relic_recall") && cur.contains(":blank_scroll") && cur.contains("gatekey:"))) {
+            if (!(!f.isFile() || cur.contains(":arm_") && cur.contains(":waterskin") && cur.contains("arcane:") && cur.contains(":ring_power") && cur.contains(":relic_recall") && cur.contains(":blank_scroll") && cur.contains("gatekey:") && cur.contains(":pantheon_chalice"))) {
                 Files.move(f.toPath(), new File(f.getParentFile(), "shop.json.old").toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             if (!f.isFile()) {
@@ -169,6 +176,12 @@ public final class Shop {
         if (spec.startsWith("scroll:")) {
             String[] p = spec.split(":");
             return Jewelry.ItemEnchantScroll.of(Integer.parseInt(p[1]), Integer.parseInt(p[2]));
+        }
+        if (spec.startsWith("enchbook:")) {
+            String[] p = spec.split(":");
+            int idx = p.length > 1 ? Integer.parseInt(p[1].trim()) : 0;
+            int lv = p.length > 2 ? Integer.parseInt(p[2].trim()) : 1;
+            return ArcaneEnchants.bookOf(idx, lv);
         }
         return Quests.parseStack(spec);
     }

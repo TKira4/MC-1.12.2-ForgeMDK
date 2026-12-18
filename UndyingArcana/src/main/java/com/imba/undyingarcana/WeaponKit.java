@@ -465,11 +465,51 @@ public final class WeaponKit {
 
     public static final int P_FINISH = 15, P_THROW = 12, P_CAST = 11, P_RELOAD = 10, P_LOAD = 9, P_FIRE = 8;
 
+    public static final int SKILL_POSE_BASE = 500;
+    public static final int SK_QUICK = 0, SK_CHARGE = 1, SK_HEAVY = 2, SK_ART_WIND = 3, SK_ART_STRIKE = 4, SK_SLOTS = 5;
+    public static final int SKILL_EXTRA_BASE = 600;
+    public static final int SKX_LEAP = 600, SKX_SLAM = 601, SKX_SPIN = 602, SKX_FLURRY = 603, SKX_CHANNEL = 604, SKX_BACKHOP = 605, SKX_DOMAIN_SEAL = 606;
+    public static final int ULT_POSE_BASE = 700;
+
+    public static int skillPose(int arch, int kind) {
+        int a = Math.max(0, Math.min(COUNT - 1, arch));
+        int k = Math.max(0, Math.min(SK_SLOTS - 1, kind));
+        return SKILL_POSE_BASE + a * SK_SLOTS + k;
+    }
+
+    public static int ultPose(int arch) {
+        return ULT_POSE_BASE + Math.max(0, Math.min(COUNT - 1, arch));
+    }
+
+    public static boolean isSkillPose(int pose) {
+        return pose >= SKILL_POSE_BASE;
+    }
+
+    public static boolean isChargePose(int pose) {
+        return pose >= SKILL_POSE_BASE && pose < SKILL_EXTRA_BASE && (pose - SKILL_POSE_BASE) % SK_SLOTS == SK_CHARGE;
+    }
+
+    public static boolean isUltPose(int pose) {
+        return pose >= ULT_POSE_BASE && pose < ULT_POSE_BASE + COUNT;
+    }
+
     /** Tells everyone tracking the player which weapon clip to play. */
     static void sendPose(EntityPlayerMP p, int arch, int step, int dur) {
         if (arch < 0) {
             return;
         }
         SkillNet.NET.sendToAllTracking(new SkillNet.MsgPose(p.getEntityId(), pose(arch, step), Math.max(2, Math.min(120, dur)), 0), p);
+    }
+
+    /** Sends a skill, charge-hold, or ultimate pose to both the caster and everyone tracking them. */
+    public static void sendSkillPose(EntityPlayerMP p, int pose, int dur, int style) {
+        if (p == null || pose < SKILL_POSE_BASE) {
+            return;
+        }
+        SkillNet.MsgPose msg = new SkillNet.MsgPose(p.getEntityId(), pose, Math.max(0, Math.min(120, dur)), style);
+        if (p.connection != null) {
+            SkillNet.NET.sendTo(msg, p);
+        }
+        SkillNet.NET.sendToAllTracking(msg, p);
     }
 }

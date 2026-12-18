@@ -150,18 +150,36 @@ public class WeaponClient {
 
     @SubscribeEvent
     public void onTooltip(net.minecraftforge.event.entity.player.ItemTooltipEvent e) {
-        WeaponLevel.tooltip(e.getItemStack(), e.getToolTip());
+        ItemStack st = e.getItemStack();
+        if (st.getItem() instanceof Armory.Bow && ((Armory.Bow) st.getItem()).loader()) {
+            boolean rep = ((Armory.Bow) st.getItem()).kind() == 29;
+            int loaded = WeaponActions.loaded(st);
+            int max = WeaponActions.loadCount(st, rep);
+            if (loaded > 0) {
+                e.getToolTip().add("\u00a7aLoaded: \u00a7f" + loaded + "/" + max + " \u00a77(Right-click to fire)");
+            } else {
+                e.getToolTip().add("\u00a77Unloaded \u00a78(Hold right-click to load)");
+            }
+        }
+        WeaponLevel.tooltip(st, e.getToolTip());
     }
 
-    /** Shortbows can be drawn while moving at near full speed. */
+    /** Shortbows can be drawn while moving at near full speed; charged crossbows don't slow down if RMB is still held. */
     @SubscribeEvent
     public void onInput(InputUpdateEvent e) {
         EntityPlayerSP p = Minecraft.getMinecraft().player;
-        if (p == null || !p.isHandActive() || p.isRiding() || bowKind(p.getActiveItemStack()) != 26) {
+        if (p == null || !p.isHandActive() || p.isRiding()) {
             return;
         }
-        e.getMovementInput().moveStrafe *= 3.5f;
-        e.getMovementInput().moveForward *= 3.5f;
+        ItemStack active = p.getActiveItemStack();
+        int k = bowKind(active);
+        if (k == 26) {
+            e.getMovementInput().moveStrafe *= 3.5f;
+            e.getMovementInput().moveForward *= 3.5f;
+        } else if ((k == 28 || k == 29) && WeaponActions.loaded(active) > 0) {
+            e.getMovementInput().moveStrafe *= 5.0f;
+            e.getMovementInput().moveForward *= 5.0f;
+        }
     }
 
     /** Longbows zoom in further once fully drawn. */

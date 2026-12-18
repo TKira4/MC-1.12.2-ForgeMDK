@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GCG",
+    "SKS",
+    "GCG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "minecraft:glowstone_dust"
+    },
+    "S": {
+      "item": "undyingarcana:relic_shard"
+    },
+    "K": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "result": {
+    "item": "undyingarcana:wisp_lantern"
+  }
+}

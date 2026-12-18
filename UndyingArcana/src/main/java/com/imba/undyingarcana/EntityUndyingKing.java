@@ -667,6 +667,12 @@ extends EntityLSBoss {
         for (i = 0; i < (this.rand.nextBoolean() ? 2 : 1) && !ModItems.BLUEPRINTS.isEmpty(); ++i) {
             this.entityDropItem(new ItemStack(ModItems.BLUEPRINTS.get(this.rand.nextInt(ModItems.BLUEPRINTS.size()))), 1.0f);
         }
+        if (this.rand.nextFloat() < 0.40f) {
+            ItemStack mbp = MythicItems.randomMythicBlueprint(this.rand);
+            if (!mbp.isEmpty()) {
+                this.entityDropItem(mbp, 1.0f);
+            }
+        }
         if (!ModItems.TOMES.isEmpty()) {
             this.entityDropItem(new ItemStack(ModItems.TOMES.get(this.rand.nextInt(ModItems.TOMES.size()))), 1.0f);
         }

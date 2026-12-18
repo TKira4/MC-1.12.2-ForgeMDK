@@ -11,6 +11,7 @@ import java.util.Random;
 import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.BlockSnow;
 import net.minecraft.block.material.Material;
@@ -42,7 +43,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 @Mod.EventBusSubscriber(modid="undyingarcana")
 public final class DomainTerrain {
     static final String KEY = "ua_domain_terrain";
-    static final int PER_TICK = 60;
+    static final int PER_TICK = 400;
     /** Changes not placed yet, per domain id. */
     static final Map<Long, ArrayDeque<Change>> PENDING = new HashMap<Long, ArrayDeque<Change>>();
     /** "dim:pos" of every temporary block, for the break guard. */
@@ -57,6 +58,7 @@ public final class DomainTerrain {
         BlockPos pos;
         IBlockState old;
         IBlockState put;
+        boolean ground;
     }
 
     // ------------------------------------------------------------------ planning
@@ -184,6 +186,153 @@ public final class DomainTerrain {
         return gy;
     }
 
+    /**
+     * Raises a clean, leveled, self-healing Domain Expansion arena floor matching all 10 Realms.
+     * Levels 1-3 block natural bumps/dips so the architectural GLSL floor never clips or floats,
+     * sorts block changes in each Realm's signature propagation wave, and restores 100% on collapse.
+     */
+    static void raiseSignature(World w, SpellDomains.Exp d) {
+        if (w == null || w.isRemote || d == null || d.radius < 8.0) {
+            return;
+        }
+        EntityPlayer owner = d.owner != null ? w.getPlayerEntityByUUID(d.owner) : null;
+        int max = Math.max(10800, Balance.get().domainWeaveTerrainMax * 3);
+        List<Change> plan = new ArrayList<Change>();
+        double r = d.radius;
+        int cx = (int) Math.floor(d.at.x);
+        int cz = (int) Math.floor(d.at.z);
+        int gy = (int) Math.floor(d.at.y + 0.01) - 1;
+        int realm = Math.max(0, Math.min(DomainCatalog.COUNT - 1, d.realm));
+
+        IBlockState floorMain;
+        IBlockState floorAccent;
+        IBlockState floorGlow;
+        switch (realm) {
+            case DomainCatalog.SHRINE:
+                floorMain = Blocks.OBSIDIAN.getDefaultState();
+                floorAccent = Blocks.RED_NETHER_BRICK.getDefaultState();
+                floorGlow = Blocks.RED_NETHER_BRICK.getDefaultState();
+                break;
+            case DomainCatalog.FROZEN:
+                floorMain = Blocks.PACKED_ICE.getDefaultState();
+                floorAccent = Blocks.PRISMARINE.getStateFromMeta(2);
+                floorGlow = Blocks.SEA_LANTERN.getDefaultState();
+                break;
+            case DomainCatalog.VOID:
+                floorMain = Blocks.OBSIDIAN.getDefaultState();
+                floorAccent = Blocks.COAL_BLOCK.getDefaultState();
+                floorGlow = Blocks.SEA_LANTERN.getDefaultState();
+                break;
+            case DomainCatalog.CALDERA:
+                floorMain = Blocks.OBSIDIAN.getDefaultState();
+                floorAccent = Blocks.NETHER_BRICK.getDefaultState();
+                floorGlow = Blocks.MAGMA.getDefaultState();
+                break;
+            case DomainCatalog.THUNDER:
+                floorMain = Blocks.STONEBRICK.getStateFromMeta(2);
+                floorAccent = Blocks.PRISMARINE.getStateFromMeta(2);
+                floorGlow = Blocks.SEA_LANTERN.getDefaultState();
+                break;
+            case DomainCatalog.CATHEDRAL:
+                floorMain = Blocks.QUARTZ_BLOCK.getDefaultState();
+                floorAccent = Blocks.QUARTZ_BLOCK.getStateFromMeta(1);
+                floorGlow = Blocks.GLOWSTONE.getDefaultState();
+                break;
+            case DomainCatalog.GALE:
+                floorMain = Blocks.PRISMARINE.getStateFromMeta(1);
+                floorAccent = Blocks.QUARTZ_BLOCK.getDefaultState();
+                floorGlow = Blocks.SEA_LANTERN.getDefaultState();
+                break;
+            case DomainCatalog.BASTION:
+                floorMain = Blocks.STONEBRICK.getDefaultState();
+                floorAccent = Blocks.STONEBRICK.getStateFromMeta(3);
+                floorGlow = Blocks.MAGMA.getDefaultState();
+                break;
+            case DomainCatalog.VENOM:
+                floorMain = Blocks.OBSIDIAN.getDefaultState();
+                floorAccent = Blocks.STONEBRICK.getStateFromMeta(1);
+                floorGlow = Blocks.SEA_LANTERN.getDefaultState();
+                break;
+            default: // BLOODMOON
+                floorMain = Blocks.OBSIDIAN.getDefaultState();
+                floorAccent = Blocks.NETHER_BRICK.getDefaultState();
+                floorGlow = Blocks.RED_NETHER_BRICK.getDefaultState();
+                break;
+        }
+
+        int ri = (int) Math.floor(r - 0.5);
+        List<int[]> cols = new ArrayList<int[]>();
+        for (int x = -ri; x <= ri; ++x) {
+            for (int z = -ri; z <= ri; ++z) {
+                double dist = Math.sqrt(x * x + z * z);
+                if (dist > r - 0.6) {
+                    continue;
+                }
+                cols.add(new int[] { x, z });
+            }
+        }
+        // Sort columns by each Realm's unique architectural expansion wave!
+        cols.sort((a, b) -> Double.compare(waveKey(realm, a[0], a[1]), waveKey(realm, b[0], b[1])));
+
+        for (int[] col : cols) {
+            int x = col[0];
+            int z = col[1];
+            int wx = cx + x;
+            int wz = cz + z;
+            double dist = Math.sqrt(x * x + z * z);
+            boolean innerLevel = dist <= r * 0.88;
+            int s = DomainTerrain.surface(w, wx, gy, wz);
+
+            // Clear foliage & level shallow 1-3 block natural ground bumps inside the arena so the floor is crisp & flat!
+            int topClear = innerLevel ? Math.max(gy + 3, s + 2) : s + 3;
+            for (int fy = topClear; fy >= gy + 1; --fy) {
+                BlockPos ap = new BlockPos(wx, fy, wz);
+                IBlockState above = w.getBlockState(ap);
+                Block ab = above.getBlock();
+                if (ab == Blocks.AIR) {
+                    continue;
+                }
+                boolean foliage = ab instanceof BlockBush || ab instanceof BlockSnow || ab == Blocks.SNOW_LAYER
+                        || ab instanceof BlockLeaves || above.getMaterial() == Material.VINE;
+                boolean naturalBump = innerLevel && fy <= gy + 3
+                        && (ab == Blocks.GRASS || ab == Blocks.DIRT || ab == Blocks.SAND || ab == Blocks.SNOW
+                        || ab == Blocks.GRAVEL || ab == Blocks.MYCELIUM);
+                if (foliage || naturalBump) {
+                    DomainTerrain.plan(w, d, owner, plan, ap, Blocks.AIR.getDefaultState(), naturalBump);
+                }
+            }
+
+            // Place cohesive leveled arena floor at gy (for inner arena) or natural surface s (outer rim)
+            int targetY = (innerLevel && s >= gy - 3 && s <= gy + 3) ? gy : s;
+            boolean ring = Math.abs(dist - (r - 2.2)) < 0.75 || Math.abs(dist - r * 0.52) < 0.55;
+            boolean lamp = (Math.abs(x) == 6 && Math.abs(z) == 6);
+            IBlockState st = lamp ? floorGlow : (ring ? floorAccent : floorMain);
+            DomainTerrain.plan(w, d, owner, plan, new BlockPos(wx, targetY, wz), st, true);
+        }
+        if (plan.size() > max) {
+            plan = plan.subList(0, max);
+        }
+        ArrayDeque<Change> q = PENDING.computeIfAbsent(d.id, k -> new ArrayDeque<Change>());
+        q.addAll(plan);
+    }
+
+    private static double waveKey(int realm, int x, int z) {
+        double dist = Math.sqrt(x * x + z * z);
+        double ang = Math.atan2(z, x);
+        switch (realm) {
+            case DomainCatalog.FROZEN:    return dist - 2.4 * Math.abs(Math.cos(ang * 3.0));
+            case DomainCatalog.VOID:      return -dist;
+            case DomainCatalog.CALDERA:   return dist + Math.sin(ang * 5.0) * 1.8;
+            case DomainCatalog.THUNDER:   return (ang + Math.PI) * 3.5 + dist * 0.35;
+            case DomainCatalog.CATHEDRAL: return Math.abs(x) * 1.4 + dist * 0.45;
+            case DomainCatalog.GALE:      return dist + Math.sin(ang * 2.0 - dist * 0.32) * 2.6;
+            case DomainCatalog.BASTION:   return Math.floor(dist / 3.0) * 8.0 + Math.abs(ang);
+            case DomainCatalog.VENOM:     return dist - 2.8 * Math.cos(ang * 5.0);
+            case DomainCatalog.BLOODMOON: return z + dist * 0.22;
+            default:                      return dist;
+        }
+    }
+
     private static void plan(World w, SpellDomains.Exp d, EntityPlayer owner, List<Change> plan, BlockPos pos, IBlockState put, boolean ground) {
         if (!DomainTerrain.replaceable(w, pos, owner, ground)) {
             return;
@@ -193,6 +342,7 @@ public final class DomainTerrain {
         c.dim = d.dim;
         c.pos = pos;
         c.put = put;
+        c.ground = ground;
         plan.add(c);
     }
 
@@ -216,7 +366,7 @@ public final class DomainTerrain {
             return false;
         }
         boolean soft = s.getMaterial() == Material.AIR || b instanceof BlockBush || b instanceof BlockSnow || b == Blocks.SNOW_LAYER
-                || (b instanceof BlockLiquid && s.getMaterial() == Material.WATER) || s.getMaterial() == Material.VINE;
+                || b instanceof BlockLeaves || (b instanceof BlockLiquid && s.getMaterial() == Material.WATER) || s.getMaterial() == Material.VINE;
         if (soft) {
             return true;
         }
@@ -251,7 +401,7 @@ public final class DomainTerrain {
             while (!q.isEmpty() && budget > 0) {
                 Change c = q.poll();
                 --budget;
-                if (!DomainTerrain.replaceable(w, c.pos, null, c.put.getBlock() == Blocks.PACKED_ICE || c.put.getBlock() == Blocks.MAGMA)) continue;
+                if (!DomainTerrain.replaceable(w, c.pos, null, c.ground || c.put.getBlock() == Blocks.PACKED_ICE || c.put.getBlock() == Blocks.MAGMA)) continue;
                 c.old = w.getBlockState(c.pos);
                 if (data == null) {
                     data = DomainTerrain.data(w);
@@ -274,17 +424,17 @@ public final class DomainTerrain {
             return 0;
         }
         Data data = DomainTerrain.data(w);
-        int n = 0;
-        Iterator<Change> it = data.list.iterator();
-        while (it.hasNext()) {
-            Change c = it.next();
-            if (c.dom != dom) continue;
-            World cw = w.getMinecraftServer().getWorld(c.dim);
-            if (cw == null) continue;
+        int n = data.list.size();
+        // in one pass: taking thousands of blocks out of the list one at a time is slow
+        data.list.removeIf(c -> {
+            World cw = c.dom == dom ? w.getMinecraftServer().getWorld(c.dim) : null;
+            if (cw == null) {
+                return false;
+            }
             DomainTerrain.restore(cw, c);
-            it.remove();
-            ++n;
-        }
+            return true;
+        });
+        n -= data.list.size();
         if (n > 0) {
             data.markDirty();
         }

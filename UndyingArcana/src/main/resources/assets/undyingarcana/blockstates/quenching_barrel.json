@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "undyingarcana:quenching_barrel"
+    },
+    "facing=east": {
+      "model": "undyingarcana:quenching_barrel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "undyingarcana:quenching_barrel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "undyingarcana:quenching_barrel",
+      "y": 270
+    }
+  }
+}

@@ -108,6 +108,9 @@ public final class SkillMoves {
     }
 
     static void onLanding(EntityPlayerMP p, int minDelay, int maxDelay, Runnable r) {
+        if (Forms.form(p) < 0) {
+            WeaponKit.sendSkillPose(p, WeaponKit.SKX_LEAP, Math.min(30, maxDelay), 0);
+        }
         Runnable[] poll = new Runnable[1];
         int[] k = new int[]{0};
         poll[0] = () -> {
@@ -117,6 +120,9 @@ public final class SkillMoves {
                 return;
             }
             if (k[0] >= minDelay && p.onGround || k[0] >= maxDelay) {
+                if (Forms.form(p) < 0) {
+                    WeaponKit.sendSkillPose(p, WeaponKit.SKX_SLAM, 14, 3);
+                }
                 r.run();
             } else {
                 SkillServer.schedule(1, poll[0]);
@@ -504,7 +510,10 @@ public final class SkillMoves {
         block10 : switch (b.move) {
             case "fireball": {
                 Fx.at(c.w, 5, c.el, at.x, at.y, at.z, b.radius);
-                SkillShapes.area(c, at.x, at.y, at.z, b.radius, b.damage * 0.7f, SkillShapes.hit().fire(3).push(0.4).from(at).noFx());
+                SkillShapes.area(c, at.x, at.y, at.z, b.radius, b.damage * 0.7f, SkillShapes.hit().fire(4).push(0.4).from(at).noFx());
+                ElementalWorld.impact(c, at, b.radius, b.damage * 0.7f, b.radius >= 2.5);
+                Fx.send(c.w, Fx.FIELD, c.el, at.x, at.y + 0.06, at.z, 0.0, 0.0, 0.0, b.radius * 0.85, 0.0, 44, -1);
+                ElementalWorld.sustainExplosion(c, at, b.radius * 0.9, b.damage * 0.35f, 10, 36, 12, true);
                 Fx.shake(c.w, at.x, at.y, at.z, 10.0, 0.6f, 5);
                 Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.8f, 1.3f);
                 break;

@@ -58,7 +58,11 @@ extends GuiScreen {
 
     public void initGui() {
         this.x0 = (this.width - 372) / 2;
-        this.y0 = (this.height - 246) / 2;
+        this.y0 = HubNav.panelY(this.height, 246);
+    }
+
+    static boolean hasUnspentPoints() {
+        return data != null && data.on && unspent(data) > 0;
     }
 
     private static SkillNet.MsgStats copy(SkillNet.MsgStats d) {
@@ -121,6 +125,9 @@ extends GuiScreen {
         int mx = this.unscaleX(rawX);
         int my = this.unscaleY(rawY);
         super.mouseClicked(mx, my, button);
+        if (button == 0 && HubNav.click(this.mc, this, HubNav.STATS, this.x0, this.y0, 372, mx, my)) {
+            return;
+        }
         SkillNet.MsgStats d = this.view();
         if (d == null || button != 0 || this.a.openT(0.28f) < 1.0f) {
             return;
@@ -215,9 +222,9 @@ extends GuiScreen {
         return String.format("%.0f%% crit, +%d%% XP", Float.valueOf(Builds.crit(p) * 100.0f), p);
     }
 
-    /** The panel is 246 tall: on short screens (240 at GUI scale 3) draw it scaled down around the screen centre. */
+    /** The panel is 246 tall (+ HubNav): on short screens draw it scaled down around the screen centre. */
     private float fitScale() {
-        return Math.min(1.0f, (float)(this.height - 8) / 246.0f);
+        return UiKit.fit(this, 372, 246 + HubNav.HEIGHT + HubNav.GAP);
     }
 
     private int unscaleX(int mx) {
@@ -249,6 +256,7 @@ extends GuiScreen {
         this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         SkillNet.MsgStats d = this.view();
         UiKit.beginOpen(this.a, this.x0 + 186, this.y0 + 123);
+        HubNav.draw(this.fontRenderer, this.a, HubNav.STATS, this.x0, this.y0, 372, mx, my);
         UiKit.panel(this.x0, this.y0, 372, 246);
         UiKit.header(this.fontRenderer, this.x0, this.y0, 372, "CHARACTER");
         GlStateManager.enableBlend();

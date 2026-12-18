@@ -20,6 +20,7 @@ import net.minecraft.init.MobEffects;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.TextComponentString;
 
 public final class SkillStatus {
@@ -344,6 +345,7 @@ public final class SkillStatus {
             DamageMeter.current = prev;
         }
         ElementPerks.onOverload(c, t, boom);
+        ElementalWorld.pulseWorld(c, new Vec3d(t.posX, t.posY, t.posZ), 3.0, ElementalWorld.LIGHTNING);
         SkillStatus.banner(c, "\u00a7eOverload!");
     }
 
@@ -351,6 +353,7 @@ public final class SkillStatus {
         SkillStatus.d(t).setLong("za_st_char", 0L);
         Fx.at(c.w, 7, 1, t.posX, t.posY, t.posZ, 3.5);
         Fx.sound(t, "minecraft:item.firecharge.use", 1.0f, 0.6f);
+        ElementalWorld.pulseWorld(c, new Vec3d(t.posX, t.posY, t.posZ), 3.5, ElementalWorld.FIRE);
         SkillStatus.burst(c, t, 4.0, amount * 0.5f + 3.0f, o -> {
             o.setFire(5);
             SkillStatus.d(o).setLong("za_st_char", c.w.getTotalWorldTime() + 100L);
@@ -418,6 +421,7 @@ public final class SkillStatus {
     private static void banner(SkillCtx c, String s) {
         c.p.sendStatusMessage(new TextComponentString(s), true);
         SkillServer.score(c.p, "za_wa_combo", 1);
+        SpellSounds.reaction(c.w, c.p.posX, c.p.posY + 1.0, c.p.posZ, 1.0f);
     }
 }
 

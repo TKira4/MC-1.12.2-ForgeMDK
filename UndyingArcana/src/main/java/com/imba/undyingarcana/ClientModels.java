@@ -68,6 +68,7 @@ public final class ClientModels {
         RenderingRegistry.registerEntityRenderingHandler(EntityCrimsonMatriarch.class, m -> new RenderLSBoss(m, "crimson_matriarch", 1.45f, 1.45f, 1.45f));
         RenderingRegistry.registerEntityRenderingHandler(EntityGaleSovereign.class, m -> new RenderLSBoss(m, "gale_sovereign", 1.55f, 1.55f, 1.55f));
         RenderingRegistry.registerEntityRenderingHandler(EntityFallenSeraph.class, m -> new RenderLSBoss(m, "fallen_seraph", 1.55f, 1.55f, 1.55f));
+        RenderingRegistry.registerEntityRenderingHandler(EntityAstralCalamity.class, m -> new RenderLSBoss(m, "astral_calamity", 2.0f, 2.0f, 2.0f));
         RenderingRegistry.registerEntityRenderingHandler(EntityZombieWarlord.class, m -> new RenderLSBoss(m, "zombie_warlord", 1.35f, 1.35f, 1.35f));
         RenderingRegistry.registerEntityRenderingHandler(EntitySkillBolt.class, RenderSkillBolt::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityUAZombie.class, RenderUAZombie::new);
@@ -75,6 +76,11 @@ public final class ClientModels {
         RenderingRegistry.registerEntityRenderingHandler(EntityClanNPC.class, RenderClanNPC::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityBandit.class, RenderBandit<EntityBandit>::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityMercenary.class, RenderBandit<EntityMercenary>::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityBossEcho.class, RenderBossEcho::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityArcaneMerchant.class, RenderArcaneMerchant::new);
+        RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntitySpectralSteed.class, RenderCompanions.SteedRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntityArcaneWisp.class, RenderCompanions.WispRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntityShadowHound.class, RenderCompanions.HoundRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityFaction.class, RenderFaction::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityWraith.class, RenderFaction.Wraith::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityAcidSpit.class, m -> new RenderSnowball<EntityAcidSpit>(m, Items.SLIME_BALL, Minecraft.getMinecraft().getRenderItem()){

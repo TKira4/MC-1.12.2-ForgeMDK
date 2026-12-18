@@ -280,7 +280,7 @@ public final class PlayerMotion {
         }
         EntityPlayer p = (EntityPlayer) e;
         St s = STATE.get(p);
-        if (s == null || !moves(p)) {
+        if (s == null || !moves(p) || WeaponAnim.skillActive(p)) {
             return false;
         }
         List<Layer> layers = mix(p, s, age, limbSwing, amount);
@@ -371,7 +371,7 @@ public final class PlayerMotion {
     public void onRenderPre(RenderPlayerEvent.Pre e) {
         EntityPlayer p = e.getEntityPlayer();
         St s = STATE.get(p);
-        if (s == null || !moves(p)) {
+        if (s == null || !moves(p) || WeaponAnim.skillActive(p)) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();

@@ -87,6 +87,11 @@ public final class SkillCatalog {
             String t = SkillCatalog.legendType(k);
             return t.isEmpty() ? null : new Info(id, t, "legend", k);
         }
+        if (id.startsWith("undyingarcana:mythic_")) {
+            String k = id.substring("undyingarcana:mythic_".length());
+            String t = SkillCatalog.legendType("mythic_" + k);
+            return t.isEmpty() ? null : new Info(id, t, "mythic", "mythic_" + k);
+        }
         int[] arm = Armory.parse(id);
         if (arm != null) {
             return new Info(id, Armory.MOVE[arm[0]], Armory.TIER[arm[1]], "");
@@ -272,6 +277,24 @@ public final class SkillCatalog {
             case "thunderclap": {
                 return "cannon";
             }
+            case "mythic_astral_blade": {
+                return "katana";
+            }
+            case "mythic_worldbreaker": {
+                return "warhammer";
+            }
+            case "mythic_soul_reaper": {
+                return "halberd";
+            }
+            case "mythic_celestial_bow": {
+                return "longbow";
+            }
+            case "mythic_void_staff": {
+                return "wand_sorcery";
+            }
+            case "mythic_nova_cannon": {
+                return "cannon";
+            }
         }
         return "";
     }
@@ -285,7 +308,10 @@ public final class SkillCatalog {
             case "aegis_edge": 
             case "dawnbreaker": 
             case "gravewarden": 
-            case "shadowfang": {
+            case "shadowfang":
+            case "mythic_astral_blade":
+            case "mythic_worldbreaker":
+            case "mythic_soul_reaper": {
                 return "warrior";
             }
             case "windpiercer": 
@@ -296,7 +322,9 @@ public final class SkillCatalog {
             case "peacemaker": 
             case "dragons_roar": 
             case "widowmaker": 
-            case "thunderclap": {
+            case "thunderclap":
+            case "mythic_celestial_bow":
+            case "mythic_nova_cannon": {
                 return "ranger";
             }
         }
@@ -356,6 +384,20 @@ public final class SkillCatalog {
             case "thunderclap": {
                 return "lightning";
             }
+            case "mythic_astral_blade":
+            case "mythic_void_staff":
+            case "mythic_nova_cannon": {
+                return "sorcery";
+            }
+            case "mythic_worldbreaker": {
+                return "fire";
+            }
+            case "mythic_soul_reaper": {
+                return "necromancy";
+            }
+            case "mythic_celestial_bow": {
+                return "holy";
+            }
         }
         switch (in.type) {
             case "dagger": {
@@ -412,6 +454,9 @@ public final class SkillCatalog {
             case "legend": {
                 return 1.8f;
             }
+            case "mythic": {
+                return 2.15f;
+            }
         }
         return 1.0f;
     }
@@ -432,6 +477,9 @@ public final class SkillCatalog {
             }
             case "legend": {
                 return 0.75f;
+            }
+            case "mythic": {
+                return 0.70f;
             }
         }
         return 1.0f;
@@ -457,6 +505,9 @@ public final class SkillCatalog {
             }
             case "steel": {
                 return "\u00a7f";
+            }
+            case "mythic": {
+                return "\u00a7d\u00a7l";
             }
             case "arcane": {
                 return "\u00a7d";

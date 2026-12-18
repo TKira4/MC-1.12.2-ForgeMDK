@@ -54,12 +54,17 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new FxHits());
         MinecraftForge.EVENT_BUS.register(new FxCine());
         MinecraftForge.EVENT_BUS.register(new FxPerf());
+        MinecraftForge.EVENT_BUS.register(new ArcaneShaders());
+        MinecraftForge.EVENT_BUS.register(new WeaponUltCine());
+        MinecraftForge.EVENT_BUS.register(new DomainClient());
+        MinecraftForge.EVENT_BUS.register(new WeaponTrail());
         MinecraftForge.EVENT_BUS.register(new SkillTooltips());
         MinecraftForge.EVENT_BUS.register(new ZombieClient());
         GuiStats.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiStats.Keys());
         GuiJournal.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiJournal.Client());
+        MinecraftForge.EVENT_BUS.register(new Onboarding.Client());
         MinecraftForge.EVENT_BUS.register(new GearTooltips());
         PowerHud.registerKey();
         CombatClient.registerKey();
@@ -70,8 +75,15 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new SpellWheel());
         MinecraftForge.EVENT_BUS.register(new PowerHud());
         MinecraftForge.EVENT_BUS.register(new AllyHud());
+        MinecraftForge.EVENT_BUS.register(new BossHud());
+        GateHud.registerKey();
         MinecraftForge.EVENT_BUS.register(new GateHud());
+        MinecraftForge.EVENT_BUS.register(new GateAtmosphereClient());
+        MinecraftForge.EVENT_BUS.register(new DamageNumbers.Client());
+        MinecraftForge.EVENT_BUS.register(new BossBarClient());
         GateBlocks.initClient();
+        SmithClient.init();
+        net.minecraftforge.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(BossTrophy.Tile.class, new RenderBossTrophy());
         GuiMartial.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiMartial.Keys());
         MinecraftForge.EVENT_BUS.register(new FormClient());
@@ -91,6 +103,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new PlayerMotion());
         MinecraftForge.EVENT_BUS.register(new PackSystems.ClientTooltips());
         DebugToggles.init();
+        ClientSettings.load();
     }
 
     @Override
@@ -146,7 +159,18 @@ extends CommonProxy {
 
     @Override
     public void onOpen(SkillNet.MsgOpen msg) {
-        Minecraft.getMinecraft().addScheduledTask(() -> Minecraft.getMinecraft().displayGuiScreen(msg.kind == 5 ? new GuiWeaponTalent() : msg.kind == 2 ? new GuiGrimoire() : (msg.kind == 0 ? new GuiJeweler() : (msg.kind == 3 ? new GuiShrine(msg.json) : (msg.kind == 4 ? new GuiForge() : new GuiShop(msg.json))))));
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            if (msg.kind == 6) {
+                GuiScreen cur = Minecraft.getMinecraft().currentScreen;
+                if (cur instanceof GuiTravelMerchant) {
+                    ((GuiTravelMerchant) cur).update(msg.json);
+                } else {
+                    Minecraft.getMinecraft().displayGuiScreen(new GuiTravelMerchant(msg.json));
+                }
+                return;
+            }
+            Minecraft.getMinecraft().displayGuiScreen(msg.kind == 7 ? new GuiSmith(msg.json) : msg.kind == 5 ? new GuiWeaponTalent() : msg.kind == 2 ? new GuiGrimoire() : (msg.kind == 0 ? new GuiJeweler() : (msg.kind == 3 ? new GuiShrine(msg.json) : (msg.kind == 4 ? new GuiForge() : new GuiShop(msg.json)))));
+        });
     }
 
     @Override
@@ -155,8 +179,43 @@ extends CommonProxy {
     }
 
     @Override
+    public void onBossHud(String json) {
+        Minecraft.getMinecraft().addScheduledTask(() -> BossHud.set(json));
+    }
+
+    @Override
     public void onGateHud(String json) {
         Minecraft.getMinecraft().addScheduledTask(() -> GateHud.set(json));
+    }
+
+    @Override
+    public void onUltCine(SkillNet.MsgUltCine msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> WeaponUltCine.start(msg));
+    }
+
+    @Override
+    public void onDomainSync(SkillNet.MsgDomainSync msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> DomainClient.receive(msg));
+    }
+
+    @Override
+    public void onClashSync(SkillNet.MsgClashSync msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> DomainClient.receiveClash(msg));
+    }
+
+    @Override
+    public void onDamagePop(SkillNet.MsgDamagePop msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> DamageNumbers.Client.add(msg));
+    }
+
+    @Override
+    public void onBestiary(String json) {
+        Minecraft.getMinecraft().addScheduledTask(() -> GuiBestiary.receive(json));
+    }
+
+    @Override
+    public void onGateBoon(String json) {
+        Minecraft.getMinecraft().addScheduledTask(() -> GuiGateBoon.open(json));
     }
 
     @Override

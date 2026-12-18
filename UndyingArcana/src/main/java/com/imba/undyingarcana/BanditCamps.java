@@ -3,7 +3,11 @@ package com.imba.undyingarcana;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockColored;
+import net.minecraft.block.BlockLadder;
+import net.minecraft.block.BlockStairs;
+import net.minecraft.block.BlockTorch;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.CommandBase;
@@ -222,82 +226,317 @@ public final class BanditCamps implements IWorldGenerator {
     private static void build(World w, Camp c, Random r) {
         BlockPos o = c.pos();
         IBlockState air = Blocks.AIR.getDefaultState();
-        // level the ground: radius 6 disc, solid below, clear 5 above
-        for (int dx = -6; dx <= 6; ++dx) {
-            for (int dz = -6; dz <= 6; ++dz) {
-                if (dx * dx + dz * dz > 40) {
+        IBlockState spruceLog = Blocks.LOG.getStateFromMeta(1);
+        IBlockState sprucePlank = Blocks.PLANKS.getStateFromMeta(1);
+        IBlockState darkPlank = Blocks.PLANKS.getStateFromMeta(5);
+        IBlockState spruceFence = Blocks.SPRUCE_FENCE.getDefaultState();
+        IBlockState darkFence = Blocks.DARK_OAK_FENCE.getDefaultState();
+        IBlockState cobbleSlab = Blocks.STONE_SLAB.getStateFromMeta(3);
+
+        // 1. Level terrain: radius 7 disc, clear 10 blocks above, reinforce foundation below
+        for (int dx = -7; dx <= 7; ++dx) {
+            for (int dz = -7; dz <= 7; ++dz) {
+                int dd = dx * dx + dz * dz;
+                if (dd > 52) {
                     continue;
                 }
                 BlockPos col = o.add(dx, 0, dz);
-                for (int dy = 0; dy <= 8; ++dy) {
+                for (int dy = 0; dy <= 10; ++dy) {
                     if (!w.isAirBlock(col.up(dy))) {
                         set(w, col.up(dy), air);
                     }
                 }
-                for (int dy = 1; dy <= 4; ++dy) {
+                for (int dy = 1; dy <= 5; ++dy) {
                     BlockPos b = col.down(dy);
                     Material m = w.getBlockState(b).getMaterial();
                     if (m == Material.AIR || m.isReplaceable() || m == Material.PLANTS || m == Material.LEAVES || m == Material.WOOD) {
-                        set(w, b, Blocks.DIRT.getDefaultState());
+                        set(w, b, dy >= 3 ? Blocks.COBBLESTONE.getDefaultState() : Blocks.DIRT.getDefaultState());
                     } else if (dy > 1) {
                         break;
                     }
                 }
-                int dd = dx * dx + dz * dz;
-                set(w, col.down(), dd <= 4 ? Blocks.GRAVEL.getDefaultState()
-                        : (r.nextInt(3) == 0 ? Blocks.DIRT.getStateFromMeta(1) : Blocks.GRASS_PATH.getDefaultState()));
+                IBlockState floor;
+                if (dd <= 5) {
+                    floor = r.nextInt(3) == 0 ? Blocks.COBBLESTONE.getDefaultState() : Blocks.GRAVEL.getDefaultState();
+                } else if (dd <= 34) {
+                    int roll = r.nextInt(6);
+                    floor = roll == 0 ? Blocks.COBBLESTONE.getDefaultState()
+                            : (roll <= 2 ? Blocks.DIRT.getStateFromMeta(1) : Blocks.GRASS_PATH.getDefaultState());
+                } else {
+                    floor = Blocks.DIRT.getStateFromMeta(1);
+                }
+                set(w, col.down(), floor);
             }
         }
-        // fire pit
+
+        // 2. Spiked timber palisade perimeter with fortified southern gateway
+        int wallH = c.level >= 2 ? 3 : 2;
+        for (int dx = -7; dx <= 7; ++dx) {
+            for (int dz = -7; dz <= 7; ++dz) {
+                int dd = dx * dx + dz * dz;
+                if (dd < 38 || dd > 52) {
+                    continue;
+                }
+                // Main southern entrance (+z) always open; L1 also has a small north trail gap
+                boolean southGate = dz >= 5 && Math.abs(dx) <= 1;
+                boolean northGap = c.level == 1 && dz <= -5 && Math.abs(dx) <= 1;
+                if (southGate || northGap) {
+                    continue;
+                }
+                BlockPos p = o.add(dx, 0, dz);
+                boolean post = ((dx + dz) & 1) == 0;
+                if (post) {
+                    for (int dy = 0; dy < wallH; ++dy) {
+                        set(w, p.up(dy), spruceLog);
+                    }
+                    if (c.level >= 2) {
+                        set(w, p.up(wallH), darkFence);
+                    }
+                } else {
+                    set(w, p, c.level >= 2 ? spruceLog : sprucePlank);
+                    set(w, p.up(), spruceFence);
+                    if (c.level >= 3) {
+                        set(w, p.up(2), darkFence);
+                    }
+                }
+            }
+        }
+
+        // Fortified southern gate arch (+z)
+        for (int sx : new int[]{-2, 2}) {
+            BlockPos gp = o.add(sx, 0, 6);
+            for (int dy = 0; dy <= 3; ++dy) {
+                set(w, gp.up(dy), spruceLog);
+            }
+            set(w, gp.up(4), darkFence);
+            set(w, gp.up(5), Blocks.TORCH.getDefaultState());
+        }
+        for (int gx = -1; gx <= 1; ++gx) {
+            set(w, o.add(gx, 3, 6), darkPlank);
+            set(w, o.add(gx, 4, 6), gx == 0
+                    ? Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR, c.level == 3 ? EnumDyeColor.RED : EnumDyeColor.BROWN)
+                    : Blocks.SPRUCE_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, gx < 0 ? EnumFacing.EAST : EnumFacing.WEST));
+        }
+
+        // 3. Central campfire hearth + seating + field camp gear
         set(w, o.down(), Blocks.NETHERRACK.getDefaultState());
         set(w, o, Blocks.FIRE.getDefaultState());
         for (EnumFacing f : EnumFacing.HORIZONTALS) {
-            set(w, o.offset(f), Blocks.COBBLESTONE_WALL.getDefaultState());
+            set(w, o.offset(f), cobbleSlab);
         }
-        // tents: main tent (west, holds the chest) and one or two small ones
-        EnumDyeColor main = c.level == 3 ? EnumDyeColor.RED : EnumDyeColor.BROWN;
-        tent(w, o.add(-5, 0, -1), main);
-        BlockPos chest = o.add(-4, 0, 0);
-        set(w, chest, Blocks.CHEST.getDefaultState().withProperty(net.minecraft.block.BlockChest.FACING, EnumFacing.SOUTH));
-        fillChest(w, chest, c.level, r);
-        tent(w, o.add(2, 0, -5), EnumDyeColor.GRAY);
+        // Seating logs & field forge
+        set(w, o.add(0, 0, 2), Blocks.SPRUCE_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, EnumFacing.SOUTH));
+        set(w, o.add(0, 0, -2), Blocks.SPRUCE_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, EnumFacing.NORTH));
+        set(w, o.add(-1, 0, -2), Blocks.CAULDRON.getStateFromMeta(2));
         if (c.level >= 2) {
-            tent(w, o.add(1, 0, 2), EnumDyeColor.GRAY);
+            set(w, o.add(1, 0, -2), Blocks.ANVIL.getDefaultState());
+        } else {
+            set(w, o.add(1, 0, -2), Blocks.CRAFTING_TABLE.getDefaultState());
         }
-        // torch posts
-        for (int[] t : new int[][]{{4, 4}, {-4, 4}, {4, -1}}) {
+
+        // 4. Sculpted Command Pavilion on the west side (holds main chest at o.add(-4, 0, 0))
+        commandPavilion(w, o, c.level, r);
+        BlockPos chest = o.add(-4, 0, 0);
+        set(w, chest, Blocks.CHEST.getDefaultState().withProperty(BlockChest.FACING, EnumFacing.EAST));
+        fillChest(w, chest, c.level, r);
+
+        // 5. Secondary raider tent on the north-east
+        raiderTent(w, o.add(1, 0, -5), c.level == 3 ? EnumDyeColor.RED : EnumDyeColor.GRAY);
+
+        // 6. Captive Mercenary iron-bar cage on the north-west across from the gate
+        captiveCage(w, o.add(-2, 0, -4));
+
+        // 7. East watchtower (L2-L3) or supply depot (L1)
+        if (c.level >= 2) {
+            watchtower(w, o.add(3, 0, 1), c.level, r);
+        } else {
+            set(w, o.add(4, 0, 1), Blocks.HAY_BLOCK.getDefaultState());
+            set(w, o.add(4, 0, 2), Blocks.HAY_BLOCK.getDefaultState());
+            set(w, o.add(4, 1, 1), Blocks.HAY_BLOCK.getDefaultState());
+            set(w, o.add(3, 0, 2), sprucePlank);
+            set(w, o.add(3, 0, 3), spruceFence);
+            set(w, o.add(3, 1, 3), Blocks.TORCH.getDefaultState());
+        }
+
+        // Courtyard torch braziers
+        for (int[] t : new int[][]{{2, 4}, {-3, 4}, {4, -2}}) {
             BlockPos p = o.add(t[0], 0, t[1]);
-            set(w, p, Blocks.OAK_FENCE.getDefaultState());
+            set(w, p, darkFence);
             set(w, p.up(), Blocks.TORCH.getDefaultState());
-        }
-        // crates and a hay bale
-        set(w, o.add(-2, 0, 4), Blocks.LOG.getDefaultState());
-        set(w, o.add(-1, 0, 4), Blocks.HAY_BLOCK.getDefaultState());
-        set(w, o.add(-2, 0, -4), Blocks.PLANKS.getStateFromMeta(1));
-        if (c.level == 3) {
-            // lookout platform
-            BlockPos t = o.add(4, 0, 0);
-            for (int dy = 0; dy < 3; ++dy) {
-                set(w, t.up(dy), Blocks.OAK_FENCE.getDefaultState());
-            }
-            set(w, t.up(3), Blocks.PLANKS.getStateFromMeta(1));
-            set(w, t.up(4), Blocks.TORCH.getDefaultState());
         }
     }
 
-    /** A 3 wide, 4 deep A-frame wool tent with its open side facing +z. Corner at p. */
-    private static void tent(World w, BlockPos p, EnumDyeColor color) {
+    /** Sculpted 3x5 Command Pavilion on the west side (x=-5..-3, z=-2..2), open east toward campfire. */
+    private static void commandPavilion(World w, BlockPos o, int level, Random r) {
+        IBlockState primary = Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR,
+                level == 3 ? EnumDyeColor.RED : (level == 2 ? EnumDyeColor.BROWN : EnumDyeColor.SILVER));
+        IBlockState trim = Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR,
+                level == 3 ? EnumDyeColor.BLACK : EnumDyeColor.RED);
+        IBlockState plank = Blocks.PLANKS.getStateFromMeta(1);
+        IBlockState log = Blocks.LOG.getStateFromMeta(1);
+        IBlockState carpet = Blocks.CARPET.getDefaultState().withProperty(BlockColored.COLOR,
+                level == 3 ? EnumDyeColor.RED : EnumDyeColor.BROWN);
+
+        // Timber deck & carpet
+        for (int dx = -5; dx <= -3; ++dx) {
+            for (int dz = -2; dz <= 2; ++dz) {
+                set(w, o.add(dx, -1, dz), plank);
+                if (dx == -4 && Math.abs(dz) <= 1) {
+                    set(w, o.add(dx, 0, dz), carpet);
+                }
+            }
+        }
+        // Corner timber posts
+        for (int dx : new int[]{-5, -3}) {
+            for (int dz : new int[]{-2, 2}) {
+                set(w, o.add(dx, 0, dz), log);
+                set(w, o.add(dx, 1, dz), log);
+                set(w, o.add(dx, 2, dz), Blocks.SPRUCE_FENCE.getDefaultState());
+            }
+        }
+        // Back wall (-5) & side walls (z=±2)
+        for (int dz = -1; dz <= 1; ++dz) {
+            set(w, o.add(-5, 0, dz), primary);
+            set(w, o.add(-5, 1, dz), dz == 0 ? trim : primary);
+        }
+        set(w, o.add(-4, 0, -2), primary);
+        set(w, o.add(-4, 1, -2), primary);
+        set(w, o.add(-4, 0, 2), primary);
+        set(w, o.add(-4, 1, 2), primary);
+
+        // Pitched canopy roof peaking along x=-4 (y=3)
+        for (int dz = -2; dz <= 2; ++dz) {
+            boolean end = Math.abs(dz) == 2;
+            set(w, o.add(-5, 2, dz), end ? trim : primary);
+            set(w, o.add(-3, 2, dz), end ? trim : primary);
+            set(w, o.add(-4, 3, dz), end ? trim : primary);
+        }
+        set(w, o.add(-4, 4, -2), Blocks.SPRUCE_FENCE.getDefaultState());
+        set(w, o.add(-4, 4, 2), Blocks.SPRUCE_FENCE.getDefaultState());
+        set(w, o.add(-2, 1, -2), Blocks.TORCH.getDefaultState().withProperty(BlockTorch.FACING, EnumFacing.EAST));
+        set(w, o.add(-2, 1, 2), Blocks.TORCH.getDefaultState().withProperty(BlockTorch.FACING, EnumFacing.EAST));
+        // Supply crate & war table inside pavilion
+        set(w, o.add(-4, 0, -1), Blocks.CRAFTING_TABLE.getDefaultState());
+        set(w, o.add(-4, 0, 1), Blocks.LOG.getStateFromMeta(1));
+    }
+
+    /** A 3 wide, 4 deep peaked raider tent facing +z, with corner at p. */
+    private static void raiderTent(World w, BlockPos p, EnumDyeColor color) {
         IBlockState wool = Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR, color);
+        IBlockState dark = Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR, EnumDyeColor.GRAY);
+        IBlockState plank = Blocks.PLANKS.getStateFromMeta(1);
         for (int dz = 0; dz < 4; ++dz) {
-            set(w, p.add(0, 0, dz), wool);
-            set(w, p.add(2, 0, dz), wool);
-            set(w, p.add(1, 1, dz), wool);
-            set(w, p.add(0, 1, dz), Blocks.AIR.getDefaultState());
-            set(w, p.add(2, 1, dz), Blocks.AIR.getDefaultState());
+            set(w, p.add(1, -1, dz), plank);
+            set(w, p.add(0, 0, dz), dz == 0 ? dark : wool);
+            set(w, p.add(2, 0, dz), dz == 0 ? dark : wool);
+            set(w, p.add(1, 2, dz), dz == 0 || dz == 3 ? dark : wool);
+            set(w, p.add(0, 1, dz), Blocks.SPRUCE_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, EnumFacing.EAST));
+            set(w, p.add(2, 1, dz), Blocks.SPRUCE_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, EnumFacing.WEST));
         }
         set(w, p.add(1, 0, 0), wool);
-        set(w, p.add(1, 2, 0), Blocks.OAK_FENCE.getDefaultState());
-        set(w, p.add(1, 2, 3), Blocks.OAK_FENCE.getDefaultState());
+        set(w, p.add(1, 1, 0), wool);
+        set(w, p.add(1, 3, 0), Blocks.SPRUCE_FENCE.getDefaultState());
+        set(w, p.add(1, 3, 3), Blocks.SPRUCE_FENCE.getDefaultState());
+    }
+
+    /** Iron-bar captive cage hinting at the mercenary freed when the Bandit Chief falls. */
+    private static void captiveCage(World w, BlockPos c) {
+        IBlockState cobble = Blocks.COBBLESTONE.getDefaultState();
+        IBlockState bars = Blocks.IRON_BARS.getDefaultState();
+        IBlockState slab = Blocks.WOODEN_SLAB.getStateFromMeta(1);
+        for (int dx = -1; dx <= 1; ++dx) {
+            for (int dz = -1; dz <= 1; ++dz) {
+                set(w, c.add(dx, -1, dz), cobble);
+                boolean edge = Math.abs(dx) == 1 || Math.abs(dz) == 1;
+                boolean door = dx == 1 && dz == 0;
+                if (edge && !door) {
+                    set(w, c.add(dx, 0, dz), bars);
+                    set(w, c.add(dx, 1, dz), bars);
+                } else if (door) {
+                    set(w, c.add(dx, 1, dz), bars);
+                }
+                set(w, c.add(dx, 2, dz), slab);
+            }
+        }
+        set(w, c.add(0, 3, 0), Blocks.TORCH.getDefaultState());
+    }
+
+    /** Fortified 3x3 timber lookout tower at SW corner p (x..x+2, z..z+2). */
+    private static void watchtower(World w, BlockPos p, int level, Random r) {
+        IBlockState log = Blocks.LOG.getStateFromMeta(1);
+        IBlockState plank = Blocks.PLANKS.getStateFromMeta(1);
+        IBlockState darkPlank = Blocks.PLANKS.getStateFromMeta(5);
+        IBlockState fence = Blocks.SPRUCE_FENCE.getDefaultState();
+
+        // Floor & 4 corner stilts
+        for (int dx = 0; dx <= 2; ++dx) {
+            for (int dz = 0; dz <= 2; ++dz) {
+                set(w, p.add(dx, -1, dz), Blocks.COBBLESTONE.getDefaultState());
+                set(w, p.add(dx, 3, dz), plank);
+            }
+        }
+        for (int dx : new int[]{0, 2}) {
+            for (int dz : new int[]{0, 2}) {
+                for (int dy = 0; dy <= 4; ++dy) {
+                    set(w, p.add(dx, dy, dz), log);
+                }
+                set(w, p.add(dx, 5, dz), fence);
+            }
+        }
+        // Battlement rails at y=4
+        for (int i = 0; i <= 2; ++i) {
+            if (i == 1) {
+                set(w, p.add(i, 4, 0), fence);
+                set(w, p.add(i, 4, 2), fence);
+                set(w, p.add(2, 4, i), fence);
+                set(w, p.add(0, 4, i), fence);
+            }
+        }
+        // Solid ladder spine on west face + climbable ladder at p.add(-1, dy, 1) facing WEST
+        for (int dy = 0; dy <= 3; ++dy) {
+            set(w, p.add(0, dy, 1), plank);
+            set(w, p.add(-1, dy, 1), Blocks.LADDER.getDefaultState().withProperty(BlockLadder.FACING, EnumFacing.WEST));
+        }
+        set(w, p.add(0, 4, 1), Blocks.AIR.getDefaultState());
+
+        // Level 3 champion tower: roofed lookout canopy + flaming signal brazier + bonus supply chest under stilts
+        if (level >= 3) {
+            for (int dx = 0; dx <= 2; ++dx) {
+                for (int dz = 0; dz <= 2; ++dz) {
+                    set(w, p.add(dx, 6, dz), (dx == 1 && dz == 1) ? Blocks.NETHERRACK.getDefaultState() : darkPlank);
+                }
+            }
+            set(w, p.add(1, 7, 1), Blocks.FIRE.getDefaultState());
+            BlockPos bonus = p.add(1, 0, 1);
+            set(w, bonus, Blocks.CHEST.getDefaultState().withProperty(BlockChest.FACING, EnumFacing.WEST));
+            fillBonusChest(w, bonus, r);
+        } else {
+            set(w, p.add(2, 6, 0), Blocks.TORCH.getDefaultState());
+            set(w, p.add(2, 6, 2), Blocks.TORCH.getDefaultState());
+            set(w, p.add(1, 0, 1), Blocks.HAY_BLOCK.getDefaultState());
+        }
+    }
+
+    private static void fillBonusChest(World w, BlockPos p, Random r) {
+        TileEntity te = w.getTileEntity(p);
+        if (!(te instanceof TileEntityChest)) {
+            return;
+        }
+        TileEntityChest ch = (TileEntityChest) te;
+        ch.clear();
+        List<ItemStack> items = new ArrayList<>();
+        items.addAll(Loot.roll("bandit_camp_chest", r));
+        items.add(new ItemStack(ModItems.RELIC_SHARD, 2 + r.nextInt(3)));
+        items.add(new ItemStack(ModItems.SOUL_COIN, 25 + r.nextInt(26)));
+        for (ItemStack s : items) {
+            for (int tries = 0; tries < 10; ++tries) {
+                int slot = r.nextInt(ch.getSizeInventory());
+                if (ch.getStackInSlot(slot).isEmpty()) {
+                    ch.setInventorySlotContents(slot, s);
+                    break;
+                }
+            }
+        }
     }
 
     private static void fillChest(World w, BlockPos p, int level, Random r) {
@@ -428,6 +667,9 @@ public final class BanditCamps implements IWorldGenerator {
                 c.cleared = false;
                 d.markDirty();
                 fillChest(w, new BlockPos(c.x - 4, c.y, c.z), c.level, w.rand);
+                if (c.level >= 3) {
+                    fillBonusChest(w, new BlockPos(c.x + 4, c.y, c.z + 2), w.rand);
+                }
                 gang(w, c, i, w.rand);
             }
         }

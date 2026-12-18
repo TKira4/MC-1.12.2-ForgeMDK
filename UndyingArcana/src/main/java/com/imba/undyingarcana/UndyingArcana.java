@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 public class UndyingArcana {
     public static final String MODID = "undyingarcana";
     public static final String NAME = "Undying Arcana";
-    public static final String VERSION = "0.18.1";
+    public static final String VERSION = "0.30.0";
     @SidedProxy(clientSide="com.imba.undyingarcana.ClientProxy", serverSide="com.imba.undyingarcana.CommonProxy")
     public static CommonProxy proxy;
     public static final CreativeTabs TAB;
@@ -54,11 +54,17 @@ public class UndyingArcana {
         event.registerServerCommand(new BanditCamps.Command());
         event.registerServerCommand(new FactionLairs.Command());
         event.registerServerCommand(new GateCommand());
+        event.registerServerCommand(new WorldEvents.Command());
+        event.registerServerCommand(new WorldStructures.Command());
+        event.registerServerCommand(new BossPantheon.Command());
     }
 
     @Mod.EventHandler
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         Gates.reset();
+        WorldEvents.reset();
+        BossPantheon.reset();
+        ArcaneCompanions.reset();
     }
 
     @Mod.EventHandler
@@ -68,6 +74,7 @@ public class UndyingArcana {
         proxy.init();
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new BanditCamps(), 50);
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new FactionLairs(), 51);
+        net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new WorldStructures(), 52);
     }
 
     static {

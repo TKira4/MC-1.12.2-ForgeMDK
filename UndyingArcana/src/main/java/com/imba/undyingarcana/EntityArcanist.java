@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.IEntityLivingData;
 import net.minecraft.entity.SharedMonsterAttributes;
@@ -25,6 +26,7 @@ import net.minecraft.entity.ai.EntityAIWatchClosest;
 import net.minecraft.entity.ai.RandomPositionGenerator;
 import net.minecraft.entity.monster.EntityMob;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Biomes;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
@@ -49,7 +51,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 public class EntityArcanist
-extends EntityMob {
+extends EntityMob implements Affixes.Holder {
     public static final int PYRO = 0;
     public static final int CRYO = 1;
     public static final int STORM = 2;
@@ -59,6 +61,7 @@ extends EntityMob {
     private static final int[] EL = new int[]{1, 2, 3, 13, 8};
     private static final DataParameter<Byte> SCHOOL = EntityDataManager.createKey(EntityArcanist.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Boolean> ADEPT = EntityDataManager.createKey(EntityArcanist.class, (DataSerializer)DataSerializers.BOOLEAN);
+    private static final DataParameter<Integer> AFFIX = EntityDataManager.createKey(EntityArcanist.class, DataSerializers.VARINT);
     private static final int NONE = -1;
     private static final int BOLT = 0;
     private static final int AREA = 1;
@@ -88,6 +91,45 @@ extends EntityMob {
         super.entityInit();
         this.dataManager.register(SCHOOL, (byte)4);
         this.dataManager.register(ADEPT, false);
+        this.dataManager.register(AFFIX, 0);
+    }
+
+    @Override
+    public int affixes() {
+        return this.dataManager.get(AFFIX);
+    }
+
+    /** The weekly stats go on first: left to the first tick, they would overwrite the elite's health and damage. */
+    @Override
+    public void setAffixes(int mask) {
+        this.applyStats();
+        this.dataManager.set(AFFIX, mask);
+    }
+
+    @Override
+    public EntityLiving minion() {
+        EntityArcanist a = new EntityArcanist(this.world);
+        a.dataManager.set(SCHOOL, (byte) this.school());
+        a.setLocationAndAngles(this.posX, this.posY, this.posZ, 0.0f, 0.0f);
+        return a;
+    }
+
+    @Override
+    public void onLivingUpdate() {
+        super.onLivingUpdate();
+        Affixes.tick(this);
+    }
+
+    @Override
+    public void addTrackingPlayer(EntityPlayerMP p) {
+        super.addTrackingPlayer(p);
+        Affixes.track(this, p, true);
+    }
+
+    @Override
+    public void removeTrackingPlayer(EntityPlayerMP p) {
+        super.removeTrackingPlayer(p);
+        Affixes.track(this, p, false);
     }
 
     public int school() {
@@ -221,6 +263,7 @@ extends EntityMob {
             if (dx * dx + dz * dz > r * r || !p.isEntityAlive() || p.isCreative() || p.isSpectator() || !p.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)this, (Entity)this), this.dmg(mult))) continue;
             ++n;
             this.rider(p);
+            Affixes.onAttack(this, p);
             if (!(lift > 0.0)) continue;
             p.motionY = lift;
             p.velocityChanged = true;
@@ -344,6 +387,7 @@ extends EntityMob {
     }
 
     public boolean attackEntityFrom(DamageSource source, float amount) {
+        amount = Affixes.onHurt(this, source, amount);
         boolean ok = super.attackEntityFrom(source, amount);
         if (ok && !this.world.isRemote && this.spell != -1 && source.getTrueSource() instanceof EntityPlayer) {
             this.castDamage += amount;
@@ -529,7 +573,7 @@ extends EntityMob {
     }
 
     protected void dropFewItems(boolean wasRecentlyHit, int looting) {
-        if (!wasRecentlyHit) {
+        if (!wasRecentlyHit || this.getTags().contains("ua_minion")) {
             return;
         }
         if (this.rand.nextInt(100) < (this.adept() ? 50 : 10) + looting * 5) {
@@ -552,6 +596,7 @@ extends EntityMob {
         tag.setByte("ArcSchool", (byte)this.school());
         tag.setBoolean("ArcAdept", this.adept());
         tag.setBoolean("ArcStats", this.stats);
+        tag.setInteger("UAAffix", this.affixes());
     }
 
     public void readEntityFromNBT(NBTTagCompound tag) {
@@ -559,10 +604,12 @@ extends EntityMob {
         this.dataManager.set(SCHOOL, tag.getByte("ArcSchool"));
         this.dataManager.set(ADEPT, tag.getBoolean("ArcAdept"));
         this.stats = tag.getBoolean("ArcStats");
+        this.dataManager.set(AFFIX, tag.getInteger("UAAffix"));
     }
 
     public void onDeath(DamageSource cause) {
         super.onDeath(cause);
+        Affixes.onDeath(this, cause);
         if (!this.world.isRemote && this.spell != -1) {
             this.pose(43, 0);
         }

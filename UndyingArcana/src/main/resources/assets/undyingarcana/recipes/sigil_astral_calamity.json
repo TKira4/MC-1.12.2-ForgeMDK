@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CMC",
+    "SNS",
+    "CAC"
+  ],
+  "key": {
+    "C": {
+      "item": "undyingarcana:mythic_core"
+    },
+    "M": {
+      "item": "minecraft:end_crystal"
+    },
+    "S": {
+      "item": "undyingarcana:relic_shard"
+    },
+    "N": {
+      "item": "minecraft:nether_star"
+    },
+    "A": {
+      "item": "undyingarcana:abyssal_key"
+    }
+  },
+  "result": {
+    "item": "undyingarcana:sigil_astral_calamity",
+    "count": 1
+  }
+}

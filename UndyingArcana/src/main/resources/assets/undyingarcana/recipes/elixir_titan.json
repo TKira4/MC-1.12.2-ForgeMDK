@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "RWR",
+    " B "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:golden_apple",
+      "data": 0
+    },
+    "R": {
+      "item": "undyingarcana:relic_shard"
+    },
+    "W": {
+      "item": "minecraft:nether_wart"
+    },
+    "B": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "item": "undyingarcana:elixir_titan",
+    "count": 1
+  }
+}

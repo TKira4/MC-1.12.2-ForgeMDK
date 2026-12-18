@@ -189,7 +189,7 @@ public final class Stats {
             return;
         }
         NBTTagCompound d = Stats.data(p);
-        amount = Math.round((float)amount * (1.0f + 0.01f * (float)Stats.stats(p)[6]) * (Econ.blessed(p.world, 0) ? 1.25f : 1.0f) * RelicFx.mult(p, RelicFx.XP));
+        amount = Math.round((float)amount * (1.0f + 0.01f * (float)Stats.stats(p)[6]) * (Econ.blessed(p.world, 0) ? 1.25f : 1.0f) * RelicFx.mult(p, RelicFx.XP) * ArcaneElixirs.xpMult(p) * ArcaneEnchants.xpMult(p));
         int lvl = Stats.level(p);
         int xp = d.getInteger("xp") + amount;
         int gained = 0;
@@ -264,6 +264,7 @@ public final class Stats {
             if (op == 0) {
                 if ((n = Math.max(0, Math.min(n, Stats.unspent(p)))) > 0) {
                     d.setInteger("s" + stat, d.getInteger("s" + stat) + n);
+                    Quests.recordAction(p, "spend_stat", n);
                 }
             } else if (op == 1 && Stats.level(p) < 16) {
                 d.setInteger("s" + stat, Math.max(0, d.getInteger("s" + stat) - n));
@@ -399,11 +400,7 @@ public final class Stats {
             EntityPlayerMP p = (EntityPlayerMP)e.player;
             Stats.apply(p);
             Stats.sync(p);
-            NBTTagCompound d = Stats.data(p);
-            if (!d.getBoolean("guide_tip")) {
-                d.setBoolean("guide_tip", true);
-                p.sendMessage(new TextComponentString("\u00a76[Undying Arcana] \u00a77Press \u00a7eU\u00a77 for Quests & the full \u00a7bGuide\u00a77, \u00a7eK\u00a77 for Stats, \u00a7eLeft Alt\u00a77 to Parry, \u00a7eDouble-Tap WASD\u00a77 to Dodge!"));
-            }
+            Onboarding.onLogin(p);
         }
     }
 

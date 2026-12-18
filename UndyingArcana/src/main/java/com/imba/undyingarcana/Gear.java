@@ -60,11 +60,13 @@ public final class Gear {
     public static final int STATS = 14;
     public static final String[] STAT = new String[]{"Power", "Defense", "Agility", "Attack Size", "Attack Speed", "Intensity", "Armor Pierce", "Spell Pierce", "Crit Chance", "Crit Damage", "Lifesteal", "Max Health", "Thorns", "Fortune"};
     public static final String[] STAT_HELP = new String[]{"+1% damage", "-0.5% damage taken (max 30%)", "+0.4% speed, +0.2% dodge", "+2% skill size", "-1.5% skill cooldowns (max 45%)", "+1.5% skill damage", "+1% armor pierce", "+1% spell pierce, +8 max mana", "+0.5% crit chance (max 40%)", "+2% crit damage", "heal 0.3% of damage dealt (max 15%)", "+0.5 max health", "reflect 1% of melee damage (max 50%)", "+2% Soul Coins and gem finds"};
-    public static final String[] QUALITY = new String[]{"Common", "Uncommon", "Rare", "Exotic", "Legendary"};
-    public static final String[] QUALITY_COLOR = new String[]{"\u00a7f", "\u00a7a", "\u00a79", "\u00a75", "\u00a76"};
-    public static final int[] SOCKETS = new int[]{0, 1, 2, 3, 3};
-    private static final int[] WEAPON_POWER = new int[]{0, 3, 6, 10, 15};
-    private static final int[] ARMOR_DEFENSE = new int[]{0, 1, 2, 3, 5};
+    public static final String[] QUALITY = new String[]{"Common", "Uncommon", "Rare", "Exotic", "Legendary", "Mythic"};
+    /** Drops and fresh gear go up to Legendary; only combining three Legendaries at the Relic Altar makes a Mythic. */
+    public static final int LEGENDARY = 4, MYTHIC = 5;
+    public static final String[] QUALITY_COLOR = new String[]{"\u00a7f", "\u00a7a", "\u00a79", "\u00a75", "\u00a76", "\u00a7c"};
+    public static final int[] SOCKETS = new int[]{0, 1, 2, 3, 3, 3};
+    private static final int[] WEAPON_POWER = new int[]{0, 3, 6, 10, 15, 22};
+    private static final int[] ARMOR_DEFENSE = new int[]{0, 1, 2, 3, 5, 7};
     public static final String[] GEM = new String[]{"ruby", "topaz", "sapphire", "emerald", "aquamarine", "amethyst", "onyx", "garnet", "citrine", "fire_opal", "bloodstone", "jade", "thornstone", "pyrite", "sunstone", "moonstone", "lapis", "peridot", "soulstone", "void_crystal"};
     public static final String[] GEM_NAME = new String[]{"Ruby", "Topaz", "Sapphire", "Emerald", "Aquamarine", "Amethyst", "Onyx", "Garnet", "Citrine", "Fire Opal", "Bloodstone", "Jade", "Thornstone", "Pyrite", "Sunstone", "Moonstone", "Lapis", "Peridot", "Soulstone", "Void Crystal"};
     public static final int[] GEM_STAT = new int[]{0, 6, 7, 3, 2, 4, 1, 5, 8, 9, 10, 11, 12, 13, -1, -1, -1, -1, -1, -1};
@@ -106,8 +108,8 @@ public final class Gear {
         return Gear.isArmor(s) || Gear.isWeapon(s) || Relics.isRelic(s);
     }
 
-    /** Affix lines a weapon rolls by quality (Common .. Legendary). */
-    public static final int[] AFFIX_SLOTS = new int[]{0, 1, 1, 2, 2};
+    /** Affix lines a weapon rolls by quality (Common .. Mythic). */
+    public static final int[] AFFIX_SLOTS = new int[]{0, 1, 1, 2, 2, 3};
     /** Stats a weapon affix can roll, with their ranges. */
     static final int[] AFFIX_STAT = new int[]{0, 2, 4, 5, 6, 7, 8, 9, 10};
     static final int[] AFFIX_LO = new int[]{3, 2, 2, 2, 3, 3, 2, 5, 1};
@@ -176,6 +178,25 @@ public final class Gear {
         Gear.tag(s).setIntArray("ax", out);
     }
 
+    /** Makes the first affix line this stat, its value by how well it was quenched (0..1). Weapons without lines stay as they are. */
+    static void temper(ItemStack s, int stat, float how) {
+        int[] ax = Gear.affixes(s).clone();
+        for (int k = 0; k < AFFIX_STAT.length && ax.length >= 2; ++k) {
+            if (AFFIX_STAT[k] != stat) {
+                continue;
+            }
+            for (int i = 2; i + 1 < ax.length; i += 2) {
+                if (ax[i] == stat) { // no stat twice
+                    ax[i] = ax[0];
+                    ax[i + 1] = ax[1];
+                }
+            }
+            ax[0] = stat;
+            ax[1] = AFFIX_LO[k] + Math.round((float)(AFFIX_HI[k] - AFFIX_LO[k]) * how);
+            Gear.tag(s).setIntArray("ax", ax);
+        }
+    }
+
     public static NBTTagCompound tag(ItemStack s) {
         NBTTagCompound t;
         if (!s.hasTagCompound()) {
@@ -192,7 +213,7 @@ public final class Gear {
     }
 
     public static int quality(ItemStack s) {
-        return Gear.rolled(s) ? Math.max(0, Math.min(4, s.getTagCompound().getCompoundTag("ua").getInteger("q"))) : 0;
+        return Gear.rolled(s) ? Math.max(0, Math.min(MYTHIC, s.getTagCompound().getCompoundTag("ua").getInteger("q"))) : 0;
     }
 
     public static NBTTagList jewels(ItemStack s) {
@@ -250,7 +271,8 @@ public final class Gear {
     }
 
     public static void setQuality(ItemStack s, int q) {
-        Gear.tag(s).setInteger("q", Math.max(0, Math.min(4, q)));
+        Gear.tag(s).setInteger("q", Math.max(0, Math.min(MYTHIC, q)));
+        Gear.tag(s).removeTag("rf"); // the missed reforges counted towards the old quality's next step
     }
 
     public static void roll(ItemStack s, Random r, int luck) {
@@ -453,7 +475,7 @@ public final class Gear {
         if (Gear.weaponEnchant(p) == 24) {
             m *= 1.0 - (double)ENCHANT_VAL[24][0] / 100.0;
         }
-        return m * Math.max(0.5, 1.0 - (double)RelicFx.sum(p, RelicFx.COOLDOWN, null) / 100.0);
+        return m * Math.max(0.5, 1.0 - (double)RelicFx.sum(p, RelicFx.COOLDOWN, null) / 100.0) * ArcaneElixirs.cooldownMult(p);
     }
 
     @SubscribeEvent

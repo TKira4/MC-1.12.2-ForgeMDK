@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SMS",
+    "EKE",
+    "SMS"
+  ],
+  "key": {
+    "S": { "item": "undyingarcana:relic_shard" },
+    "M": { "item": "undyingarcana:mythic_core" },
+    "E": { "item": "minecraft:ender_eye" },
+    "K": { "item": "undyingarcana:gate_key" }
+  },
+  "result": {
+    "item": "undyingarcana:abyssal_key",
+    "count": 1
+  }
+}

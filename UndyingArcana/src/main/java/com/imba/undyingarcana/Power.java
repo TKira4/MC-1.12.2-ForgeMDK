@@ -76,7 +76,7 @@ public final class Power {
         int mag = Math.max(0, Stats.stats(p)[1]);
         boolean sage = Relics.has(p, 1);
         boolean archon = Gear.hasArchonSet(p);
-        float base = 100.0f + 8.0f * (float)mag + (float)(mag * mag) / 14.0f + (float)Gear.bonusMana(p) + (float)Catalyst.extraMana(p) + (sage ? 120.0f : 0.0f) + (archon ? 300.0f : 0.0f);
+        float base = 100.0f + 8.0f * (float)mag + (float)(mag * mag) / 14.0f + (float)Gear.bonusMana(p) + (float)Catalyst.extraMana(p) + (float)MythicItems.bonusManaFromHearts(p) + (sage ? 120.0f : 0.0f) + (archon ? 300.0f : 0.0f);
         base += RelicFx.sum(p, RelicFx.MAX_MANA, null);
         float mult = (sage ? 1.15f : 1.0f) * (archon ? 1.25f : 1.0f) * RelicFx.mult(p, RelicFx.MAX_MANA_PCT);
         return Math.max(60, Math.round(base * mult));
@@ -110,7 +110,8 @@ public final class Power {
 
     public static int cost(EntityPlayer p, int base) {
         float s = Power.strength(p, 1);
-        return Math.max(1, Math.round((float)base * Power.manaEffMult(p) * (1.0f - 0.5f * s)));
+        float staffMul = MythicItems.holdingVoidStaff(p) ? 0.80f : 1.0f;
+        return Math.max(1, Math.round((float)base * Power.manaEffMult(p) * staffMul * (1.0f - 0.5f * s)));
     }
 
     public static boolean spend(EntityPlayer p, int base) {

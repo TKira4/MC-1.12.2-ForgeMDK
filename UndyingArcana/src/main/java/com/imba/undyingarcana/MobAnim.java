@@ -548,10 +548,9 @@ public final class MobAnim {
         Vec3d p = glintPos(e);
         Fx.at(e.world, Fx.v(23, 1), red ? RED_EL : GLINT_EL, p.x, p.y, p.z, (big ? 1.25 : 0.8) * (red ? 1.3 : 1.0));
         if (red) {
-            Fx.sound(e.world, p.x, p.y, p.z, "minecraft:block.anvil.place", 0.55f, 0.5f);
-            Fx.sound(e.world, p.x, p.y, p.z, "minecraft:entity.elder_guardian.curse", 0.18f, 1.9f);
+            Fx.sound(e.world, p.x, p.y, p.z, ModSounds.id("glint_red"), 0.85f, big ? 0.9f : 1.05f);
         } else {
-            Fx.sound(e.world, p.x, p.y, p.z, "minecraft:block.note.bell", 0.6f, big ? 1.5f : 1.9f);
+            Fx.sound(e.world, p.x, p.y, p.z, ModSounds.id("glint_amber"), 0.8f, big ? 0.95f : 1.1f);
         }
     }
 

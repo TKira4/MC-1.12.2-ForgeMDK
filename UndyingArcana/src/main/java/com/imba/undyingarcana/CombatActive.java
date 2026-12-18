@@ -323,10 +323,11 @@ public final class CombatActive {
         double vy = p.onGround ? 0.18 : Math.max(p.motionY, 0.08);
         SkillShapes.launch(p, dx * spd, vy, dz * spd);
         Fx.send(p.world, 9, 11, p.posX, p.posY + 0.6, p.posZ, p.posX + dx * 3.0, p.posY + 0.6, p.posZ + dz * 3.0, 0.8, 0.0, 6, -1);
-        Fx.sound(p, "minecraft:entity.enderdragon.flap", 0.35f, 1.85f);
+        Fx.sound(p, ModSounds.id("dodge_whoosh"), 0.85f, 1.05f);
         // everyone sees the roll; the dodger started it on the key press and ignores the echo
         guardPose(p, POSE_DODGE + Math.max(0, Math.min(3, dir)), 9, 0);
         SpellVM.onDodge(p, oldPos);
+        Quests.recordAction(p, "parry_or_dodge", 1);
         Power.sync(p, true);
     }
 
@@ -624,7 +625,9 @@ public final class CombatActive {
                 Power.addFocus(p, 12.0f);
                 p.addPotionEffect(new PotionEffect(MobEffects.SPEED, 40, 1, true, false));
                 Fx.at(p.world, 2, 11, p.posX, p.posY + 0.2, p.posZ, 1.8);
-                Fx.sound(p, "minecraft:entity.enderdragon.flap", 0.5f, 2.0f);
+                Fx.sound(p, ModSounds.id("dodge_whoosh"), 0.9f, 1.35f);
+                Fx.sound(p, ModSounds.id("parry_clang"), 0.45f, 1.5f);
+                DamageNumbers.callout(p, DamageNumbers.FLAG_DODGE);
                 p.sendStatusMessage(new TextComponentString("\u00a7b\u2726 PERFECT DODGE! \u00a77(+12 Stamina)"), true);
                 Power.sync(p, true);
             }
@@ -656,12 +659,11 @@ public final class CombatActive {
             Vec3d hit = new Vec3d(p.posX, p.posY + 1.25, p.posZ).add(dir.scale(0.9));
             Fx.send(p.world, Fx.v(10, 4), wardFx, hit.x, hit.y, hit.z, dir.x, 0.15, dir.z, 1.3, 1.0, 8, -1);
             Fx.send(p.world, 0, wardFx, hit.x, hit.y, hit.z, dir.x, 0.0, dir.z, 1.5, 2.6, 5, -1);
-            Fx.sound(p, "minecraft:block.anvil.land", 0.35f, 1.9f);
             Fx.at(p.world, Fx.v(23, 2), wardFx, p.posX, p.posY + 1.1, p.posZ, 1.4);
             Fx.at(p.world, Fx.v(2, 2), wardFx, p.posX, p.posY + 0.8, p.posZ, arcane ? 3.0 : 2.4);
             Fx.shake(p.world, p.posX, p.posY, p.posZ, 6.0, 0.9f, 4);
-            Fx.sound(p, arcane ? "minecraft:block.enchantment_table.use" : "minecraft:item.shield.block", 1.0f, arcane ? 1.45f : 1.65f);
-            Fx.sound(p, "minecraft:entity.experience_orb.pickup", 0.7f, 1.5f);
+            Fx.sound(p, arcane ? ModSounds.id("magic_light") : ModSounds.id("parry_perfect"), 0.95f, arcane ? 1.25f : 1.05f);
+            Fx.sound(p, ModSounds.id("parry_clang"), 0.7f, 1.15f);
             Entity imm = ds.getImmediateSource();
             Entity src = ds.getTrueSource();
             boolean deflected = false;
@@ -689,6 +691,7 @@ public final class CombatActive {
                 HitStop.pin(att, att instanceof EntityLSBoss ? 2 : 4);
                 if (att instanceof EntityLSBoss) {
                     ((EntityLSBoss)att).addPosture(p, 1);
+                    SpellDomains.onClashPush(p, 0.18f, "\u00a7e\u2726 PARRY CLASH SURGE! \u00a7a+18%");
                 } else if (att instanceof EntityZombieWarlord || att.getTags().contains("ua_warlord")) {
                     att.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 50, 4));
                     CombatActive.playMobAnim(att, 5, 35);
@@ -697,6 +700,8 @@ public final class CombatActive {
                 }
             }
             boolean spellCounter = SpellVM.onParry(p, src);
+            Quests.recordAction(p, "parry_or_dodge", 1);
+            DamageNumbers.callout(p, DamageNumbers.FLAG_PARRY);
             String msg = deflected ? "\u00a7e\u2726 DEFLECTED!" : (arcane ? "\u00a7d\u2726 ARCANE PARRY! \u00a77(+25 Mana, +1 Ring)" : "\u00a7e\u2726 PERFECT PARRY! \u00a77(Riposte ready)");
             if (spellCounter) {
                 msg = msg + " \u00a7b[Ward Spell!]";
@@ -769,7 +774,7 @@ public final class CombatActive {
                 e.setAmount(e.getAmount() * 0.4f);
                 CombatActive.guardPose(p, 53, 7, 0);
                 Fx.at(p.world, 10, 0, p.posX, p.posY + 1.0, p.posZ, 0.8);
-                Fx.sound(p, "minecraft:item.shield.block", 0.9f, 0.95f);
+                Fx.sound(p, ModSounds.id("guard_block"), 0.85f, 1.0f);
                 Power.sync(p, true);
             } else {
                 Power.setFocus(p, 0.0f);
@@ -778,7 +783,7 @@ public final class CombatActive {
                 s.parryCdUntil = now + 40L;
                 p.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 30, 2));
                 Fx.at(p.world, 3, 9, p.posX, p.posY + 1.0, p.posZ, 1.4);
-                Fx.sound(p, "minecraft:entity.item.break", 1.0f, 0.7f);
+                Fx.sound(p, ModSounds.id("posture_break"), 0.95f, 0.9f);
                 p.sendStatusMessage(new TextComponentString("\u00a7cGuard Broken!"), true);
                 Power.sync(p, true);
             }
@@ -794,6 +799,7 @@ public final class CombatActive {
             if (s2 != null && now <= s2.riposteUntil) {
                 s2.riposteUntil = 0L;
                 e.setAmount(e.getAmount() * 1.6f);
+                DamageNumbers.markCounter(target);
                 Fx.send(p2.world, 1, 12, target.posX, target.posY + (double)target.height * 0.6, target.posZ, target.posX - p2.posX, 0.0, target.posZ - p2.posZ, 1.6, 0.0, 5, -1);
                 Fx.shake(p2.world, p2.posX, p2.posY, p2.posZ, 5.0, 0.75f, 4);
                 Fx.sound(p2, "minecraft:entity.player.attack.crit", 1.0f, 0.85f);

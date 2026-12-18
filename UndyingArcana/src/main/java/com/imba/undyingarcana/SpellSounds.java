@@ -13,6 +13,11 @@ public final class SpellSounds {
     private static long hitTick;
     private static int hitCount;
 
+    private static final String[] ELEMENT_SND = {
+        "magic_fire", "magic_ice", "magic_lightning", "magic_wind",
+        "magic_earth", "magic_shadow", "magic_light", "magic_poison"
+    };
+
     private SpellSounds() {
     }
 
@@ -22,9 +27,9 @@ public final class SpellSounds {
         }
         float pitch = Math.max(0.6f, 1.15f - 0.07f * (float)rings);
         float vol = Math.min(1.4f, 0.65f + 0.1f * (float)rings);
-        Fx.sound(p, "minecraft:entity.evocation_illager.cast_spell", vol * 0.55f, pitch * 1.2f);
-        if (el >= 0 && el < CAST.length) {
-            SpellSounds.play(p.world, p.posX, p.posY + 1.0, p.posZ, CAST[el], vol, pitch);
+        if (el >= 0 && el < ELEMENT_SND.length) {
+            Fx.sound(p, ModSounds.id(ELEMENT_SND[el]), vol * 0.85f, pitch);
+            SpellSounds.play(p.world, p.posX, p.posY + 1.0, p.posZ, CAST[el], vol * 0.45f, pitch);
         }
         if (rings >= 3) {
             Fx.sound(p, "minecraft:entity.evocation_illager.prepare_summon", 0.5f, 1.3f);
@@ -45,11 +50,18 @@ public final class SpellSounds {
             return;
         }
         float vol = (float)Math.min(1.3, 0.6 + r * 0.15);
-        if (el >= 0 && el < HIT.length) {
-            SpellSounds.play(w, x, y, z, HIT[el], vol, 1.0f);
+        if (el >= 0 && el < ELEMENT_SND.length) {
+            Fx.sound(w, x, y, z, ModSounds.id(ELEMENT_SND[el]), vol * 0.85f, 0.92f);
+            SpellSounds.play(w, x, y, z, HIT[el], vol * 0.45f, 1.0f);
         }
         if (r >= 2.0) {
             Fx.sound(w, x, y, z, "minecraft:entity.generic.explode", (float)Math.min(1.5, 0.45 + r * 0.12), 1.15f - (float)Math.min(0.4, r * 0.05));
+        }
+    }
+
+    public static void reaction(World w, double x, double y, double z, float pitch) {
+        if (!w.isRemote) {
+            Fx.sound(w, x, y, z, ModSounds.id("magic_reaction"), 0.9f, pitch);
         }
     }
 

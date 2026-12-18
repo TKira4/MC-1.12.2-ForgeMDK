@@ -1,0 +1,37 @@
+{
+ "textures": {
+  "particle": "undyingarcana:blocks/water_clean",
+  "w": "undyingarcana:blocks/water_clean"
+ },
+ "elements": [
+  {
+   "from": [
+    3.2,
+    6.02,
+    3.2
+   ],
+   "to": [
+    12.8,
+    12.6,
+    12.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#w"
+    },
+    "south": {
+     "texture": "#w"
+    },
+    "east": {
+     "texture": "#w"
+    },
+    "west": {
+     "texture": "#w"
+    },
+    "up": {
+     "texture": "#w"
+    }
+   }
+  }
+ ]
+}

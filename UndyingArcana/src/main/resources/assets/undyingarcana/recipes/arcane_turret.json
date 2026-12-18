@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GEG",
+    "SRS",
+    "OOO"
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "E": { "item": "minecraft:ender_eye" },
+    "S": { "item": "undyingarcana:relic_shard" },
+    "R": { "item": "minecraft:glowstone" },
+    "O": { "item": "minecraft:obsidian" }
+  },
+  "result": {
+    "item": "undyingarcana:arcane_turret",
+    "count": 1
+  }
+}

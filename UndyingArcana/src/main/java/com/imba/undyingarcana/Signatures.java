@@ -297,6 +297,7 @@ public final class Signatures {
                 Signatures.goldBurst(p, t);
             }
             m *= mult;
+            DamageNumbers.markCrit(t);
             Fx.sound(p.world, t.posX, t.posY, t.posZ, "minecraft:entity.player.attack.crit", 1.0f, 1.0f);
             Fx.at(p.world, 10, mult >= 3.0f ? 1 : 12, t.posX, t.posY + (double)t.height * 0.6, t.posZ, mult >= 3.0f ? 1.2 : 0.6);
             float brigand = Signatures.sig(p, 22);
@@ -314,11 +315,13 @@ public final class Signatures {
         if ((knight = Signatures.sig(p, 10)) > 0.0f && st.riposteUntil > now) {
             m *= 1.0f + 0.6f * knight;
             st.riposteUntil = 0L;
+            DamageNumbers.markCounter(t);
             SkillServer.msg(p, "\u00a73Riposte!");
         }
         if ((duelist = Signatures.sig(p, 23)) > 0.0f && st.counterUntil > now) {
             m *= 1.0f + duelist;
             st.counterUntil = 0L;
+            DamageNumbers.markCounter(t);
             SkillServer.msg(p, "\u00a7cCounter!");
         }
         if ((brawler = Signatures.sig(p, 20)) > 0.0f && unarmed) {

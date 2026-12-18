@@ -292,6 +292,7 @@ public final class FoodBlocks {
                         p.dropItem(stew, false);
                     }
                     this.world.playSound(null, this.pos, SoundEvents.ITEM_BOTTLE_FILL, SoundCategory.BLOCKS, 0.8f, 0.8f);
+                    Quests.recordAction(p, "cook_stew", 1);
                     if (--this.servings <= 0) {
                         this.result = null;
                         this.setWater(false);

@@ -86,7 +86,7 @@ public final class DebugToggles {
         }
 
         public String getUsage(ICommandSender sender) {
-            return "/uadebug <fx|mesh|shake|hud|pair|sound|glow|near|vanilla|meshfx|jobs|all|off|classic|gain <0.2-2>|hits|shapes|cine|quality <auto|low|medium|high>|fxstats|fxtest <explosion|nova|impact|pillar|ring|flash> [0-4|all] [element]>";
+            return "/uadebug <fx|mesh|shake|hud|pair|sound|glow|near|vanilla|meshfx|jobs|all|off|classic|gain <0.2-2>|bloom <0-2>|shader|impact|distort|hits|shapes|cine|quality <auto|low|medium|high>|fxstats|fxtest <explosion|nova|impact|pillar|ring|flash> [0-4|all] [element]>";
         }
 
         public int getRequiredPermissionLevel() {
@@ -98,7 +98,7 @@ public final class DebugToggles {
         }
 
         public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, BlockPos pos) {
-            return args.length == 1 ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList("fx", "mesh", "shake", "hud", "pair", "sound", "glow", "near", "vanilla", "meshfx", "jobs", "all", "off", "classic", "gain", "hits", "shapes", "cine", "quality", "fxstats", "fxtest")) : args.length == 2 && "fxtest".equals(args[0]) ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList(FxVariants.KIND_NAMES)) : args.length == 3 && "fxtest".equals(args[0]) ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList("all", "0", "1", "2", "3", "4")) : Collections.emptyList();
+            return args.length == 1 ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList("fx", "mesh", "shake", "hud", "pair", "sound", "glow", "near", "vanilla", "meshfx", "jobs", "all", "off", "classic", "gain", "bloom", "shader", "impact", "distort", "hits", "shapes", "cine", "quality", "fxstats", "fxtest")) : args.length == 2 && "fxtest".equals(args[0]) ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList(FxVariants.KIND_NAMES)) : args.length == 3 && "fxtest".equals(args[0]) ? Cmd.getListOfStringsMatchingLastWord((String[])args, Arrays.asList("all", "0", "1", "2", "3", "4")) : Collections.emptyList();
         }
 
         public void execute(MinecraftServer server, ICommandSender sender, String[] args) {
@@ -196,6 +196,31 @@ public final class DebugToggles {
                     }
                     sender.sendMessage(new TextComponentString("§eSprite brightness x" + FxSprite.gain));
                     break;
+                }
+                case "bloom": {
+                    try {
+                        ArcaneShaders.bloomIntensity = Math.max(0.0f, Math.min(2.5f, Float.parseFloat(args.length > 1 ? args[1] : "1.15")));
+                    }
+                    catch (NumberFormatException ex) {
+                        ArcaneShaders.bloomIntensity = 1.15f;
+                    }
+                    sender.sendMessage(new TextComponentString("§eGPU HDR Bloom intensity: " + ArcaneShaders.bloomIntensity + " (GLSL active: " + ArcaneShaders.isAvailable() + ")"));
+                    return;
+                }
+                case "shader": {
+                    ArcaneShaders.enabled = !ArcaneShaders.enabled;
+                    sender.sendMessage(new TextComponentString("§eGLSL FBO Shaders (Bloom/Distortion/Grading): " + (ArcaneShaders.enabled ? "§aON" : "§cOFF")));
+                    return;
+                }
+                case "impact": {
+                    ArcaneShaders.impactFramesEnabled = !ArcaneShaders.impactFramesEnabled;
+                    sender.sendMessage(new TextComponentString("§eJJK Impact Frames: " + (ArcaneShaders.impactFramesEnabled ? "§aON" : "§cOFF")));
+                    return;
+                }
+                case "distort": {
+                    ArcaneShaders.distortionEnabled = !ArcaneShaders.distortionEnabled;
+                    sender.sendMessage(new TextComponentString("§eShockwave Space Distortion & Radial Blur: " + (ArcaneShaders.distortionEnabled ? "§aON" : "§cOFF")));
+                    return;
                 }
                 case "all": {
                     noSound = true;

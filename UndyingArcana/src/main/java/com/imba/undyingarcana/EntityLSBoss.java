@@ -64,6 +64,7 @@ extends EntityMob implements MobAnim.Animated {
     public static final int ANIM_BACKHAND = 8;
     public static final int ANIM_KNEEL = 9;
     public static final int ANIM_RAISE = 10;
+    public static final int ANIM_DOMAIN = 11;
     private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Integer> ANIM_START = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_DUR = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
@@ -71,6 +72,7 @@ extends EntityMob implements MobAnim.Animated {
     private static final DataParameter<Byte> ANIM_MOVE = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Byte> POSTURE_SYNC = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Byte> STUN_SYNC = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
+    private static final DataParameter<Byte> PHASE_SYNC = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     protected final BossInfoServer bossInfo;
     protected int age;
     protected boolean scaled;
@@ -108,6 +110,7 @@ extends EntityMob implements MobAnim.Animated {
         this.dataManager.register(ANIM_MOVE, (byte)-1);
         this.dataManager.register(POSTURE_SYNC, (byte)0);
         this.dataManager.register(STUN_SYNC, (byte)0);
+        this.dataManager.register(PHASE_SYNC, (byte)1);
         this.dataManager.register(CLIP, 0);
     }
 
@@ -117,6 +120,10 @@ extends EntityMob implements MobAnim.Animated {
 
     public int stunSynced() {
         return ((Byte)this.dataManager.get(STUN_SYNC)).byteValue();
+    }
+
+    public int phaseSynced() {
+        return Math.max(1, ((Byte)this.dataManager.get(PHASE_SYNC)).byteValue());
     }
 
     public void playAnim(int state, int durationTicks) {
@@ -217,7 +224,8 @@ extends EntityMob implements MobAnim.Animated {
             this.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 60, 1));
             Fx.at(this.world, Fx.v(3, 1), 12, this.posX, this.posY + (double)this.height * 0.5, this.posZ, 3.0);
             Fx.at(this.world, Fx.v(2, 1), 12, this.posX, this.posY + 0.2, this.posZ, 5.0);
-            this.sound(SoundEvents.ENTITY_WITHER_BREAK_BLOCK, 1.5f, 0.9f);
+            Fx.sound(this.world, this.posX, this.posY + 1.0, this.posZ, ModSounds.id("posture_break"), 1.15f, 0.9f);
+            DamageNumbers.callout(this, DamageNumbers.FLAG_STAGGER);
             this.announce("\u2726 " + this.getName() + "'s posture is BROKEN! (3s stun, +45% dmg)", TextFormatting.GOLD);
         } else {
             this.dataManager.set(POSTURE_SYNC, (byte)Math.min(3, this.posture));
@@ -225,6 +233,18 @@ extends EntityMob implements MobAnim.Animated {
                 by.sendStatusMessage(new TextComponentString("\u00a7eBoss Posture: \u00a7f" + this.posture + "/3"), true);
             }
         }
+    }
+
+    protected void telegraphDomain(int delayTicks, int el, double x, double y, double z, double radius, Runnable fire) {
+        this.playAnim(ANIM_DOMAIN, delayTicks);
+        Fx.sendFar(this.world, 12, el, x, y + 0.10, z, 0.0, 0.0, 0.0, radius, 0.0, delayTicks, -1, 96.0);
+        Fx.sendFar(this.world, 2, el, x, y + 0.14, z, 0.0, 0.0, 0.0, radius, 0.0, delayTicks, -1, 96.0);
+        Fx.sendFar(this.world, Fx.v(2, 1), el, x, y + 1.4, z, 0.0, 0.0, 0.0, 3.8, 0.0, delayTicks, -1, 96.0);
+        Fx.sound(this.world, x, y, z, "minecraft:block.beacon.power_select", 1.25f, 0.55f);
+        this.telegraphs.add(new Telegraph(delayTicks, () -> {
+            this.playAnim(4, 14);
+            CombatActive.runRawHit(true, fire);
+        }));
     }
 
     protected void telegraph(int delayTicks, int el, double x, double y, double z, double radius, Runnable fire) {
@@ -321,11 +341,16 @@ extends EntityMob implements MobAnim.Animated {
         super.updateAITasks();
         this.scaleOnce();
         ++this.age;
+        if (this.phaseSynced() != this.phase) {
+            this.dataManager.set(PHASE_SYNC, (byte)Math.max(1, this.phase));
+        }
         if (this.fxPhase == 0) {
             this.fxPhase = this.phase;
         } else if (this.phase > this.fxPhase) {
             this.fxPhase = this.phase;
             Fx.sendFar(this.world, Fx.CINE, this.fxElement(), this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, this.height, 4.0, 30, -1, 96.0);
+            Fx.at(this.world, Fx.M_DOME, this.fxElement(), this.posX, this.posY + 0.5, this.posZ, Math.max(4.5, this.height * 2.2));
+            Fx.sound(this.world, this.posX, this.posY + 1.0, this.posZ, ModSounds.id("boss_awaken"), 1.30f, 1.0f);
         }
         if (!this.later.isEmpty()) {
             snap = new ArrayList<Telegraph>(this.later);
@@ -415,6 +440,7 @@ extends EntityMob implements MobAnim.Animated {
             case "bone_colossus": return Fx.EARTH;
             case "gale_sovereign": return Fx.WIND;
             case "fallen_seraph": return Fx.HOLY;
+            case "astral_calamity": return Fx.ARCANE;
             default: return Fx.BLOOD;
         }
     }
@@ -606,9 +632,11 @@ extends EntityMob implements MobAnim.Animated {
 
     protected void slashFx(int el, boolean backhand, double size) {
         Vec3d f = this.facing();
-        Vec3d at = new Vec3d(this.posX, this.posY + (double)this.height * 0.47, this.posZ).add(f.scale(1.2));
-        this.fx(0, el, at, f, size, backhand ? 2.9 : 2.5, 6);
-        this.snd("minecraft:entity.player.attack.sweep", 1.4f, backhand ? 0.6f : 0.5f);
+        Vec3d at = new Vec3d(this.posX, this.posY + (double)this.height * 0.52, this.posZ).add(f.scale(1.15));
+        Fx.sendFar(this.world, Fx.v(Fx.SLASH, backhand ? 1 : 0), el, at.x, at.y, at.z,
+                f.x, backhand ? -0.18 : 0.18, f.z, Math.max(2.6, size * 1.15), 0.0, 9, -1, 64.0);
+        this.fx(0, el, at, f, size * 0.7, backhand ? 2.9 : 2.5, 5);
+        this.snd(ModSounds.id("slash_heavy"), 1.05f, backhand ? 0.78f : 0.68f);
     }
 
     protected List<EntityPlayer> playersNear(double r) {
@@ -677,6 +705,7 @@ extends EntityMob implements MobAnim.Animated {
         super.onDeath(cause);
         if (!this.world.isRemote) {
             Fx.sendFar(this.world, Fx.CINE, this.fxElement(), this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, this.height * (this.isLesser() ? 0.6 : 1.0), 5.0, this.isLesser() ? 30 : 60, -1, 128.0);
+            Fx.sound(this.world, this.posX, this.posY + 1.0, this.posZ, ModSounds.id("boss_death"), this.isLesser() ? 0.9f : 1.35f, this.isLesser() ? 1.15f : 0.95f);
         }
         if (!this.world.isRemote && !this.isLesser()) {
             String who = cause.getTrueSource() instanceof EntityPlayer ? cause.getTrueSource().getName() : "The survivors";

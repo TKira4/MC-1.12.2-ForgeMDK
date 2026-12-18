@@ -17,7 +17,7 @@ import net.minecraft.world.WorldServer;
 
 /** /uagate leave | info, and for operators: list | spawn <rank> [theme] | break <id> | clear <id> | tp <id> | enter <id>. */
 public class GateCommand extends CommandBase {
-    static final List<String> OP = Arrays.asList("list", "spawn", "break", "clear", "tp", "enter");
+    static final List<String> OP = Arrays.asList("list", "spawn", "break", "clear", "tp", "enter", "tower");
 
     @Override
     public String getName() {
@@ -26,7 +26,7 @@ public class GateCommand extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender s) {
-        return "/uagate leave | info   (ops: list | spawn <E..S> [theme 0-7] | break <id> | clear <id> | tp <id> | enter <id>)";
+        return "/uagate leave | ascend | info   (ops: list | spawn <E..S> [theme 0-7] | tower [floor] | break <id> | clear <id> | tp <id> | enter <id>)";
     }
 
     @Override
@@ -75,6 +75,24 @@ public class GateCommand extends CommandBase {
                     throw new CommandException("You are not in a gate.");
                 }
                 Gates.leave(p);
+                return;
+            }
+            case "ascend": {
+                EntityPlayerMP p = getCommandSenderAsPlayer(sender);
+                Gates.Run r = Gates.runOfMember(p.getUniqueID());
+                if (r == null || !r.tower || r.state != Gates.CLEARED) {
+                    throw new CommandException("Clear the current Abyssal Tower floor before ascending.");
+                }
+                AbyssTower.ascend(p, r);
+                return;
+            }
+            case "tower": {
+                EntityPlayerMP p = getCommandSenderAsPlayer(sender);
+                int floor = args.length > 1 ? parseInt(args[1], 1, 200) : AbyssTower.selectedCheckpoint(p);
+                String err = AbyssTower.enter(p, floor, false, net.minecraft.item.ItemStack.EMPTY);
+                if (err != null) {
+                    throw new CommandException(err);
+                }
                 return;
             }
             case "info": {
@@ -159,7 +177,7 @@ public class GateCommand extends CommandBase {
     @Override
     public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos target) {
         if (args.length == 1) {
-            List<String> subs = new ArrayList<String>(Arrays.asList("leave", "info"));
+            List<String> subs = new ArrayList<String>(Arrays.asList("leave", "ascend", "info"));
             if (sender.canUseCommand(2, "uagate")) {
                 subs.addAll(OP);
             }

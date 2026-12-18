@@ -330,14 +330,37 @@ public final class Gates {
         long next;
         final List<EntityLiving> mobs = new ArrayList<EntityLiving>();
         EntityLiving boss;
+        EntityLiving leader;
+        final List<net.minecraft.entity.item.EntityEnderCrystal> crystals = new ArrayList<net.minecraft.entity.item.EntityEnderCrystal>();
+        boolean hadCrystals;
         int[] order;
         int step;
         long showAt;
         int shown = 4;
         final Set<UUID> rested = new HashSet<UUID>();
+        final Set<UUID> boonClaimed = new HashSet<UUID>();
         int[] armed;
         long trapAt;
         boolean mimic;
+        boolean cursedTriggered;
+        boolean cursedActive;
+        boolean secretOpened;
+        // New Trap & Puzzle & Peddler state
+        int laserLevers;
+        float laserAngle;
+        int collapseSeals;
+        final Map<BlockPos, Long> crumbling = new HashMap<BlockPos, Long>();
+        final Map<BlockPos, Long> collapsed = new HashMap<BlockPos, Long>();
+        int lightsMask;
+        int lightsInitial;
+        int[] pairColors;
+        int pairMatched;
+        int pairPickA = -1;
+        int pairPickB = -1;
+        long pairHideAt;
+        int pairMisses;
+        final Map<UUID, Integer> peddlerBought = new HashMap<UUID, Integer>();
+        final Map<UUID, Long> peddlerConfirm = new HashMap<UUID, Long>();
     }
 
     static final class Run {
@@ -346,11 +369,20 @@ public final class Gates {
         BlockPos origin;
         GateLayout layout;
         RoomRun[] rooms;
+        int[] mutators = new int[0];
+        final Map<UUID, List<Integer>> boons = new HashMap<UUID, List<Integer>>();
+        /** Boons offered and not picked yet, oldest first. */
+        final Map<UUID, ArrayDeque<GateBoons.Offer>> pendingBoon = new HashMap<UUID, ArrayDeque<GateBoons.Offer>>();
+        final Set<UUID> phoenixUsed = new HashSet<UUID>();
         int state;
         final Set<UUID> members = new LinkedHashSet<UUID>();
         final List<UUID> waiting = new ArrayList<UUID>();
         long started, openUntil, deadline, endAt, lastInside;
         int party = 1, cleared;
+        boolean tower;
+        int towerFloor;
+        int bankedCoins, bankedShards, bankedCores, bankedEssence, bankedFloors;
+        BlockPos ascendPad, extractPad, towerShrinePos;
         final ArrayDeque<GateBuilder.Put> queue = new ArrayDeque<GateBuilder.Put>();
 
         String theme() {
@@ -516,6 +548,9 @@ public final class Gates {
         d.gates.remove(g.id);
         d.markDirty();
         BREAK_MOBS.remove(g.id);
+        if (w instanceof WorldServer) {
+            syncOverworldGates((WorldServer) w);
+        }
         if (why != null) {
             near(w, g.pos(), 64.0, why);
         }
@@ -601,7 +636,10 @@ public final class Gates {
         d.gates.put(site.id, site);
         d.markDirty();
         Fx.sendFar(w, Fx.v(Fx.PILLAR, 3), GateBlocks.RANK_EL[site.rank], site.x + 0.5, site.y, site.z + 0.5, 0.0, 1.0, 0.0, 40.0, 5.0, 60, -1, 160.0);
-        Fx.sound(w, site.x + 0.5, site.y + 1, site.z + 0.5, "minecraft:block.end_portal.spawn", 1.2f, 1.4f - site.rank * 0.12f);
+        Fx.sound(w, site.x + 0.5, site.y + 1, site.z + 0.5, ModSounds.id("gate_open"), 1.1f, 1.15f - site.rank * 0.07f);
+        if (w instanceof WorldServer) {
+            syncOverworldGates((WorldServer) w);
+        }
         return site;
     }
 
@@ -699,7 +737,7 @@ public final class Gates {
         }
         Gate g = create(w, s, rank, w.rand.nextInt(GateBuilder.THEME.length), true, p.getUniqueID().toString());
         p.sendMessage(new TextComponentString("§bThe key turns: a rank " + GateBlocks.rank(g.rank) + "§b gate opens §7(" + GateBuilder.THEME[g.theme]
-                + "). Up to " + cap(g.rank) + " may enter in the first 30 s."));
+                + "). Up to " + cap(g.rank) + " may enter in the first 30 s; your clan and allies may always follow."));
         return null;
     }
 
@@ -745,11 +783,9 @@ public final class Gates {
         }
         UUID u = p.getUniqueID();
         if (!r.members.contains(u)) {
-            if (r.state == SEALED || (r.state == OPEN && now >= r.openUntil)) {
-                return "The gate has sealed behind the party inside.";
-            }
-            if (r.members.size() >= cap(g.rank)) {
-                return "The gate is full (" + cap(g.rank) + " for rank " + GateBlocks.RANK[g.rank] + ").";
+            String no = refuse(r, p, now);
+            if (no != null) {
+                return no;
             }
             r.members.add(u);
             r.party = Math.max(r.party, r.members.size());
@@ -764,6 +800,35 @@ public final class Gates {
         }
         admit(r, p);
         return null;
+    }
+
+    /** Why a newcomer may not join the run, or null. Clanmates and allies of anybody in it may always come in. */
+    static String refuse(Run r, EntityPlayer p, long now) {
+        if (ally(r, p)) {
+            return null;
+        }
+        if (r.state == SEALED || (r.state == OPEN && now >= r.openUntil)) {
+            return "The gate has sealed behind the party inside. Only their clan and allies may follow.";
+        }
+        if (r.members.size() >= cap(r.gate.rank)) {
+            return "The gate is full (" + cap(r.gate.rank) + " for rank " + GateBlocks.RANK[r.gate.rank] + ").";
+        }
+        return null;
+    }
+
+    private static boolean ally(Run r, EntityPlayer p) {
+        Clans.Clan mine = Clans.clanOf(p);
+        if (mine == null) {
+            return false;
+        }
+        Map<String, String> clans = Clans.data(p.world).byPlayer;
+        for (UUID u : r.members) {
+            String id = clans.get(u.toString());
+            if (id != null && Clans.alliedClans(p.world, id, mine.id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Where a player goes home to: in front of the gate on the side they walked in from. */
@@ -796,10 +861,36 @@ public final class Gates {
         double a = RAND.nextDouble() * Math.PI * 2.0;
         double x = c.getX() + 0.5 + Math.cos(a) * 3.0;
         double z = c.getZ() + 0.5 + Math.sin(a) * 3.0;
-        GateDimension.send(p, GateDimension.ID, x, GateBuilder.Y, z, p.rotationYaw);
+        double y = c.getY();
+        int fight = GateRooms.sealed(r);
+        if (fight >= 0) {
+            // the doors are shut for latecomers and for those who died: they join the party inside
+            net.minecraft.util.math.Vec3d at = GateRooms.entry(gateWorld(), r, fight, p);
+            x = at.x;
+            y = at.y;
+            z = at.z;
+        }
+        GateDimension.send(p, GateDimension.ID, x, y, z, p.rotationYaw);
         r.lastInside = now();
-        title(p, GateBlocks.COL[r.gate.rank] + "Gate " + GateBlocks.RANK[r.gate.rank], "§7" + r.theme() + " §8• §7" + minutes(r.gate.rank) + " min");
+        if (r.tower) {
+            boolean bossF = r.towerFloor % 5 == 0;
+            title(p, "\u00a75\u00a7lABYSSAL TOWER", (bossF ? "\u00a7c\u2620 BOSS " : "\u00a76") + "Floor " + r.towerFloor + " \u00a78\u2022 \u00a77" + r.theme());
+        } else {
+            title(p, GateBlocks.COL[r.gate.rank] + "Gate " + GateBlocks.RANK[r.gate.rank], "§7" + r.theme() + " §8• §7" + minutes(r.gate.rank) + " min");
+        }
         Fx.sound(p, "minecraft:block.portal.travel", 0.4f, 1.4f);
+        Quests.recordAction(p, "gate_enter", 1);
+        if (r.mutators != null && r.mutators.length > 0) {
+            StringBuilder mb = new StringBuilder("\u00a76\u2726 Gate Mutators \u00a77(+" + GateBoons.lootBonusPct(r) + "% Loot): ");
+            for (int mi = 0; mi < r.mutators.length; ++mi) {
+                int m = r.mutators[mi];
+                if (mi > 0) mb.append(" \u00a78| ");
+                mb.append("\u00a7e").append(GateBoons.MUT_NAME[m]).append(" \u00a77(").append(GateBoons.MUT_DESC[m]).append(")");
+            }
+            p.sendMessage(new TextComponentString(mb.toString()));
+        }
+        hud(p, r, now());
+        GateBoons.resend(r, p);
     }
 
     /** Back to where the player came from (or the world spawn). */
@@ -809,12 +900,17 @@ public final class Gates {
         d.removeTag("ua_gate_origin");
         ENTER_CD.put(p.getUniqueID(), now() + 100L);
         if (o.hasKey("dim") && DimensionManager.isDimensionRegistered(o.getInteger("dim")) && o.getInteger("dim") != GateDimension.ID) {
-            GateDimension.send(p, o.getInteger("dim"), o.getDouble("x"), o.getDouble("y"), o.getDouble("z"), o.getFloat("yaw"));
+            int toDim = o.getInteger("dim");
+            GateDimension.send(p, toDim, o.getDouble("x"), o.getDouble("y"), o.getDouble("z"), o.getFloat("yaw"));
+            if (toDim == 0) {
+                syncOverworldGates(server().getWorld(0));
+            }
             return;
         }
         WorldServer ow = server().getWorld(0);
         BlockPos s = ow.getTopSolidOrLiquidBlock(ow.getSpawnPoint());
         GateDimension.send(p, 0, s.getX() + 0.5, s.getY(), s.getZ() + 0.5, p.rotationYaw);
+        syncOverworldGates(ow);
     }
 
     /** Stepping on an exit pad: after a clear it takes you home; before, only a sneaking player leaves (and forfeits). */
@@ -823,6 +919,9 @@ public final class Gates {
             return;
         }
         Run r = runAt(p.posX, p.posZ);
+        if (r != null && r.tower && AbyssTower.onPad(p, r)) {
+            return;
+        }
         if (r != null && r.state == CLEARED) {
             sendHome(p);
             return;
@@ -837,6 +936,10 @@ public final class Gates {
     /** Leaves a gate early: back home, out of the party, no rewards. */
     static void leave(EntityPlayerMP p) {
         Run r = runOfMember(p.getUniqueID());
+        if (r != null && r.tower && r.state == CLEARED) {
+            AbyssTower.extract(p, r);
+            return;
+        }
         if (r != null && r.state != CLEARED) {
             r.members.remove(p.getUniqueID());
             r.waiting.remove(p.getUniqueID());
@@ -875,6 +978,7 @@ public final class Gates {
         r.gate = g;
         r.origin = GateBuilder.origin(slot);
         r.layout = GateLayout.generate(g.seed, g.rank);
+        r.mutators = GateBoons.rollMutators(g.seed, g.rank);
         r.rooms = new RoomRun[r.layout.rooms.size()];
         for (int i = 0; i < r.rooms.length; ++i) {
             r.rooms[i] = new RoomRun();
@@ -1056,12 +1160,16 @@ public final class Gates {
         }
         r.state = OPEN;
         r.openUntil = now + ENTRY_TICKS;
-        r.deadline = now + minutes(r.gate.rank) * 1200L;
+        long durTicks = minutes(r.gate.rank) * 1200L;
+        if (GateBoons.hasMutator(r, GateBoons.MUT_SWIFT_HUNT)) {
+            durTicks = Math.round(durTicks * 0.8);
+        }
+        r.deadline = now + durTicks;
         r.lastInside = now;
         MinecraftServer s = server();
         for (UUID u : new ArrayList<UUID>(r.waiting)) {
             EntityPlayerMP p = s.getPlayerList().getPlayerByUUID(u);
-            if (p != null && p.isEntityAlive() && p.dimension != GateDimension.ID && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {
+            if (p != null && p.isEntityAlive() && (r.tower || p.dimension != GateDimension.ID) && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {
                 admit(r, p);
             }
         }
@@ -1226,6 +1334,7 @@ public final class Gates {
             }
         }
         if (!Balance.get().gates) {
+            syncOverworldGates(w);
             return;
         }
         Data d = data();
@@ -1252,6 +1361,7 @@ public final class Gates {
                 GateBreak.tick(w, g, now);
             }
         }
+        syncOverworldGates(w);
         int minutes = Math.max(1, Balance.get().wildGateMinutes);
         if (now - d.lastWild >= minutes * 1200L) {
             d.lastWild = now;
@@ -1267,11 +1377,103 @@ public final class Gates {
         }
     }
 
+    static void pushHud(Run r) {
+        if (r == null) return;
+        long now = now();
+        for (EntityPlayerMP p : r.inside()) {
+            hud(p, r, now);
+        }
+    }
+
+    /** Sends nearby Overworld Gate descriptors (pos, axis, rank, theme, broken, id) to each Overworld player for 3D Archway & Rift rendering. */
+    static void syncOverworldGates(WorldServer w) {
+        if (w == null || w.provider.getDimension() != 0 || w.playerEntities.isEmpty()) {
+            return;
+        }
+        Data d = data();
+        for (EntityPlayer ep : w.playerEntities) {
+            if (!(ep instanceof EntityPlayerMP) || ep instanceof net.minecraftforge.common.util.FakePlayer) {
+                continue;
+            }
+            EntityPlayerMP mp = (EntityPlayerMP) ep;
+            StringBuilder sb = new StringBuilder(160);
+            sb.append("{\"ow\":[");
+            boolean first = true;
+            for (Gate g : d.gates.values()) {
+                double dx = mp.posX - (g.x + 0.5);
+                double dz = mp.posZ - (g.z + 0.5);
+                if (dx * dx + dz * dz > 144.0 * 144.0) {
+                    continue;
+                }
+                if (!first) sb.append(',');
+                first = false;
+                sb.append('[').append(g.x).append(',').append(g.y).append(',').append(g.z)
+                        .append(',').append(g.axis).append(',').append(g.rank).append(',').append(g.theme)
+                        .append(',').append(g.broken ? 1 : 0).append(',').append(g.id).append(']');
+            }
+            sb.append("]}");
+            SkillNet.NET.sendTo(new SkillNet.MsgGateHud(sb.toString()), mp);
+        }
+    }
+
     static void hud(EntityPlayerMP p, Run r, long now) {
         long left = r.state == CLEARED ? r.endAt - now : r.deadline - now;
-        String json = "{\"r\":" + r.gate.rank + ",\"t\":\"" + r.theme() + "\",\"c\":" + r.cleared + ",\"n\":" + r.layout.lockable() + ",\"s\":" + Math.max(0L, left / 20L)
-                + ",\"m\":" + r.inside().size() + ",\"cap\":" + cap(r.gate.rank) + ",\"st\":" + r.state + ",\"o\":" + (r.state == OPEN ? Math.max(0L, (r.openUntil - now) / 20L) : 0) + "}";
-        SkillNet.NET.sendTo(new SkillNet.MsgGateHud(json), p);
+        int curIdx = r.roomAt(p.posX, p.posY, p.posZ);
+        StringBuilder sb = new StringBuilder(512);
+        sb.append("{\"r\":").append(r.gate.rank)
+                .append(",\"t\":\"").append(r.theme()).append("\"")
+                .append(",\"ti\":").append(r.gate.theme)
+                .append(",\"ox\":").append(r.origin.getX())
+                .append(",\"oy\":").append(r.origin.getY())
+                .append(",\"oz\":").append(r.origin.getZ())
+                .append(",\"c\":").append(r.cleared)
+                .append(",\"n\":").append(r.layout.lockable())
+                .append(",\"s\":").append(Math.max(0L, left / 20L))
+                .append(",\"m\":").append(r.inside().size())
+                .append(",\"cap\":").append(cap(r.gate.rank))
+                .append(",\"st\":").append(r.state)
+                .append(",\"o\":").append(r.state == OPEN ? Math.max(0L, (r.openUntil - now) / 20L) : 0)
+                .append(",\"cur\":").append(curIdx)
+                .append(",\"pb\":").append(GateBoons.waiting(r, p))
+                .append(",\"loot\":").append(GateBoons.lootBonusPct(r));
+        if (r.tower) {
+            sb.append(",\"tw\":").append(r.towerFloor)
+                    .append(",\"bc\":").append(r.bankedCoins)
+                    .append(",\"bs\":").append(r.bankedShards)
+                    .append(",\"bk\":").append(r.bankedCores);
+        }
+        sb.append(",\"muts\":[");
+        if (r.mutators != null) {
+            for (int i = 0; i < r.mutators.length; ++i) {
+                if (i > 0) sb.append(',');
+                sb.append(r.mutators[i]);
+            }
+        }
+        sb.append("],\"boons\":[");
+        List<Integer> bl = r.boons.get(p.getUniqueID());
+        if (bl != null) {
+            for (int i = 0; i < bl.size(); ++i) {
+                if (i > 0) sb.append(',');
+                sb.append(bl.get(i));
+            }
+        }
+        sb.append("],\"rooms\":[");
+        for (int i = 0; i < r.layout.rooms.size(); ++i) {
+            if (i > 0) sb.append(',');
+            GateLayout.Room rm = r.layout.rooms.get(i);
+            RoomRun rr = r.rooms[i];
+            int dm = 0;
+            for (int d = 0; d < 4; ++d) {
+                if (rm.door[d]) dm |= (1 << d);
+            }
+            int cursedSt = rr.cursedActive ? 1 : (rr.cursedTriggered ? 2 : 0);
+            sb.append('[').append(rm.gx).append(',').append(rm.gz).append(',').append(rm.type)
+                    .append(',').append(rr.state).append(',').append(dm)
+                    .append(',').append(rm.dy).append(',').append(rm.doorDy)
+                    .append(',').append(rm.style).append(',').append(cursedSt).append(']');
+        }
+        sb.append("]}");
+        SkillNet.NET.sendTo(new SkillNet.MsgGateHud(sb.toString()), p);
     }
 
     // ------------------------------------------------------------------ monsters
@@ -1367,6 +1569,7 @@ public final class Gates {
     static EntityWraith wraith(World w, BlockPos at) {
         EntityWraith x = new EntityWraith(w);
         x.setLocationAndAngles(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, w.rand.nextFloat() * 360.0f, 0.0f);
+        x.setBoundOrigin(at.up()); // it drifts around its spawn spot instead of ever farther away
         return x.scaled();
     }
 
@@ -1416,8 +1619,16 @@ public final class Gates {
         if (r != null) {
             tagMob(e, r, room);
         }
-        if (hpMult > 0.0) {
-            scale(e, hpMult, dmgAdd);
+        double effHp = hpMult;
+        double effDmg = dmgAdd;
+        if (r != null && r.tower && r.towerFloor > 1) {
+            double tHp = 1.0 + 0.14 * (r.towerFloor - 1);
+            double tDmg = 0.08 * (r.towerFloor - 1);
+            effHp = effHp > 0.0 ? effHp * tHp : tHp;
+            effDmg += tDmg;
+        }
+        if (effHp > 0.0) {
+            scale(e, effHp, effDmg);
         }
         w.spawnEntity(e);
         Fx.send(w, Fx.v(Fx.RUNES, 1), r == null ? Fx.SHADOW : GateBuilder.THEME_EL[r.gate.theme], e.posX, e.posY + 0.1, e.posZ, 0.0, 1.0, 0.0, 0.9, 0.0, 16, -1);
@@ -1462,18 +1673,34 @@ public final class Gates {
         if (r.state == CLEARED) {
             return;
         }
+        if (r.tower) {
+            GateLayout.Room arena = r.layout.rooms.size() > 1 ? r.layout.rooms.get(1) : r.layout.rooms.get(0);
+            AbyssTower.onFloorCleared(w, r, GateBuilder.center(r.origin, arena), now);
+            return;
+        }
         r.state = CLEARED;
         r.endAt = now + CLEARED_TICKS;
         GateLayout.Room bossRoom = r.layout.boss();
         BlockPos c = GateBuilder.center(r.origin, bossRoom);
         int rank = r.gate.rank;
-        fillChest(w, c.add(0, 0, 3), rank, 3 + rank / 2, w.rand);
+        int mutPct = GateBoons.lootBonusPct(r);
+        int extraRolls = mutPct >= 50 ? 2 : (mutPct >= 20 ? 1 : 0);
+        for (EntityPlayerMP p : r.online()) {
+            if (GateBoons.hasBoon(r, p.getUniqueID(), GateBoons.B_FORTUNE)) {
+                extraRolls++;
+                break;
+            }
+        }
+        fillChest(w, c.add(0, 0, 3), rank, 3 + rank / 2 + extraRolls, w.rand);
         TileEntity te = w.getTileEntity(c.add(0, 0, 3));
         if (te instanceof TileEntityChest && w.rand.nextInt(100) < Balance.get().gateKeyUpChance && rank < 5) {
             put((TileEntityChest) te, GateBlocks.Key.of(rank + 1), w.rand);
         }
+        if (te instanceof TileEntityChest && rank == 5 && AbyssTower.ABYSSAL_KEY != null && w.rand.nextInt(100) < 25) {
+            put((TileEntityChest) te, new ItemStack(AbyssTower.ABYSSAL_KEY), w.rand);
+        }
         w.setBlockState(c, GateBlocks.EXIT.getDefaultState(), 3);
-        for (EntityLiving m : w.getEntitiesWithinAABB(EntityLiving.class, new AxisAlignedBB(c).grow(GateLayout.BOSS_HALF, 8, GateLayout.BOSS_HALF), e -> e instanceof IMob)) {
+        for (EntityLiving m : w.getEntitiesWithinAABB(EntityLiving.class, new AxisAlignedBB(c).grow(GateLayout.BOSS_HALF, GateLayout.BOSS_H, GateLayout.BOSS_HALF), e -> e instanceof IMob)) {
             m.setDead();
         }
         GateRooms.open(w, r, r.layout.rooms.indexOf(bossRoom));
@@ -1483,13 +1710,17 @@ public final class Gates {
             NBTTagCompound d = Stats.data(p);
             int first = d.getInteger("ua_gate_first");
             boolean isFirst = (first & (1 << rank)) == 0;
-            int pay = isFirst ? coins * 2 : coins;
+            int bonusPct = mutPct + (GateBoons.hasBoon(r, p.getUniqueID(), GateBoons.B_FORTUNE) ? 35 : 0);
+            int pay = Math.round((isFirst ? coins * 2 : coins) * (1.0f + bonusPct / 100.0f));
             if (isFirst) {
                 d.setInteger("ua_gate_first", first | (1 << rank));
             }
             Coins.add(p, pay);
             SkillServer.score(p, "za_lb_gate", 1 + rank);
+            Quests.recordAction(p, "gate_clear", 1);
+            Quests.recordAction(p, "gate_rank_" + rank, 1);
             p.sendMessage(new TextComponentString("§a✔ Gate " + GateBlocks.rank(rank) + "§a cleared! §e+" + pay + " Soul Coins"
+                    + (bonusPct > 0 ? " §6(+" + bonusPct + "% bonus)" : "")
                     + (isFirst ? " §6(first rank " + GateBlocks.RANK[rank] + " clear: double)" : "") + "§7. The way out glows in the boss room - the gate collapses in 3 minutes."));
             if (p.dimension == GateDimension.ID) {
                 title(p, "§6Gate Cleared", GateBlocks.COL[rank] + "Rank " + GateBlocks.RANK[rank] + " §7" + r.theme());
@@ -1534,16 +1765,31 @@ public final class Gates {
 
     @SubscribeEvent
     public static void onUse(PlayerInteractEvent.RightClickBlock e) {
-        if (!GateDimension.is(e.getWorld()) || e.getEntityPlayer().capabilities.isCreativeMode) {
+        if (!GateDimension.is(e.getWorld())) {
             return;
         }
-        ItemStack held = e.getItemStack();
-        if (held.getItem() instanceof ItemBlock || held.getItem() instanceof ItemBucket || held.getItem() instanceof ItemFlintAndSteel || held.getItem() instanceof ItemFireball) {
-            e.setUseItem(Event.Result.DENY);
+        if (!e.getEntityPlayer().capabilities.isCreativeMode) {
+            ItemStack held = e.getItemStack();
+            if (held.getItem() instanceof ItemBlock || held.getItem() instanceof ItemBucket || held.getItem() instanceof ItemFlintAndSteel || held.getItem() instanceof ItemFireball) {
+                e.setUseItem(Event.Result.DENY);
+            }
         }
-        if (!e.getWorld().isRemote && e.getWorld().getBlockState(e.getPos()).getBlock() == Blocks.LEVER && e.getEntityPlayer() instanceof EntityPlayerMP
-                && GateRooms.onLever((WorldServer) e.getWorld(), (EntityPlayerMP) e.getEntityPlayer(), e.getPos())) {
-            e.setCanceled(true);
+        if (!e.getWorld().isRemote && e.getEntityPlayer() instanceof EntityPlayerMP) {
+            IBlockState st = e.getWorld().getBlockState(e.getPos());
+            net.minecraft.block.Block blk = st.getBlock();
+            EntityPlayerMP mp = (EntityPlayerMP) e.getEntityPlayer();
+            WorldServer ws = (WorldServer) e.getWorld();
+            if (blk == Blocks.LEVER && GateRooms.onLever(ws, mp, e.getPos())) {
+                e.setCanceled(true);
+            } else if ((blk == Blocks.ENCHANTING_TABLE || (blk == GateBlocks.SHRINE_CORE && st.getValue(GateBlocks.ShrineCore.KIND) == 0))
+                    && GateRooms.onRestShrine(ws, mp, e.getPos())) {
+                e.setCanceled(true);
+            } else if ((blk == Blocks.REDSTONE_BLOCK || blk == Blocks.REDSTONE_TORCH || (blk == GateBlocks.SHRINE_CORE && st.getValue(GateBlocks.ShrineCore.KIND) == 1))
+                    && GateRooms.onCursedAltar(ws, mp, e.getPos())) {
+                e.setCanceled(true);
+            } else if (e.getHand() == net.minecraft.util.EnumHand.MAIN_HAND && GateRooms.onBlockClick(ws, mp, e.getPos())) {
+                e.setCanceled(true);
+            }
         }
     }
 
@@ -1551,6 +1797,10 @@ public final class Gates {
     public static void onExplode(ExplosionEvent.Detonate e) {
         if (GateDimension.is(e.getWorld())) {
             e.getAffectedBlocks().clear();
+            // Shattered Rift Crystals (EntityEnderCrystal) should burst cleanly without nuking players
+            if (e.getExplosion().getExplosivePlacedBy() == null) {
+                e.getAffectedEntities().clear();
+            }
         }
     }
 
@@ -1596,7 +1846,11 @@ public final class Gates {
             p.inventory.clear();
             Run r = runOfMember(p.getUniqueID());
             if (r != null) {
-                p.sendMessage(new TextComponentString("§7You fall in the gate, but keep your things. Walk back into the gate to rejoin your party while the run lasts."));
+                if (r.tower) {
+                    AbyssTower.onTowerDeath(p, r);
+                } else {
+                    p.sendMessage(new TextComponentString("§7You fall in the gate, but keep your things. Walk back into the gate to rejoin your party while the run lasts."));
+                }
             }
             return;
         }

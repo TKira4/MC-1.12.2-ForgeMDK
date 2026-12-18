@@ -11,7 +11,7 @@ public final class DomainTemplates {
         SpellGraph g = new SpellGraph();
         g.name = NAME[Math.max(0, Math.min(NAME.length - 1, i))];
         SpellGraph.Node sh = g.add(SpellGraph.SHELL, 0, 0);
-        sh.p[1] = 12;
+        sh.p[1] = 24;
         sh.p[2] = 15;
         switch (i) {
             case 0: {
@@ -42,7 +42,7 @@ public final class DomainTemplates {
             }
             case 5: {
                 sh.p[0] = 3;
-                sh.p[1] = 10;
+                sh.p[1] = 20;
                 sh.p[3] = 2;
                 sh.p[4] = 1;
                 sh.p[5] = 3;
@@ -60,7 +60,7 @@ public final class DomainTemplates {
             }
             case 6: {
                 sh.p[0] = 1;
-                sh.p[1] = 10;
+                sh.p[1] = 20;
                 sh.p[3] = 5;
                 sh.p[4] = 2;
                 sh.p[5] = 2;
@@ -88,7 +88,7 @@ public final class DomainTemplates {
                 SpellGraph.Node t = g.add(SpellGraph.R_TIME, 0, 90);
                 t.p[0] = 45;
                 t.p[1] = 20;
-                // when time starts again, everything still inside is hit at once
+                // when time starts again, everything near the heart is hit at once
                 int ev = g.nodes.size();
                 g.add(SpellGraph.D_COLLAPSE, 150, 0);
                 int fe = g.nodes.size();

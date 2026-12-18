@@ -13,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
@@ -96,6 +97,28 @@ public final class UiKit {
 
     public static void endOpen() {
         GlStateManager.popMatrix();
+    }
+
+    /** How far a w x h panel centred on the screen must shrink to be seen whole (1 = it fits). */
+    public static float fit(GuiScreen s, int w, int h) {
+        return Math.min(1.0f, Math.min((float)(s.width - 8) / (float)w, (float)(s.height - 8) / (float)h));
+    }
+
+    /** Mouse position in the coordinates a screen shrunk by k draws with. */
+    public static int fitX(GuiScreen s, float k, int mx) {
+        return Math.round((float)s.width / 2.0f + ((float)mx - (float)s.width / 2.0f) / k);
+    }
+
+    public static int fitY(GuiScreen s, float k, int my) {
+        return Math.round((float)s.height / 2.0f + ((float)my - (float)s.height / 2.0f) / k);
+    }
+
+    /** Draws about the middle of the screen at scale k until endOpen(). */
+    public static void beginFit(GuiScreen s, float k) {
+        GlStateManager.pushMatrix();
+        GlStateManager.translate((float)s.width / 2.0f, (float)s.height / 2.0f, 0.0f);
+        GlStateManager.scale(k, k, 1.0f);
+        GlStateManager.translate((float)(-s.width) / 2.0f, (float)(-s.height) / 2.0f, 0.0f);
     }
 
     public static void panel(int x, int y, int w, int h) {
@@ -230,6 +253,25 @@ public final class UiKit {
 
     public static boolean in(int mx, int my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    /** Asks for a second click before something is paid for. After it, further clicks on the same thing go straight through for a while. */
+    public static final class Confirm {
+        private static final long MS = 4000L;
+        private String key = "";
+        private long until;
+
+        public boolean armed(String k) {
+            return k.equals(this.key) && System.currentTimeMillis() < this.until;
+        }
+
+        /** A click on k: true when it was already asked about. */
+        public boolean click(String k) {
+            boolean yes = this.armed(k);
+            this.key = k;
+            this.until = System.currentTimeMillis() + MS;
+            return yes;
+        }
     }
 
     public static final class Anim {

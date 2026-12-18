@@ -35,7 +35,7 @@ public final class SpellTerrain {
     }
 
     public static void blast(SkillCtx c, Vec3d at, double r) {
-        if (c == null || c.p == null || c.w.isRemote || r < 2.0 || !c.breaker || !c.p.capabilities.allowEdit || !SpellTerrain.on(c.w)) {
+        if (c == null || c.p == null || c.w.isRemote || r < 2.0 || !c.breaker || !c.p.capabilities.allowEdit || !SpellTerrain.on(c.w) || GateDimension.is(c.w)) {
             return;
         }
         SpellTerrain.dig(c, at, Math.min(4.0, r * 0.6), 220, 0.3f);
@@ -43,7 +43,7 @@ public final class SpellTerrain {
 
     /** An Ultimate only digs its crater when the spell carries the Breaker rune. */
     public static void crater(SkillCtx c, Vec3d at, double cr) {
-        if (c == null || c.p == null || c.w.isRemote || !c.breaker || !c.p.capabilities.allowEdit || !SpellTerrain.on(c.w)) {
+        if (c == null || c.p == null || c.w.isRemote || !c.breaker || !c.p.capabilities.allowEdit || !SpellTerrain.on(c.w) || GateDimension.is(c.w)) {
             return;
         }
         SpellTerrain.dig(c, at, Math.min(5.0, cr), 350, 0.06f);

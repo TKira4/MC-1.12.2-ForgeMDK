@@ -32,6 +32,10 @@ public final class WeaponLevel {
     public static final int[] TALENT_LEVEL = {3, 6, 9};
     static final String K_XP = "ua_wxp";
     static final String K_T = "ua_wt";
+    public static final String K_BT = "ua_bt";
+    public static final int MAX_BT = 2;
+    public static final String[] BT_NAME = {"Awakened", "Ascended", "Sovereign"};
+    public static final String[] BT_ROMAN = {"I", "II", "III"};
     static final UUID SPEED_ID = UUID.fromString("7b1c2d3e-4f50-4a61-8b72-9c83d4e5f601");
 
     public static final int T_DMG = 0, T_COMBO = 1, T_LIFESTEAL = 2, T_ATK_SPEED = 3, T_FINISH_DMG = 4, T_FINISH_AREA = 5, T_FINISH_STAMINA = 6,
@@ -179,8 +183,27 @@ public final class WeaponLevel {
         return p == null ? 0.0f : talent(p.getHeldItemMainhand(), type);
     }
 
+    /** Breakthrough stage on this weapon: 0 = Tier I (Awakened), 1 = Tier II (Ascended, +10% dmg), 2 = Tier III (Sovereign, +20% dmg). */
+    public static int breakthrough(ItemStack s) {
+        if (s == null || s.isEmpty() || !s.hasTagCompound()) {
+            return 0;
+        }
+        return Math.max(0, Math.min(MAX_BT, s.getTagCompound().getByte(K_BT)));
+    }
+
+    public static void setBreakthrough(ItemStack s, int tier) {
+        if (s == null || s.isEmpty()) {
+            return;
+        }
+        tag(s).setByte(K_BT, (byte) Math.max(0, Math.min(MAX_BT, tier)));
+    }
+
+    public static float breakthroughDmgBonus(ItemStack s) {
+        return breakthrough(s) * 0.10f;
+    }
+
     public static float damageMult(ItemStack s) {
-        return 1.0f + 0.02f * (level(s) - 1) + talent(s, T_DMG);
+        return 1.0f + 0.02f * (level(s) - 1) + talent(s, T_DMG) + breakthroughDmgBonus(s);
     }
 
     /** Adds XP in tenths; announces level-ups and open talent picks. */
@@ -194,13 +217,16 @@ public final class WeaponLevel {
         int after = level(s);
         if (after > before) {
             p.sendMessage(new TextComponentString("§6⚔ " + s.getDisplayName() + " §ereached weapon level " + after + "! §7(+" + 2 * (after - 1) + "% damage)"));
-            Fx.sound(p, "minecraft:entity.player.levelup", 0.6f, 1.4f);
+            Fx.sound(p, ModSounds.id("level_up"), 0.75f, 1.05f);
             for (int tier = 0; tier < 3; ++tier) {
                 if (after >= TALENT_LEVEL[tier] && before < TALENT_LEVEL[tier]) {
                     ITextComponent c = new TextComponentString("§b» A weapon talent is ready: press §fJ§b or §n[click here]");
                     c.setStyle(new Style().setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/uaweapon")));
                     p.sendMessage(c);
                 }
+            }
+            if (after >= MAX && before < MAX) {
+                p.sendMessage(new TextComponentString("§6✦ Max Weapon Mastery! §eVisit a Relic Altar → Breakthrough tab §7to Ascend this weapon & empower its Domain."));
             }
         }
     }
@@ -222,6 +248,7 @@ public final class WeaponLevel {
         Talent t = TALENTS[a][tier][choice - 1];
         p.sendStatusMessage(new TextComponentString("§b✦ Talent learned: §f" + t.name + " §7- " + t.desc), false);
         Fx.sound(p, "minecraft:block.enchantment_table.use", 0.8f, 1.2f);
+        Quests.recordAction(p, "weapon_talent", 1);
         return true;
     }
 
@@ -321,8 +348,15 @@ public final class WeaponLevel {
             bar = b + " §7" + have / 10 + "/" + need / 10;
         }
         int a = arch(s);
-        tip.add(1, "§6Weapon Lv " + lv + " §7(" + (a >= 0 ? WeaponKit.NAME[a] : "?") + ", +" + 2 * (lv - 1) + "% dmg) " + bar);
+        int bt = breakthrough(s);
+        int totalPct = 2 * (lv - 1) + bt * 10;
+        tip.add(1, "§6Weapon Lv " + lv + " §7(" + (a >= 0 ? WeaponKit.NAME[a] : "?") + ", +" + totalPct + "% dmg) " + bar);
         int at = 2;
+        if (bt > 0) {
+            tip.add(at++, "§6✦ " + BT_NAME[bt] + " Breakthrough §7(+" + (bt * 10) + "% dmg · Domain Tier " + BT_ROMAN[bt] + ")");
+        } else if (lv >= MAX) {
+            tip.add(at++, "§e✦ Breakthrough ready §7(Upgrade at Relic Altar)");
+        }
         for (int tier = 0; tier < 3 && a >= 0; ++tier) {
             int c = picked(s, tier);
             if (c > 0) {

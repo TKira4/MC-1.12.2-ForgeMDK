@@ -64,7 +64,7 @@ public final class SpellGraph {
     public static final String[] FX_COLOR = new String[]{"Steel", "Fire", "Ice", "Lightning", "Necro", "Earth", "Sorcery", "Healing", "Arcane", "Blood", "Shadow", "Wind", "Holy", "Poison"};
     public static final String[] PATTERN = new String[]{"Runes", "Hexes", "Spikes"};
     public static final String[] AMBIENT = new String[]{"Silence", "Portal Hum", "Deep Cave", "Elder Drone", "Beacon", "Bells"};
-    public static final String[] BARRIER = new String[]{"Trap enemies", "Open", "Repel enemies"};
+    public static final String[] BARRIER = new String[]{"Trap everyone", "Open", "Repel enemies"};
     public static final String[] BEND_MODE = new String[]{"steer only", "catch enemy shots", "reflect enemy shots"};
     public static final String[] AMP_FROM = new String[]{"anyone", "you only"};
     public static final String[] TERRAIN_KIND = new String[]{"Ring Wall", "Ice Floor", "Stone Pillars", "Magma Ring", "Web Floor"};
@@ -378,7 +378,7 @@ public final class SpellGraph {
         int[] p = n.p;
         switch (n.type) {
             case 80: {
-                return new int[]{0, 0, 1, 1, 2}[p[0]] + Math.max(0, p[1] - 8) / 2 + Math.max(0, p[2] - 12) / 2 + new int[]{1, 0, 3}[p[6]];
+                return new int[]{0, 0, 1, 1, 2}[p[0]] + Math.max(0, p[1] - 16) / 3 + Math.max(0, p[2] - 12) / 2 + new int[]{1, 0, 3}[p[6]];
             }
             case 81: {
                 return 2 * p[0] + (p[1] > 0 ? 3 : 0);
@@ -754,7 +754,7 @@ public final class SpellGraph {
         SpellGraph.def(new Def(71, 2, "Time Left", "Seconds before your domain closes.", SpellGraph.a(new Object[0]), SpellGraph.a("s", 3), new Param[0]).in(2));
         SpellGraph.def(new Def(72, 2, "Enemies Inside", "How many enemies are caught in your domain.", SpellGraph.a(new Object[0]), SpellGraph.a("count", 3), new Param[0]).in(2));
         SpellGraph.def(new Def(73, 2, "Domain Strength", "Your domain's clash strength.", SpellGraph.a(new Object[0]), SpellGraph.a("n", 3), new Param[0]).in(2));
-        SpellGraph.def(new Def(80, 4, "Shell", "The domain itself: its shape, size, length, colour, floor, sound and barrier. Its name is the weave's name. Exactly one.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("shape", 0, 4, 0, SHELL_SHAPE, 0), new Param("radius", 6, 18, 10), new Param("seconds", 8, 25, 15), new Param("colour", 0, 13, 8, FX_COLOR, 0), new Param("floor", 0, 2, 0, PATTERN, 0), new Param("sound", 0, 5, 1, AMBIENT, 0), new Param("barrier", 0, 2, 0, BARRIER, 0)).in(2));
+        SpellGraph.def(new Def(80, 4, "Shell", "The domain itself: its shape, size, length, colour, floor, sound and barrier. Its name is the weave's name. Exactly one.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("shape", 0, 4, 0, SHELL_SHAPE, 0), new Param("radius", 6, 32, 18), new Param("seconds", 8, 25, 15), new Param("colour", 0, 13, 8, FX_COLOR, 0), new Param("floor", 0, 2, 0, PATTERN, 0), new Param("sound", 0, 5, 1, AMBIENT, 0), new Param("barrier", 0, 2, 0, BARRIER, 0)).in(2));
         SpellGraph.def(new Def(81, 4, "Bend", "Rule: your projectiles bend toward enemies inside; can also catch or reflect enemy shots.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("strength", 1, 3, 2), new Param("enemy shots", 0, 2, 0, BEND_MODE, 0)).in(2));
         SpellGraph.def(new Def(82, 4, "Gravity", "Rule: + lifts enemies off the ground (they take +10% per level), - presses them down; crash slams the lifted ones when it ends.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("force", -2, 2, 2), new Param("crash", 0, 1, 1, YES_NO, 0)).in(2));
         SpellGraph.def(new Def(83, 4, "Time Flow", "Rule: enemies inside move slower, players inside faster.", SpellGraph.a(new Object[0]), SpellGraph.a(new Object[0]), new Param("enemy slow %", 0, 60, 30), new Param("ally haste %", 0, 40, 0)).in(2));

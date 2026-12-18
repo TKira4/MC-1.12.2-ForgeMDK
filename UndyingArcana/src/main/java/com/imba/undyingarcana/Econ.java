@@ -390,6 +390,12 @@ public final class Econ {
         } else if (op == 7) {
             RelicAltar.reforge(p, a);
             p.inventoryContainer.detectAndSendChanges();
+        } else if (op == 8) {
+            RelicAltar.forgeFromShards(p);
+            p.inventoryContainer.detectAndSendChanges();
+        } else if (op == 9) {
+            RelicAltar.breakthrough(p, a);
+            p.inventoryContainer.detectAndSendChanges();
         } else if (op >= 10 && op <= 12) {
             if (UABlock.near(p, ModItems.EXCHANGE, 8)) {
                 if (op == 10) {
@@ -400,6 +406,9 @@ public final class Econ {
                     SpellLibrary.remove(p, a);
                 }
             }
+        } else if (op == 13) {
+            WorldEvents.buyMerchant(p, a, b);
+            return;
         }
         Econ.sendState(p);
     }

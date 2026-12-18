@@ -29,6 +29,9 @@ final class DomainSelfTest {
     static EntityLSBoss boss, boss2;
     static long cdKey0;
     static float heroStr, boss1Str;
+    static ClanSelfTest.TP guest, diver, admin;
+    static EntityUAZombie zFar;
+    static int radius0;
 
     private DomainSelfTest() {
     }
@@ -82,6 +85,10 @@ final class DomainSelfTest {
         spawned.clear();
         SpellDomains.EXTRA.clear();
         SpellDomains.LIVE.clear();
+        r.check(new Balance.Config().domainRadius == 30 && Balance.get().domainRadius == 30 && DomainCatalog.radiusForTier(1) == 30 && DomainCatalog.radiusForTier(3) == 35, "domains are 30 blocks in radius, 35 at Tier III");
+        // smaller here, so that seven of them fit side by side
+        radius0 = Balance.get().domainRadius;
+        Balance.get().domainRadius = 12;
         P = r.w.getTopSolidOrLiquidBlock(r.s.add(110, 0, -90));
         for (int dx = -16; dx <= 122; ++dx) {
             for (int dz = -16; dz <= 46; ++dz) {
@@ -141,6 +148,11 @@ final class DomainSelfTest {
             SkillNet.dispatchAct(p, 34, 0, "");
         }
         r.check(SpellDomains.ownedBy(mage.getUniqueID()) == null, "expanding takes a 1 s channel");
+        // bystanders in the mage's domain
+        guest = tp(r, "DomGuest", P.add(-3, 0, 4), ItemStack.EMPTY, 10, WeaponDps.STR, WeaponDps.AGI);
+        diver = tp(r, "DomDiver", P.add(-3, 0, -4), ItemStack.EMPTY, 10, WeaponDps.STR, WeaponDps.AGI);
+        admin = tp(r, "DomAdmin", P.add(-6, 0, 0), ItemStack.EMPTY, 10, WeaponDps.STR, WeaponDps.AGI);
+        admin.interactionManager.setGameType(net.minecraft.world.GameType.CREATIVE);
         // ---- boss domain
         boss = BossSigil.create(r.w, "mirror_lich");
         boss.setLocationAndAngles(P.getX() + 10.5, P.getY(), P.getZ() + 30.5, 0.0f, 0.0f);
@@ -154,7 +166,7 @@ final class DomainSelfTest {
         SpellDomains.Exp bd = SpellDomains.expandBoss(boss);
         boss1Str = bd.strength;
         r.check(SpellDomains.ofBoss(boss) == bd && Math.abs(bd.strength - (400.0f + boss.getHealth())) < 1.0f, "the boss domain opens with strength 400 + HP (" + bd.strength + ")");
-        r.check(SpellDomains.bossDomainAt(hero) == bd && hero.getEntityData().getLong("ua_dom_in") == bd.id, "the hero is caught inside the boss domain");
+        r.check(SpellDomains.bossDomainAt(hero) == bd && bd.held.containsKey(hero), "the hero is caught inside the boss domain");
         // ---- co-op: two player domains overlap without a clash; a short one expires
         coA = mageAt(r, "DomCoA", P.add(90, 0, 30), 0);
         coB = mageAt(r, "DomCoB", P.add(94, 0, 30), 0);
@@ -166,6 +178,16 @@ final class DomainSelfTest {
         SpellDomains.Exp dm = SpellDomains.ownedBy(mage.getUniqueID());
         SpellDomains.Exp dw = SpellDomains.ownedBy(warrior.getUniqueID());
         SpellDomains.Exp dk = SpellDomains.ownedBy(monk.getUniqueID());
+        // the realms mix these rules with their own numbers: here each law is measured alone
+        for (ClanSelfTest.TP p : new ClanSelfTest.TP[]{mage, warrior, monk, orbiter, pain}) {
+            SpellDomains.Exp x = SpellDomains.ownedBy(p.getUniqueID());
+            if (x != null) {
+                x.rules = DomainRules.ofLaw(x.law);
+            }
+        }
+        if (dm != null) {
+            SpellDomains.tick(r.w, dm, mage, null, r.w.getTotalWorldTime());
+        }
         r.check(dm != null && dm.src == 0 && dm.el == FIRE && dm.law == SpellDomains.SURE_HIT && dm.radius == 12.0, "the mage opens a Fire Domain with Sure-Hit, radius 12");
         r.check(dw != null && dw.src == 1 && dw.law == SpellDomains.GRAVITY && dw.name().endsWith("Domain"), "the swordsman opens a weapon domain (" + (dw == null ? "-" : dw.name()) + ")");
         r.check(dk != null && dk.src == 2 && dk.name().startsWith(Martial.NAME[0]), "the brawler opens a martial domain (" + (dk == null ? "-" : dk.name()) + ")");
@@ -190,8 +212,21 @@ final class DomainSelfTest {
         r.check(mage.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getModifier(SpellDomains.REACH_ID) != null, "Sure-Hit: +2 melee reach inside");
         // barrier: a zombie inside cannot walk out
         zE = z(r, mage, 0.0, 8.0);
-        zE.getEntityData().setLong("ua_dom_in", dm == null ? 0L : dm.id);
+        zFar = z(r, mage, 1.0, 7.0);
+        if (dm != null) {
+            SpellDomains.barrier(r.w, dm, r.w.getTotalWorldTime());
+            r.check(dm.held.containsKey(zE) && dm.held.containsKey(guest) && dm.held.containsKey(mage) && !dm.held.containsKey(admin), "the barrier holds monsters, other players and the owner, not a creative player");
+            net.minecraftforge.event.entity.living.EnderTeleportEvent out = new net.minecraftforge.event.entity.living.EnderTeleportEvent(guest, mage.posX + 20.0, mage.posY, mage.posZ, 5.0f);
+            net.minecraftforge.event.entity.living.EnderTeleportEvent in = new net.minecraftforge.event.entity.living.EnderTeleportEvent(guest, mage.posX + 5.0, mage.posY, mage.posZ, 5.0f);
+            boolean o = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(out), i = net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(in);
+            boolean nether = !net.minecraftforge.common.ForgeHooks.onTravelToDimension(guest, -1), gate = !net.minecraftforge.common.ForgeHooks.onTravelToDimension(guest, GateDimension.ID);
+            r.check(o && !i && nether && !gate, "no pearl and no portal leads out, pearls inside still work, gates stay open");
+        }
         zE.setPosition(mage.posX, mage.posY, mage.posZ + 13.0);
+        zFar.setPosition(mage.posX + 45.0, mage.posY, mage.posZ - 8.0);
+        guest.setPosition(mage.posX - 22.0, mage.posY, mage.posZ + 4.0);
+        diver.setPosition(mage.posX - 3.0, mage.posY + 16.0, mage.posZ - 4.0);
+        admin.setPosition(mage.posX - 18.0, mage.posY, mage.posZ);
         // Gravity
         zG = z(r, warrior, 4.0, 0.0);
         gY0 = zG.posY;
@@ -247,6 +282,18 @@ final class DomainSelfTest {
         r.check(zS.getHealth() < hS, "Sure-Hit: a bolt fired the other way still hits the target inside (" + hS + " -> " + zS.getHealth() + ")");
         double ed = Math.sqrt(Math.pow(zE.posX - mage.posX, 2) + Math.pow(zE.posZ - mage.posZ, 2));
         r.check(ed < 12.0, "the domain barrier pushes a fleeing zombie back inside (" + String.format("%.1f", ed) + ")");
+        double fd = Math.sqrt(zFar.getDistanceSq(mage.posX, mage.posY, mage.posZ)), gd = Math.sqrt(guest.getDistanceSq(mage.posX, mage.posY, mage.posZ)), dd = Math.sqrt(diver.getDistanceSq(mage.posX, mage.posY, mage.posZ));
+        r.check(fd < 12.0 && gd < 12.0 && dd < 12.0, "nor does a jump of 45 blocks, a player leaving sideways or one flying out of the top get away " + String.format("(%.1f, %.1f, %.1f)", fd, gd, dd));
+        r.check(admin.posX < mage.posX - 17.0, "a creative player walks out");
+        // when it breaks, everyone is free
+        SpellDomains.Exp dm = SpellDomains.ownedBy(mage.getUniqueID());
+        if (dm != null) {
+            guest.setPosition(mage.posX - 10.0, mage.posY, mage.posZ);
+            SpellDomains.barrier(r.w, dm, r.w.getTotalWorldTime());
+            SpellDomains.end(r.w, dm, true);
+        }
+        guest.setPosition(mage.posX - 22.0, mage.posY, mage.posZ);
+        r.check(!net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(new net.minecraftforge.event.entity.living.EnderTeleportEvent(guest, mage.posX + 20.0, mage.posY, mage.posZ, 5.0f)), "once the domain breaks nobody is held");
         r.check(zG.posY > gY0 + 1.5 && zG.getEntityData().hasKey("ua_dom_float"), "Inverted Gravity: enemies float (" + String.format("%.1f -> %.1f", gY0, zG.posY) + ")");
         float fb = hurtEvent(zG, DamageSource.causePlayerDamage(warrior), 10.0f);
         r.check(Math.abs(fb - 13.8f) < 0.01f, "floating enemies take +20% (x1.15 weapon too: " + fb + ")");
@@ -257,7 +304,7 @@ final class DomainSelfTest {
         r.check(zC3.getHealth() < hC3, "Chain Detonation: the chain reaches a third zombie out of the first blast's range (" + hC3 + " -> " + zC3.getHealth() + ")");
         SpellDomains.Exp dor = SpellDomains.ownedBy(orbiter.getUniqueID());
         r.check(spit.isDead && dor != null && dor.caught >= 1, "Orbit: an enemy projectile is caught and fades");
-        r.check(hero.motionX < -0.1, "a boss domain will not let the player leave (" + String.format("%.2f", hero.motionX) + ")");
+        r.check(Math.abs(hero.posX - boss.posX) < 12.0, "a boss domain will not let the player leave (" + String.format("%.1f", hero.posX - boss.posX) + ")");
         SpellDomains.Exp bd = SpellDomains.ofBoss(boss);
         r.check(bd != null && bd.contains(victim) && bd.struck >= 1, "a boss domain deals sure-hit damage every 2 s (" + (bd == null ? -1 : bd.struck) + " hits)");
         SpellDomains.Exp a = SpellDomains.ownedBy(coA.getUniqueID());
@@ -311,13 +358,47 @@ final class DomainSelfTest {
     static void clash(ClanSelfTest.Run r) {
         SpellDomains.Exp hd = SpellDomains.ownedBy(hero.getUniqueID());
         r.check(SpellDomains.ofBoss(boss) == null && boss.isStunned(), "Domain Clash: the stronger hero shatters the boss domain and stuns the boss");
-        r.check(hd != null && hd.radius == 15.0 && Math.abs(hd.strength - (heroStr - boss1Str)) < 1.0f,
-                "the winner swallows the loser: radius +3, strength spent (" + (hd == null ? "-" : hd.radius + " / " + hd.strength) + ")");
+        r.check(hd != null && hd.radius == 15.0 && Math.abs(hd.strength - heroStr) < 1.0f,
+                "the winner swallows the loser: radius +3 (" + (hd == null ? "-" : hd.radius + " / " + hd.strength) + ")");
         float vb = hurtEvent(boss, DamageSource.causePlayerDamage(mage), 10.0f);
         r.check(vb > 12.4f, "a shattered boss takes +25% damage (" + vb + ")");
         r.check(SpellDomains.ownedBy(hero2.getUniqueID()) == null && SpellDomains.ofBoss(boss2) != null && SpellDomains.cooldownLeft(hero2) > 2400L,
                 "a weaker domain is swallowed: Domain Broken doubles the cooldown (" + SpellDomains.cooldownLeft(hero2) + ")");
+        r.check(guest.posX < mage.posX - 20.0, "and who left a broken domain stays out");
+        // the arena of a full-size domain goes up and comes back down
+        Balance.get().domainRadius = radius0;
+        SpellDomains.LIVE.clear();
+        SpellDomains.EXTRA.add(coA);
+        // on soil: a domain never replaces stone or anything built
+        for (int dx = 10; dx <= 80; ++dx) {
+            for (int dz = -20; dz <= 50; ++dz) {
+                r.w.setBlockState(P.add(dx, -1, dz), Blocks.DIRT.getDefaultState(), 2);
+                for (int dy = 0; dy <= 6; ++dy) {
+                    r.w.setBlockState(P.add(dx, dy, dz), Blocks.AIR.getDefaultState(), 2);
+                }
+            }
+        }
+        int before = DomainTerrain.data(r.w).list.size();
+        long t0 = System.nanoTime();
+        SpellDomains.Exp big = SpellDomains.open(r.w, coA.getUniqueID(), -1, 0, 0, FIRE, -1, new Vec3d(P.getX() + 45.5, P.getY(), P.getZ() + 15.5), 35.0, 400, 500.0f);
+        long t1 = System.nanoTime();
+        int ticks = 0;
+        long worst = 0L;
+        while (DomainTerrain.PENDING.containsKey(big.id) && ticks < 200) {
+            long a = System.nanoTime();
+            DomainWeaveSelfTest.tickTerrain(r.w, 1);
+            worst = Math.max(worst, System.nanoTime() - a);
+            ++ticks;
+        }
+        int laid = DomainTerrain.data(r.w).list.size() - before;
+        boolean edge = r.w.getBlockState(P.add(45 - 33, -1, 15)).getBlock() != Blocks.DIRT && r.w.getBlockState(P.add(45 + 33, -1, 15)).getBlock() != Blocks.DIRT;
+        long t2 = System.nanoTime();
+        SpellDomains.end(r.w, big, false);
+        long t3 = System.nanoTime();
+        r.check(laid > 3000 && edge && ticks <= 40 && DomainTerrain.data(r.w).list.size() == before && r.w.getBlockState(P.add(45 - 33, -1, 15)).getBlock() == Blocks.DIRT,
+                "a 35-block arena covers its whole floor and is put back (" + laid + " blocks in " + ticks + " ticks; plan " + (t1 - t0) / 1000000L + " ms, worst tick " + worst / 1000000L + " ms, back " + (t3 - t2) / 1000000L + " ms)");
         // cleanup
+        admin.interactionManager.setGameType(net.minecraft.world.GameType.SURVIVAL);
         for (ClanSelfTest.TP p : SpellDomains.EXTRA.toArray(new ClanSelfTest.TP[0])) {
             SpellDomains.reach(p, false);
         }

@@ -640,6 +640,30 @@ extends ModelBiped {
             this.part(this.bipedRightArm, 64, 46, -3.5f, -2.8f, -2.5f, 5, 3, 5, 0f, 0f, 0f, 0f, 0f, 0.15f, false);
             this.part(this.bipedLeftArm, 64, 46, -1.5f, -2.8f, -2.5f, 5, 3, 5, 0f, 0f, 0f, 0f, 0f, -0.15f, true);
         }
+        if ("astral_calamity".equals(boss)) {
+            // Floating Golden Astral Halo Ring
+            this.part(this.bipedHead, 64, 0, -4.0f, -13.5f, -4.0f, 8, 1, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedHead, 64, 0, -4.0f, -13.5f, 3.0f, 8, 1, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedHead, 80, 0, -4.0f, -13.5f, -3.0f, 1, 1, 6, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            this.part(this.bipedHead, 80, 0, 3.0f, -13.5f, -3.0f, 1, 1, 6, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            // Sovereign 5-Spire Star Crown
+            this.part(this.bipedHead, 64, 6, -4.6f, -9.2f, -4.6f, 9, 2, 9, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            for (float cx : new float[]{-3.8f, -1.9f, 0.0f, 1.9f, 3.8f}) {
+                int sh = Math.abs(cx) < 0.5f ? 5 : (Math.abs(cx) < 2.2f ? 4 : 3);
+                this.part(this.bipedHead, 100, 0, cx - 0.5f, -9.2f - sh, -4.6f, 1, sh, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            }
+            // Celestial Void Wings (flapping via wingL/wingR)
+            this.wingL = this.part(this.bipedBody, 64, 20, 0.0f, -5.0f, 0.0f, 1, 17, 11, 2.2f, 1.2f, 2.4f, 0.16f, 0.62f, -0.24f, false);
+            this.wingR = this.part(this.bipedBody, 64, 20, -1.0f, -5.0f, 0.0f, 1, 17, 11, -2.2f, 1.2f, 2.4f, 0.16f, -0.62f, 0.24f, true);
+            // Star-Mantle Cape & Chest Mantle
+            this.part(this.bipedBody, 90, 20, -4.5f, 0.0f, 2.3f, 9, 19, 1, 0f, 0f, 0f, 0.14f, 0f, 0f, false);
+            this.part(this.bipedBody, 90, 20, -4.4f, 0.2f, -2.8f, 9, 11, 1, 0f, 0f, 0f, 0f, 0f, 0f, false);
+            // Astral Pauldrons with upward star crests
+            ModelRenderer pR = this.part(this.bipedRightArm, 64, 46, -4.5f, -3.2f, -3.0f, 6, 3, 6, 0f, 0f, 0f, 0f, 0f, 0.22f, false);
+            this.part(pR, 104, 0, -3.5f, -6.2f, -0.5f, 1, 3, 1, 0f, 0f, 0f, 0f, 0f, -0.35f, false);
+            ModelRenderer pL = this.part(this.bipedLeftArm, 64, 46, -1.5f, -3.2f, -3.0f, 6, 3, 6, 0f, 0f, 0f, 0f, 0f, -0.22f, true);
+            this.part(pL, 104, 0, 2.5f, -6.2f, -0.5f, 1, 3, 1, 0f, 0f, 0f, 0f, 0f, 0.35f, false);
+        }
         if ("zombie_warlord".equals(boss)) {
             r1 = new ModelRenderer(this, 64, 0);
             r1.setRotationPoint(0.0f, 0.0f, 0.0f);
@@ -786,6 +810,12 @@ extends ModelBiped {
         this.bipedLeftLeg.rotationPointZ = 0.0f;
         float breathe = MathHelper.sin((float)(ageInTicks * 0.08f));
         float sway = MathHelper.cos((float)(ageInTicks * 0.055f));
+        boolean phase2 = e instanceof EntityLSBoss && ((EntityLSBoss) e).getMaxHealth() > 50.0f
+                && ((EntityLSBoss) e).getHealth() < ((EntityLSBoss) e).getMaxHealth() * 0.5f;
+        if (phase2) {
+            breathe = MathHelper.sin((float)(ageInTicks * 0.145f)) * 1.65f;
+            sway = MathHelper.cos((float)(ageInTicks * 0.095f)) * 1.35f;
+        }
         float walk = MathHelper.cos((float)(limbSwing * 0.6662f)) * limbSwingAmount;
         boolean twoHandHeavy = false;
         boolean skyCaster = false;
@@ -864,6 +894,15 @@ extends ModelBiped {
             this.bipedRightArm.rotateAngleZ = 0.12f;
             this.bipedLeftArm.rotateAngleX = -0.2f - walk * 0.3f;
             this.bipedLeftArm.rotateAngleZ = -0.12f;
+        } else if ("astral_calamity".equals(this.boss)) {
+            skyCaster = true;
+            this.bipedBody.rotateAngleX = 0.04f + breathe * 0.025f;
+            this.bipedRightArm.rotateAngleX = -0.78f + walk * 0.25f + breathe * 0.05f;
+            this.bipedRightArm.rotateAngleZ = 0.22f + sway * 0.04f;
+            this.bipedLeftArm.rotateAngleX = -0.45f - walk * 0.25f - breathe * 0.05f;
+            this.bipedLeftArm.rotateAngleZ = -0.26f - sway * 0.04f;
+            this.bipedRightLeg.rotateAngleX = 0.24f + breathe * 0.06f;
+            this.bipedLeftLeg.rotateAngleX = 0.14f - breathe * 0.06f;
         } else if ("zombie_warlord".equals(this.boss)) {
             this.bipedBody.rotateAngleX = 0.15f;
             this.bipedRightArm.rotateAngleX = -0.95f + walk * 0.4f + breathe * 0.04f;
@@ -871,10 +910,16 @@ extends ModelBiped {
             this.bipedLeftArm.rotateAngleX = -0.55f - walk * 0.4f;
             this.bipedLeftArm.rotateAngleZ = -0.16f;
         }
+        if (phase2) {
+            // Phase 2 enraged posture: deeper predatory forward lean & wider guard flare
+            this.bipedBody.rotateAngleX += 0.07f + Math.abs(breathe) * 0.015f;
+            this.bipedRightArm.rotateAngleZ += 0.08f;
+            this.bipedLeftArm.rotateAngleZ -= 0.08f;
+        }
         if (this.wingL != null && this.wingR != null) {
-            float flap = MathHelper.sin(ageInTicks * 0.09f) * 0.12f;
-            this.wingL.rotateAngleY = 0.55f + flap;
-            this.wingR.rotateAngleY = -0.55f - flap;
+            float flap = MathHelper.sin(ageInTicks * (phase2 ? 0.17f : 0.09f)) * (phase2 ? 0.22f : 0.12f);
+            this.wingL.rotateAngleY = (phase2 ? 0.68f : 0.55f) + flap;
+            this.wingR.rotateAngleY = -(phase2 ? 0.68f : 0.55f) - flap;
         }
         int state = 0;
         int start = 0;
@@ -892,7 +937,7 @@ extends ModelBiped {
             start = w.animStart();
             dur = w.animDur();
         }
-        if (state == 0 || MobAnimClient.applyState(this, this.boss, move, state, ageInTicks, start, dur)) {
+        if (state == 0 || (state != EntityLSBoss.ANIM_DOMAIN && MobAnimClient.applyState(this, this.boss, move, state, ageInTicks, start, dur))) {
             MobAnimClient.applyBiped(this, e, ageInTicks);
             return;
         }
@@ -1034,6 +1079,35 @@ extends ModelBiped {
             this.bipedRightArm.rotateAngleZ = ModelLSBoss.lerp(this.bipedRightArm.rotateAngleZ, 0.08f, p);
             this.bipedLeftArm.rotateAngleX = ModelLSBoss.lerp(this.bipedLeftArm.rotateAngleX, -2.4f - vib, p);
             this.bipedLeftArm.rotateAngleZ = ModelLSBoss.lerp(this.bipedLeftArm.rotateAngleZ, -0.7f, p);
+        } else if (state == EntityLSBoss.ANIM_DOMAIN) {
+            // Sovereign Domain Expansion Invocation: levitating skyward arch, arms flung wide/raised, climax pull
+            float rise = ModelLSBoss.easeOut(Math.min(1.0f, t * 2.2f));
+            float surge = t > 0.72f ? ModelLSBoss.easeInOut((t - 0.72f) / 0.28f) : 0.0f;
+            float tremor = MathHelper.sin((float)(ageInTicks * 1.9f)) * (0.04f + 0.06f * surge) * rise;
+            this.bipedBody.rotateAngleX = ModelLSBoss.lerp(this.bipedBody.rotateAngleX, -0.28f - 0.14f * surge, rise);
+            this.bipedHead.rotateAngleX = ModelLSBoss.lerp(this.bipedHead.rotateAngleX, -0.58f - 0.12f * surge, rise);
+            this.bipedHead.rotateAngleY *= 1.0f - 0.8f * rise;
+            this.bipedRightArm.rotateAngleX = ModelLSBoss.lerp(this.bipedRightArm.rotateAngleX, -2.65f + 0.35f * surge + tremor, rise);
+            this.bipedLeftArm.rotateAngleX = ModelLSBoss.lerp(this.bipedLeftArm.rotateAngleX, -2.55f + 0.35f * surge - tremor, rise);
+            this.bipedRightArm.rotateAngleZ = ModelLSBoss.lerp(this.bipedRightArm.rotateAngleZ, 0.78f + 0.42f * surge + tremor, rise);
+            this.bipedLeftArm.rotateAngleZ = ModelLSBoss.lerp(this.bipedLeftArm.rotateAngleZ, -0.78f - 0.42f * surge - tremor, rise);
+            // Floating regal leg pose
+            this.bipedRightLeg.rotateAngleX = ModelLSBoss.lerp(this.bipedRightLeg.rotateAngleX, 0.32f + tremor, rise);
+            this.bipedLeftLeg.rotateAngleX = ModelLSBoss.lerp(this.bipedLeftLeg.rotateAngleX, 0.14f - tremor, rise);
+            this.bipedRightLeg.rotateAngleZ = ModelLSBoss.lerp(this.bipedRightLeg.rotateAngleZ, 0.12f, rise);
+            this.bipedLeftLeg.rotateAngleZ = ModelLSBoss.lerp(this.bipedLeftLeg.rotateAngleZ, -0.12f, rise);
+            if (this.wingL != null && this.wingR != null) {
+                float wBeat = MathHelper.sin(ageInTicks * 0.42f) * 0.28f * rise;
+                this.wingL.rotateAngleY = 1.05f + wBeat;
+                this.wingR.rotateAngleY = -1.05f - wBeat;
+            }
+            GeoModel.Rig rig = GeoModel.rigOf(this);
+            if (rig != null) {
+                if (rig.rightForearm != null) rig.rightForearm.rotateAngleX = rig.rest(rig.rightForearm)[3] - 0.48f * rise;
+                if (rig.leftForearm != null)  rig.leftForearm.rotateAngleX  = rig.rest(rig.leftForearm)[3]  - 0.48f * rise;
+                if (rig.rightShin != null)    rig.rightShin.rotateAngleX    = rig.rest(rig.rightShin)[3]    + 0.42f * rise;
+                if (rig.leftShin != null)     rig.leftShin.rotateAngleX     = rig.rest(rig.leftShin)[3]     + 0.26f * rise;
+            }
         }
         if (this.bipedBody.rotateAngleY != 0.0f) {
             s = MathHelper.sin((float)this.bipedBody.rotateAngleY);

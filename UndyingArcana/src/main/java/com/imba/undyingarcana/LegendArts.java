@@ -100,6 +100,24 @@ final class LegendArts {
             case "seraph": {
                 return "Seraph's Wings";
             }
+            case "mythic_astral_blade": {
+                return "Astral Severance";
+            }
+            case "mythic_worldbreaker": {
+                return "Cataclysmic Quake";
+            }
+            case "mythic_soul_reaper": {
+                return "Eclipse Harvest";
+            }
+            case "mythic_celestial_bow": {
+                return "Celestial Barrage";
+            }
+            case "mythic_void_staff": {
+                return "Astral Singularity";
+            }
+            case "mythic_nova_cannon": {
+                return "Hypernova Orbital Strike";
+            }
         }
         return "";
     }
@@ -156,6 +174,24 @@ final class LegendArts {
             }
             case "thunderclap": {
                 return "Fire a storm shell into the sky; the storm drops 10 lightning shells on enemies.";
+            }
+            case "mythic_astral_blade": {
+                return "Blink through up to 8 foes with cosmic slashes, then rain Starfall Beams on every marked target.";
+            }
+            case "mythic_worldbreaker": {
+                return "Vault and shatter the earth with three expanding seismic magma waves that launch and crush all foes.";
+            }
+            case "mythic_soul_reaper": {
+                return "Unleash a 360-degree Eclipse Scythe cyclone that pulls enemies inward, withers them, and drains life.";
+            }
+            case "mythic_celestial_bow": {
+                return "Mark up to 9 foes under the Starweaver constellation and call down piercing Celestial Beams.";
+            }
+            case "mythic_void_staff": {
+                return "Open an Astral Singularity vortex that drags foes inward before detonating in a massive void supernova.";
+            }
+            case "mythic_nova_cannon": {
+                return "Lock onto the battlefield and unleash an orbital bombardment of 6 Hypernova Plasma Beams.";
             }
             case "phoenix": {
                 return "Dash as a phoenix through enemies, burst into flame, and cheat death once in the next 30s.";
@@ -278,6 +314,30 @@ final class LegendArts {
             }
             case "seraph": {
                 LegendArts.seraph(c);
+                return true;
+            }
+            case "mythic_astral_blade": {
+                LegendArts.mythicAstralBlade(c);
+                return true;
+            }
+            case "mythic_worldbreaker": {
+                LegendArts.mythicWorldbreaker(c);
+                return true;
+            }
+            case "mythic_soul_reaper": {
+                LegendArts.mythicSoulReaper(c);
+                return true;
+            }
+            case "mythic_celestial_bow": {
+                LegendArts.mythicCelestialBow(c);
+                return true;
+            }
+            case "mythic_void_staff": {
+                LegendArts.mythicVoidStaff(c);
+                return true;
+            }
+            case "mythic_nova_cannon": {
+                LegendArts.mythicNovaCannon(c);
                 return true;
             }
         }
@@ -1183,6 +1243,146 @@ final class LegendArts {
             }
         });
         SkillServer.schedule(62, () -> SkillMoves.artBoom(c, new Vec3d(p.posX, p.posY, p.posZ), 0.6f));
+    }
+
+    private static void mythicAstralBlade(SkillCtx c) {
+        EntityPlayerMP p = c.p;
+        List<EntityLivingBase> foes = LegendArts.near(c, p.posX, p.posY, p.posZ, 16.0);
+        if (foes.size() > 8) foes = foes.subList(0, 8);
+        float slashDmg = c.dmg(14.0, true);
+        float beamDmg = c.dmg(18.0, false);
+        Fx.sendFar(c.w, Fx.CINE, Fx.ARCANE, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 2.4, 3.0, 24, -1, 64.0);
+        SkillMoves.snd(c, ModSounds.id("slash_heavy"), 1.2f, 1.3f);
+        if (foes.isEmpty()) {
+            Vec3d at = p.getPositionVector().add(p.getLookVec().scale(5.0));
+            Fx.sendFar(c.w, Fx.BEAM, Fx.ARCANE, at.x, at.y + 18.0, at.z, at.x, at.y + 0.3, at.z, 1.5, 0.0, 14, -1, 64.0);
+            SkillShapes.area(c, at.x, at.y, at.z, 5.5f * c.size, beamDmg, SkillShapes.hit().lift(0.4));
+            return;
+        }
+        final List<EntityLivingBase> targets = new ArrayList<EntityLivingBase>(foes);
+        for (int i = 0; i < targets.size(); ++i) {
+            final EntityLivingBase t = targets.get(i);
+            SkillServer.schedule(i * 3, () -> {
+                if (LegendArts.gone(p) || !t.isEntityAlive()) return;
+                Fx.sendFar(c.w, Fx.v(Fx.SLASH, 0), Fx.ARCANE, t.posX, t.posY + t.height * 0.5, t.posZ, 0.0, 0.2, 0.0, 3.2, 0.0, 8, -1, 64.0);
+                SkillShapes.damage(c, t, slashDmg, SkillShapes.hit());
+            });
+        }
+        SkillServer.schedule(targets.size() * 3 + 8, () -> {
+            for (EntityLivingBase t : targets) {
+                if (!t.isEntityAlive()) continue;
+                Fx.sendFar(c.w, Fx.BEAM, Fx.HOLY, t.posX, t.posY + 18.0, t.posZ, t.posX, t.posY + 0.3, t.posZ, 1.4, 0.0, 14, -1, 64.0);
+                Fx.sendFar(c.w, Fx.v(Fx.PILLAR, 1), Fx.ARCANE, t.posX, t.posY, t.posZ, 0.0, 1.0, 0.0, 3.0, 1.5, 14, -1, 64.0);
+                SkillShapes.damage(c, t, beamDmg, SkillShapes.hit().lift(0.45));
+            }
+            SkillMoves.artBoom(c, p.getPositionVector(), 1.3f);
+        });
+    }
+
+    private static void mythicWorldbreaker(SkillCtx c) {
+        EntityPlayerMP p = c.p;
+        float dmg = c.dmg(16.0, true);
+        Vec3d center = p.getPositionVector();
+        SkillMoves.snd(c, ModSounds.id("meteor_impact"), 1.5f, 0.65f);
+        for (int wave = 0; wave < 3; ++wave) {
+            final int wv = wave;
+            SkillServer.schedule(wave * 10, () -> {
+                double rad = (4.5 + wv * 3.0) * c.size;
+                Fx.sendFar(c.w, Fx.v(Fx.PILLAR, 1), Fx.FIRE, center.x, center.y, center.z, 0.0, 1.0, 0.0, rad, 1.8, 16, -1, 64.0);
+                Fx.sendFar(c.w, 2, Fx.EARTH, center.x, center.y + 0.2, center.z, 0.0, 0.0, 0.0, rad + 1.0, 0.0, 12, -1, 64.0);
+                SkillShapes.area(c, center.x, center.y, center.z, (float) rad, dmg * (1.0f + 0.15f * wv), SkillShapes.hit().lift(0.65).push(0.9).from(center));
+                Fx.shake(c.w, center.x, center.y, center.z, 22.0, 1.2f, 8);
+            });
+        }
+    }
+
+    private static void mythicSoulReaper(SkillCtx c) {
+        EntityPlayerMP p = c.p;
+        float per = c.dmg(10.0, true);
+        SkillMoves.snd(c, ModSounds.id("rift_pulse"), 1.3f, 0.75f);
+        SkillServer.repeat(0, 4, 8, i -> {
+            if (LegendArts.gone(p)) return;
+            Vec3d at = p.getPositionVector();
+            Fx.sendFar(c.w, 2, Fx.BLOOD, at.x, at.y + 0.9, at.z, 0.0, 0.0, 0.0, 7.5, 0.0, 10, -1, 56.0);
+            Fx.sendFar(c.w, Fx.v(Fx.SLASH, 0), Fx.SHADOW, at.x, at.y + 1.1, at.z, 0.0, 0.1, 0.0, 6.5, 0.0, 8, -1, 56.0);
+            int hits = 0;
+            for (EntityLivingBase t : LegendArts.near(c, at.x, at.y, at.z, 8.0 * c.size)) {
+                SkillShapes.pull(t, at.x, at.z, 0.9);
+                t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 100, 2));
+                SkillShapes.damage(c, t, per, SkillShapes.hit());
+                hits++;
+            }
+            if (hits > 0) p.heal(Math.min(6.0f, hits * 1.5f));
+        });
+    }
+
+    private static void mythicCelestialBow(SkillCtx c) {
+        EntityPlayerMP p = c.p;
+        List<EntityLivingBase> foes = LegendArts.near(c, p.posX, p.posY, p.posZ, 26.0);
+        if (foes.size() > 9) foes = foes.subList(0, 9);
+        float dmg = c.dmg(22.0, false);
+        SkillMoves.snd(c, ModSounds.id("obelisk_chime"), 1.3f, 1.35f);
+        if (foes.isEmpty()) {
+            Vec3d at = p.getPositionVector().add(p.getLookVec().scale(10.0));
+            Fx.sendFar(c.w, Fx.BEAM, Fx.HOLY, at.x, at.y + 20.0, at.z, at.x, at.y + 0.3, at.z, 1.6, 0.0, 14, -1, 72.0);
+            SkillShapes.area(c, at.x, at.y, at.z, 6.0f * c.size, dmg, SkillShapes.hit());
+            return;
+        }
+        int idx = 0;
+        for (final EntityLivingBase t : foes) {
+            SkillServer.schedule(idx++ * 4, () -> {
+                if (!t.isEntityAlive()) return;
+                Fx.sendFar(c.w, Fx.BEAM, Fx.HOLY, t.posX, t.posY + 20.0, t.posZ, t.posX, t.posY + 0.4, t.posZ, 1.4, 0.0, 14, -1, 72.0);
+                Fx.sendFar(c.w, 2, Fx.ARCANE, t.posX, t.posY + 0.3, t.posZ, 0.0, 0.0, 0.0, 3.6, 0.0, 10, -1, 64.0);
+                SkillShapes.area(c, t.posX, t.posY, t.posZ, 3.4f * c.size, dmg, SkillShapes.hit().lift(0.35));
+            });
+        }
+    }
+
+    private static void mythicVoidStaff(SkillCtx c) {
+        EntityPlayerMP p = c.p;
+        Vec3d eye = p.getPositionEyes(1.0f);
+        RayTraceResult rtr = c.w.rayTraceBlocks(eye, eye.add(p.getLookVec().scale(16.0)), false, true, false);
+        final Vec3d at = rtr != null ? rtr.hitVec : eye.add(p.getLookVec().scale(10.0));
+        float tickDmg = c.dmg(7.5, false);
+        float boomDmg = c.dmg(28.0, false);
+        SkillMoves.snd(c, ModSounds.id("rift_pulse"), 1.4f, 0.6f);
+        SkillServer.repeat(0, 5, 6, i -> {
+            Fx.sendFar(c.w, 2, Fx.ARCANE, at.x, at.y + 1.2, at.z, 0.0, 0.0, 0.0, 8.5 - i * 1.3, 0.0, 8, -1, 64.0);
+            for (EntityLivingBase t : LegendArts.near(c, at.x, at.y, at.z, 9.5 * c.size)) {
+                SkillShapes.pull(t, at.x, at.z, 1.1);
+                SkillShapes.damage(c, t, tickDmg, SkillShapes.hit());
+            }
+        });
+        SkillServer.schedule(34, () -> {
+            Fx.sendFar(c.w, Fx.v(Fx.PILLAR, 1), Fx.SHADOW, at.x, at.y, at.z, 0.0, 1.0, 0.0, 8.0, 2.2, 18, -1, 72.0);
+            Fx.sendFar(c.w, 2, Fx.HOLY, at.x, at.y + 0.4, at.z, 0.0, 0.0, 0.0, 9.5, 0.0, 14, -1, 72.0);
+            SkillShapes.area(c, at.x, at.y, at.z, 8.5f * c.size, boomDmg, SkillShapes.hit().lift(0.9).push(1.3).from(at));
+            SkillMoves.artBoom(c, at, 1.5f);
+        });
+    }
+
+    private static void mythicNovaCannon(SkillCtx c) {
+        EntityPlayerMP p = c.p;
+        Vec3d eye = p.getPositionEyes(1.0f);
+        RayTraceResult rtr = c.w.rayTraceBlocks(eye, eye.add(p.getLookVec().scale(22.0)), false, true, false);
+        final Vec3d center = rtr != null ? rtr.hitVec : eye.add(p.getLookVec().scale(14.0));
+        float dmg = c.dmg(24.0, false);
+        SkillMoves.snd(c, ModSounds.id("gun_heavy"), 1.5f, 0.7f);
+        for (int i = 0; i < 6; ++i) {
+            final int k = i;
+            SkillServer.schedule(i * 5, () -> {
+                double a = k * (Math.PI / 3.0);
+                double rad = k == 0 ? 0.0 : 4.2;
+                double bx = center.x + Math.cos(a) * rad;
+                double bz = center.z + Math.sin(a) * rad;
+                double by = SkillShapes.ground(c.w, bx, center.y + 4.0, bz);
+                Fx.sendFar(c.w, Fx.BEAM, Fx.ARCANE, bx, by + 24.0, bz, bx, by + 0.3, bz, 1.8, 0.0, 14, -1, 80.0);
+                Fx.sendFar(c.w, Fx.v(Fx.PILLAR, 1), Fx.HOLY, bx, by, bz, 0.0, 1.0, 0.0, 4.2, 1.8, 16, -1, 80.0);
+                Fx.shake(c.w, bx, by, bz, 24.0, 1.1f, 8);
+                SkillShapes.area(c, bx, by, bz, 4.6f * c.size, dmg, SkillShapes.hit().lift(0.55));
+            });
+        }
     }
 }
 

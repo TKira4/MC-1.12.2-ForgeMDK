@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "undyingarcana:smithing_anvil"
+    },
+    "facing=east": {
+      "model": "undyingarcana:smithing_anvil",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "undyingarcana:smithing_anvil",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "undyingarcana:smithing_anvil",
+      "y": 270
+    }
+  }
+}

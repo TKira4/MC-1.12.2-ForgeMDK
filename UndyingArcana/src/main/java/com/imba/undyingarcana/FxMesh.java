@@ -70,6 +70,10 @@ public class FxMesh {
     static final int FULL_HITS_PER_TICK = 6;
     static final ResourceLocation CIRCLE_A;
     static final ResourceLocation CIRCLE_B;
+    static final ResourceLocation VFX_PLASMA;
+    static final ResourceLocation VFX_SHOCKWAVE;
+    static final ResourceLocation VFX_FLARE;
+    static final ResourceLocation SLASH_TEX;
     static final double CULL_DIST = 64.0;
     static final double LOD_NEAR = 20.0;
     static boolean VALIDATE_MESHES;
@@ -417,6 +421,49 @@ public class FxMesh {
         FxMesh.ribbon(b, p, d, ws, as, glow, core);
     }
 
+    /** High-poly branching jagged 3D sakuga lightning arc with organic sub-forks. */
+    static void jaggedArc(BufferBuilder b, Vec3d a0, Vec3d a1, double amp, double w, int segs, int seed, Vec3d cam, float[] glow, float[] core, double a) {
+        jaggedArcBranch(b, a0, a1, amp, w, segs, seed, cam, glow, core, a, 1);
+    }
+
+    private static void jaggedArcBranch(BufferBuilder b, Vec3d a0, Vec3d a1, double amp, double w, int segs, int seed, Vec3d cam, float[] glow, float[] core, double a, int depth) {
+        Vec3d ax = a1.subtract(a0);
+        double len = ax.lengthVector();
+        if (len < 0.05 || segs < 2) {
+            return;
+        }
+        Vec3d u = ax.normalize();
+        Vec3d rx = u.crossProduct(UP);
+        if (rx.lengthSquared() < 1.0E-4) {
+            rx = new Vec3d(1.0, 0.0, 0.0);
+        }
+        rx = rx.normalize();
+        Vec3d ry = u.crossProduct(rx).normalize();
+        Vec3d[] pts = new Vec3d[segs + 1];
+        pts[0] = a0;
+        pts[segs] = a1;
+        for (int i = 1; i < segs; ++i) {
+            double k = (double)i / (double)segs;
+            double env = Math.sin(k * Math.PI);
+            double ox = FxMesh.hn(seed * 31 + i * 7, seed + 13) * amp * env;
+            double oy = FxMesh.hn(seed * 19 + i * 11, seed + 29) * amp * env;
+            pts[i] = a0.add(ax.scale(k)).add(rx.scale(ox)).add(ry.scale(oy));
+        }
+        // V9 Dual-Layer Razor-Sharp Anime Electricity: wide soft colored aura + razor-thin white-hot filament!
+        FxMesh.beamLine(b, pts, w * 1.95, a * 0.42, cam, glow, glow);
+        FxMesh.beamLine(b, pts, w * 0.46, a, cam, glow, core);
+        if (depth > 0 && segs >= 8) {
+            for (int bi = segs / 3; bi <= (segs * 2) / 3; bi += Math.max(2, segs / 3)) {
+                Vec3d start = pts[bi];
+                double sx = FxMesh.hn(seed + bi * 17, 7);
+                double sy = FxMesh.hn(seed + bi * 23, 11);
+                Vec3d forkDir = u.scale(0.65).add(rx.scale(sx * 0.85)).add(ry.scale(sy * 0.85)).normalize();
+                Vec3d end = start.add(forkDir.scale(len * 0.34));
+                jaggedArcBranch(b, start, end, amp * 0.48, w * 0.58, 6, seed * 41 + bi * 13, cam, glow, core, a * 0.78, depth - 1);
+            }
+        }
+    }
+
     static Vec3d hdir(double x, double z) {
         double l = Math.sqrt(x * x + z * z);
         return l < 1.0E-4 ? new Vec3d(0.0, 0.0, 1.0) : new Vec3d(x / l, 0.0, z / l);
@@ -623,6 +670,184 @@ public class FxMesh {
         FxMesh.circle(b, c, x, y, r * 0.995, rot, m.core(), a * 0.55);
     }
 
+    static float[] darkInk(float[] dk) {
+        return new float[]{dk[0] * 0.2f + 0.01f, dk[1] * 0.2f + 0.01f, dk[2] * 0.24f + 0.02f};
+    }
+
+    static void bindLinear(Minecraft mc, ResourceLocation tx) {
+        GlStateManager.enableTexture2D();
+        mc.getTextureManager().bindTexture(tx);
+        GL11.glTexParameteri((int)3553, (int)10241, (int)9729);
+        GL11.glTexParameteri((int)3553, (int)10240, (int)9729);
+    }
+
+    static void tvn(BufferBuilder b, Vec3d p, double u, double v, float[] c, double a, Vec3d n) {
+        b.pos(p.x, p.y, p.z).tex(u, v).color(c[0], c[1], c[2], (float)Math.max(0.0, Math.min(1.0, a * aMul)))
+         .normal((float)n.x, (float)n.y, (float)n.z).endVertex();
+    }
+
+    /** 3D UV-mapped subdivided cylinder tube along a0->a1 with true outward 3D normals (POSITION_TEX_COLOR_NORMAL). */
+    static void uvCylinder(BufferBuilder b, Vec3d a0, Vec3d a1, double r0, double r1, int segs, double vScroll, double vScale, float[] col, double alpha0, double alpha1) {
+        Vec3d axis = a1.subtract(a0);
+        if (axis.lengthSquared() < 1.0E-5) {
+            return;
+        }
+        Vec3d uAxis = axis.normalize();
+        Vec3d rx = uAxis.crossProduct(UP);
+        if (rx.lengthSquared() < 1.0E-4) {
+            rx = new Vec3d(1.0, 0.0, 0.0);
+        }
+        rx = rx.normalize();
+        Vec3d ry = uAxis.crossProduct(rx).normalize();
+        double[] cs = FxMesh.cosTable(segs);
+        double[] sn = FxMesh.sinTable(segs);
+        int rings = 12;
+        for (int s = 0; s < rings; ++s) {
+            double t0 = (double)s / (double)rings;
+            double t1 = (double)(s + 1) / (double)rings;
+            Vec3d p0 = a0.add(axis.scale(t0));
+            Vec3d p1 = a0.add(axis.scale(t1));
+            double rad0 = r0 + (r1 - r0) * t0;
+            double rad1 = r0 + (r1 - r0) * t1;
+            double al0 = alpha0 + (alpha1 - alpha0) * t0;
+            double al1 = alpha0 + (alpha1 - alpha0) * t1;
+            double tv0 = vScroll + vScale * t0;
+            double tv1 = vScroll + vScale * t1;
+            for (int i = 0; i < segs; ++i) {
+                double tu0 = (double)i / (double)segs;
+                double tu1 = (double)(i + 1) / (double)segs;
+                Vec3d d0 = rx.scale(cs[i]).add(ry.scale(sn[i]));
+                Vec3d d1 = rx.scale(cs[i + 1]).add(ry.scale(sn[i + 1]));
+                FxMesh.tvn(b, p0.add(d0.scale(rad0)), tu0, tv0, col, al0, d0);
+                FxMesh.tvn(b, p0.add(d1.scale(rad0)), tu1, tv0, col, al0, d1);
+                FxMesh.tvn(b, p1.add(d1.scale(rad1)), tu1, tv1, col, al1, d1);
+                FxMesh.tvn(b, p1.add(d0.scale(rad1)), tu0, tv1, col, al1, d0);
+            }
+        }
+    }
+
+    /** Untextured 3D dark/contrast cylinder shell (POSITION_COLOR) for daylight readability. */
+    static void solidCylinder(BufferBuilder b, Vec3d a0, Vec3d a1, double r0, double r1, int segs, float[] col, double alpha0, double alpha1) {
+        Vec3d axis = a1.subtract(a0);
+        if (axis.lengthSquared() < 1.0E-5) {
+            return;
+        }
+        Vec3d uAxis = axis.normalize();
+        Vec3d rx = uAxis.crossProduct(UP);
+        if (rx.lengthSquared() < 1.0E-4) {
+            rx = new Vec3d(1.0, 0.0, 0.0);
+        }
+        rx = rx.normalize();
+        Vec3d ry = uAxis.crossProduct(rx).normalize();
+        double[] cs = FxMesh.cosTable(segs);
+        double[] sn = FxMesh.sinTable(segs);
+        for (int i = 0; i < segs; ++i) {
+            Vec3d d0 = rx.scale(cs[i]).add(ry.scale(sn[i]));
+            Vec3d d1 = rx.scale(cs[i + 1]).add(ry.scale(sn[i + 1]));
+            FxMesh.quad(b, a0.add(d0.scale(r0)), a0.add(d1.scale(r0)), a1.add(d1.scale(r1)), a1.add(d0.scale(r1)), col, alpha0, alpha0, alpha1, alpha1);
+        }
+    }
+
+    /** True 3D UV-mapped volumetric torus ring with outward unit normals (for billowing 3D blast dust-smoke rings!). */
+    static void uvTorus(BufferBuilder b, Vec3d c, double majR, double minR, int majSegs, int minSegs,
+            double uScroll, double vScroll, float[] col, double alpha) {
+        float al = (float) Math.max(0.0, Math.min(1.0, alpha));
+        for (int i = 0; i < majSegs; ++i) {
+            double u0 = Math.PI * 2.0 * (double) i / (double) majSegs;
+            double u1 = Math.PI * 2.0 * (double) (i + 1) / (double) majSegs;
+            double cu0 = Math.cos(u0), su0 = Math.sin(u0), cu1 = Math.cos(u1), su1 = Math.sin(u1);
+            float tu0 = (float) ((double) i / (double) majSegs * 3.0 + uScroll);
+            float tu1 = (float) ((double) (i + 1) / (double) majSegs * 3.0 + uScroll);
+            for (int j = 0; j < minSegs; ++j) {
+                double v0 = Math.PI * 2.0 * (double) j / (double) minSegs;
+                double v1 = Math.PI * 2.0 * (double) (j + 1) / (double) minSegs;
+                double cv0 = Math.cos(v0), sv0 = Math.sin(v0), cv1 = Math.cos(v1), sv1 = Math.sin(v1);
+                float tv0 = (float) ((double) j / (double) minSegs + vScroll);
+                float tv1 = (float) ((double) (j + 1) / (double) minSegs + vScroll);
+                double r0 = majR + minR * cv0, r1 = majR + minR * cv1;
+                b.pos(c.x + cu0 * r0, c.y + sv0 * minR, c.z + su0 * r0).tex(tu0, tv0).color(col[0], col[1], col[2], al).normal((float) (cu0 * cv0), (float) sv0, (float) (su0 * cv0)).endVertex();
+                b.pos(c.x + cu1 * r0, c.y + sv0 * minR, c.z + su1 * r0).tex(tu1, tv0).color(col[0], col[1], col[2], al).normal((float) (cu1 * cv0), (float) sv0, (float) (su1 * cv0)).endVertex();
+                b.pos(c.x + cu1 * r1, c.y + sv1 * minR, c.z + su1 * r1).tex(tu1, tv1).color(col[0], col[1], col[2], al).normal((float) (cu1 * cv1), (float) sv1, (float) (su1 * cv1)).endVertex();
+                b.pos(c.x + cu0 * r1, c.y + sv1 * minR, c.z + su0 * r1).tex(tu0, tv1).color(col[0], col[1], col[2], al).normal((float) (cu0 * cv1), (float) sv1, (float) (su0 * cv1)).endVertex();
+            }
+        }
+    }
+
+    /** True 3D UV-mapped energy sphere with outward unit normals (POSITION_TEX_COLOR_NORMAL) for 3D Fresnel orbs & blast domes. */
+    static void uvSphere(BufferBuilder b, Vec3d c, double r, int slices, int stacks, double uScroll, double vScroll, float[] col, double alpha) {
+        double[] cs = FxMesh.cosTable(slices);
+        double[] sn = FxMesh.sinTable(slices);
+        for (int st = 0; st < stacks; ++st) {
+            double f0 = (double)st / (double)stacks;
+            double f1 = (double)(st + 1) / (double)stacks;
+            double p0 = -Math.PI * 0.5 + Math.PI * f0;
+            double p1 = -Math.PI * 0.5 + Math.PI * f1;
+            double sp0 = Math.sin(p0), cp0 = Math.cos(p0);
+            double sp1 = Math.sin(p1), cp1 = Math.cos(p1);
+            double tv0 = f0 * 1.5 + vScroll;
+            double tv1 = f1 * 1.5 + vScroll;
+            for (int i = 0; i < slices; ++i) {
+                double tu0 = (double)i / (double)slices * 2.0 + uScroll;
+                double tu1 = (double)(i + 1) / (double)slices * 2.0 + uScroll;
+                Vec3d n00 = new Vec3d(cs[i] * cp0, sp0, sn[i] * cp0);
+                Vec3d n10 = new Vec3d(cs[i + 1] * cp0, sp0, sn[i + 1] * cp0);
+                Vec3d n11 = new Vec3d(cs[i + 1] * cp1, sp1, sn[i + 1] * cp1);
+                Vec3d n01 = new Vec3d(cs[i] * cp1, sp1, sn[i] * cp1);
+                FxMesh.tvn(b, c.add(n00.scale(r)), tu0, tv0, col, alpha, n00);
+                FxMesh.tvn(b, c.add(n10.scale(r)), tu1, tv0, col, alpha, n10);
+                FxMesh.tvn(b, c.add(n11.scale(r)), tu1, tv1, col, alpha, n11);
+                FxMesh.tvn(b, c.add(n01.scale(r)), tu0, tv1, col, alpha, n01);
+            }
+        }
+    }
+
+    /** Untextured 3D dark/contrast sphere shell (POSITION_COLOR) for Singularity cores & blast underlays. */
+    static void solidSphere(BufferBuilder b, Vec3d c, double r, int slices, int stacks, float[] col, double alpha) {
+        double[] cs = FxMesh.cosTable(slices);
+        double[] sn = FxMesh.sinTable(slices);
+        for (int st = 0; st < stacks; ++st) {
+            double p0 = -Math.PI * 0.5 + Math.PI * (double)st / (double)stacks;
+            double p1 = -Math.PI * 0.5 + Math.PI * (double)(st + 1) / (double)stacks;
+            double y0 = Math.sin(p0) * r;
+            double y1 = Math.sin(p1) * r;
+            double rr0 = Math.cos(p0) * r;
+            double rr1 = Math.cos(p1) * r;
+            for (int i = 0; i < slices; ++i) {
+                FxMesh.quad(b,
+                        c.x + cs[i] * rr0, c.y + y0, c.z + sn[i] * rr0,
+                        c.x + cs[i + 1] * rr0, c.y + y0, c.z + sn[i + 1] * rr0,
+                        c.x + cs[i + 1] * rr1, c.y + y1, c.z + sn[i + 1] * rr1,
+                        c.x + cs[i] * rr1, c.y + y1, c.z + sn[i] * rr1,
+                        col, alpha, alpha, alpha, alpha);
+            }
+        }
+    }
+
+    /** Camera-facing textured optical bloom / anamorphic lens flare quad (POSITION_TEX_COLOR). */
+    static void texBillboard(BufferBuilder b, Vec3d c, Vec3d cam, double r, double rot, float[] col, double alpha) {
+        Vec3d dir = c.subtract(cam);
+        if (dir.lengthSquared() < 1.0E-5) {
+            return;
+        }
+        dir = dir.normalize();
+        Vec3d right = dir.crossProduct(UP);
+        if (right.lengthSquared() < 1.0E-4) {
+            right = new Vec3d(1.0, 0.0, 0.0);
+        }
+        right = right.normalize();
+        Vec3d up = right.crossProduct(dir).normalize();
+        FxMesh.circle(b, c, right, up, r, rot, col, alpha);
+    }
+
+    /** Oriented 3D plane textured shockwave ring quad (POSITION_TEX_COLOR). */
+    static void texRing(BufferBuilder b, Vec3d c, Vec3d normal, double r, double rot, float[] col, double alpha) {
+        Vec3d n = normal.lengthSquared() < 1.0E-5 ? UP : normal.normalize();
+        Vec3d x = n.crossProduct(UP);
+        x = x.lengthSquared() < 1.0E-4 ? new Vec3d(1.0, 0.0, 0.0) : x.normalize();
+        Vec3d y = x.crossProduct(n).normalize();
+        FxMesh.circle(b, c, x, y, r, rot, col, alpha);
+    }
+
     public static CastCircles castCircles(EntityLivingBase p, int el) {
         CastCircles c = new CastCircles(p, el);
         CastCircles tw = new CastCircles(p, el);
@@ -637,12 +862,12 @@ public class FxMesh {
 
     static void ultimate(SkillNet.MsgFx m, Vec3d pos, int el) {
         double R = Math.max(4.0f, m.size);
-        FxMesh.add(FxMesh.withEl(new Nuke(pos, R, 130), el));
-        FxMesh.add(FxMesh.withEl(new Circle(pos.addVector(0.0, 0.15, 0.0), UP, R * 1.3, 0.02, 0, 80, false, 0.0), el));
-        FxMesh.add(FxMesh.withEl(new Circle(pos.addVector(0.0, R * 0.35, 0.0), UP, R * 0.55, -0.05, 6, 110, true, R * 0.004), el));
-        FxMesh.add(FxMesh.withEl(new Circle(pos.addVector(0.0, R * 1.1, 0.0), UP, R * 0.42, 0.06, 12, 110, false, R * 0.012), el));
-        FxMesh.add(FxMesh.withEl(new Circle(pos.addVector(0.0, R * 2.0, 0.0), UP, R * 0.8, -0.03, 18, 110, true, R * 0.014), el));
-        FxMesh.add(FxMesh.withEl(new Shock(pos.addVector(0.0, R * 0.3, 0.0), R * 1.4, m.seed, 10), el));
+        FxMesh.add(FxMesh.withEl(new Nuke(pos, R, 110), el));
+        int pe = Fx.primary(el);
+        if (pe == Fx.ARCANE || pe == Fx.HOLY || pe == Fx.SORCERY) {
+            FxMesh.add(FxMesh.withEl(new Circle(pos.addVector(0.0, 0.14, 0.0), UP, R * 1.35, 0.025, 0, 80, false, 0.0), el));
+        }
+        FxMesh.add(FxMesh.withEl(new Shock(pos.addVector(0.0, R * 0.3, 0.0), R * 1.5, m.seed, 12), el));
         Vec3d g = FxMesh.groundBelow(pos);
         if (g != null) {
             FxMesh.add(FxMesh.withEl(new Decal(g, R * 1.6, m.seed, 160), el));
@@ -679,17 +904,25 @@ public class FxMesh {
             }
             case 4: {
                 mesh = new Beam(pos, a, Math.max(0.15, (double)m.size * 0.5), Math.max(3, m.dur + 2));
+                ArcaneShaders.triggerShockwave(a, 0.85f, 12);
                 break;
             }
             case 5: {
                 FxMesh.add(FxMesh.withEl(new Orb(pos.addVector(0.0, 0.5, 0.0), pos.addVector(0.0, 0.5, 0.0), (double)m.size * 0.8, 7), el));
                 FxMesh.add(FxMesh.withEl(new Shock(pos.addVector(0.0, 0.5, 0.0), (double)m.size * 1.2, m.seed, 7), el));
                 mesh = new Ring(pos.addVector(0.0, 0.08, 0.0), (double)m.size * 1.4, 8, true);
+                ArcaneShaders.triggerShockwave(pos, Math.min(1.3f, 0.45f + m.size * 0.14f), 14);
                 break;
             }
             case 6: {
                 mesh = new Pillar(pos, m.size, Math.max(0.3, (double)m.extra * 0.5), Math.max(6, m.dur + 4));
+                if (m.size >= 8.0f) {
+                    ArcaneShaders.triggerShockwave(pos, 0.9f, 14);
+                }
                 break;
+            }
+            case 8: {
+                return;
             }
             case 9: {
                 mesh = new Trail(pos, a, 8);
@@ -792,6 +1025,9 @@ public class FxMesh {
             }
             case 25: {
                 FxMesh.ultimate(m, pos, el);
+                ArcaneShaders.triggerShockwave(pos, 1.55f, 20);
+                ArcaneShaders.triggerImpactFrame(3, true);
+                ArcaneShaders.triggerRadialBlur(pos, 0.72f, 14);
                 return;
             }
             case 24: {
@@ -945,6 +1181,31 @@ public class FxMesh {
                 GL11.glTexParameteri((int)3553, (int)10241, (int)9729);
                 GL11.glTexParameteri((int)3553, (int)10240, (int)9729);
             }
+            if (m.hasDark() && !m.solid() && FxPerf.q >= 0.5f) {
+                GlStateManager.disableTexture2D();
+                GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+                b.begin(7, DefaultVertexFormats.POSITION_COLOR);
+                try {
+                    curEl = noShapes ? -1 : Fx.primary(m.el);
+                    curT = (double)tickNo + (double)pt;
+                    m.drawDark(b, (float)m.age + pt, cam);
+                    if (b.getVertexCount() > 0 && b.getVertexCount() % 4 == 0) {
+                        tes.draw();
+                    } else {
+                        b.finishDrawing();
+                        b.reset();
+                    }
+                }
+                catch (RuntimeException ex) {
+                    b.finishDrawing();
+                    b.reset();
+                }
+                GlStateManager.blendFunc((int)770, (int)1);
+                if (tx != null) {
+                    GlStateManager.enableTexture2D();
+                    mc.getTextureManager().bindTexture(tx);
+                }
+            }
             if (m.solid()) {
                 GlStateManager.blendFunc((int)770, (int)771);
             } else if (!noShapes && FxPerf.q >= 0.6f && tx == null && Fx.primary(m.el) == Fx.SHADOW && !(m instanceof Dome)) {
@@ -1008,6 +1269,18 @@ public class FxMesh {
             }
             if (tx != null) {
                 GlStateManager.disableTexture2D();
+            }
+            if (m.hasTextured() && FxPerf.q >= 0.45f) {
+                try {
+                    curEl = noShapes ? -1 : Fx.primary(m.el);
+                    curT = (double)tickNo + (double)pt;
+                    m.drawTextured(mc, tes, b, (float)m.age + pt, cam);
+                }
+                catch (RuntimeException ex) {
+                    // skip broken textured pass cleanly
+                }
+                GlStateManager.disableTexture2D();
+                GlStateManager.blendFunc((int)770, (int)1);
             }
             if (!m.solid()) continue;
             GlStateManager.blendFunc((int)770, (int)1);
@@ -1111,6 +1384,10 @@ public class FxMesh {
         hitTick = -1;
         CIRCLE_A = new ResourceLocation("undyingarcana", "textures/fx/circle_a.png");
         CIRCLE_B = new ResourceLocation("undyingarcana", "textures/fx/circle_b.png");
+        VFX_PLASMA = new ResourceLocation("undyingarcana", "textures/fx/vfx_plasma.png");
+        VFX_SHOCKWAVE = new ResourceLocation("undyingarcana", "textures/fx/vfx_shockwave.png");
+        VFX_FLARE = new ResourceLocation("undyingarcana", "textures/fx/vfx_flare.png");
+        SLASH_TEX = new ResourceLocation("undyingarcana", "textures/fx/slash_trail.png");
         VALIDATE_MESHES = false;
     }
 
@@ -1140,51 +1417,169 @@ public class FxMesh {
         }
 
         @Override
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+            float[] ink = FxMesh.darkInk(this.dark());
+            if (t < 7.0) {
+                double k = t / 7.0;
+                double sr = this.R * (0.92 - 0.56 * k);
+                FxMesh.solidSphere(b, this.c.addVector(0.0, this.R * 0.42, 0.0), sr, FxMesh.seg(36, 18), FxMesh.seg(20, 10), new float[]{0.02f, 0.01f, 0.04f}, 0.98);
+                return;
+            }
+            double u = Math.min(1.0, (t - 7.0) / 42.0);
+            double ease = 1.0 - Math.pow(1.0 - u, 3.0);
+            double fade = Math.max(0.0, Math.min(1.0, ((double)this.life - t) / 36.0));
+            double domeR = this.R * (0.3 + 1.65 * ease);
+            Vec3d fc = this.c.addVector(0.0, this.R * 0.25, 0.0);
+            FxMesh.solidSphere(b, fc, domeR * 0.96, FxMesh.seg(32, 16), FxMesh.seg(18, 10), ink, 0.68 * fade);
+            FxMesh.solidCylinder(b, this.c, this.c.addVector(0.0, this.R * 5.2, 0.0), this.R * 0.52, this.R * 0.82, FxMesh.seg(28, 14), ink, 0.72 * fade, 0.0);
+            // Dark scorched shockwave crater ring on the battlefield ground
+            FxMesh.flatRing(b, this.c.x, this.c.y + 0.04, this.c.z, FxMesh.seg(36, 16), domeR * 0.72, domeR * 1.12, domeR * 1.48, ink, ink, 0.65 * fade, 0.55 * fade, 0.0, 0.0);
+        }
+
+        @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
-            double k;
-            double fa;
+            int snap = (int)(t * 0.6);
+            Vec3d fc = this.c.addVector(0.0, this.R * 0.42, 0.0);
+            if (t < 7.0) {
+                double k = t / 7.0;
+                double sr = this.R * (0.92 - 0.56 * k);
+                // Crisp razor-thin event-horizon ring + 6 jagged inward-snapping 3D lightning arcs (NO giant white blob!)
+                FxMesh.flatRing(b, fc.x, fc.y, fc.z, FxMesh.seg(32, 16), sr * 0.98, sr * 1.08, sr * 1.24, WHITE, this.core(), 0.92 * k, 0.65 * k, 0.0, 0.0);
+                for (int i = 0; i < 6; ++i) {
+                    double ang = (Math.PI * 2.0 * (double)i / 6.0) + t * 0.24;
+                    double el = (FxMesh.hn(i * 13, snap) * 0.55);
+                    Vec3d outer = fc.addVector(Math.cos(ang) * this.R * (2.6 - 1.3 * k), Math.sin(el) * this.R * 1.8, Math.sin(ang) * this.R * (2.6 - 1.3 * k));
+                    Vec3d inner = fc.addVector(Math.cos(ang) * sr, Math.sin(el) * sr * 0.6, Math.sin(ang) * sr);
+                    FxMesh.jaggedArc(b, outer, inner, this.R * 0.34, this.R * 0.032, 8, snap * 7 + i * 19, cam, this.main(), WHITE, 0.92 * k);
+                }
+                return;
+            }
+            double dt = t - 7.0;
+            double u = Math.min(1.0, dt / 42.0);
+            double ease = 1.0 - Math.pow(1.0 - u, 3.0);
+            double fade = Math.max(0.0, Math.min(1.0, ((double)this.life - t) / 36.0));
+            double colH = this.R * 5.5 * Math.min(1.0, dt / 6.0);
+            double domeR = this.R * (0.35 + 1.80 * ease);
+            // Razor-thin incandescent central core spire (0.11*R instead of bloated 0.32*R!)
+            FxMesh.solidCylinder(b, this.c, this.c.addVector(0.0, colH, 0.0), this.R * 0.11, this.R * 0.15, FxMesh.seg(12, 8), WHITE, 0.92 * fade, 0.0);
+            // V9 God-Wand Glowing Molten Ground Crater Fissures radiating across the shattered terrain!
+            for (int f = 0; f < 10; ++f) {
+                double fa = (Math.PI * 2.0 * (double)f / 10.0) + FxMesh.hn(f * 13, 7) * 0.28;
+                double flen = domeR * (0.95 + Math.abs(FxMesh.hn(f * 7, 11)) * 0.65);
+                Vec3d fp0 = this.c.addVector(Math.cos(fa) * domeR * 0.35, 0.06, Math.sin(fa) * domeR * 0.35);
+                Vec3d fp1 = this.c.addVector(Math.cos(fa + FxMesh.hn(f, 5) * 0.18) * flen, 0.06, Math.sin(fa + FxMesh.hn(f, 5) * 0.18) * flen);
+                FxMesh.jaggedArc(b, fp0, fp1, domeR * 0.18, this.R * 0.022, 10, f * 41 + 9, cam, this.main(), WHITE, 0.88 * fade);
+            }
+            // Chaotic Asymmetric Branching 3D Lightning Bursts (irregular angles, lengths & thicknesses — never uniform spokes!)
+            for (int i = 0; i < 7; ++i) {
+                double a0 = FxMesh.hn(snap * 7 + i * 19, 3) * Math.PI + t * 0.08;
+                double a1 = a0 + 0.38 + Math.abs(FxMesh.hn(i * 11, snap)) * 0.85;
+                double hStart = 0.2 + Math.abs(FxMesh.hn(i * 5, snap + 2)) * domeR * 0.32;
+                double hEnd = domeR * (0.58 + Math.abs(FxMesh.hn(i * 13, snap + 5)) * 0.42);
+                double boltW = this.R * (0.022 + Math.abs(FxMesh.hn(i * 23, snap)) * 0.026);
+                Vec3d p0 = this.c.addVector(Math.cos(a0) * domeR * 1.04, hStart, Math.sin(a0) * domeR * 1.04);
+                Vec3d p1 = this.c.addVector(Math.cos(a1) * domeR * 0.48, hEnd, Math.sin(a1) * domeR * 0.48);
+                FxMesh.jaggedArc(b, p0, p1, domeR * (0.16 + Math.abs(FxMesh.hn(i, snap)) * 0.14), boltW, 14, snap * 11 + i * 23, cam, this.main(), WHITE, 0.90 * fade);
+                if (i < 3) {
+                    double ca = FxMesh.hn(snap * 13 + i * 29, 9) * Math.PI;
+                    Vec3d c0 = this.c.addVector(Math.cos(ca) * this.R * 0.55, domeR * (0.45 + 0.2 * i), Math.sin(ca) * this.R * 0.55);
+                    Vec3d c1 = this.c.addVector(Math.cos(ca + 1.4) * this.R * 0.78, colH * (0.62 + 0.14 * i), Math.sin(ca + 1.4) * this.R * 0.78);
+                    FxMesh.jaggedArc(b, c0, c1, this.R * 0.42, this.R * (0.024 + 0.008 * i), 14, snap * 17 + i * 31, cam, this.core(), WHITE, 0.82 * fade);
+                }
+            }
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
             float[] m = this.main();
             float[] co = this.core();
-            float[] dk = this.dark();
-            if (t < 12.0) {
-                double k2 = t / 12.0;
-                FxMesh.disc(b, this.c.addVector(0.0, this.R * 0.3, 0.0), this.R * (1.5 + 4.0 * k2), cam, WHITE, co, 1.0 - k2);
+            Vec3d fc = this.c.addVector(0.0, this.R * 0.42, 0.0);
+            if (t < 7.0) {
+                double k = t / 7.0;
+                FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+                GlStateManager.blendFunc((int)770, (int)1);
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+                FxMesh.texRing(b, fc, UP, this.R * (2.6 - 1.7 * k), t * 0.25, co, 0.62 * k);
+                tes.draw();
+                return;
             }
-            double fk = Math.min(1.0, t / 8.0);
-            double d = fa = t < 8.0 ? 1.0 : Math.max(0.0, 1.0 - (t - 8.0) / 34.0);
-            if (fa > 0.0) {
-                double fr = this.R * (0.25 + 0.7 * (1.0 - Math.pow(1.0 - fk, 3.0)));
-                Vec3d fc = this.c.addVector(0.0, this.R * 0.3 + Math.max(0.0, t - 8.0) * this.R * 0.03, 0.0);
-                FxMesh.disc(b, fc, fr * 1.7, cam, m, dk, 0.5 * fa);
-                FxMesh.disc(b, fc, fr, cam, co, m, 0.95 * fa);
-                FxMesh.disc(b, fc, fr * 0.55, cam, WHITE, co, fa);
+            double dt = t - 7.0;
+            double u = Math.min(1.0, dt / 42.0);
+            double ease = 1.0 - Math.pow(1.0 - u, 3.0);
+            double fade = Math.max(0.0, Math.min(1.0, ((double)this.life - t) / 36.0));
+            double colH = this.R * 5.5 * Math.min(1.0, dt / 6.0);
+
+            // 1) True 3D Volumetric Fresnel + Vertex-Displaced Plasma Pillar (mode=0) & Curved 3D Blast Sphere (mode=1)
+            FxMesh.bindLinear(mc, VFX_PLASMA);
+            GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+            boolean shEn = ArcaneSurfaceShaders.beginEnergy((float)(t * 0.055), 0.72f, 0.0f, (float)(this.R * 0.055));
+            try {
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+                FxMesh.uvCylinder(b, this.c, this.c.addVector(0.0, colH, 0.0), this.R * 0.50, this.R * 0.80, FxMesh.seg(32, 16), -t * 0.14, 3.0, m, 0.90 * fade, 0.0);
+                tes.draw();
+            } finally {
+                if (shEn) ArcaneSurfaceShaders.end();
             }
-            if (t < 36.0) {
-                k = t / 36.0;
-                double e = 1.0 - (1.0 - k) * (1.0 - k);
-                this.band(b, this.c.addVector(0.0, 0.2, 0.0), this.R * (0.6 + 4.6 * e), this.R * 0.3 * (1.0 - k * 0.5), this.R * 0.35 * (1.0 - k), (1.0 - k) * 0.9, m, co);
+            boolean shDome = ArcaneSurfaceShaders.beginEnergy((float)(t * 0.055), 0.78f, 1.0f, (float)(this.R * 0.065));
+            try {
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+                double domeR = this.R * (0.35 + 1.80 * ease);
+                FxMesh.uvSphere(b, this.c.addVector(0.0, this.R * 0.25, 0.0), domeR, FxMesh.seg(44, 24), FxMesh.seg(28, 14), t * 0.015, -t * 0.035, m, 0.92 * fade);
+                tes.draw();
+            } finally {
+                if (shDome) ArcaneSurfaceShaders.end();
             }
-            if (t > 3.0 && t < 70.0) {
-                k = (t - 3.0) / 67.0;
-                double e = 1.0 - (1.0 - k) * (1.0 - k);
-                float[] beige = new float[]{0.85f, 0.78f, 0.66f};
-                this.band(b, this.c.addVector(0.0, this.R * 0.9 + k * this.R * 0.4, 0.0), this.R * (1.2 + 5.5 * e), this.R * 0.45, 0.0, (1.0 - k) * 0.45, beige, beige);
+            // V9 Billowing 3D Volumetric Dust-Smoke Torus Ring rolling outward from the blast crater base!
+            boolean shSmoke = ArcaneSurfaceShaders.beginEnergy((float)(t * 0.045), 0.42f, 2.0f, (float)(this.R * 0.09));
+            try {
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+                double smR = this.R * (0.75 + 2.35 * ease);
+                double tubeR = this.R * (0.28 + 0.22 * (1.0 - u));
+                float[] dustCol = { 0.42f + m[0] * 0.22f, 0.44f + m[1] * 0.22f, 0.48f + m[2] * 0.24f };
+                FxMesh.uvTorus(b, this.c.addVector(0.0, tubeR * 0.58, 0.0), smR, tubeR, FxMesh.seg(32, 18), FxMesh.seg(12, 8), t * 0.02, -t * 0.05, dustCol, 0.78 * fade * (1.0 - u * 0.45));
+                tes.draw();
+            } finally {
+                if (shSmoke) ArcaneSurfaceShaders.end();
             }
-            if (t > 5.0) {
-                k = Math.min(1.0, (t - 5.0) / 45.0);
-                double e = 1.0 - (1.0 - k) * (1.0 - k);
-                double a = Math.min(1.0, (t - 5.0) / 8.0) * Math.max(0.0, Math.min(1.0, ((double)this.life - t) / 40.0));
-                double capY = this.R * 0.6 + this.R * 2.3 * e;
-                double capR = this.R * (0.6 + 0.8 * e);
-                Vec3d cap = this.c.addVector(0.0, capY, 0.0);
-                for (int i = 0; i < 20; ++i) {
-                    double q = Math.PI * 2 * (double)i / 20.0 + t * 0.01;
-                    FxMesh.disc(b, cap.addVector(Math.cos(q) * capR, -this.R * 0.15, Math.sin(q) * capR), this.R * 0.6, cam, m, dk, 0.2 * a);
-                }
-                FxMesh.disc(b, cap, capR * 0.9, cam, co, m, 0.22 * a);
-                for (int j = 0; j < 8; ++j) {
-                    FxMesh.disc(b, this.c.addVector(0.0, capY * (double)j / 8.0, 0.0), this.R * 0.4, cam, m, dk, 0.14 * a);
-                }
+
+            // 2) 3 Crisp Tiered Supersonic Mach Shockwave Rings (restrained alpha — no milky bloom stack!)
+            FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            if (dt < 38.0) {
+                double k1 = dt / 38.0;
+                double e1 = 1.0 - (1.0 - k1) * (1.0 - k1);
+                FxMesh.texRing(b, this.c.addVector(0.0, 0.22, 0.0), UP, this.R * (0.9 + 5.2 * e1), t * 0.04, co, 0.72 * (1.0 - k1));
+            }
+            if (dt > 3.0 && dt < 56.0) {
+                double k2 = (dt - 3.0) / 53.0;
+                double e2 = 1.0 - (1.0 - k2) * (1.0 - k2);
+                FxMesh.texRing(b, this.c.addVector(0.0, this.R * (0.8 + 0.9 * k2), 0.0), UP, this.R * (1.1 + 4.4 * e2), -t * 0.05, m, 0.58 * (1.0 - k2));
+            }
+            if (dt > 6.0 && dt < 65.0) {
+                double k3 = (dt - 6.0) / 59.0;
+                double e3 = 1.0 - (1.0 - k3) * (1.0 - k3);
+                FxMesh.texRing(b, this.c.addVector(0.0, this.R * (1.8 + 1.4 * k3), 0.0), UP, this.R * (0.8 + 3.4 * e3), t * 0.06, co, 0.48 * (1.0 - k3));
+            }
+            tes.draw();
+
+            // 3) Brief restrained optical impact glint (only first 10 ticks, never blots out the dome!)
+            if (dt < 10.0) {
+                double kf = 1.0 - dt / 10.0;
+                FxMesh.bindLinear(mc, VFX_FLARE);
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+                FxMesh.texBillboard(b, fc, cam, this.R * (1.4 + 1.2 * (1.0 - kf)), 0.0, co, 0.55 * kf);
+                tes.draw();
             }
         }
     }
@@ -1665,17 +2060,69 @@ public class FxMesh {
                 FxMesh.taper(b, p, this.r * 1.15, 0.7 * fadeIn, cam, this.main(), this.core());
                 FxMesh.taper(b, p, this.r * 2.4, 0.22 * fadeIn, cam, this.dark(), this.main());
             }
-            double pulse = 1.0 + 0.12 * Math.sin(t * 1.3);
-            FxMesh.disc(b, c, this.r * 3.6 * pulse, cam, this.main(), this.dark(), 0.26 * fadeIn);
-            FxMesh.disc(b, c, this.r * 1.8, cam, this.main(), this.main(), 0.55 * fadeIn);
-            FxMesh.disc(b, c, this.r * 0.95 * pulse, cam, this.core(), this.core(), 0.95 * fadeIn);
-            FxMesh.disc(b, c, this.r * 0.45, cam, WHITE, this.core(), fadeIn);
+            double pulse = 1.0 + 0.10 * Math.sin(t * 1.3);
+            FxMesh.disc(b, c, this.r * 1.6 * pulse, cam, this.main(), this.dark(), 0.35 * fadeIn);
+            FxMesh.disc(b, c, this.r * 0.65 * pulse, cam, WHITE, this.core(), 0.95 * fadeIn);
             int p1 = Fx.primary(this.el);
             int p2 = Fx.secondary(this.el);
             this.accent(b, p1, c, fwd, s1, s2, right, up, t, cam, fadeIn);
             if (p2 != p1) {
                 this.accent(b, p2, c, fwd, s1, s2, right, up, t + 7.0, cam, 0.55 * fadeIn);
             }
+        }
+
+        @Override
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+            Entity e = this.follow;
+            if (e == null || e.isInvisible()) {
+                return;
+            }
+            double pt = Math.max(0.0, Math.min(1.0, t - (double)this.age));
+            Vec3d c = new Vec3d(e.lastTickPosX + (e.posX - e.lastTickPosX) * pt,
+                    e.lastTickPosY + (e.posY - e.lastTickPosY) * pt,
+                    e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * pt);
+            double fadeIn = Math.min(1.0, t / 2.0);
+            FxMesh.solidSphere(b, c, this.r * 1.18, FxMesh.seg(14, 8), FxMesh.seg(8, 5), FxMesh.darkInk(this.dark()), 0.58 * fadeIn);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            Entity e = this.follow;
+            if (e == null || e.isInvisible()) {
+                return;
+            }
+            double pt = Math.max(0.0, Math.min(1.0, t - (double)this.age));
+            Vec3d c = new Vec3d(e.lastTickPosX + (e.posX - e.lastTickPosX) * pt,
+                    e.lastTickPosY + (e.posY - e.lastTickPosY) * pt,
+                    e.lastTickPosZ + (e.posZ - e.lastTickPosZ) * pt);
+            double fadeIn = Math.min(1.0, t / 2.0);
+            double pulse = 1.0 + 0.1 * Math.sin(t * 1.3);
+            FxMesh.bindLinear(mc, VFX_PLASMA);
+            GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+            boolean shEn = ArcaneSurfaceShaders.beginEnergy((float)(t * 0.06), 0.82f, 1.0f, (float)(this.r * 0.08));
+            try {
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+                FxMesh.uvSphere(b, c, this.r * 1.32 * pulse, FxMesh.seg(16, 8), FxMesh.seg(10, 6), t * 0.06, -t * 0.09, this.main(), 0.90 * fadeIn);
+                FxMesh.uvSphere(b, c, this.r * 0.72 * pulse, FxMesh.seg(12, 8), FxMesh.seg(8, 5), -t * 0.08, t * 0.11, this.core(), 0.92 * fadeIn);
+                tes.draw();
+            } finally {
+                if (shEn) ArcaneSurfaceShaders.end();
+            }
+            GlStateManager.blendFunc((int)770, (int)1);
+            FxMesh.bindLinear(mc, VFX_FLARE);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, c, cam, this.r * 3.1 * pulse, 0.0, this.core(), 0.88 * fadeIn);
+            tes.draw();
         }
 
         private void accent(BufferBuilder b, int kind, Vec3d c, Vec3d fwd, Vec3d s1, Vec3d s2, Vec3d right, Vec3d up, double t, Vec3d cam, double k) {
@@ -1984,15 +2431,35 @@ public class FxMesh {
         }
 
         @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
             double k = Math.min(1.0, t / (double)this.life);
             double fade = 1.0 - k;
             for (Vec3d ray : this.rays) {
                 Vec3d p0 = this.c.add(ray.scale(this.r * (0.15 + 0.5 * k)));
-                Vec3d p1 = this.c.add(ray.scale(this.r * (0.4 + 0.9 * k)));
-                FxMesh.beamLine(b, new Vec3d[]{p0, p1}, 0.07 + this.r * 0.02, fade, cam, this.main(), this.core());
+                Vec3d p1 = this.c.add(ray.scale(this.r * (0.45 + 0.95 * k)));
+                FxMesh.beamLine(b, new Vec3d[]{p0, p1}, 0.06 + this.r * 0.018, fade, cam, this.main(), this.core());
             }
-            FxMesh.disc(b, this.c, this.r * 0.6 * (1.0 - k * 0.5), cam, this.core(), this.main(), fade);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double k = Math.min(1.0, t / (double)this.life);
+            double fade = 1.0 - k;
+            double ease = 1.0 - (1.0 - k) * (1.0 - k);
+            FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, this.c, cam, this.r * (0.45 + 1.15 * ease), t * 0.15, this.core(), 0.85 * fade);
+            tes.draw();
+            FxMesh.bindLinear(mc, VFX_FLARE);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, this.c, cam, this.r * (1.35 - 0.55 * k), 0.0, WHITE, 0.95 * fade);
+            tes.draw();
         }
     }
 
@@ -2065,6 +2532,36 @@ public class FxMesh {
         }
 
         @Override
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+            double fade = this.fade(t, 1.0, Math.max(2.0, (double)this.life * 0.3));
+            Vec3d s = new Vec3d(-this.f.z, 0.0, this.f.x);
+            Vec3d o = this.c.add(this.f.scale(this.speed * t));
+            int n = FxMesh.seg(20, 10) & 0xFFFFFFFE;
+            Vec3d[] p = new Vec3d[n + 1];
+            Vec3d[] d = new Vec3d[n + 1];
+            double[] ws = new double[n + 1];
+            double[] as = new double[n + 1];
+            for (int i = 0; i <= n; ++i) {
+                double u = (double)i / (double)n * 2.0 - 1.0;
+                p[i] = o.add(s.scale(u * this.w / 2.0)).add(this.f.scale(-u * u * this.w * 0.35)).addVector(0.0, (1.0 - u * u) * 0.35, 0.0);
+                d[i] = this.f;
+                ws[i] = 0.72 * (1.0 - u * u) + 0.08;
+                as[i] = 0.62 * fade * (1.0 - Math.abs(u) * 0.6);
+            }
+            FxMesh.band(b, p, d, ws, as, FxMesh.darkInk(this.dark()));
+        }
+
+        @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
             double fade = this.fade(t, 1.0, Math.max(2.0, (double)this.life * 0.3));
             Vec3d s = new Vec3d(-this.f.z, 0.0, this.f.x);
@@ -2078,21 +2575,36 @@ public class FxMesh {
                 double u = (double)i / (double)n * 2.0 - 1.0;
                 p[i] = o.add(s.scale(u * this.w / 2.0)).add(this.f.scale(-u * u * this.w * 0.35)).addVector(0.0, (1.0 - u * u) * 0.35, 0.0);
                 d[i] = this.f;
-                ws[i] = 0.55 * (1.0 - u * u) + 0.05;
-                as[i] = fade * (1.0 - Math.abs(u) * 0.6);
+                ws[i] = 0.34 * (1.0 - u * u) + 0.04;
+                as[i] = fade * (1.0 - Math.abs(u) * 0.5);
             }
-            FxMesh.ribbon(b, p, d, ws, as, this.main(), this.core());
-            Vec3d[] q = new Vec3d[n + 1];
-            int i = 0;
-            while (i <= n) {
-                q[i] = p[i];
-                d[i] = UP;
-                int n2 = i;
-                ws[n2] = ws[n2] * 1.4;
-                int n3 = i++;
-                as[n3] = as[n3] * 0.5;
+            FxMesh.ribbon(b, p, d, ws, as, this.core(), WHITE);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double fade = this.fade(t, 1.0, Math.max(2.0, (double)this.life * 0.3));
+            Vec3d s = new Vec3d(-this.f.z, 0.0, this.f.x);
+            Vec3d o = this.c.add(this.f.scale(this.speed * t));
+            int n = FxMesh.seg(20, 10);
+            FxMesh.bindLinear(mc, SLASH_TEX);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            for (int i = 0; i < n; ++i) {
+                double u0 = (double)i / (double)n;
+                double u1 = (double)(i + 1) / (double)n;
+                double k0 = u0 * 2.0 - 1.0;
+                double k1 = u1 * 2.0 - 1.0;
+                Vec3d p0 = o.add(s.scale(k0 * this.w * 0.55)).add(this.f.scale(-k0 * k0 * this.w * 0.35)).addVector(0.0, (1.0 - k0 * k0) * 0.35, 0.0);
+                Vec3d p1 = o.add(s.scale(k1 * this.w * 0.55)).add(this.f.scale(-k1 * k1 * this.w * 0.35)).addVector(0.0, (1.0 - k1 * k1) * 0.35, 0.0);
+                double w0 = 0.82 * (1.0 - k0 * k0) + 0.1;
+                double w1 = 0.82 * (1.0 - k1 * k1) + 0.1;
+                FxMesh.tv(b, p0.subtract(this.f.scale(w0)), u0, 0.0, this.main(), 0.9 * fade);
+                FxMesh.tv(b, p1.subtract(this.f.scale(w1)), u1, 0.0, this.main(), 0.9 * fade);
+                FxMesh.tv(b, p1.add(this.f.scale(w1 * 0.45)), u1, 1.0, this.core(), fade);
+                FxMesh.tv(b, p0.add(this.f.scale(w0 * 0.45)), u0, 1.0, this.core(), fade);
             }
-            FxMesh.band(b, q, d, ws, as, this.main());
+            tes.draw();
         }
     }
 
@@ -2118,7 +2630,27 @@ public class FxMesh {
 
         @Override
         double radius() {
-            return this.a0.distanceTo(this.a1) / 2.0 + this.r * 3.2 + (4.0 + this.r * 2.0) * this.trail + 0.5;
+            return this.a0.distanceTo(this.a1) / 2.0 + this.r * 3.5 + (4.0 + this.r * 2.0) * this.trail + 0.5;
+        }
+
+        @Override
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+            double k = Math.pow(Math.min(1.0, t / (double)this.life), this.ease);
+            Vec3d p = this.a0.add(this.a1.subtract(this.a0).scale(k));
+            boolean moving = this.a1.squareDistanceTo(this.a0) > 0.01;
+            double fade = moving ? 1.0 : 1.0 - k;
+            double rr = moving ? this.r : this.r * (0.55 + 0.95 * k);
+            FxMesh.solidSphere(b, p, rr * 1.15, FxMesh.seg(16, 8), FxMesh.seg(8, 5), FxMesh.darkInk(this.dark()), 0.58 * fade);
         }
 
         @Override
@@ -2127,13 +2659,37 @@ public class FxMesh {
             Vec3d p = this.a0.add(this.a1.subtract(this.a0).scale(k));
             boolean moving = this.a1.squareDistanceTo(this.a0) > 0.01;
             double fade = moving ? 1.0 : 1.0 - k;
-            double rr = moving ? this.r : this.r * (0.6 + 0.8 * k);
-            FxMesh.disc(b, p, rr * 2.2, cam, this.main(), this.dark(), fade * 0.5);
-            FxMesh.disc(b, p, rr, cam, this.core(), this.main(), fade);
+            double rr = moving ? this.r : this.r * (0.55 + 0.95 * k);
+            FxMesh.disc(b, p, rr * 0.65, cam, WHITE, this.core(), fade * 0.92);
             if (moving) {
                 Vec3d back = this.a0.subtract(this.a1).normalize();
-                FxMesh.beamLine(b, new Vec3d[]{p, p.add(back.scale((4.0 + this.r * 2.0) * this.trail))}, rr * 0.8, fade * 0.7, cam, this.main(), this.core());
+                FxMesh.beamLine(b, new Vec3d[]{p, p.add(back.scale((4.0 + this.r * 2.0) * this.trail))}, rr * 0.75, fade * 0.75, cam, this.main(), this.core());
             }
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double k = Math.pow(Math.min(1.0, t / (double)this.life), this.ease);
+            Vec3d p = this.a0.add(this.a1.subtract(this.a0).scale(k));
+            boolean moving = this.a1.squareDistanceTo(this.a0) > 0.01;
+            double fade = moving ? 1.0 : 1.0 - k;
+            double rr = moving ? this.r : this.r * (0.55 + 0.95 * k);
+            FxMesh.bindLinear(mc, VFX_PLASMA);
+            GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+            boolean shEn = ArcaneSurfaceShaders.beginEnergy((float)(t * 0.06), 0.85f, 1.0f, (float)(rr * 0.08));
+            try {
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+                FxMesh.uvSphere(b, p, rr * 1.32, FxMesh.seg(18, 10), FxMesh.seg(10, 6), t * 0.05, -t * 0.08, this.main(), 0.90 * fade);
+                FxMesh.uvSphere(b, p, rr * 0.72, FxMesh.seg(14, 8), FxMesh.seg(8, 5), -t * 0.07, t * 0.09, this.core(), 0.92 * fade);
+                tes.draw();
+            } finally {
+                if (shEn) ArcaneSurfaceShaders.end();
+            }
+            GlStateManager.blendFunc((int)770, (int)1);
+            FxMesh.bindLinear(mc, VFX_FLARE);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, p, cam, rr * 3.0, 0.0, this.core(), 0.92 * fade);
+            tes.draw();
         }
     }
 
@@ -2697,6 +3253,11 @@ public class FxMesh {
         }
 
         @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
             double dist = Math.min(this.maxDist, this.speed * t);
             double fade = this.fade(t, 0.0, 4.0);
@@ -2707,14 +3268,36 @@ public class FxMesh {
             }
             x = x.normalize();
             Vec3d y = x.crossProduct(this.dir).normalize();
-            double th = this.len * 0.035;
+            double th = this.len * 0.04;
             float[] co = this.core();
             float[] m = this.main();
-            FxMesh.glowBox(b, head.subtract(this.dir.scale(this.len * 0.5)), x, y, this.dir, th, th, this.len * 0.42, co, m, fade);
-            FxMesh.glowBox(b, head.subtract(this.dir.scale(this.len * 0.05)), x, y, this.dir, th * 3.0, th * 1.2, this.len * 0.08, co, m, fade);
-            FxMesh.glowBox(b, head.subtract(this.dir.scale(this.len * 0.16)), x, y, this.dir, th * 4.5, th * 1.2, th * 1.2, co, m, fade);
-            Vec3d tail = head.subtract(this.dir.scale(this.len + Math.min(dist, 10.0)));
-            FxMesh.beamLine(b, new Vec3d[]{tail, head.subtract(this.dir.scale(this.len * 0.8))}, th * 6.0, fade * 0.7, cam, m, co);
+            // Tapered diamond-faceted spirit lance head + slender energy shaft
+            Vec3d tip = head.add(this.dir.scale(this.len * 0.14));
+            Vec3d base = head.subtract(this.dir.scale(this.len * 0.22));
+            Vec3d[] ring = new Vec3d[]{base.add(x.scale(th * 3.8)), base.add(y.scale(th * 2.0)), base.subtract(x.scale(th * 3.8)), base.subtract(y.scale(th * 2.0))};
+            Vec3d back = head.subtract(this.dir.scale(this.len * 0.95));
+            for (int i = 0; i < 4; ++i) {
+                FxMesh.tri(b, tip, ring[i], ring[(i + 1) % 4], i % 2 == 0 ? WHITE : co, 0.85 * fade);
+                FxMesh.tri(b, back, ring[(i + 1) % 4], ring[i], m, 0.58 * fade);
+            }
+            Vec3d tail = head.subtract(this.dir.scale(this.len + Math.min(dist, 12.0)));
+            FxMesh.beamLine(b, new Vec3d[]{tail, head.subtract(this.dir.scale(this.len * 0.1))}, th * 5.2, fade * 0.85, cam, m, co);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double dist = Math.min(this.maxDist, this.speed * t);
+            double fade = this.fade(t, 0.0, 4.0);
+            Vec3d head = this.a0.add(this.dir.scale(dist));
+            FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texRing(b, head.subtract(this.dir.scale(this.len * 0.18)), this.dir, this.len * 0.42, t * 0.3, this.core(), 0.78 * fade);
+            tes.draw();
+            FxMesh.bindLinear(mc, VFX_FLARE);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, head, cam, this.len * 0.65, 0.0, WHITE, 0.92 * fade);
+            tes.draw();
         }
     }
 
@@ -2744,6 +3327,11 @@ public class FxMesh {
         }
 
         @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
             double k = Math.min(1.0, t / (double)this.fall);
             double drop = 18.0 * (1.0 - k * k);
@@ -2753,19 +3341,48 @@ public class FxMesh {
             Vec3d z = this.face;
             Vec3d t0 = this.tip.addVector(0.0, drop, 0.0);
             double W = this.len * 0.11;
-            double T = W * 0.22;
+            double T = W * 0.25;
             float[] co = this.core();
             float[] m = this.main();
-            FxMesh.glowBox(b, t0.add(y.scale(this.len * 0.5)), x, y, z, W / 2.0, this.len * 0.42, T, co, m, fade);
-            FxMesh.glowBox(b, t0.add(y.scale(this.len * 0.06)), x, y, z, W * 0.28, this.len * 0.07, T, co, m, fade);
-            FxMesh.glowBox(b, t0.add(y.scale(this.len * 0.93)), x, y, z, this.len * 0.2, this.len * 0.025, T * 2.2, co, m, fade);
-            FxMesh.glowBox(b, t0.add(y.scale(this.len * 1.05)), x, y, z, W * 0.18, this.len * 0.1, W * 0.18, m, m, fade);
-            FxMesh.glowBox(b, t0.add(y.scale(this.len * 1.17)), x, y, z, W * 0.3, W * 0.3, W * 0.3, co, m, fade);
+            // Sleek tapered 3D diamond-profile spirit blade (God Wand Sword Rain aesthetic)
+            Vec3d shoulder = t0.add(y.scale(this.len * 0.88));
+            Vec3d mid = t0.add(y.scale(this.len * 0.18));
+            Vec3d[] rm = new Vec3d[]{mid.add(x.scale(W * 0.55)), mid.add(z.scale(T)), mid.subtract(x.scale(W * 0.55)), mid.subtract(z.scale(T))};
+            Vec3d[] rs = new Vec3d[]{shoulder.add(x.scale(W * 0.42)), shoulder.add(z.scale(T * 1.15)), shoulder.subtract(x.scale(W * 0.42)), shoulder.subtract(z.scale(T * 1.15))};
+            for (int i = 0; i < 4; ++i) {
+                int j = (i + 1) % 4;
+                FxMesh.tri(b, t0, rm[i], rm[j], i % 2 == 0 ? WHITE : co, 0.92 * fade);
+                FxMesh.quad(b, rm[i], rm[j], rs[j], rs[i], i % 2 == 0 ? co : m, 0.85 * fade, 0.85 * fade, 0.72 * fade, 0.72 * fade);
+            }
+            // Sculpted radiant crossguard & hilt
+            FxMesh.glowBox(b, t0.add(y.scale(this.len * 0.90)), x, y, z, this.len * 0.22, this.len * 0.022, T * 2.0, WHITE, co, fade);
+            FxMesh.glowBox(b, t0.add(y.scale(this.len * 1.04)), x, y, z, W * 0.16, this.len * 0.11, W * 0.16, co, m, fade);
             if (k < 1.0) {
-                Vec3d[] p = new Vec3d[]{t0.add(y.scale(this.len)), t0.add(y.scale(this.len + 8.0 * (1.0 - k)))};
-                FxMesh.beamLine(b, p, W * 1.2, fade * 0.6, cam, m, co);
-            } else {
-                FxMesh.disc(b, this.tip.addVector(0.0, 0.2, 0.0), this.len * 0.45, cam, co, m, fade * 0.7);
+                Vec3d[] p = new Vec3d[]{t0.add(y.scale(this.len)), t0.add(y.scale(this.len + 10.0 * (1.0 - k)))};
+                FxMesh.beamLine(b, p, W * 1.35, fade * 0.72, cam, m, co);
+            }
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double k = Math.min(1.0, t / (double)this.fall);
+            double drop = 18.0 * (1.0 - k * k);
+            double fade = this.fade(t, 2.0, (double)this.life * 0.35);
+            Vec3d hilt = this.tip.addVector(0.0, drop + this.len * 0.90, 0.0);
+            FxMesh.bindLinear(mc, VFX_FLARE);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, hilt, cam, this.len * 0.55, 0.0, WHITE, 0.85 * fade);
+            if (k >= 1.0) {
+                FxMesh.texBillboard(b, this.tip.addVector(0.0, 0.25, 0.0), cam, this.len * 0.75, 0.0, this.core(), 0.9 * fade);
+            }
+            tes.draw();
+            if (k >= 1.0) {
+                double it = Math.min(1.0, (t - (double)this.fall) / 10.0);
+                FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+                FxMesh.texRing(b, this.tip.addVector(0.0, 0.12, 0.0), UP, this.len * (0.4 + 0.9 * it), t * 0.08, this.core(), 0.85 * (1.0 - it) * fade);
+                tes.draw();
             }
         }
     }
@@ -2790,32 +3407,74 @@ public class FxMesh {
 
         @Override
         double radius() {
-            return this.h / 2.0 + this.r * 2.5 + 0.5;
+            return this.h / 2.0 + this.r * 3.5 + 0.5;
+        }
+
+        @Override
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+            double fade = this.fade(t, 0.0, (double)this.life * 0.5);
+            double hh = this.h * Math.min(1.0, t / 3.0);
+            Vec3d base = this.follow != null ? new Vec3d(this.follow.posX, this.follow.posY, this.follow.posZ) : this.c;
+            float[] ink = FxMesh.darkInk(this.dark());
+            FxMesh.solidCylinder(b, base, base.addVector(0.0, hh, 0.0), this.r * 1.38, this.r * 1.15, FxMesh.seg(18, 10), ink, 0.55 * fade, 0.0);
+            FxMesh.flatDisc(b, base.addVector(0.0, 0.06, 0.0), this.r * 2.8, ink, ink, 0.45 * fade);
         }
 
         @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
             double fade = this.fade(t, 0.0, (double)this.life * 0.5);
             double hh = this.h * Math.min(1.0, t / 3.0);
-            int n = FxMesh.seg(20, 10);
-            double[] cs = FxMesh.cosTable(n);
-            double[] sn = FxMesh.sinTable(n);
             Vec3d base = this.follow != null ? new Vec3d(this.follow.posX, this.follow.posY, this.follow.posZ) : this.c;
-            double y0 = base.y;
-            double y1 = base.y + hh;
-            for (int layer = 0; layer < 2; ++layer) {
-                double rr = layer == 0 ? this.r : this.r * 0.45;
-                float[] col = layer == 0 ? this.main() : this.core();
-                double a = fade * (layer == 0 ? 0.55 : 0.9);
-                for (int i = 0; i < n; ++i) {
-                    double x0 = base.x + cs[i] * rr;
-                    double z0 = base.z + sn[i] * rr;
-                    double x1 = base.x + cs[i + 1] * rr;
-                    double z1 = base.z + sn[i + 1] * rr;
-                    FxMesh.quad(b, x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y1, z0, col, a, a, 0.0, 0.0);
-                }
+            FxMesh.solidCylinder(b, base, base.addVector(0.0, hh, 0.0), this.r * 0.34, this.r * 0.22, FxMesh.seg(14, 8), WHITE, 0.92 * fade, 0.0);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double fade = this.fade(t, 0.0, (double)this.life * 0.5);
+            double hh = this.h * Math.min(1.0, t / 3.0);
+            Vec3d base = this.follow != null ? new Vec3d(this.follow.posX, this.follow.posY, this.follow.posZ) : this.c;
+            double vScale = Math.max(1.5, hh / Math.max(2.0, this.r * 3.0));
+
+            // 1) Multi-shell 3D Volumetric Fresnel Scrolling Plasma Column (GLSL Energy Shader)
+            FxMesh.bindLinear(mc, VFX_PLASMA);
+            GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+            boolean shEn = ArcaneSurfaceShaders.beginEnergy((float)(t * 0.07), 0.82f, 0.0f, (float)(this.r * 0.06));
+            try {
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+                FxMesh.uvCylinder(b, base, base.addVector(0.0, hh, 0.0), this.r * 1.25, this.r * 1.02, FxMesh.seg(20, 12), -t * 0.16, vScale, this.main(), 0.92 * fade, 0.0);
+                FxMesh.uvCylinder(b, base, base.addVector(0.0, hh * 0.95, 0.0), this.r * 0.65, this.r * 0.5, FxMesh.seg(16, 10), -t * 0.26, vScale * 1.3, this.core(), 0.95 * fade, 0.0);
+                tes.draw();
+            } finally {
+                if (shEn) ArcaneSurfaceShaders.end();
             }
-            FxMesh.disc(b, base.addVector(0.0, 0.15, 0.0), this.r * 2.5, cam, this.core(), this.main(), fade * 0.8);
+            GlStateManager.blendFunc((int)770, (int)1);
+
+            // 2) 3 Rising Supersonic Shockwave Rings
+            FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            for (int k = 0; k < 3; ++k) {
+                double ph = ((t * 0.085) + (double)k * 0.333) % 1.0;
+                double ry = base.y + ph * hh * 0.72 + 0.15;
+                double rr = this.r * (1.2 + 2.4 * ph);
+                FxMesh.texRing(b, new Vec3d(base.x, ry, base.z), UP, rr, t * (k % 2 == 0 ? 0.12 : -0.14), k == 0 ? this.core() : this.main(), 0.85 * fade * (1.0 - ph));
+            }
+            tes.draw();
+
+            // 3) Blazing Anamorphic Ground Flare
+            FxMesh.bindLinear(mc, VFX_FLARE);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, base.addVector(0.0, 0.35, 0.0), cam, this.r * 3.6, 0.0, WHITE, 0.9 * fade);
+            tes.draw();
         }
     }
 
@@ -2839,7 +3498,27 @@ public class FxMesh {
 
         @Override
         double radius() {
-            return this.a0.distanceTo(this.a1) / 2.0 + this.w * 3.5 + 0.5;
+            return this.a0.distanceTo(this.a1) / 2.0 + this.w * 4.5 + 0.5;
+        }
+
+        @Override
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+            double fade = this.fade(t, 1.0, Math.max(2.0, (double)this.life * 0.4));
+            if (this.a1.squareDistanceTo(this.a0) < 0.01) {
+                return;
+            }
+            double pulse = 1.0 + 0.08 * Math.sin(t * 2.7);
+            FxMesh.solidCylinder(b, this.a0, this.a1, this.w * 1.42 * pulse, this.w * 1.42 * pulse, FxMesh.seg(16, 10), FxMesh.darkInk(this.dark()), 0.76 * fade, 0.76 * fade);
         }
 
         @Override
@@ -2851,29 +3530,86 @@ public class FxMesh {
                 return;
             }
             Vec3d u = ax.normalize();
-            int n = Math.max(2, (int)(len / 0.5));
+            int n = Math.max(2, Math.min(48, (int)(len / 0.5)));
             Vec3d[] p = new Vec3d[n + 1];
             for (int i = 0; i <= n; ++i) {
                 p[i] = this.a0.add(u.scale(len * (double)i / (double)n));
             }
-            double pulse = 1.0 + 0.15 * Math.sin(t * 2.7);
-            FxMesh.beamLine(b, p, this.w * pulse, fade, cam, this.main(), this.core());
+            double pulse = 1.0 + 0.10 * Math.sin(t * 2.7);
+            // V9 God-Wand Multi-Layer Volumetric Energy Beam + Swept Supersonic Mach Shock-Cones (zero thin spring wires!)
+            FxMesh.solidCylinder(b, this.a0, this.a1, this.w * 0.22 * pulse, this.w * 0.22 * pulse, FxMesh.seg(14, 8), WHITE, 0.96 * fade, 0.96 * fade);
             Vec3d px = u.crossProduct(UP);
             if (px.lengthSquared() < 1.0E-4) {
                 px = new Vec3d(1.0, 0.0, 0.0);
             }
             px = px.normalize();
             Vec3d py = u.crossProduct(px).normalize();
-            for (int s = 0; s < 2; ++s) {
-                Vec3d[] q = new Vec3d[n + 1];
-                for (int i = 0; i <= n; ++i) {
-                    double ang = (double)i * 0.7 + t * 0.8 + (double)s * Math.PI;
-                    q[i] = p[i].add(px.scale(Math.cos(ang) * this.w * 0.9)).add(py.scale(Math.sin(ang) * this.w * 0.9));
-                }
-                FxMesh.beamLine(b, q, this.w * 0.22, fade * 0.8, cam, this.main(), this.core());
+            // 5 Asymmetric Razor-Thin Branching 3D Lightning Arcs crackling fiercely along the outer plasma torrent!
+            int snap = (int)(t * 0.75);
+            for (int k = 0; k < 5; ++k) {
+                double a0 = FxMesh.hn(k * 17, snap) * Math.PI + (double)k * 1.3;
+                double rOff = this.w * (1.25 + Math.abs(FxMesh.hn(k * 7, snap + 3)) * 0.95);
+                Vec3d off = px.scale(Math.cos(a0) * rOff).add(py.scale(Math.sin(a0) * rOff));
+                double t0 = 0.04 + (double)k * 0.16;
+                double t1 = Math.min(0.98, t0 + 0.26 + Math.abs(FxMesh.hn(k * 11, snap)) * 0.18);
+                Vec3d bStart = this.a0.add(u.scale(len * t0)).add(off);
+                Vec3d bEnd = this.a0.add(u.scale(len * t1)).subtract(off.scale(0.55));
+                FxMesh.jaggedArc(b, bStart, bEnd, this.w * 0.78, this.w * 0.055, 10, snap * 13 + k * 29, cam, this.core(), WHITE, 0.92 * fade);
             }
-            FxMesh.disc(b, this.a0, this.w * 2.2 * pulse, cam, this.core(), this.main(), fade);
-            FxMesh.disc(b, this.a1, this.w * 2.8 * pulse, cam, this.core(), this.main(), fade);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double fade = this.fade(t, 1.0, Math.max(2.0, (double)this.life * 0.4));
+            Vec3d ax = this.a1.subtract(this.a0);
+            double len = ax.lengthVector();
+            if (len < 0.1) {
+                return;
+            }
+            Vec3d u = ax.normalize();
+            double pulse = 1.0 + 0.10 * Math.sin(t * 2.7);
+            double vScale = Math.max(1.5, len / Math.max(1.5, this.w * 3.5));
+
+            // 1) Dual-Layer 3D Volumetric Fresnel Plasma Torrent + 4 Swept 3D Supersonic Mach Shock-Cones (balanced contrast, zero white washout!)
+            FxMesh.bindLinear(mc, VFX_PLASMA);
+            GlStateManager.tryBlendFuncSeparate((int)770, (int)771, (int)1, (int)0);
+            boolean shEn = ArcaneSurfaceShaders.beginEnergy((float)(t * 0.10), 0.74f, 0.0f, (float)(this.w * 0.14));
+            try {
+                b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR_NORMAL);
+                FxMesh.uvCylinder(b, this.a0, this.a1, this.w * 1.05 * pulse, this.w * 1.12 * pulse, FxMesh.seg(32, 16), -t * 0.38, vScale, this.main(), 0.86 * fade, 0.86 * fade);
+                FxMesh.uvCylinder(b, this.a0, this.a1, this.w * 1.62 * pulse, this.w * 1.78 * pulse, FxMesh.seg(32, 16), -t * 0.26, vScale * 0.85, this.main(), 0.34 * fade, 0.34 * fade);
+                // 4 Real 3D Swept Mach Shock-Cones rushing down the beam barrel!
+                for (int i = 0; i < 4; ++i) {
+                    double ph = ((t * 0.16) + (double)i * 0.25) % 1.0;
+                    double coneLen = Math.min(len * 0.24, this.w * 3.0);
+                    Vec3d nose = this.a0.add(u.scale(len * ph));
+                    Vec3d tail = nose.subtract(u.scale(coneLen));
+                    double tailR = this.w * (2.3 + 1.1 * Math.sin(ph * Math.PI));
+                    FxMesh.uvCylinder(b, nose, tail, this.w * 0.90, tailR, FxMesh.seg(28, 14), -t * 0.45, 1.5, i % 2 == 0 ? this.core() : this.main(), 0.56 * fade * (1.0 - ph * 0.55), 0.0);
+                }
+                tes.draw();
+            } finally {
+                if (shEn) ArcaneSurfaceShaders.end();
+            }
+
+            // 2) 4 Sharp Tilted Mach Shockwave Rings Rushing Down Barrel
+            FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            for (int i = 0; i < 4; ++i) {
+                double ph = ((t * 0.16) + (double)i * 0.25) % 1.0;
+                Vec3d rp = this.a0.add(u.scale(len * ph));
+                double rr = this.w * (1.7 + 2.3 * Math.sin(ph * Math.PI));
+                FxMesh.texRing(b, rp, u, rr, t * 0.22 + (double)i, i % 2 == 0 ? this.core() : this.main(), 0.72 * fade * (1.0 - ph * 0.6));
+            }
+            tes.draw();
+
+            // 3) Restrained crisp muzzle & impact cross-glint (no huge blinding white fog!)
+            FxMesh.bindLinear(mc, VFX_FLARE);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texBillboard(b, this.a0, cam, this.w * 2.2 * pulse, 0.0, this.core(), 0.65 * fade);
+            FxMesh.texBillboard(b, this.a1, cam, this.w * 2.8 * pulse, 0.0, this.core(), 0.72 * fade);
+            tes.draw();
         }
     }
 
@@ -2897,20 +3633,59 @@ public class FxMesh {
 
         @Override
         double radius() {
-            return this.rMax * 1.03 + 1.6;
+            return this.rMax * 1.25 + 1.6;
+        }
+
+        @Override
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+            double k = Math.min(1.0, t / (double)this.life);
+            double r = this.rMax * (1.0 - (1.0 - k) * (1.0 - k));
+            double a = (1.0 - k) * 0.45;
+            double bw = 0.45 + this.rMax * 0.1;
+            double bx = this.follow != null ? this.follow.posX : this.c.x;
+            double bz = this.follow != null ? this.follow.posZ : this.c.z;
+            float[] ink = FxMesh.darkInk(this.dark());
+            FxMesh.flatRing(b, bx, this.c.y - 0.02, bz, FxMesh.seg(36, 16), Math.max(0.0, r - bw), r, r + bw * 0.4, ink, ink, a, a, 0.0, 0.0);
         }
 
         @Override
         void draw(BufferBuilder b, double t, Vec3d cam) {
+            if (!this.wall) {
+                return;
+            }
             double k = Math.min(1.0, t / (double)this.life);
             double r = this.rMax * (1.0 - (1.0 - k) * (1.0 - k));
-            double a = 1.0 - k;
-            double bw = 0.35 + this.rMax * 0.08;
-            int n = FxMesh.seg(56, 20);
+            double a = (1.0 - k) * 0.7;
+            double bw = 0.22 + this.rMax * 0.04;
             double bx = this.follow != null ? this.follow.posX : this.c.x;
             double bz = this.follow != null ? this.follow.posZ : this.c.z;
-            double h = this.wall ? 0.9 * (1.0 - k) + 0.2 : 0.0;
-            FxMesh.flatRing(b, bx, this.c.y, bz, n, Math.max(0.0, r - bw), r, r + bw * 0.35, this.main(), this.core(), a * 0.8, a, h, a * 0.6);
+            double h = 0.85 * (1.0 - k) + 0.18;
+            FxMesh.flatRing(b, bx, this.c.y, bz, FxMesh.seg(42, 18), Math.max(0.0, r - bw), r, r + bw * 0.25, this.main(), this.core(), a * 0.5, a * 0.8, h, a * 0.55);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double k = Math.min(1.0, t / (double)this.life);
+            double r = this.rMax * (1.0 - (1.0 - k) * (1.0 - k)) * 1.15;
+            double a = 1.0 - k;
+            double bx = this.follow != null ? this.follow.posX : this.c.x;
+            double bz = this.follow != null ? this.follow.posZ : this.c.z;
+            FxMesh.bindLinear(mc, VFX_SHOCKWAVE);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            FxMesh.texRing(b, new Vec3d(bx, this.c.y + 0.03, bz), UP, r, t * 0.06, this.core(), 0.95 * a);
+            FxMesh.texRing(b, new Vec3d(bx, this.c.y + 0.06, bz), UP, r * 0.78, -t * 0.09, this.main(), 0.65 * a);
+            tes.draw();
         }
     }
 
@@ -2941,18 +3716,27 @@ public class FxMesh {
 
         @Override
         double radius() {
-            return this.r + this.w + 1.0;
+            return this.r + this.w * 1.6 + 1.0;
         }
 
         @Override
-        void draw(BufferBuilder b, double t, Vec3d cam) {
-            double fade;
+        boolean hasDark() {
+            return true;
+        }
+
+        @Override
+        boolean hasTextured() {
+            return true;
+        }
+
+        @Override
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
             double sweep = Math.min(1.0, t / 3.0);
-            double d = fade = t < 3.0 ? 1.0 : Math.max(0.0, 1.0 - (t - 3.0) / (double)(this.life - 3));
+            double fade = t < 3.0 ? 1.0 : Math.max(0.0, 1.0 - (t - 3.0) / (double)(this.life - 3));
             if (fade <= 0.0) {
                 return;
             }
-            int n = FxMesh.seg(36, 14);
+            int n = FxMesh.seg(24, 12);
             double head = -this.span / 2.0 + this.span * sweep;
             Vec3d[] p = new Vec3d[n + 1];
             Vec3d[] d2 = new Vec3d[n + 1];
@@ -2964,20 +3748,64 @@ public class FxMesh {
                 Vec3d rad = this.f.scale(Math.cos(th)).add(this.s.scale(Math.sin(th)));
                 p[i] = this.c.add(rad.scale(this.r));
                 d2[i] = rad;
-                ws[i] = this.w * Math.sin(Math.PI * Math.min(0.999, 0.08 + u * 0.92)) * (0.55 + 0.45 * u);
-                as[i] = fade * (0.15 + 0.85 * u);
+                ws[i] = this.w * 1.35 * Math.sin(Math.PI * Math.min(0.999, 0.08 + u * 0.92)) * (0.55 + 0.45 * u);
+                as[i] = 0.62 * fade * (0.15 + 0.85 * u);
             }
-            FxMesh.ribbon(b, p, d2, ws, as, this.main(), this.core());
-            Vec3d nrm = this.f.crossProduct(this.s).normalize();
-            Vec3d[] d22 = new Vec3d[n + 1];
-            double[] w2 = new double[n + 1];
-            double[] a2 = new double[n + 1];
+            FxMesh.band(b, p, d2, ws, as, FxMesh.darkInk(this.dark()));
+        }
+
+        @Override
+        void draw(BufferBuilder b, double t, Vec3d cam) {
+            double sweep = Math.min(1.0, t / 3.0);
+            double fade = t < 3.0 ? 1.0 : Math.max(0.0, 1.0 - (t - 3.0) / (double)(this.life - 3));
+            if (fade <= 0.0) {
+                return;
+            }
+            int n = FxMesh.seg(28, 12);
+            double head = -this.span / 2.0 + this.span * sweep;
+            Vec3d[] p = new Vec3d[n + 1];
+            Vec3d[] d2 = new Vec3d[n + 1];
+            double[] ws = new double[n + 1];
+            double[] as = new double[n + 1];
             for (int i = 0; i <= n; ++i) {
-                d22[i] = nrm;
-                w2[i] = ws[i] * 0.75;
-                a2[i] = as[i] * 0.75;
+                double u = (double)i / (double)n;
+                double th = -this.span / 2.0 + (head + this.span / 2.0) * u;
+                Vec3d rad = this.f.scale(Math.cos(th)).add(this.s.scale(Math.sin(th)));
+                p[i] = this.c.add(rad.scale(this.r * 1.04));
+                d2[i] = rad;
+                ws[i] = this.w * 0.24 * Math.sin(Math.PI * Math.min(0.999, 0.08 + u * 0.92)) * (0.55 + 0.45 * u);
+                as[i] = fade * (0.25 + 0.75 * u);
             }
-            FxMesh.ribbon(b, p, d22, w2, a2, this.main(), this.core());
+            FxMesh.ribbon(b, p, d2, ws, as, this.core(), WHITE);
+        }
+
+        @Override
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+            double sweep = Math.min(1.0, t / 3.0);
+            double fade = t < 3.0 ? 1.0 : Math.max(0.0, 1.0 - (t - 3.0) / (double)(this.life - 3));
+            if (fade <= 0.0) {
+                return;
+            }
+            int n = FxMesh.seg(28, 12);
+            double head = -this.span / 2.0 + this.span * sweep;
+            double rIn = Math.max(0.15, this.r - this.w * 1.15);
+            double rOut = this.r + this.w * 0.85;
+            FxMesh.bindLinear(mc, SLASH_TEX);
+            GlStateManager.blendFunc((int)770, (int)1);
+            b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+            for (int i = 0; i < n; ++i) {
+                double u0 = (double)i / (double)n;
+                double u1 = (double)(i + 1) / (double)n;
+                double th0 = -this.span / 2.0 + (head + this.span / 2.0) * u0;
+                double th1 = -this.span / 2.0 + (head + this.span / 2.0) * u1;
+                Vec3d d0 = this.f.scale(Math.cos(th0)).add(this.s.scale(Math.sin(th0)));
+                Vec3d d1 = this.f.scale(Math.cos(th1)).add(this.s.scale(Math.sin(th1)));
+                FxMesh.tv(b, this.c.add(d0.scale(rIn)), u0, 0.0, this.main(), 0.88 * fade);
+                FxMesh.tv(b, this.c.add(d1.scale(rIn)), u1, 0.0, this.main(), 0.88 * fade);
+                FxMesh.tv(b, this.c.add(d1.scale(rOut)), u1, 1.0, this.core(), fade);
+                FxMesh.tv(b, this.c.add(d0.scale(rOut)), u0, 1.0, this.core(), fade);
+            }
+            tes.draw();
         }
     }
 
@@ -3009,6 +3837,20 @@ public class FxMesh {
         }
 
         abstract void draw(BufferBuilder var1, double var2, Vec3d var4);
+
+        boolean hasDark() {
+            return false;
+        }
+
+        void drawDark(BufferBuilder b, double t, Vec3d cam) {
+        }
+
+        boolean hasTextured() {
+            return false;
+        }
+
+        void drawTextured(Minecraft mc, Tessellator tes, BufferBuilder b, double t, Vec3d cam) {
+        }
 
         ResourceLocation tex() {
             return null;

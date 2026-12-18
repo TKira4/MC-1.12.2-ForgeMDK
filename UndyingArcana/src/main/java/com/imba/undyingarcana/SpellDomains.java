@@ -56,6 +56,7 @@ public final class SpellDomains {
     public static final int PAIN = 4;
     /** ua_dom_law values WOVEN..WOVEN+2 pick a woven domain. */
     public static final int WOVEN = 5;
+    static final String NO_WAY_OUT = "\u00a7c\u2620 The domain will not let you leave!";
     static final UUID REACH_ID = UUID.fromString("6c1f43a2-8d1e-4b7a-9a55-2f0d0e9d7a11");
     private static final org.apache.logging.log4j.Logger LOG = org.apache.logging.log4j.LogManager.getLogger("UA-domains");
     static final List<Exp> LIVE = new ArrayList<Exp>();
@@ -89,11 +90,24 @@ public final class SpellDomains {
         if (Martial.martialHands(p) && Martial.mastery(p, Martial.style(p)) >= Martial.MASTERY.length - 1) {
             return 2;
         }
-        return SpellDomains.maxedElement(p) >= 0 ? 0 : -1;
+        int me = SpellDomains.maxedElement(p);
+        if (me >= 0) {
+            return 0;
+        }
+        if (p.capabilities.isCreativeMode) {
+            if (WeaponLevel.levelable(h) && WeaponLevel.arch(h) >= 0) {
+                return 1;
+            }
+            return 0;
+        }
+        return -1;
     }
 
     /** Whether any path is unlocked at all (for the HUD), whatever is held. */
     public static boolean unlocked(EntityPlayer p) {
+        if (p.capabilities.isCreativeMode) {
+            return true;
+        }
         if (SpellDomains.source(p) >= 0) {
             return true;
         }
@@ -332,6 +346,16 @@ public final class SpellDomains {
         t.setInteger("budget", SpellGraph.domainBudget(stat));
         t.setInteger("maxNodes", SpellGraph.maxNodes(stat));
         t.setInteger("law", SpellDomains.law(p));
+        t.setInteger("realm", DomainCatalog.chosenRealm(p));
+        t.setInteger("realmMask", DomainCatalog.unlockedMask(p));
+        t.setIntArray("tiers", DomainCatalog.allRealmTiers(p));
+        int src = SpellDomains.source(p);
+        int el = src == 0 ? SpellDomains.maxedElement(p) : -1;
+        if (src == 0 && el < 0 && p.capabilities.isCreativeMode) {
+            el = Math.max(0, Magic.element(p, 0));
+        }
+        int arch = src == 1 ? WeaponLevel.arch(p.getHeldItemMainhand()) : (src == 2 ? Martial.style(p) : (src == 3 ? Forms.form(p) : -1));
+        t.setInteger("autoRealm", src >= 0 ? DomainCatalog.defaultRealm(src, el, arch) : 0);
         t.setInteger("cap", SpellDomains.powerCap(p));
         t.setInteger("eventMana", SpellDomains.cfg().domainWeaveEventMana);
         t.setFloat("cm", Power.manaEffMult(p));
@@ -383,7 +407,37 @@ public final class SpellDomains {
             SpellDomains.sendDomain(p);
             return;
         }
+        if (a == 30) {
+            Stats.data(p).setInteger("ua_dom_law", 0);
+            DomainCatalog.setChosenRealm(p, -1);
+            p.sendStatusMessage(new TextComponentString("§d✦ Innate Realm: §fAuto §7(matches your active Mastery)"), true);
+            SpellDomains.sendDomain(p);
+            Power.sync(p, true);
+            return;
+        }
+        if (a >= 31 && a < 31 + DomainCatalog.COUNT) {
+            int rm = a - 31;
+            if (!DomainCatalog.isRealmUnlocked(p, rm)) {
+                p.sendStatusMessage(new TextComponentString("§cLocked Realm! §7Master: " + DomainCatalog.UNLOCK_HINT[rm]), true);
+                return;
+            }
+            Stats.data(p).setInteger("ua_dom_law", 0);
+            DomainCatalog.setChosenRealm(p, rm);
+            p.sendStatusMessage(new TextComponentString("§d✦ Innate Realm: §f" + DomainCatalog.NAME[rm] + " §7(" + DomainCatalog.AUTHORITY[rm] + ")"), true);
+            SpellDomains.sendDomain(p);
+            Power.sync(p, true);
+            return;
+        }
         if (a != 0) {
+            return;
+        }
+        Exp own = SpellDomains.ownedBy(p.getUniqueID());
+        if (own != null && own.clashWith != null) {
+            SpellDomains.onClashSurge(p, own);
+            return;
+        }
+        if (own != null && (WeaponUltimate.archReady(p) >= 0 || own.ultUsed)) {
+            WeaponUltimate.tryCast(p, own);
             return;
         }
         String why = SpellDomains.check(p);
@@ -394,10 +448,19 @@ public final class SpellDomains {
         long now = p.world.getTotalWorldTime();
         p.getEntityData().setLong("ua_dom_ch", now + 20L);
         p.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 20, 3, false, false));
-        int fx = SpellDomains.fxOf(SpellDomains.source(p), SpellDomains.maxedElement(p));
-        Fx.send(p.world, 12, fx, p.posX, p.posY + 0.08, p.posZ, 0.0, 0.0, 0.0, 3.0, 0.0, 20, -1);
-        Fx.send(p.world, 8, fx, p.posX, p.posY + 1.0, p.posZ, 0.0, 0.0, 0.0, 3.0, 0.0, 20, -1);
-        Fx.sound(p, "minecraft:block.portal.trigger", 0.6f, 1.6f);
+        int src = SpellDomains.source(p);
+        int arch = src == 1 ? WeaponLevel.arch(p.getHeldItemMainhand()) : -1;
+        int fx = SpellDomains.fxOf(src, SpellDomains.maxedElement(p), arch);
+        WeaponKit.sendSkillPose(p, WeaponKit.SKX_DOMAIN_SEAL, 22, 0);
+        boolean casterDomain = src == 0 || (src == 1 && arch == WeaponKit.CASTER);
+        if (casterDomain) {
+            Fx.send(p.world, 12, fx, p.posX, p.posY + 0.08, p.posZ, 0.0, 0.0, 0.0, 3.5, 0.0, 20, -1);
+        } else {
+            Fx.send(p.world, 2, fx, p.posX, p.posY + 0.12, p.posZ, 0.0, 0.0, 0.0, 4.4, 0.0, 14, -1);
+        }
+        Fx.send(p.world, 8, fx, p.posX, p.posY + 1.0, p.posZ, 0.0, 0.0, 0.0, 3.4, 0.0, 20, -1);
+        Fx.sound(p, ModSounds.id("skill_art"), 0.75f, 1.05f);
+        Fx.sound(p, ModSounds.id("ult_riser"), 0.85f, 1.0f);
         p.sendStatusMessage(new TextComponentString("§d✦ Expanding domain..."), true);
         SkillServer.schedule(20, () -> {
             if (!p.isEntityAlive() || p.getEntityData().getLong("ua_dom_ch") != now + 20L) {
@@ -447,11 +510,19 @@ public final class SpellDomains {
         Balance.Config c = SpellDomains.cfg();
         int law = SpellDomains.law(p);
         SpellGraph g = law >= WOVEN ? SpellDomains.woven(p, law - WOVEN) : null;
+        int el = src == 0 ? SpellDomains.maxedElement(p) : -1;
+        if (src == 0 && el < 0 && p.capabilities.isCreativeMode) {
+            el = Math.max(0, Magic.element(p, 0));
+        }
+        int arch = src == 1 ? WeaponLevel.arch(p.getHeldItemMainhand()) : (src == 2 ? Martial.style(p) : (src == 3 ? Forms.form(p) : -1));
+        int chosen = DomainCatalog.chosenRealm(p);
+        int realm = chosen >= 0 ? chosen : DomainCatalog.defaultRealm(src, el, arch);
+        int tier = DomainCatalog.realmTier(p, realm);
         float strength = SpellDomains.pool(p) * (1.0f + (float)SpellDomains.mainStat(p, src) / 100.0f);
         float poured = Power.mana(p);
-        double radius = c.domainRadius;
-        int ticks = c.domainSeconds * 20;
-        long cd = (long)c.domainCooldown * 20L;
+        double radius = DomainCatalog.radiusForTier(tier);
+        int ticks = DomainCatalog.durationForTier(tier) * 20;
+        long cd = (long) DomainCatalog.cooldownForTier(tier) * 20L;
         int weight = 0;
         if (g != null) {
             SpellGraph.Node sh = g.shell();
@@ -459,16 +530,18 @@ public final class SpellDomains {
             ticks = sh.p[2] * 20;
             weight = g.domainPoints();
             strength *= Math.max(0.1f, 1.0f - (float)weight / (float)Math.max(1, c.domainWeaveWeight));
-            cd += (long)weight * (long)c.domainWeaveCdTenths * 2L;
+            cd = (long) c.domainCooldown * 20L + (long)weight * (long)c.domainWeaveCdTenths * 2L;
+        } else {
+            strength *= DomainCatalog.tierClashPct(tier) / 100.0f;
         }
         Power.setMana(p, 0.0f);
         Power.setFocus(p, 0.0f);
         Power.markStaminaSpent(p);
         SpellDomains.setCooldown(p, cd);
-        int el = src == 0 ? SpellDomains.maxedElement(p) : -1;
-        int arch = src == 1 ? WeaponLevel.arch(p.getHeldItemMainhand()) : (src == 2 ? Martial.style(p) : (src == 3 ? Forms.form(p) : -1));
+        DomainRules rules = g != null ? DomainRules.of(g) : DomainCatalog.rulesForRealm(realm, tier);
         Exp d = SpellDomains.open(p.world, p.getUniqueID(), -1, src, law, el, arch, new Vec3d(p.posX, p.posY, p.posZ),
-                radius, ticks, strength, g != null ? DomainRules.of(g) : null, g);
+                radius, ticks, strength, rules, g);
+        d.tier = tier;
         if (g != null) {
             d.weight = weight;
             d.reserve = poured * (float)c.domainWeaveReservePct / 100.0f;
@@ -476,9 +549,11 @@ public final class SpellDomains {
             SpellDomains.runEvent(p.world, d, SpellGraph.D_EXPAND, true, d.at, p);
             p.sendStatusMessage(new TextComponentString("§d§l✦ DOMAIN EXPANSION: §f" + d.name() + " §7(woven, " + weight + " law points, strength " + Math.round(d.strength) + ")"), true);
         } else {
-            p.sendStatusMessage(new TextComponentString("§d§l✦ DOMAIN EXPANSION: §f" + d.name() + " §7(" + LAW[d.law] + ", strength " + Math.round(d.strength) + ")"), true);
+            String tierBadge = tier > 1 ? " · Tier " + WeaponLevel.BT_ROMAN[tier - 1] : "";
+            p.sendStatusMessage(new TextComponentString("§d§l✦ DOMAIN EXPANSION: §f" + d.displayTitle() + " §7(" + DomainCatalog.AUTHORITY[d.realm] + tierBadge + ", strength " + Math.round(d.strength) + ")"), true);
         }
         Power.sync(p, true);
+        Quests.recordAction(p, "domain_expand", 1);
         return d;
     }
 
@@ -508,6 +583,25 @@ public final class SpellDomains {
         }
         d.el = el;
         d.arch = arch;
+        if (bossId >= 0 && w != null) {
+            Entity be = w.getEntityByID(bossId);
+            if (be instanceof EntityLSBoss) {
+                EntityLSBoss lb = (EntityLSBoss) be;
+                d.realm = DomainCatalog.bossRealm(lb);
+                d.title = DomainCatalog.bossTitle(lb);
+            } else {
+                d.realm = DomainCatalog.defaultRealm(src, el, arch);
+            }
+        } else {
+            int chosen = -1;
+            if (owner != null && w != null) {
+                EntityPlayer ownPl = w.getPlayerEntityByUUID(owner);
+                if (ownPl != null) {
+                    chosen = DomainCatalog.chosenRealm(ownPl);
+                }
+            }
+            d.realm = chosen >= 0 ? chosen : DomainCatalog.defaultRealm(src, el, arch);
+        }
         d.dim = w.provider.getDimension();
         d.at = at;
         d.radius = radius;
@@ -516,24 +610,24 @@ public final class SpellDomains {
         d.started = now;
         LIVE.add(d);
         int fx = d.fx();
-        // the opening: the sphere swells out of the caster over 16 ticks, a ground ring rushes outwards with it
-        Fx.sendFar(w, 34, fx, at.x, at.y, at.z, d.rules.shape, 0.0, 0.0, radius, 16.0, 44, -1, 96.0);
-        Fx.sendFar(w, 12, fx, at.x, at.y + 0.08, at.z, d.rules.pattern, 77.0, 0.0, radius, 0.0, 42, -1, 96.0);
-        Fx.sendFar(w, 2, fx, at.x, at.y + 0.12, at.z, 0.0, 0.0, 0.0, radius, 0.0, 16, -1, 96.0);
-        Fx.sendFar(w, 25, fx, at.x, at.y, at.z, 0.0, 0.0, 0.0, Math.min(6.0, radius * 0.4), 0.0, 20, -1, 96.0);
+        // Send continuous client domain state for Jujutsu-style enclosed dome, sky/fog, props & title banner
+        SpellDomains.syncDomain(w, d, true, false);
+        Fx.sendFar(w, 2, fx, at.x, at.y + 0.12, at.z, 0.0, 0.0, 0.0, radius, 0.0, 18, -1, 96.0);
         Fx.sendFar(w, Fx.CINE, fx, at.x, at.y, at.z, d.rules.shape, 0.0, 0.0, radius, 0.0, 30, -1, 96.0);
-        Fx.shake(w, at.x, at.y, at.z, radius + 8.0, 0.7f, 14);
-        Fx.sound(w, at.x, at.y, at.z, "minecraft:entity.wither.spawn", 0.9f, bossId >= 0 ? 0.6f : 1.25f);
+        Fx.shake(w, at.x, at.y, at.z, radius + 8.0, 0.85f, 16);
+        Fx.sound(w, at.x, at.y, at.z, ModSounds.id("domain_open"), 1.05f, bossId >= 0 ? 0.75f : 1.0f);
         for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(d, 0.0))) {
             if (!d.contains(pl)) continue;
             Fx.send(w, 50, fx, pl.posX, pl.posY, pl.posZ, 0.0, 0.0, 0.0, 0.55, 0.0, 10, -1);
             Fx.send(w, 51, fx, pl.posX, pl.posY, pl.posZ, 0.0, 0.0, 0.0, 0.6, 0.0, 40, -1);
         }
-        for (EntityLivingBase t : SpellDomains.targets(w, d)) {
-            t.getEntityData().setLong("ua_dom_in", d.id);
+        if (d.traps()) {
+            SpellDomains.barrier(w, d, now);
         }
         if (d.rules.terrain >= 0) {
             DomainTerrain.raise(w, d);
+        } else if (d.g == null && d.radius >= 8.0) {
+            DomainTerrain.raiseSignature(w, d);
         }
         return d;
     }
@@ -602,22 +696,65 @@ public final class SpellDomains {
     }
 
     static int fxOf(int src, int el) {
+        return SpellDomains.fxOf(src, el, -1);
+    }
+
+    static int fxOf(int src, int el, int arch) {
         if (src == 1) {
-            return 0;
+            switch (arch) {
+                case WeaponKit.BLADE: return Fx.ICE;
+                case WeaponKit.IAI: return Fx.BLOOD;
+                case WeaponKit.FENCER: return Fx.WIND;
+                case WeaponKit.DUAL: return Fx.SHADOW;
+                case WeaponKit.HEAVY: return Fx.FIRE;
+                case WeaponKit.CRUSHER: return Fx.EARTH;
+                case WeaponKit.REACH: return Fx.LIGHTNING_E;
+                case WeaponKit.LANCE: return Fx.HOLY;
+                case WeaponKit.CHAIN: return Fx.ARCANE;
+                case WeaponKit.FIST: return Fx.BLOOD;
+                case WeaponKit.THROWN: return Fx.WIND;
+                case WeaponKit.CASTER: return Fx.ARCANE;
+                case WeaponKit.BOW: return Fx.HOLY;
+                case WeaponKit.GUN: return Fx.FIRE;
+                default: return Fx.ICE;
+            }
         }
         if (src == 2) {
-            return 9;
+            return Fx.BLOOD;
         }
         if (src == 3) {
-            return 13;
+            return Fx.HOLY;
         }
         return el >= 0 && el < Magic.ELEMENT_FX.length ? Magic.ELEMENT_FX[el] : 8;
     }
 
+    private static void syncDomain(World w, Exp d, boolean active, boolean broken) {
+        if (w == null || w.isRemote || d == null) {
+            return;
+        }
+        long now = w.getTotalWorldTime();
+        int age = (int) Math.max(0L, now - d.started);
+        int total = (int) Math.max(40L, d.until - d.started);
+        SkillNet.MsgDomainSync pkt = new SkillNet.MsgDomainSync(
+                d.id, active, broken, d.at.x, d.at.y, d.at.z, (float) d.radius,
+                d.rules != null ? d.rules.shape : 0,
+                d.rules != null ? d.rules.pattern : 0,
+                d.fx(), d.src, d.arch, d.law, age, total, d.realm,
+                d.displayTitle(), d.bossId >= 0
+                        ? "Boss Authority · " + DomainCatalog.AUTHORITY[Math.max(0, Math.min(DomainCatalog.COUNT - 1, d.realm))]
+                        : DomainCatalog.AUTHORITY[Math.max(0, Math.min(DomainCatalog.COUNT - 1, d.realm))] + " · " + d.lawName());
+        pkt.hold = d.traps();
+        for (EntityPlayer pl : w.playerEntities) {
+            if (pl instanceof EntityPlayerMP && ((EntityPlayerMP) pl).connection != null) {
+                if (!active || pl.getDistanceSq(d.at.x, d.at.y, d.at.z) <= 120.0 * 120.0) {
+                    SkillNet.NET.sendTo(pkt, (EntityPlayerMP) pl);
+                }
+            }
+        }
+    }
+
     private static void draw(World w, Exp d, int dur) {
-        int fx = d.fx();
-        Fx.sendFar(w, 34, fx, d.at.x, d.at.y, d.at.z, d.rules.shape, 0.0, 0.0, d.radius, 1.0, dur, -1, 96.0);
-        Fx.sendFar(w, 12, fx, d.at.x, d.at.y + 0.08, d.at.z, d.rules.pattern, 77.0, 0.0, d.radius, 0.0, dur, -1, 96.0);
+        SpellDomains.syncDomain(w, d, true, false);
     }
 
     // ------------------------------------------------------------------ queries
@@ -638,6 +775,32 @@ public final class SpellDomains {
             }
         }
         return null;
+    }
+
+    public static Exp activeDomainOf(EntityPlayer p) {
+        if (p == null) {
+            return null;
+        }
+        Exp d = SpellDomains.ownedBy(p.getUniqueID());
+        return d != null && d.contains(p) ? d : null;
+    }
+
+    public static void extendForCutscene(Exp d, int ticks) {
+        if (d != null && ticks > 0) {
+            d.until += (long)ticks;
+            if (d.owner != null && net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance() != null) {
+                EntityPlayerMP pl = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance().getPlayerList().getPlayerByUUID(d.owner);
+                if (pl != null && pl.world != null) {
+                    SpellDomains.syncDomain(pl.world, d, true, false);
+                }
+            }
+        }
+    }
+
+    static void collapseAfterUltimate(World w, Exp d) {
+        if (w != null && d != null && LIVE.contains(d)) {
+            SpellDomains.end(w, d, false);
+        }
     }
 
     public static Exp ofBoss(Entity boss) {
@@ -688,6 +851,26 @@ public final class SpellDomains {
             }
         }
         return -1;
+    }
+
+    /**
+     * The barrier's wall, from the middle of the domain: what one sees overhead, and straight down below the middle (so a slope
+     * or a pit inside is no way out, and nobody hangs in the air over a drop). Used by the server and by the player's own game.
+     */
+    static boolean walled(int shape, double radius, double dx, double dy, double dz, double margin) {
+        double up = Math.max(0.0, dy);
+        double hd = Math.sqrt(dx * dx + dz * dz);
+        double r = radius - margin;
+        switch (shape) {
+            case 2:
+                return hd < radius * 0.6 - margin && up < 2.0 * radius - margin;
+            case 3:
+                return Math.abs(dx) < r && Math.abs(dz) < r && up < radius * 0.75 - margin;
+            case 4:
+                return hd < r && hd > radius * 0.4 + margin && up < radius * 0.6 - margin;
+            default:
+                return hd * hd + up * up < r * r;
+        }
     }
 
     static AxisAlignedBB box(Exp d, double pad) {
@@ -765,9 +948,9 @@ public final class SpellDomains {
             return;
         }
         d.setLong("ua_dom_bcd", now + (long)c.bossDomainCooldown * 20L + 60L);
-        int el = SpellDomains.bossElement(b);
-        b.announce("☠ " + b.getName() + " begins to EXPAND ITS DOMAIN! Expand yours to clash, or survive it!", net.minecraft.util.text.TextFormatting.DARK_RED);
-        b.telegraph(60, Magic.ELEMENT_FX[el], b.posX, b.posY, b.posZ, c.domainRadius, () -> SpellDomains.expandBoss(b));
+        int realm = DomainCatalog.bossRealm(b);
+        b.announce("☠ " + b.getName() + " invokes " + DomainCatalog.bossTitle(b) + "! Expand yours to clash, or survive it!", net.minecraft.util.text.TextFormatting.DARK_RED);
+        b.telegraphDomain(60, DomainCatalog.REALM_FX[realm], b.posX, b.posY, b.posZ, c.domainRadius, () -> SpellDomains.expandBoss(b));
     }
 
     public static Exp expandBoss(EntityLSBoss b) {
@@ -776,10 +959,6 @@ public final class SpellDomains {
         Exp d = SpellDomains.open(b.world, null, b.getEntityId(), -1, -1, el, -1, new Vec3d(b.posX, b.posY, b.posZ), c.domainRadius, c.domainSeconds * 20, 400.0f + b.getHealth());
         d.law = 0;
         b.getEntityData().setLong("ua_dom_bcd", Math.max(b.getEntityData().getLong("ua_dom_bcd"), b.world.getTotalWorldTime() + (long)c.bossDomainCooldown * 20L));
-        for (EntityPlayer p : SpellDomains.players(b.world, SpellDomains.box(d, 0.0))) {
-            if (!d.contains(p)) continue;
-            p.getEntityData().setLong("ua_dom_in", d.id);
-        }
         return d;
     }
 
@@ -840,14 +1019,11 @@ public final class SpellDomains {
     static void tick(World w, Exp d, EntityPlayerMP owner, EntityLSBoss boss, long now) {
         long age = now - d.started;
         if (age % 40L == 0L && age > 0L) {
-            SpellDomains.draw(w, d, 42);
-        }
-        if (now % 20L == 0L) {
-            Fx.sendFar(w, 2, d.fx(), d.at.x, d.at.y + 0.12, d.at.z, 0.0, 0.0, 0.0, d.radius, 0.0, 20, -1, 96.0);
+            SpellDomains.syncDomain(w, d, true, false);
         }
         List<EntityLivingBase> in = SpellDomains.targets(w, d);
         DomainRules R = d.rules;
-        if (R.barrier == 0 || d.bossId >= 0) {
+        if (d.traps()) {
             SpellDomains.barrier(w, d, now);
         } else if (R.barrier == 2) {
             // repel: enemies are thrown back out of the domain
@@ -942,7 +1118,7 @@ public final class SpellDomains {
             String[] snd = {"", "minecraft:block.portal.ambient", "minecraft:ambient.cave", "minecraft:entity.elder_guardian.ambient", "minecraft:block.beacon.ambient", "minecraft:block.note.bell"};
             Fx.sound(w, d.at.x, d.at.y, d.at.z, snd[Math.min(snd.length - 1, R.sound)], 0.7f, R.sound == 5 ? 0.6f : 0.9f);
         }
-        // source bonuses
+        // source bonuses & Domain Surge + Innate Sure-Hit strikes (from age >= 25 ticks so initial pool checks stay exact)
         if (owner != null && d.contains(owner)) {
             if (d.src == 1 && now % 20L == 0L) {
                 SkillServer.reduceCooldown(owner, -1, 20);
@@ -952,7 +1128,16 @@ public final class SpellDomains {
                     SkillStatus.applyElement(owner, t, d.el, 6.0f);
                 }
             }
+            // Domain Surge: rapid Focus/Mana replenishment & combat agility inside own Domain
+            if (age >= 25L && age % 10L == 0L) {
+                Power.addFocus(owner, Math.max(4.0f, (float) Power.maxFocus(owner) * 0.12f));
+                Power.setMana(owner, Math.min((float) Power.maxMana(owner), Power.mana(owner) + Math.max(12.0f, (float) Power.maxMana(owner) * 0.08f)));
+                owner.addPotionEffect(new PotionEffect(MobEffects.SPEED, 25, 0, false, false));
+                owner.addPotionEffect(new PotionEffect(MobEffects.HASTE, 25, 0, false, false));
+            }
         }
+        // Domain Expansion 2.0: Per-Realm Signature Sure-Hit Authority & Mastery Aura!
+        DomainCatalog.tickAuthority(w, d, owner, in, now, age);
         if (owner != null) {
             SpellDomains.reach(owner, R.reach > 0.0 && d.contains(owner), R.reach);
         }
@@ -976,64 +1161,52 @@ public final class SpellDomains {
         }
     }
 
-    /** The barrier: whatever was inside stays inside. */
-    private static void barrier(World w, Exp d, long now) {
-        List<EntityLivingBase> near = w.getEntitiesWithinAABB(EntityLivingBase.class, SpellDomains.box(d, 3.0));
-        for (EntityPlayer x : SpellDomains.players(w, SpellDomains.box(d, 3.0))) {
+    /** Monsters and players the barrier holds; creative players, spectators and a boss in its own domain pass. */
+    private static boolean caught(Exp d, EntityLivingBase t) {
+        if (t instanceof EntityPlayer) {
+            return t.isEntityAlive() && !((EntityPlayer)t).isCreative() && !((EntityPlayer)t).isSpectator();
+        }
+        return SkillShapes.isTarget(t) && t.getEntityId() != d.bossId;
+    }
+
+    /**
+     * The barrier: whatever is inside stays inside until the domain ends, its owner included. Anyone may walk in. A player's
+     * own game already stops them at the wall (DomainClient); this catches the rest: pearls, dashes, knockback, monsters.
+     */
+    static void barrier(World w, Exp d, long now) {
+        List<EntityLivingBase> near = w.getEntitiesWithinAABB(EntityLivingBase.class, SpellDomains.box(d, 0.0));
+        for (EntityPlayer x : SpellDomains.players(w, SpellDomains.box(d, 0.0))) {
             if (!near.contains(x)) {
                 near.add(x);
             }
         }
-        if (d.bossId >= 0) {
-            // trapped players who got far out in one go (pearl, chorus, a dash, flying straight up)
-            for (EntityPlayer x : w.playerEntities) {
-                if (x.getEntityData().getLong("ua_dom_in") == d.id && !near.contains(x)) {
-                    near.add(x);
-                }
+        for (EntityLivingBase t : near) {
+            if (d.holds(t.posX, t.posY, t.posZ, 0.6) && SpellDomains.caught(d, t)) {
+                d.held.put(t, new Vec3d(t.posX, t.posY, t.posZ));
             }
         }
-        for (EntityLivingBase t : near) {
-            boolean player = t instanceof EntityPlayer;
-            if (player ? d.bossId < 0 : !SkillShapes.isTarget(t) || t.getEntityId() == d.bossId) continue;
-            if (player && (((EntityPlayer)t).isCreative() || ((EntityPlayer)t).isSpectator())) continue;
-            NBTTagCompound td = t.getEntityData();
-            if (d.rules.shape != 0) {
-                SpellDomains.holdShaped(w, d, t, player, now);
+        for (Iterator<java.util.Map.Entry<EntityLivingBase, Vec3d>> it = d.held.entrySet().iterator(); it.hasNext(); ) {
+            java.util.Map.Entry<EntityLivingBase, Vec3d> en = it.next();
+            EntityLivingBase t = en.getKey();
+            if (t.isDead || t.world != w || !SpellDomains.caught(d, t)) {
+                it.remove();
                 continue;
             }
-            double dx = t.posX - d.at.x;
-            double dz = t.posZ - d.at.z;
-            double hd = Math.sqrt(dx * dx + dz * dz);
-            if (hd < d.radius - 0.6 && Math.abs(t.posY - d.at.y) < d.radius) {
-                td.setLong("ua_dom_in", d.id);
+            if (d.holds(t.posX, t.posY, t.posZ, 0.0)) {
                 continue;
             }
-            if (td.getLong("ua_dom_in") != d.id) continue;
-            double dy = t.posY - d.at.y;
-            if (player) {
-                EntityPlayerMP pl = (EntityPlayerMP)t;
-                double ux = hd < 0.01 ? 0.0 : dx / hd;
-                double uz = hd < 0.01 ? 0.0 : dz / hd;
-                if (hd > d.radius + 3.0 || Math.abs(dy) > d.radius + 3.0) {
-                    double keep = Math.min(hd, d.radius - 2.0);
-                    double y = d.at.y + Math.max(-(d.radius - 2.0), Math.min(d.radius - 2.0, dy));
-                    pl.connection.setPlayerLocation(d.at.x + ux * keep, y, d.at.z + uz * keep, pl.rotationYaw, pl.rotationPitch);
-                } else {
-                    double vx = hd >= d.radius - 0.6 ? -ux * 0.7 : 0.0;
-                    double vz = hd >= d.radius - 0.6 ? -uz * 0.7 : 0.0;
-                    double vy = dy >= d.radius - 1.0 ? -0.6 : (dy <= -(d.radius - 1.0) ? 0.6 : 0.1);
-                    SkillShapes.launch(pl, vx, vy, vz);
-                }
-                if (now % 10L == 0L) {
-                    ((EntityPlayer)t).sendStatusMessage(new TextComponentString("§c☠ The domain will not let you leave!"), true);
-                }
+            // fell out of the bottom: back to the heart; anything else: back to where it last stood inside
+            Vec3d back = t.posY <= d.at.y - d.radius ? d.at : en.getValue();
+            if (t.isRiding()) {
+                t.dismountRidingEntity();
+            }
+            t.motionX = t.motionY = t.motionZ = 0.0;
+            t.fallDistance = 0.0f;
+            if (t instanceof EntityPlayerMP && ((EntityPlayerMP)t).connection != null) {
+                ((EntityPlayerMP)t).connection.setPlayerLocation(back.x, back.y, back.z, t.rotationYaw, t.rotationPitch);
+                SpellDomains.deny((EntityPlayerMP)t);
             } else {
-                if (hd < 0.01 || hd > d.radius + 3.0) continue;
-                double back = hd - (d.radius - 0.9);
-                t.move(MoverType.SELF, -dx / hd * back, 0.0, -dz / hd * back);
-                t.motionX = -dx / hd * 0.2;
-                t.motionZ = -dz / hd * 0.2;
-                t.velocityChanged = true;
+                t.setPositionAndUpdate(back.x, back.y, back.z);
             }
             if (now % 10L == 0L) {
                 Fx.send(w, 24, d.fx(), t.posX, t.posY + t.height * 0.5, t.posZ, 0.0, 0.0, 0.0, 0.8, 0.0, 6, -1);
@@ -1041,37 +1214,52 @@ public final class SpellDomains {
         }
     }
 
-    /** The barrier of a woven shell that is not a sphere: pulled back toward the nearest point inside. */
-    private static void holdShaped(World w, Exp d, EntityLivingBase t, boolean player, long now) {
-        NBTTagCompound td = t.getEntityData();
-        if (d.inside(t.posX, t.posY, t.posZ, 0.6)) {
-            td.setLong("ua_dom_in", d.id);
-            return;
+    private static void deny(EntityPlayer p) {
+        p.sendStatusMessage(new TextComponentString(NO_WAY_OUT), true);
+    }
+
+    /** Lets go of something that other code moves on purpose (a gate's rooms), so the barrier does not drag it back. */
+    static void release(Entity e) {
+        for (Exp d : LIVE) {
+            d.held.remove(e);
         }
-        if (td.getLong("ua_dom_in") != d.id) {
-            return;
-        }
-        Vec3d home = d.home(t.posX, t.posY, t.posZ);
-        Vec3d delta = home.subtract(t.posX, t.posY, t.posZ);
-        double dist = delta.lengthVector();
-        if (dist > 3.0) {
-            if (player) {
-                EntityPlayerMP pl = (EntityPlayerMP)t;
-                pl.connection.setPlayerLocation(home.x, home.y, home.z, pl.rotationYaw, pl.rotationPitch);
+    }
+
+    private static boolean heldIn(Entity e, double x, double y, double z) {
+        for (Exp d : LIVE) {
+            if (d.held.containsKey(e) && !d.holds(x, y, z, 0.0)) {
+                return true;
             }
+        }
+        return false;
+    }
+
+    /** Pearls, chorus fruit and endermen do not get out of a domain. */
+    @SubscribeEvent
+    public static void onEnderTeleport(net.minecraftforge.event.entity.living.EnderTeleportEvent e) {
+        if (!e.getEntity().world.isRemote && SpellDomains.heldIn(e.getEntity(), e.getTargetX(), e.getTargetY(), e.getTargetZ())) {
+            e.setCanceled(true);
+            if (e.getEntity() instanceof EntityPlayer) {
+                SpellDomains.deny((EntityPlayer)e.getEntity());
+            }
+        }
+    }
+
+    /** Nor do portals; the gates' own dimension stays open both ways, or a finished run could not send its party home. */
+    @SubscribeEvent
+    public static void onTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent e) {
+        Entity t = e.getEntity();
+        if (t.world.isRemote || e.getDimension() == GateDimension.ID || GateDimension.is(t.world)) {
             return;
         }
-        Vec3d u = dist < 0.01 ? Vec3d.ZERO : delta.scale(1.0 / dist);
-        if (player) {
-            SkillShapes.launch((EntityPlayerMP)t, u.x * 0.7, Math.max(0.1, u.y * 0.7), u.z * 0.7);
-        } else {
-            t.move(MoverType.SELF, delta.x, 0.0, delta.z);
-            t.motionX = u.x * 0.2;
-            t.motionZ = u.z * 0.2;
-            t.velocityChanged = true;
-        }
-        if (now % 10L == 0L) {
-            Fx.send(w, 24, d.fx(), t.posX, t.posY + t.height * 0.5, t.posZ, 0.0, 0.0, 0.0, 0.8, 0.0, 6, -1);
+        for (Exp d : LIVE) {
+            if (d.held.containsKey(t) && d.holds(t.posX, t.posY, t.posZ, 0.0)) {
+                e.setCanceled(true);
+                if (t instanceof EntityPlayer) {
+                    SpellDomains.deny((EntityPlayer)t);
+                }
+                return;
+            }
         }
     }
 
@@ -1088,16 +1276,7 @@ public final class SpellDomains {
     }
 
     private static void tickBoss(World w, Exp d, EntityLSBoss boss, long now) {
-        if ((now - d.started) % 40L != 39L) {
-            return;
-        }
-        float pct = (float)SpellDomains.cfg().bossDomainTickPct / 100.0f;
-        for (EntityPlayer p : SpellDomains.players(w, SpellDomains.box(d, 0.0))) {
-            if (!d.contains(p) || p.isCreative() || p.isSpectator()) continue;
-            Fx.send(w, 15, d.fx(), p.posX, p.posY + 6.0, p.posZ, p.posX, p.posY, p.posZ, 0.6, 0.0, 6, -1);
-            d.struck++;
-            SpellDomains.hurt(p, boss, Math.max(1.0f, p.getMaxHealth() * pct));
-        }
+        DomainCatalog.tickBossAuthority(w, d, boss, now);
     }
 
     private static EntityLivingBase nearest(List<EntityLivingBase> in, double x, double y, double z) {
@@ -1218,7 +1397,91 @@ public final class SpellDomains {
         }
     }
 
-    // ------------------------------------------------------------------ clashes
+    // ------------------------------------------------------------------ clashes (Domain Clash 2.0: Interactive Combat + Surge, High Stakes)
+
+    private static void sendClashSync(World w, Exp b, Exp p, boolean active) {
+        if (w == null || w.isRemote || b == null || p == null) {
+            return;
+        }
+        long now = w.getTotalWorldTime();
+        Vec3d mid = b.at.add(p.at).scale(0.5);
+        double dx = b.at.x - p.at.x;
+        double dz = b.at.z - p.at.z;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        float nx = len > 0.01 ? (float) (dx / len) : 1.0f;
+        float nz = len > 0.01 ? (float) (dz / len) : 0.0f;
+        int left = active ? (int) Math.max(0L, b.clashUntil - now) : 0;
+        int surgeCd = active ? (int) Math.max(0L, (p.lastSurgeTick + 10L) - now) : 0;
+        SkillNet.MsgClashSync pkt = new SkillNet.MsgClashSync(
+                active, b.clashBalance, left, Math.max(1, b.clashTotal),
+                p.realm, b.realm, p.displayTitle(), b.displayTitle(),
+                (float) mid.x, (float) Math.max(b.at.y, p.at.y), (float) mid.z,
+                nx, nz, surgeCd);
+        for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(b, 48.0))) {
+            if (pl instanceof EntityPlayerMP && ((EntityPlayerMP) pl).connection != null) {
+                SkillNet.NET.sendTo(pkt, (EntityPlayerMP) pl);
+            }
+        }
+        EntityPlayerMP owner = SpellDomains.ownerOf(w, p);
+        if (owner != null && owner.connection != null && owner.getDistanceSq(mid.x, mid.y, mid.z) > 48.0 * 48.0) {
+            SkillNet.NET.sendTo(pkt, owner);
+        }
+    }
+
+    /** Called when player presses [Y] during an active Domain Clash: spend 20 Mana + 15 Stamina for +10% push! */
+    public static void onClashSurge(EntityPlayerMP p, Exp own) {
+        if (p == null || own == null || own.clashWith == null || p.world.isRemote) {
+            return;
+        }
+        long now = p.world.getTotalWorldTime();
+        if (now < own.lastSurgeTick + 10L) {
+            return;
+        }
+        boolean free = p.capabilities.isCreativeMode;
+        if (!free) {
+            if (Power.mana(p) < 20.0f || Power.focus(p) < 15.0f) {
+                p.sendStatusMessage(new TextComponentString("\u00a7cNeed 20 Mana & 15 Stamina to Clash Surge!"), true);
+                return;
+            }
+            Power.setMana(p, Power.mana(p) - 20.0f);
+            Power.setFocus(p, Power.focus(p) - 15.0f);
+            Power.markStaminaSpent(p);
+        }
+        own.lastSurgeTick = now;
+        Exp b = own.clashWith;
+        b.clashBalance = Math.min(1.0f, b.clashBalance + 0.10f);
+        Vec3d mid = b.at.add(own.at).scale(0.5);
+        Fx.sendFar(p.world, 2, own.fx(), p.posX, p.posY + 1.0, p.posZ, 0.0, 0.0, 0.0, 4.5, 0.0, 10, -1, 64.0);
+        Fx.sendFar(p.world, 4, own.fx(), p.posX, p.posY + 1.2, p.posZ, mid.x, mid.y + 1.5, mid.z, 0.7, 0.0, 8, -1, 72.0);
+        Fx.sound(p.world, mid.x, mid.y, mid.z, ModSounds.id("domain_clash"), 0.95f, 1.35f);
+        Fx.shake(p.world, mid.x, mid.y, mid.z, 28.0, 0.4f, 6);
+        p.sendStatusMessage(new TextComponentString("\u00a7b\u26a1 CLASH SURGE! \u00a7a+10% \u00a77(" + Math.round(b.clashBalance * 100.0f) + "%)"), true);
+        Power.sync(p, true);
+        sendClashSync(p.world, b, own, true);
+        if (b.clashBalance >= 0.99f) {
+            SpellDomains.resolve(p.world, b, own);
+        }
+    }
+
+    /** Interactive combat / Perfect Parry clash push (+delta favors player, -delta favors boss). */
+    public static void onClashPush(EntityPlayerMP p, float delta, String callout) {
+        if (p == null || p.world.isRemote) {
+            return;
+        }
+        Exp own = SpellDomains.ownedBy(p.getUniqueID());
+        if (own == null || own.clashWith == null) {
+            return;
+        }
+        Exp b = own.clashWith;
+        b.clashBalance = Math.max(0.0f, Math.min(1.0f, b.clashBalance + delta));
+        if (callout != null && !callout.isEmpty()) {
+            p.sendStatusMessage(new TextComponentString(callout), true);
+        }
+        sendClashSync(p.world, b, own, true);
+        if (b.clashBalance >= 0.99f || b.clashBalance <= 0.01f) {
+            SpellDomains.resolve(p.world, b, own);
+        }
+    }
 
     private static void clashes(World w, long now) {
         int dim = w.provider.getDimension();
@@ -1227,16 +1490,23 @@ public final class SpellDomains {
             if (b.clashWith != null) {
                 Exp p = b.clashWith;
                 if (!LIVE.contains(p)) {
+                    sendClashSync(w, b, p, false);
                     b.clashWith = null;
                     continue;
                 }
                 Vec3d mid = b.at.add(p.at).scale(0.5);
+                if ((now - b.clashStart) % 4L == 0L) {
+                    // Passive pressure drift from raw Domain Strength difference
+                    float drift = (p.strength - b.strength) / Math.max(80.0f, p.strength + b.strength) * 0.012f;
+                    b.clashBalance = Math.max(0.0f, Math.min(1.0f, b.clashBalance + drift));
+                    sendClashSync(w, b, p, true);
+                }
                 if ((now - b.clashStart) % 10L == 0L) {
-                    Fx.sendFar(w, 32, b.fx(), mid.x, Math.max(b.at.y, p.at.y), mid.z, 0.0, 0.0, 0.0, 3.0 + 0.1 * (double)(now - b.clashStart), 0.0, 12, -1, 96.0);
-                    Fx.sound(w, mid.x, mid.y, mid.z, "minecraft:block.glass.break", 1.2f, 0.5f + 0.02f * (float)(now - b.clashStart));
+                    Fx.sendFar(w, 32, b.fx(), mid.x, Math.max(b.at.y, p.at.y), mid.z, 0.0, 0.0, 0.0, 3.0 + 0.06 * (double)(now - b.clashStart), 0.0, 12, -1, 96.0);
+                    Fx.sound(w, mid.x, mid.y, mid.z, ModSounds.id("domain_clash"), 1.0f, 0.9f + 0.008f * (float)(now - b.clashStart));
                     Fx.shake(w, mid.x, mid.y, mid.z, 30.0, 0.35f, 8);
                 }
-                if (now >= b.clashUntil) {
+                if (now >= b.clashUntil || b.clashBalance >= 0.99f || b.clashBalance <= 0.01f) {
                     SpellDomains.resolve(w, b, p);
                 }
                 continue;
@@ -1245,12 +1515,17 @@ public final class SpellDomains {
                 if (p.bossId >= 0 || p.dim != dim || p.clashWith != null) continue;
                 double reach = b.radius + p.radius;
                 if (b.at.squareDistanceTo(p.at) >= reach * reach) continue;
+                int dur = Math.max(100, SpellDomains.cfg().domainClashTicks);
                 b.clashWith = p;
                 p.clashWith = b;
                 b.clashStart = now;
-                b.clashUntil = now + (long)Math.max(1, SpellDomains.cfg().domainClashTicks);
-                String msg = "§5§l⚔ DOMAIN CLASH! §f" + p.name() + " §e" + Math.round(p.strength) + " §7vs §c" + b.name() + " §e" + Math.round(b.strength);
-                for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(b, 32.0))) {
+                b.clashTotal = dur;
+                b.clashUntil = now + (long) dur;
+                float ratio = p.strength / Math.max(1.0f, p.strength + b.strength);
+                b.clashBalance = Math.max(0.28f, Math.min(0.72f, ratio));
+                sendClashSync(w, b, p, true);
+                String msg = "§5§l⚔ DOMAIN CLASH! §b" + p.displayTitle() + " §7vs §c" + b.displayTitle() + " §e([Y] Surge · Attack · Parry!)";
+                for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(b, 40.0))) {
                     pl.sendMessage(new TextComponentString(msg));
                 }
                 break;
@@ -1258,28 +1533,54 @@ public final class SpellDomains {
         }
     }
 
-    /** Decides a clash between boss domain b and player domain p. */
+    /** High-Stakes Clash 2.0 Resolution: Win = -10% Boss Max HP + 5s Stun; Lose = -20% HP Backlash + 6s Spell Silence. */
     static void resolve(World w, Exp b, Exp p) {
+        sendClashSync(w, b, p, false);
         b.clashWith = null;
         p.clashWith = null;
-        float hi = Math.max(b.strength, p.strength);
-        boolean tie = hi <= 0.0f || Math.abs(b.strength - p.strength) < hi * 0.05f;
-        Exp win = tie ? null : (p.strength > b.strength ? p : b);
-        Exp lose = win == p ? b : p;
+        long now = w.getTotalWorldTime();
+        boolean playerWon = b.clashBalance >= 0.50f;
+        EntityPlayerMP owner = SpellDomains.ownerOf(w, p);
+        EntityLSBoss boss = SpellDomains.bossOf(w, b);
         String msg;
-        if (tie) {
+        if (playerWon) {
+            p.radius = Math.max(p.radius, Math.min(44.0, p.radius + 3.0));
+            p.until += 120L;
             SpellDomains.breakDomain(w, b);
-            SpellDomains.breakDomain(w, p);
-            msg = "§5⚔ The domains annihilate each other!";
+            if (boss != null && boss.isEntityAlive()) {
+                float backlash = Math.max(20.0f, boss.getMaxHealth() * 0.10f);
+                busy = true;
+                try {
+                    DamageSource ds = owner != null
+                            ? DamageSource.causeIndirectMagicDamage(owner, owner).setDamageBypassesArmor()
+                            : DamageSource.MAGIC.setDamageBypassesArmor();
+                    boss.hurtResistantTime = 0;
+                    boss.attackEntityFrom(ds, backlash);
+                } finally {
+                    busy = false;
+                }
+                boss.domainBroken(100); // 5 full seconds Stun!
+                boss.getEntityData().setLong("ua_dom_vuln", now + 200L);
+                Fx.sendFar(w, Fx.v(5, 2), p.fx(), boss.posX, boss.posY + boss.height * 0.5, boss.posZ, 0.0, 0.0, 0.0, 5.0, 0.0, 14, -1, 80.0);
+            }
+            SpellDomains.draw(w, p, 42);
+            msg = "§a§l✦ DOMAIN DOMINATED! §f" + p.displayTitle() + " §aSHATTERS §c" + b.displayTitle() + " §7(-10% Boss HP · 5s Stun)";
         } else {
-            win.strength = Math.max(1.0f, win.strength - lose.strength);
-            win.radius = Math.min(18.0, win.radius + 3.0);
-            win.until += 100L;
-            SpellDomains.breakDomain(w, lose);
-            SpellDomains.draw(w, win, 42);
-            msg = win == p ? "§a§l✦ " + p.name() + " SWALLOWS " + b.name() + "!" : "§c§l☠ " + b.name() + " SWALLOWS " + p.name() + "!";
+            b.radius = Math.max(b.radius, Math.min(44.0, b.radius + 3.0));
+            b.until += 100L;
+            SpellDomains.breakDomain(w, p);
+            if (owner != null && owner.isEntityAlive() && !owner.capabilities.isCreativeMode) {
+                float newHp = Math.max(2.0f, owner.getHealth() - owner.getMaxHealth() * 0.20f);
+                owner.setHealth(newHp);
+                owner.hurtTime = 10;
+                owner.getEntityData().setLong("ua_silence_until", now + 120L); // 6s Spell Silence
+                owner.sendMessage(new TextComponentString("§c§l☠ ARCANE BACKLASH! §4-20% HP & 6s Spell Silence (Cooldown Doubled)"));
+                Power.sync(owner, true);
+            }
+            SpellDomains.draw(w, b, 42);
+            msg = "§c§l☠ DOMAIN SHATTERED! §4" + b.displayTitle() + " §cOVERWHELMS §f" + p.displayTitle() + "!";
         }
-        for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(b, 32.0))) {
+        for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(b, 40.0))) {
             pl.sendMessage(new TextComponentString(msg));
         }
     }
@@ -1288,7 +1589,7 @@ public final class SpellDomains {
     static void breakDomain(World w, Exp d) {
         SpellDomains.end(w, d, true);
         Fx.sendFar(w, Fx.v(5, 2), d.fx(), d.at.x, d.at.y + 1.0, d.at.z, 0.0, 0.0, 0.0, 4.0, 0.0, 12, -1, 96.0);
-        Fx.sound(w, d.at.x, d.at.y, d.at.z, "minecraft:entity.wither.break_block", 1.4f, 0.7f);
+        Fx.sound(w, d.at.x, d.at.y, d.at.z, ModSounds.id("domain_break"), 1.1f, 0.95f);
         EntityPlayerMP owner = SpellDomains.ownerOf(w, d);
         if (owner != null) {
             SpellDomains.setCooldown(owner, (long)SpellDomains.cfg().domainCooldown * 40L);
@@ -1309,12 +1610,18 @@ public final class SpellDomains {
             SpellDomains.runEvent(w, d, SpellGraph.D_COLLAPSE, false, d.at, (double)SpellDomains.targets(w, d).size());
         }
         if (LIVE.contains(d)) {
+            SpellDomains.syncDomain(w, d, false, broken);
             // the shell comes apart: falling shards, thrown outwards when the domain was broken
             Fx.sendFar(w, Fx.CINE, d.fx(), d.at.x, d.at.y, d.at.z, d.rules.shape, 0.0, 0.0, d.radius, broken ? 2.0 : 1.0, 30, -1, 96.0);
         }
         LIVE.remove(d);
         DomainTerrain.lower(w, d.id);
         if (d.clashWith != null) {
+            if (d.bossId >= 0) {
+                sendClashSync(w, d, d.clashWith, false);
+            } else {
+                sendClashSync(w, d.clashWith, d, false);
+            }
             d.clashWith.clashWith = null;
             d.clashWith = null;
         }
@@ -1379,8 +1686,35 @@ public final class SpellDomains {
         if (!busy && by instanceof EntityPlayerMP && !(t instanceof EntityPlayer)) {
             EntityPlayerMP p = (EntityPlayerMP)by;
             Exp own = SpellDomains.ownedBy(p.getUniqueID());
+            if (own != null && own.clashWith != null && t.getEntityId() == own.clashWith.bossId) {
+                long nowC = t.world.getTotalWorldTime();
+                if (nowC >= own.lastHitPushTick + 8L) {
+                    own.lastHitPushTick = nowC;
+                    SpellDomains.onClashPush(p, amt >= 18.0f ? 0.07f : 0.04f, null);
+                }
+            }
             if (own != null && own.contains(t)) {
                 amt *= own.rules.ampOwner;
+                long nowH = t.world.getTotalWorldTime();
+                // Frost Domain Shatter Burst when striking frozen/permafrost enemies
+                if (own.realm == DomainCatalog.FROZEN && nowH < t.getEntityData().getLong("ua_dom_frozen")
+                        && nowH >= t.getEntityData().getLong("ua_dom_shatter_cd")) {
+                    t.getEntityData().setLong("ua_dom_shatter_cd", nowH + 24L);
+                    t.getEntityData().removeTag("ua_dom_frozen");
+                    float burst = Math.min(18.0f, Math.max(5.0f, amt * 0.45f));
+                    Fx.sendFar(t.world, 5, Fx.ICE, t.posX, t.posY + t.height * 0.5, t.posZ, 0.0, 0.0, 0.0, 3.0, 0.0, 10, -1, 56.0);
+                    Fx.sound(t.world, t.posX, t.posY, t.posZ, "minecraft:block.glass.break", 0.85f, 1.35f);
+                    for (EntityLivingBase near : SpellDomains.targets(t.world, own)) {
+                        if (near.getDistanceSq(t) <= 12.25) {
+                            SpellDomains.hurt(near, p, burst);
+                        }
+                    }
+                }
+                // Bloodmoon Marked Prey bonus (+20% dmg + Stamina refund)
+                if (own.realm == DomainCatalog.BLOODMOON && (nowH < t.getEntityData().getLong("ua_dom_mark") || t.isPotionActive(MobEffects.GLOWING))) {
+                    amt *= 1.20f;
+                    Power.addFocus(p, 6.0f);
+                }
                 boolean melee = e.getSource().getImmediateSource() == p;
                 if (own.src == 1 && (melee || e.getSource().getImmediateSource() instanceof EntityArrow)) {
                     amt *= 1.15f;
@@ -1407,8 +1741,19 @@ public final class SpellDomains {
                 amt *= a.rules.ampAll;
             }
         }
-        // Domain Weave: Ally Hurt Inside
+        // Domain Weave: Ally Hurt Inside + Clash Boss Hit Pressure
         if (t instanceof EntityPlayer && !busy) {
+            if (t instanceof EntityPlayerMP && by != null) {
+                EntityPlayerMP plHit = (EntityPlayerMP) t;
+                Exp ownH = SpellDomains.ownedBy(plHit.getUniqueID());
+                if (ownH != null && ownH.clashWith != null && by.getEntityId() == ownH.clashWith.bossId) {
+                    long nowC = t.world.getTotalWorldTime();
+                    if (nowC >= ownH.lastBossHitTick + 10L) {
+                        ownH.lastBossHitTick = nowC;
+                        SpellDomains.onClashPush(plHit, -0.08f, null);
+                    }
+                }
+            }
             for (Exp d : new ArrayList<Exp>(LIVE)) {
                 if (d.g == null || !d.contains(t) || t.world.getTotalWorldTime() < d.hurtGate) continue;
                 d.hurtGate = t.world.getTotalWorldTime() + 10L;
@@ -1419,6 +1764,24 @@ public final class SpellDomains {
             amt *= 1.25f;
         }
         e.setAmount(amt);
+        // Phantom Echo: delayed resonance follow-up slash when fighting inside your own Domain
+        if (!busy && by instanceof EntityPlayerMP && !(t instanceof EntityPlayer) && t.isEntityAlive() && amt >= 1.0f) {
+            EntityPlayerMP ownerP = (EntityPlayerMP) by;
+            Exp ownD = SpellDomains.ownedBy(ownerP.getUniqueID());
+            long now = t.world.getTotalWorldTime();
+            if (ownD != null && ownD.contains(t) && ownD.contains(ownerP) && now >= ownerP.getEntityData().getLong("ua_dom_echo")) {
+                ownerP.getEntityData().setLong("ua_dom_echo", now + 14L);
+                float echoDmg = Math.max(2.5f, Math.min(18.0f, amt * 0.30f));
+                int echoFx = ownD.fx();
+                SkillServer.schedule(5, () -> {
+                    if (t.isEntityAlive() && !t.isDead && LIVE.contains(ownD) && ownD.contains(t)) {
+                        Fx.sendFar(t.world, Fx.v(Fx.SLASH, 1), echoFx, t.posX, t.posY + t.height * 0.55, t.posZ, 0.7, 0.35, -0.7, 2.2, 0.0, 6, -1, 48.0);
+                        Fx.sound(t.world, t.posX, t.posY, t.posZ, ModSounds.id("slash_light"), 0.5f, 1.35f);
+                        SpellDomains.hurt(t, ownerP, echoDmg);
+                    }
+                });
+            }
+        }
     }
 
     @SubscribeEvent
@@ -1477,7 +1840,13 @@ public final class SpellDomains {
         if (own != null) {
             long left = Math.max(0L, own.until - p.world.getTotalWorldTime());
             String what = own.g != null ? "W" + own.weight + (own.skipped > 0 ? " §c" + own.skipped + " skipped" : "") : LAW[own.law];
-            return "§6✦ " + own.name() + " §7· §f" + what + " §7· §e" + Math.round(own.strength) + " §7(" + (left + 19L) / 20L + "s)" + (boss != null ? " §c☠" : "");
+            String ult = "";
+            if (WeaponUltimate.ready(p, own)) {
+                ult = " §7· §6⚔ [{Y}] " + WeaponUltimate.titleOf(p) + " READY";
+            } else if (own.ultUsed) {
+                ult = " §8(Ult used)";
+            }
+            return "§6✦ " + own.name() + " §7· §f" + what + " §7· §e" + Math.round(own.strength) + " §7(" + (left + 19L) / 20L + "s)" + (boss != null ? " §c☠" : "") + ult;
         }
         if (boss != null) {
             return "§c☠ Boss Domain! §7Expand yours ({Y}) to clash";
@@ -1496,6 +1865,7 @@ public final class SpellDomains {
         UUID id = e.player.getUniqueID();
         for (Exp d : new ArrayList<Exp>(LIVE)) {
             if (!id.equals(d.owner)) continue;
+            SpellDomains.syncDomain(e.player.world, d, false, false); // or its wall would stand on for the others
             LIVE.remove(d);
             DomainTerrain.lower(e.player.world, d.id);
         }
@@ -1517,6 +1887,8 @@ public final class SpellDomains {
         int law;
         int el;
         int arch;
+        int realm;
+        int tier = 1;
         int dim;
         Vec3d at;
         double radius;
@@ -1526,6 +1898,11 @@ public final class SpellDomains {
         Exp clashWith;
         long clashStart;
         long clashUntil;
+        int clashTotal = 100;
+        float clashBalance = 0.5f;
+        long lastSurgeTick = -100L;
+        long lastHitPushTick = -100L;
+        long lastBossHitTick = -100L;
         long chainSec = -1L;
         int chainCount;
         int caught;
@@ -1541,7 +1918,10 @@ public final class SpellDomains {
         int ran;
         int skipped;
         long hurtGate;
+        boolean ultUsed;
         final java.util.Set<Integer> seen = new java.util.HashSet<Integer>();
+        /** Who the barrier holds, and where they last stood inside. */
+        final java.util.Map<EntityLivingBase, Vec3d> held = new java.util.HashMap<EntityLivingBase, Vec3d>();
 
         boolean contains(Entity e) {
             if (e == null || e.world == null || e.world.provider.getDimension() != this.dim) {
@@ -1579,48 +1959,48 @@ public final class SpellDomains {
             return hd2 < r * r && Math.abs(dy) < r;
         }
 
-        /** The nearest point well inside the shell (the barrier pulls toward it). */
-        Vec3d home(double x, double y, double z) {
-            double dx = x - this.at.x;
-            double dy = y - this.at.y;
-            double dz = z - this.at.z;
-            double hd = Math.sqrt(dx * dx + dz * dz);
-            double ux = hd < 0.01 ? 1.0 : dx / hd;
-            double uz = hd < 0.01 ? 0.0 : dz / hd;
-            double r = this.radius;
-            switch (this.rules.shape) {
-                case 1: {
-                    double ny = Math.max(0.0, Math.min(r - 2.0, dy));
-                    double maxH = Math.sqrt(Math.max(0.0, (r - 1.5) * (r - 1.5) - ny * ny));
-                    double k = Math.min(hd, maxH);
-                    return new Vec3d(this.at.x + ux * k, this.at.y + ny, this.at.z + uz * k);
-                }
-                case 2: {
-                    double k = Math.min(hd, r * 0.6 - 1.2);
-                    return new Vec3d(this.at.x + ux * k, this.at.y + Math.max(0.0, Math.min(2.0 * r - 2.0, dy)), this.at.z + uz * k);
-                }
-                case 3: {
-                    double m = r - 1.2;
-                    return new Vec3d(this.at.x + Math.max(-m, Math.min(m, dx)), this.at.y + Math.max(-(r * 0.75 - 1.5), Math.min(r * 0.75 - 1.5, dy)), this.at.z + Math.max(-m, Math.min(m, dz)));
-                }
-                case 4: {
-                    double k = Math.max(r * 0.4 + 1.2, Math.min(r - 1.2, hd));
-                    return new Vec3d(this.at.x + ux * k, this.at.y + Math.max(-(r * 0.6 - 1.5), Math.min(r * 0.6 - 1.5, dy)), this.at.z + uz * k);
-                }
-            }
-            double k = Math.min(hd, r - 2.0);
-            return new Vec3d(this.at.x + ux * k, this.at.y + Math.max(-(r - 2.0), Math.min(r - 2.0, dy)), this.at.z + uz * k);
+        boolean traps() {
+            return this.bossId >= 0 || this.rules.barrier == 0;
+        }
+
+        /** Whether this point is within the barrier, at least margin from its wall. */
+        boolean holds(double x, double y, double z, double margin) {
+            return y > this.at.y - this.radius && SpellDomains.walled(this.rules.shape, this.radius, x - this.at.x, y - this.at.y, z - this.at.z, margin);
         }
 
         int fx() {
             if (this.bossId < 0 && this.rules.color >= 0) {
                 return this.rules.color;
             }
-            return this.bossId >= 0 ? Magic.ELEMENT_FX[Math.max(0, Math.min(7, this.el))] : SpellDomains.fxOf(this.src, this.el);
+            if (this.bossId >= 0) {
+                if (this.realm >= 0 && this.realm < DomainCatalog.COUNT) {
+                    return DomainCatalog.REALM_FX[this.realm];
+                }
+                return Magic.ELEMENT_FX[Math.max(0, Math.min(7, this.el))];
+            }
+            if (this.realm >= 0 && this.realm < DomainCatalog.COUNT
+                    && this.realm != DomainCatalog.defaultRealm(this.src, this.el, this.arch)) {
+                return DomainCatalog.REALM_FX[this.realm];
+            }
+            return SpellDomains.fxOf(this.src, this.el, this.arch);
         }
 
         public String lawName() {
-            return this.g != null ? "Woven" : LAW[Math.max(0, Math.min(LAW.length - 1, this.law))];
+            if (this.g != null) return "Woven";
+            return this.tier > 1 ? "Tier " + WeaponLevel.BT_ROMAN[Math.min(2, this.tier - 1)] : "Innate";
+        }
+
+        String displayTitle() {
+            if (this.g != null && !this.title.isEmpty()) {
+                return this.title;
+            }
+            if (this.bossId >= 0) {
+                if (!this.title.isEmpty()) {
+                    return this.title;
+                }
+                return (this.el >= 0 && this.el < Magic.ELEMENT_NAME.length ? Magic.ELEMENT_NAME[this.el] : "Sovereign") + " Abyss";
+            }
+            return DomainCatalog.signatureTitle(this.src, this.el, this.arch, this.realm);
         }
 
         String name() {

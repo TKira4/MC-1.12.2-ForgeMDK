@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "kind=0": { "model": "undyingarcana:gate_frame" },
+    "kind=1": { "model": "undyingarcana:gate_frame" }
+  }
+}

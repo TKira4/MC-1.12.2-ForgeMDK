@@ -67,6 +67,301 @@ public final class SkillNet {
         NET.registerMessage(MartialHandler.class, MsgMartial.class, 26, Side.CLIENT);
         NET.registerMessage(FormHandler.class, MsgForm.class, 27, Side.CLIENT);
         NET.registerMessage(GateHudHandler.class, MsgGateHud.class, 28, Side.CLIENT);
+        NET.registerMessage(UltCineHandler.class, MsgUltCine.class, 29, Side.CLIENT);
+        NET.registerMessage(DomainSyncHandler.class, MsgDomainSync.class, 30, Side.CLIENT);
+        NET.registerMessage(DamagePopHandler.class, MsgDamagePop.class, 31, Side.CLIENT);
+        NET.registerMessage(BestiaryHandler.class, MsgBestiary.class, 32, Side.CLIENT);
+        NET.registerMessage(GateBoonHandler.class, MsgGateBoon.class, 33, Side.CLIENT);
+        NET.registerMessage(ClashSyncHandler.class, MsgClashSync.class, 34, Side.CLIENT);
+        NET.registerMessage(EchoActHandler.class, MsgEchoAct.class, 35, Side.SERVER);
+        NET.registerMessage(BossHudHandler.class, MsgBossHud.class, 36, Side.CLIENT);
+        NET.registerMessage(SmithHandler.class, MsgSmith.class, 37, Side.SERVER);
+    }
+
+    public static class SmithHandler
+    implements IMessageHandler<MsgSmith, IMessage> {
+        @Override
+        public IMessage onMessage(MsgSmith msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> {
+                if (msg.product >= 0) {
+                    Smithing.start(p, msg.pos, msg.product, msg.tier);
+                } else if (!p.isDead && !p.isSpectator() && Stats.on(p.world) && p.getDistanceSqToCenter(msg.pos) <= 64.0 && p.world.isBlockLoaded(msg.pos)
+                        && p.world.getTileEntity(msg.pos) instanceof SmithStation.Tile) {
+                    ((SmithStation.Tile) p.world.getTileEntity(msg.pos)).act(p, msg.at);
+                }
+            });
+            return null;
+        }
+    }
+
+    /** Smithing: lay a new piece on the coals of this forge, or (product -1) a timed click on this station. */
+    public static class MsgSmith
+    implements IMessage {
+        net.minecraft.util.math.BlockPos pos;
+        int product = -1;
+        int tier;
+        float at;
+
+        public MsgSmith() {
+        }
+
+        public MsgSmith(net.minecraft.util.math.BlockPos pos, int product, int tier) {
+            this.pos = pos;
+            this.product = product;
+            this.tier = tier;
+        }
+
+        public MsgSmith(net.minecraft.util.math.BlockPos pos, float at) {
+            this.pos = pos;
+            this.at = at;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.pos = net.minecraft.util.math.BlockPos.fromLong(buf.readLong());
+            this.product = buf.readByte();
+            this.tier = buf.readByte();
+            this.at = buf.readFloat();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeLong(this.pos.toLong());
+            buf.writeByte(this.product);
+            buf.writeByte(this.tier);
+            buf.writeFloat(this.at);
+        }
+    }
+
+    public static class EchoActHandler
+    implements IMessageHandler<MsgEchoAct, IMessage> {
+        @Override
+        public IMessage onMessage(MsgEchoAct msg, MessageContext ctx) {
+            EntityPlayerMP p = ctx.getServerHandler().player;
+            p.getServerWorld().addScheduledTask(() -> BossEchoes.bind(p, msg.bossId));
+            return null;
+        }
+    }
+
+    public static class MsgEchoAct
+    implements IMessage {
+        public String bossId = "";
+
+        public MsgEchoAct() {
+        }
+
+        public MsgEchoAct(String bossId) {
+            this.bossId = bossId == null ? "" : bossId;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.bossId = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.bossId);
+        }
+    }
+
+    public static class ClashSyncHandler
+    implements IMessageHandler<MsgClashSync, IMessage> {
+        @Override
+        public IMessage onMessage(MsgClashSync msg, MessageContext ctx) {
+            UndyingArcana.proxy.onClashSync(msg);
+            return null;
+        }
+    }
+
+    public static class MsgClashSync
+    implements IMessage {
+        public boolean active;
+        public float balance = 0.5f;
+        public int ticksLeft;
+        public int totalTicks = 100;
+        public int playerRealm;
+        public int bossRealm;
+        public String playerName = "";
+        public String bossName = "";
+        public float midX;
+        public float midY;
+        public float midZ;
+        public float dirX = 1.0f;
+        public float dirZ;
+        public int surgeCd;
+
+        public MsgClashSync() {
+        }
+
+        public MsgClashSync(boolean active, float balance, int ticksLeft, int totalTicks,
+                int playerRealm, int bossRealm, String playerName, String bossName,
+                float midX, float midY, float midZ, float dirX, float dirZ, int surgeCd) {
+            this.active = active;
+            this.balance = balance;
+            this.ticksLeft = ticksLeft;
+            this.totalTicks = Math.max(1, totalTicks);
+            this.playerRealm = playerRealm;
+            this.bossRealm = bossRealm;
+            this.playerName = playerName == null ? "" : playerName;
+            this.bossName = bossName == null ? "" : bossName;
+            this.midX = midX;
+            this.midY = midY;
+            this.midZ = midZ;
+            this.dirX = dirX;
+            this.dirZ = dirZ;
+            this.surgeCd = Math.max(0, surgeCd);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.active = buf.readBoolean();
+            this.balance = buf.readFloat();
+            this.ticksLeft = buf.readShort();
+            this.totalTicks = Math.max(1, buf.readShort());
+            this.playerRealm = buf.readByte();
+            this.bossRealm = buf.readByte();
+            this.playerName = ByteBufUtils.readUTF8String(buf);
+            this.bossName = ByteBufUtils.readUTF8String(buf);
+            this.midX = buf.readFloat();
+            this.midY = buf.readFloat();
+            this.midZ = buf.readFloat();
+            this.dirX = buf.readFloat();
+            this.dirZ = buf.readFloat();
+            this.surgeCd = buf.readByte();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(this.active);
+            buf.writeFloat(this.balance);
+            buf.writeShort(this.ticksLeft);
+            buf.writeShort(this.totalTicks);
+            buf.writeByte(this.playerRealm);
+            buf.writeByte(this.bossRealm);
+            ByteBufUtils.writeUTF8String(buf, this.playerName);
+            ByteBufUtils.writeUTF8String(buf, this.bossName);
+            buf.writeFloat(this.midX);
+            buf.writeFloat(this.midY);
+            buf.writeFloat(this.midZ);
+            buf.writeFloat(this.dirX);
+            buf.writeFloat(this.dirZ);
+            buf.writeByte(this.surgeCd);
+        }
+    }
+
+    public static class DamagePopHandler
+    implements IMessageHandler<MsgDamagePop, IMessage> {
+        @Override
+        public IMessage onMessage(MsgDamagePop msg, MessageContext ctx) {
+            UndyingArcana.proxy.onDamagePop(msg);
+            return null;
+        }
+    }
+
+    public static class MsgDamagePop
+    implements IMessage {
+        public float x;
+        public float y;
+        public float z;
+        public float amount;
+        public int element;
+        public int flags;
+
+        public MsgDamagePop() {
+        }
+
+        public MsgDamagePop(float x, float y, float z, float amount, int element, int flags) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.amount = amount;
+            this.element = element;
+            this.flags = flags;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.x = buf.readFloat();
+            this.y = buf.readFloat();
+            this.z = buf.readFloat();
+            this.amount = buf.readFloat();
+            this.element = buf.readByte();
+            this.flags = buf.readUnsignedByte();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeFloat(this.x);
+            buf.writeFloat(this.y);
+            buf.writeFloat(this.z);
+            buf.writeFloat(this.amount);
+            buf.writeByte(this.element);
+            buf.writeByte(this.flags);
+        }
+    }
+
+    public static class BestiaryHandler
+    implements IMessageHandler<MsgBestiary, IMessage> {
+        @Override
+        public IMessage onMessage(MsgBestiary msg, MessageContext ctx) {
+            UndyingArcana.proxy.onBestiary(msg.json);
+            return null;
+        }
+    }
+
+    public static class MsgBestiary
+    implements IMessage {
+        public String json = "";
+
+        public MsgBestiary() {
+        }
+
+        public MsgBestiary(String json) {
+            this.json = json == null ? "" : json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
+    public static class GateBoonHandler
+    implements IMessageHandler<MsgGateBoon, IMessage> {
+        @Override
+        public IMessage onMessage(MsgGateBoon msg, MessageContext ctx) {
+            UndyingArcana.proxy.onGateBoon(msg.json);
+            return null;
+        }
+    }
+
+    public static class MsgGateBoon
+    implements IMessage {
+        public String json = "";
+
+        public MsgGateBoon() {
+        }
+
+        public MsgGateBoon(String json) {
+            this.json = json == null ? "" : json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
     }
 
     public static class WeaveSaveHandler
@@ -291,6 +586,38 @@ public final class SkillNet {
         }
     }
 
+    public static class BossHudHandler
+    implements IMessageHandler<MsgBossHud, IMessage> {
+        @Override
+        public IMessage onMessage(MsgBossHud msg, MessageContext ctx) {
+            UndyingArcana.proxy.onBossHud(msg.json);
+            return null;
+        }
+    }
+
+    /** The nearest bosses (BossTracker.Mark list). */
+    public static class MsgBossHud
+    implements IMessage {
+        public String json = "";
+
+        public MsgBossHud() {
+        }
+
+        public MsgBossHud(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.json = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.json);
+        }
+    }
+
     public static class AllyHudHandler
     implements IMessageHandler<MsgAllyHud, IMessage> {
         @Override
@@ -306,6 +633,171 @@ public final class SkillNet {
         public IMessage onMessage(MsgGateHud msg, MessageContext ctx) {
             UndyingArcana.proxy.onGateHud(msg.json);
             return null;
+        }
+    }
+
+    public static class UltCineHandler
+    implements IMessageHandler<MsgUltCine, IMessage> {
+        @Override
+        public IMessage onMessage(MsgUltCine msg, MessageContext ctx) {
+            UndyingArcana.proxy.onUltCine(msg);
+            return null;
+        }
+    }
+
+    public static class DomainSyncHandler
+    implements IMessageHandler<MsgDomainSync, IMessage> {
+        @Override
+        public IMessage onMessage(MsgDomainSync msg, MessageContext ctx) {
+            UndyingArcana.proxy.onDomainSync(msg);
+            return null;
+        }
+    }
+
+    public static class MsgDomainSync
+    implements IMessage {
+        public long id;
+        public boolean active;
+        public boolean broken;
+        public double x;
+        public double y;
+        public double z;
+        public float radius;
+        public int shape;
+        public int pattern;
+        public int fxEl;
+        public int src;
+        public int arch;
+        public int law;
+        public int ageTicks;
+        public int totalTicks;
+        public int realm;
+        public String title = "";
+        public String subtitle = "";
+        /** Whoever is inside cannot leave. */
+        public boolean hold;
+
+        public MsgDomainSync() {
+        }
+
+        public MsgDomainSync(long id, boolean active, boolean broken, double x, double y, double z, float radius,
+                int shape, int pattern, int fxEl, int src, int arch, int law, int ageTicks, int totalTicks,
+                String title, String subtitle) {
+            this(id, active, broken, x, y, z, radius, shape, pattern, fxEl, src, arch, law, ageTicks, totalTicks,
+                    DomainCatalog.defaultRealm(src, -1, arch), title, subtitle);
+        }
+
+        public MsgDomainSync(long id, boolean active, boolean broken, double x, double y, double z, float radius,
+                int shape, int pattern, int fxEl, int src, int arch, int law, int ageTicks, int totalTicks,
+                int realm, String title, String subtitle) {
+            this.id = id;
+            this.active = active;
+            this.broken = broken;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.radius = radius;
+            this.shape = shape;
+            this.pattern = pattern;
+            this.fxEl = fxEl;
+            this.src = src;
+            this.arch = arch;
+            this.law = law;
+            this.ageTicks = ageTicks;
+            this.totalTicks = totalTicks;
+            this.realm = realm;
+            this.title = title == null ? "" : title;
+            this.subtitle = subtitle == null ? "" : subtitle;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.id = buf.readLong();
+            this.active = buf.readBoolean();
+            this.broken = buf.readBoolean();
+            if (!this.active) {
+                return;
+            }
+            this.x = buf.readDouble();
+            this.y = buf.readDouble();
+            this.z = buf.readDouble();
+            this.radius = buf.readFloat();
+            this.shape = buf.readByte();
+            this.pattern = buf.readByte();
+            this.fxEl = buf.readByte();
+            this.src = buf.readByte();
+            this.arch = buf.readByte();
+            this.law = buf.readByte();
+            this.ageTicks = buf.readInt();
+            this.totalTicks = buf.readInt();
+            this.realm = buf.readByte();
+            this.title = ByteBufUtils.readUTF8String(buf);
+            this.subtitle = ByteBufUtils.readUTF8String(buf);
+            this.hold = buf.readBoolean();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeLong(this.id);
+            buf.writeBoolean(this.active);
+            buf.writeBoolean(this.broken);
+            if (!this.active) {
+                return;
+            }
+            buf.writeDouble(this.x);
+            buf.writeDouble(this.y);
+            buf.writeDouble(this.z);
+            buf.writeFloat(this.radius);
+            buf.writeByte(this.shape);
+            buf.writeByte(this.pattern);
+            buf.writeByte(this.fxEl);
+            buf.writeByte(this.src);
+            buf.writeByte(this.arch);
+            buf.writeByte(this.law);
+            buf.writeInt(this.ageTicks);
+            buf.writeInt(this.totalTicks);
+            buf.writeByte(this.realm);
+            ByteBufUtils.writeUTF8String(buf, this.title);
+            ByteBufUtils.writeUTF8String(buf, this.subtitle);
+            buf.writeBoolean(this.hold);
+        }
+    }
+
+    public static class MsgUltCine
+    implements IMessage {
+        public int entity;
+        public int arch;
+        public int element;
+        public int dur;
+        public String title = "";
+
+        public MsgUltCine() {
+        }
+
+        public MsgUltCine(int entity, int arch, int element, int dur, String title) {
+            this.entity = entity;
+            this.arch = arch;
+            this.element = element;
+            this.dur = dur;
+            this.title = title == null ? "" : title;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.entity = buf.readInt();
+            this.arch = buf.readByte();
+            this.element = buf.readByte();
+            this.dur = buf.readShort();
+            this.title = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeInt(this.entity);
+            buf.writeByte(this.arch);
+            buf.writeByte(this.element);
+            buf.writeShort(this.dur);
+            ByteBufUtils.writeUTF8String(buf, this.title);
         }
     }
 
@@ -584,6 +1076,12 @@ public final class SkillNet {
             Engrave.act(p, a);
         } else if (op == 33) {
             SpellScrolls.write(p, a);
+        } else if (op == 38) {
+            GateBoons.pick(p, a);
+        } else if (op == 39) {
+            BossBestiary.sync(p);
+        } else if (op == 40) {
+            Magic.sendWeave(p);
         } else {
             Magic.act(p, op, a, s);
         }
@@ -858,7 +1356,7 @@ public final class SkillNet {
         @Override
         public IMessage onMessage(MsgQuestAct msg, MessageContext ctx) {
             EntityPlayerMP p = ctx.getServerHandler().player;
-            p.getServerWorld().addScheduledTask(() -> Quests.act(p, msg.op, msg.id));
+            p.getServerWorld().addScheduledTask(() -> Quests.act(p, msg.op, msg.id, msg.arg));
             return null;
         }
     }
@@ -867,25 +1365,33 @@ public final class SkillNet {
     implements IMessage {
         public int op;
         public String id = "";
+        public int arg;
 
         public MsgQuestAct() {
         }
 
         public MsgQuestAct(int op, String id) {
+            this(op, id, 0);
+        }
+
+        public MsgQuestAct(int op, String id, int arg) {
             this.op = op;
             this.id = id;
+            this.arg = arg;
         }
 
         @Override
         public void fromBytes(ByteBuf buf) {
             this.op = buf.readByte();
             this.id = ByteBufUtils.readUTF8String(buf);
+            this.arg = buf.readShort();
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
             buf.writeByte(this.op);
             ByteBufUtils.writeUTF8String(buf, this.id);
+            buf.writeShort(this.arg);
         }
     }
 

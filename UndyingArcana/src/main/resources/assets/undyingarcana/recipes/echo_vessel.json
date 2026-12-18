@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "OSO",
+    "SMS",
+    "OSO"
+  ],
+  "key": {
+    "O": { "item": "minecraft:obsidian" },
+    "S": { "item": "undyingarcana:relic_shard" },
+    "M": { "item": "undyingarcana:mythic_core" }
+  },
+  "result": {
+    "item": "undyingarcana:echo_vessel",
+    "count": 1
+  }
+}

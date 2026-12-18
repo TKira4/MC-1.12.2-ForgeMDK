@@ -97,7 +97,8 @@ public final class RelicFx {
             ABYSSAL = 137, WARLORD_BANNER = 138, CONQUEROR = 139, CHIEF_SIGNET = 140, CHALICE = 141, PRISM = 142;
     public static final int BULWARK = 143, INFERNO = 144, FROST_NOVA = 145, HARVEST = 146, RECALL = 147, BLOOD_PACT = 148,
             EARTHSHATTER = 149, SMOKE_BOMB = 150, WAR_HORN = 151, SOUL_LANTERN = 152, GRAPPLE = 153, MIRROR = 154, PLAGUE_JAR = 155,
-            GRAVITY_WELL = 156, PHOENIX_FEATHER = 157;
+            GRAVITY_WELL = 156, PHOENIX_FEATHER = 157,
+            MYTHIC_ASTRAL_CROWN = 158, MYTHIC_ECLIPSE_MANTLE = 159, MYTHIC_INFINITY_SIGNET = 160, MYTHIC_CALAMITY_CORE = 161;
 
     // ---------------------------------------------------------------- sets (0-2 are the 0.5 sets)
     public static final int BOUNTY = 3, CLAN_GUARD = 4, LEGEND_DEAD = 5, STORM = 6, NIGHTSET = 7, FROST = 8, RANGER = 9, BERSERKER = 10,
@@ -139,8 +140,8 @@ public final class RelicFx {
 
     // ================================================================ aggregation
 
-    /** Called from Relics.recompute: every triple that currently applies to the player. */
-    static void rebuild(EntityPlayer p, boolean[] has, int[] sets) {
+    /** Called from Relics.recompute: every triple that currently applies to the player (plus Relic Awakening bonuses). */
+    static void rebuild(EntityPlayer p, boolean[] has, int[] sets, int awHp, int awMana, int awDmg) {
         ArrayList<Integer> out = new ArrayList<>();
         boolean soften = sets.length > RUIN && sets[RUIN] >= 2;
         int cursed = 0;
@@ -173,6 +174,21 @@ public final class RelicFx {
             out.add(DMG);
             out.add(ALWAYS);
             out.add(4 * cursed);
+        }
+        if (awHp > 0) {
+            out.add(MAX_HP);
+            out.add(ALWAYS);
+            out.add(awHp);
+        }
+        if (awMana > 0) {
+            out.add(MAX_MANA);
+            out.add(ALWAYS);
+            out.add(awMana);
+        }
+        if (awDmg > 0) {
+            out.add(DMG);
+            out.add(ALWAYS);
+            out.add(awDmg);
         }
         int[] f = new int[out.size()];
         for (int i = 0; i < f.length; ++i) {
@@ -884,10 +900,11 @@ public final class RelicFx {
     @SubscribeEvent
     public static void onTick(TickEvent.PlayerTickEvent e) {
         EntityPlayer p = e.player;
-        if (e.phase != TickEvent.Phase.END || p.world.isRemote || !(p instanceof EntityPlayerMP)) {
+        if (p.world.isRemote || !(p instanceof EntityPlayerMP) || !Stats.on(p.world)) {
             return;
         }
-        if (!Stats.on(p.world)) {
+        if (e.phase != TickEvent.Phase.END) {
+            RelicFx.hunger(p);
             return;
         }
         if (Relics.has(p, FROSTWALKER) && p.onGround) {
@@ -931,7 +948,6 @@ public final class RelicFx {
                 p.setHealth(Math.max(2.0f, p.getHealth() + rg));
             }
         }
-        RelicFx.hunger(p);
         RelicFx.bespoke(p);
     }
 
@@ -952,7 +968,11 @@ public final class RelicFx {
         }
     }
 
-    /** Scales the vanilla exhaustion gained since the last check. */
+    /**
+     * Scales the vanilla exhaustion gained since the last tick. It must run every tick, before the food bar does: healing
+     * adds 6 at once and anything above 4 is turned into lost food on the very next tick.
+     * At -100% the food bar never drops; saturation is still used up, so the fast healing after a meal ends as usual.
+     */
     private static void hunger(EntityPlayer p) {
         float pct = RelicFx.sum(p, HUNGER, null);
         NBTTagCompound d = p.getEntityData();
@@ -962,13 +982,20 @@ public final class RelicFx {
             }
             FoodStats fs = p.getFoodStats();
             float cur = exhaustion.getFloat(fs);
-            float last = d.hasKey("ua_lexh") ? d.getFloat("ua_lexh") : cur;
-            float delta = cur - last;
-            if (pct != 0.0f && delta > 0.0f) {
-                cur = Math.max(0.0f, cur + delta * Math.max(-1.0f, pct / 100.0f));
-                exhaustion.setFloat(fs, cur);
+            float v = cur;
+            if (pct <= -100.0f) {
+                v = fs.getSaturationLevel() > 0.0f ? cur : 0.0f;
+            } else if (pct != 0.0f && d.hasKey("ua_lexh")) {
+                float gained = cur - d.getFloat("ua_lexh");
+                if (gained < -0.001f) {
+                    gained += 4.0f; // gained and used up within one tick
+                }
+                v = Math.max(0.0f, cur + Math.max(0.0f, gained) * pct / 100.0f);
             }
-            d.setFloat("ua_lexh", cur);
+            if (v != cur) {
+                exhaustion.setFloat(fs, v);
+            }
+            d.setFloat("ua_lexh", v > 4.0f ? v - 4.0f : v); // what the food bar will leave of it this tick
         } catch (Exception ex) {
             // field not found: no hunger scaling
         }
@@ -1201,6 +1228,22 @@ public final class RelicFx {
                 }
                 Fx.at(w, Fx.v(3, 1), 1, p.posX, p.posY + 1.0, p.posZ, 2.0);
                 Fx.sound(p, "minecraft:item.totem.use", 0.8f, 1.2f);
+                return true;
+            }
+            case MYTHIC_CALAMITY_CORE: {
+                List<EntityLivingBase> l = RelicFx.foes(p, 14.0);
+                if (l.isEmpty()) return RelicFx.none(p);
+                l.sort((a, b) -> Double.compare(a.getDistanceSq(p), b.getDistanceSq(p)));
+                float dmg = 18.0f + 0.25f * (float) Stats.stats(p)[1];
+                int hits = Math.min(6, l.size());
+                for (int i = 0; i < hits; ++i) {
+                    EntityLivingBase t = l.get(i);
+                    Fx.sendFar(w, Fx.BEAM, Fx.ARCANE, t.posX, t.posY + 18.0, t.posZ, t.posX, t.posY + 0.4, t.posZ, 1.4, 0.0, 14, -1, 64.0);
+                    Fx.sendFar(w, Fx.v(Fx.PILLAR, 1), Fx.HOLY, t.posX, t.posY, t.posZ, 0.0, 1.0, 0.0, 2.8, 1.5, 14, -1, 64.0);
+                    t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 80, 1));
+                    t.attackEntityFrom(DamageSource.causeIndirectMagicDamage(p, p), dmg);
+                }
+                Fx.sound(p, ModSounds.id("meteor_impact"), 1.0f, 1.15f);
                 return true;
             }
         }

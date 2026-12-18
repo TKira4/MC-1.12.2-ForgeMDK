@@ -422,13 +422,22 @@ public class FxClient {
 
     @SubscribeEvent
     public void onCamera(EntityViewRenderEvent.CameraSetup e) {
-        if (shakeLeft <= 0 || DebugToggles.noShake) {
+        if (shakeLeft <= 0 || DebugToggles.noShake || ClientSettings.shakeScale <= 0.01f) {
             return;
         }
-        float s = shakePower * ((float)shakeLeft / (float)shakeTotal);
-        e.setPitch(e.getPitch() + (RNG.nextFloat() - 0.5f) * 2.0f * s);
-        e.setYaw(e.getYaw() + (RNG.nextFloat() - 0.5f) * 2.0f * s);
-        e.setRoll(e.getRoll() + (RNG.nextFloat() - 0.5f) * s);
+        float s = shakePower * ClientSettings.shakeScale * ((float)shakeLeft / (float)Math.max(1, shakeTotal));
+        double t = (double)(shakeTotal - shakeLeft) + e.getRenderPartialTicks();
+        if (net.minecraft.client.Minecraft.getMinecraft().gameSettings.thirdPersonView == 0) {
+            if (shakePower < 1.5f) {
+                return;
+            }
+            float micro = Math.min(0.25f, s * 0.14f);
+            e.setPitch(e.getPitch() + micro * (float)Math.sin(t * 2.4));
+            return;
+        }
+        e.setPitch(e.getPitch() + (float)Math.sin(t * 2.7) * s * 0.65f);
+        e.setYaw(e.getYaw() + (float)Math.cos(t * 2.1) * s * 0.45f);
+        e.setRoll(e.getRoll() + (float)Math.sin(t * 1.9) * s * 0.3f);
     }
 
     static void run(Running r) {

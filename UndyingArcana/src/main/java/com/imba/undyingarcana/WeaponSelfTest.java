@@ -328,6 +328,58 @@ final class WeaponSelfTest {
         RelicAltar.combine(rf, 0, 1, 2);
         r.check(Gear.quality(rf.inventory.getStackInSlot(0)) == 3 && !rf.inventory.getStackInSlot(1).isEmpty() && !rf.inventory.getStackInSlot(2).isEmpty(),
                 "relics and weapons can't be combined together");
+        // ---- reforging relics, the odds after a miss, and Mythic
+        rf.inventory.clear();
+        rf.inventory.setInventorySlotContents(5, new ItemStack(ModItems.RELIC_SHARD, 64));
+        Coins.add(rf, 20000);
+        ItemStack rel = ItemStack.EMPTY;
+        for (int i = 0; i < 40 && (rel.isEmpty() || Gear.quality(rel) != 2); ++i) {
+            rel = Relics.random(rnd);
+            Gear.setQuality(rel, 2);
+            rf.inventory.setInventorySlotContents(0, rel);
+            RelicAltar.reforge(rf, 0);
+        }
+        r.check(Gear.quality(rel) == 2 && RelicAltar.reforgeChance(rel) == 17 && Gear.affixes(rel).length == 0, "a Rare relic that misses its 12% has 17% on the next reforge");
+        Gear.tag(rel).setInteger("rf", 20);
+        long c4 = Coins.balance(rf);
+        RelicAltar.reforge(rf, 0);
+        boolean rose = Gear.quality(rel) == 3 && Coins.balance(rf) == c4 - RelicAltar.rerollCost(2) && !Gear.tag(rel).hasKey("rf");
+        c4 = Coins.balance(rf);
+        RelicAltar.reforge(rf, 0);
+        r.check(rose && Gear.quality(rel) == 3 && Coins.balance(rf) == c4, "reforging raises a relic up to Exotic, and takes nothing past that");
+        ItemStack com = arm("katana", "iron");
+        Gear.setQuality(com, 0);
+        int oddsCommon = RelicAltar.reforgeChance(com);
+        Gear.setQuality(com, 1);
+        int oddsUncommon = RelicAltar.reforgeChance(com);
+        r.check(oddsCommon == 40 && oddsUncommon == 25 && java.util.Collections.max(qs) <= Gear.LEGENDARY, "reforge odds: Common 40%, Uncommon 25%; fresh gear never rolls Mythic");
+        for (boolean relics : new boolean[]{false, true}) {
+            rf.inventory.clear();
+            for (int i = 0; i < 3; ++i) {
+                ItemStack s = relics ? Relics.random(rnd) : arm("katana", "iron");
+                Gear.setQuality(s, Gear.LEGENDARY);
+                Gear.rollAffixes(s, rnd);
+                rf.inventory.setInventorySlotContents(i, s);
+            }
+            float[] legend = new float[14], mythic = new float[14];
+            Gear.addStats(rf.inventory.getStackInSlot(0), legend);
+            c4 = Coins.balance(rf);
+            RelicAltar.combine(rf, 0, 1, 2);
+            boolean refused = Gear.quality(rf.inventory.getStackInSlot(0)) == Gear.LEGENDARY && Coins.balance(rf) == c4 && !rf.inventory.getStackInSlot(2).isEmpty();
+            rf.inventory.setInventorySlotContents(5, new ItemStack(ModItems.MYTHIC_CORE, 2));
+            RelicAltar.combine(rf, 0, 1, 2);
+            ItemStack m = rf.inventory.getStackInSlot(0);
+            Gear.addStats(m, mythic);
+            float gain = 0.0f;
+            for (int i = 0; i < 14; ++i) {
+                gain += Math.abs(mythic[i]) - Math.abs(legend[i]);
+            }
+            r.check(refused && Gear.quality(m) == Gear.MYTHIC && rf.inventory.getStackInSlot(1).isEmpty() && rf.inventory.getStackInSlot(2).isEmpty()
+                    && RelicAltar.countItem(rf, ModItems.MYTHIC_CORE) == 1 && Coins.balance(rf) == c4 - RelicAltar.COMBINE_COST[5]
+                    && Gear.affixes(m).length == (relics ? 0 : 6) && gain >= (relics ? 0.0f : 7.0f),
+                    "three Legendary " + (relics ? "relics" : "weapons") + " and a Mythic Core make a Mythic (+" + gain + " stats); without the core nothing is taken");
+        }
+        rf.inventory.clear();
         // ---- gun tiers
         Item pistol = Item.getByNameOrId("undyingarcana:gun_pistol");
         ItemStack g0 = new ItemStack(pistol);

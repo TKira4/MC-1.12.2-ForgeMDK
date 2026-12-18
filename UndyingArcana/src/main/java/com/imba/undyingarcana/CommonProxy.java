@@ -45,7 +45,28 @@ public class CommonProxy {
     public void onAllyHud(String json) {
     }
 
+    public void onBossHud(String json) {
+    }
+
     public void onGateHud(String json) {
+    }
+
+    public void onUltCine(SkillNet.MsgUltCine msg) {
+    }
+
+    public void onDomainSync(SkillNet.MsgDomainSync msg) {
+    }
+
+    public void onClashSync(SkillNet.MsgClashSync msg) {
+    }
+
+    public void onDamagePop(SkillNet.MsgDamagePop msg) {
+    }
+
+    public void onBestiary(String json) {
+    }
+
+    public void onGateBoon(String json) {
     }
 
     public void onMartial(String json) {

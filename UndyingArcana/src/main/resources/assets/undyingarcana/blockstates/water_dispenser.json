@@ -1,0 +1,135 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "facing": "north"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser"
+   }
+  },
+  {
+   "when": {
+    "facing": "east"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "facing": "south"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "facing": "west"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "level": "1",
+    "clear": "true"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_clean_1"
+   }
+  },
+  {
+   "when": {
+    "level": "2",
+    "clear": "true"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_clean_2"
+   }
+  },
+  {
+   "when": {
+    "level": "3",
+    "clear": "true"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_clean_3"
+   }
+  },
+  {
+   "when": {
+    "level": "4",
+    "clear": "true"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_clean_4"
+   }
+  },
+  {
+   "when": {
+    "level": "1",
+    "clear": "false"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_dirty_1"
+   }
+  },
+  {
+   "when": {
+    "level": "2",
+    "clear": "false"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_dirty_2"
+   }
+  },
+  {
+   "when": {
+    "level": "3",
+    "clear": "false"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_dirty_3"
+   }
+  },
+  {
+   "when": {
+    "level": "4",
+    "clear": "false"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_dirty_4"
+   }
+  },
+  {
+   "when": {
+    "filter": "1"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_cloth"
+   }
+  },
+  {
+   "when": {
+    "filter": "2"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_charcoal"
+   }
+  },
+  {
+   "when": {
+    "filter": "3"
+   },
+   "apply": {
+    "model": "undyingarcana:water_dispenser_relic"
+   }
+  }
+ ]
+}

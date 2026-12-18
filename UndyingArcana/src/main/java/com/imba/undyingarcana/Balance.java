@@ -50,6 +50,8 @@ public final class Balance {
         public float roamingBossChance = 0.15f;
         public int bossNightEvery = 7;
         public double bossHealth = 1.0;
+        /** The boss panel shows bosses within this many blocks; 0 turns it off for everyone. */
+        public int bossHudRange = 1000;
         public boolean bandits = true;
         /** Chance per newly generated chunk (overworld, dry land) to hold a bandit camp. */
         public float banditCampChance = 0.004f;
@@ -96,7 +98,7 @@ public final class Balance {
         public int libraryPerPlayer = 5;
         public int ancientChance = 40;
         public String _domain = "Domain Expansion (key Y, any role with a maxed mastery): radius, seconds, cooldown s, min Mana+Stamina pool %, stamina weight in strength; boss domains below bossDomainHpPct % HP every bossDomainCooldown s, dealing bossDomainTickPct % max HP every 2 s; clash length in ticks.";
-        public int domainRadius = 12;
+        public int domainRadius = 30;
         public int domainSeconds = 15;
         public int domainCooldown = 90;
         public int domainMinPoolPct = 50;
@@ -106,6 +108,11 @@ public final class Balance {
         public int bossDomainCooldown = 45;
         public int bossDomainTickPct = 6;
         public int domainClashTicks = 40;
+        public String _weaponUlt = "Weapon Ultimates (press Y inside your active Domain with a Level 10 weapon or Martial Mastery V): damage multiplier, boss max-HP cap %, enemy freeze ticks inside domain, consume domain after ultimate.";
+        public float weaponUltDamageMult = 1.0f;
+        public float weaponUltBossCapPct = 0.18f;
+        public int weaponUltFreezeTicks = 26;
+        public boolean weaponUltConsumeDomain = false;
         public String _domainWeave = "Domain Weave (woven domains): law points = domainWeaveBase + main stat / domainWeavePerPoint, at most domainWeaveMax; a woven domain's clash strength x (1 - W / domainWeaveWeight) and its cooldown + W x domainWeaveCdTenths / 10 s (W = points used); each event run costs domainWeaveEventMana % of its blocks' mana, paid from a reserve of domainWeaveReservePct % of the mana poured in, then from your mana; domainWeaveTerrainMax blocks at most.";
         public int domainWeaveBase = 10;
         public int domainWeavePerPoint = 4;
@@ -114,13 +121,13 @@ public final class Balance {
         public int domainWeaveCdTenths = 15;
         public int domainWeaveEventMana = 50;
         public int domainWeaveReservePct = 30;
-        public int domainWeaveTerrainMax = 600;
+        public int domainWeaveTerrainMax = 3600;
         public String _gate = "Gate dungeons: gates on/off; gateDimension = id of the gate dimension (read at startup, server and clients must match; a taken id falls back to a free one); a wild gate roll every wildGateMinutes per Overworld player with wildGateChance %, at most wildGateMax wild gates; days before a wild gate breaks, run minutes, party size, monster health multiplier and Soul Coins per member for ranks E, D, C, B, A, S; Gate Key Shop prices for E, D, C; chance % a clear leaves the next rank's key.";
         public boolean gates = true;
         public int gateDimension = 77;
-        public int wildGateMinutes = 20;
-        public int wildGateChance = 35;
-        public int wildGateMax = 6;
+        public int wildGateMinutes = 40;
+        public int wildGateChance = 30;
+        public int wildGateMax = 3;
         public int[] gateBreakDays = {5, 4, 3, 3, 2, 2};
         public int[] gateMinutes = {10, 12, 15, 18, 22, 30};
         public int[] gateParty = {3, 4, 4, 5, 6, 6};
@@ -193,6 +200,20 @@ public final class Balance {
                     c.eliteBase = n.eliteBase;
                     c.elitePerWeek = n.elitePerWeek;
                     c.eliteMax = n.eliteMax;
+                }
+                // wild gates came too often: a file still holding the old defaults gets the new ones
+                if (c.wildGateMinutes == 20 && c.wildGateChance == 35 && c.wildGateMax == 6) {
+                    Config n = new Config();
+                    c.wildGateMinutes = n.wildGateMinutes;
+                    c.wildGateChance = n.wildGateChance;
+                    c.wildGateMax = n.wildGateMax;
+                }
+                // domains grew from 12, then 18 blocks: a file still holding an old default gets the new one
+                if (c.domainRadius == 12 || c.domainRadius == 18) {
+                    c.domainRadius = new Config().domainRadius;
+                }
+                if (c.domainWeaveTerrainMax == 1200) {
+                    c.domainWeaveTerrainMax = new Config().domainWeaveTerrainMax;
                 }
                 if (c.bossNightEvery < 1) {
                     c.bossNightEvery = 7;

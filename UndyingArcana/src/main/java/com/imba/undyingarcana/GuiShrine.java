@@ -27,8 +27,8 @@ public class GuiShrine extends GuiScreen {
     private static final String[] PERM_SHORT = {"Build", "Chests", "NPCs", "Upgrade", "Withdraw", "Invite, kick", "Alliances"};
     private static final String[] GUEST_SHORT = {"Doors, gates", "Stations", "Chests", "Build"};
     private static final int GOLD = 0xFFE38A, TEXT = 0xA89878, MUTED = 0x958568, LIGHT = 0xFFE9B0, COIN = 0xFFD050, GREEN = 0x8CFF8C, RED = 0xFF8C7A, ACCENT = 0xE0B040;
-    private static final int T_BASE = 0, T_MEMBERS = 1, T_ALLY = 2, T_NPC = 3, T_BANK = 4, T_BLESS = 5;
-    private static final String[] TAB_NAMES = {"Base", "Members", "Alliance", "NPCs", "Treasury", "Blessings"};
+    private static final int T_BASE = 0, T_FORT = 1, T_MEMBERS = 2, T_ALLY = 3, T_NPC = 4, T_BANK = 5, T_BLESS = 6;
+    private static final String[] TAB_NAMES = {"Base", "Fortress", "Members", "Alliance", "NPCs", "Treasury", "Blessings"};
     private static final int P_FOUND = 1, P_INVITE = 2, P_ALLY = 3, P_RENAME = 4;
 
     private final UiKit.Anim a = new UiKit.Anim();
@@ -176,7 +176,9 @@ public class GuiShrine extends GuiScreen {
     }
 
     @Override
-    protected void mouseClicked(int mx, int my, int button) throws IOException {
+    protected void mouseClicked(int rawX, int rawY, int button) throws IOException {
+        int mx = UiKit.fitX(this, this.fitScale(), rawX);
+        int my = UiKit.fitY(this, this.fitScale(), rawY);
         super.mouseClicked(mx, my, button);
         if (this.prompt != 0) {
             this.field.mouseClicked(mx, my, button);
@@ -265,13 +267,27 @@ public class GuiShrine extends GuiScreen {
     // ------------------------------------------------------------------ screen
 
     @Override
-    public void drawScreen(int mx, int my, float pt) {
+    public void drawScreen(int rawX, int rawY, float pt) {
+        float k = this.fitScale();
+        UiKit.beginFit(this, k);
+        try {
+            this.drawFitted(UiKit.fitX(this, k, rawX), UiKit.fitY(this, k, rawY), pt);
+        } finally {
+            UiKit.endOpen();
+        }
+    }
+
+    private float fitScale() {
+        return UiKit.fit(this, W, H);
+    }
+
+    private void drawFitted(int mx, int my, float pt) {
         this.a.frame();
         this.hits.clear();
         this.tip = null;
         float open = UiKit.easeOutCubic(this.a.openT(0.22f));
         int dim = Math.round(144.0f * open);
-        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         UiKit.beginOpen(this.a, this.x0 + W / 2, this.y0 + H / 2);
         UiKit.panel(this.x0, this.y0, W, H);
         UiKit.header(this.fontRenderer, this.x0, this.y0, W, "SOUL SHRINE");
@@ -291,13 +307,13 @@ public class GuiShrine extends GuiScreen {
             if (!clan && t != T_BASE && t != T_BLESS) {
                 continue;
             }
-            int w = this.fontRenderer.getStringWidth(TAB_NAMES[t]) + 16;
+            int w = this.fontRenderer.getStringWidth(TAB_NAMES[t]) + 12;
             boolean on = t == this.tab;
             boolean hv = UiKit.in(mx, my, tx, this.y0 + 26, w, 14);
             UiKit.rect(tx, this.y0 + 26, tx + w, this.y0 + 40, 0xFF000000);
             UiKit.rect(tx + 1, this.y0 + 27, tx + w - 1, this.y0 + 40, on ? 0xFF2A2316 : (hv ? 0xFF2A2316 : 0xFF1E1B17));
             UiKit.rect(tx + 1, this.y0 + 27, tx + w - 1, this.y0 + 28, on ? 0xFFE0B040 : 0xFF3C3224);
-            this.text(TAB_NAMES[t], tx + 8, this.y0 + 30, on ? GOLD : TEXT);
+            this.text(TAB_NAMES[t], tx + 6, this.y0 + 30, on ? GOLD : TEXT);
             final int tt = t;
             this.hits.add(new Hit(tx, this.y0 + 26, w, 14, () -> {
                 if (this.tab != tt) {
@@ -314,6 +330,8 @@ public class GuiShrine extends GuiScreen {
             this.text("Loading...", cx, cy + 4, MUTED);
         } else if (this.tab == T_BASE) {
             this.drawBase(mx, my, cx, cy, cwid, ch);
+        } else if (this.tab == T_FORT) {
+            this.drawFortress(mx, my, cx, cy, cwid, ch);
         } else if (this.tab == T_MEMBERS) {
             this.drawMembers(mx, my, cx, cy, cwid, ch);
         } else if (this.tab == T_ALLY) {
@@ -617,6 +635,65 @@ public class GuiShrine extends GuiScreen {
         }
     }
 
+    // ------------------------------------------------------------------ Fortress
+
+    private void drawFortress(int mx, int my, int cx, int cy, int cw, int ch) {
+        Clans.View v = this.cv;
+        boolean canUp = this.has(Clans.P_UPGRADE) && v.hasBase;
+        boolean canRally = (this.has(Clans.P_NPC) || this.has(Clans.P_UPGRADE) || v.myRole >= Clans.ROLE_OFFICER) && v.hasBase;
+
+        // Top Fortress Status & Emergency Rally Banner
+        UiKit.inset(cx, cy, cw, 28, 0xEB14100B);
+        this.text("Arcane Turrets: ", cx + 8, cy + 6, TEXT);
+        this.text(v.turrets + " / " + v.turretCap, cx + 86, cy + 6, v.turrets > v.turretCap ? RED : 0xFFC880FF);
+        this.text("Treasury: " + num(v.treasury) + "c", cx + 8, cy + 17, COIN);
+
+        int rLeft = Math.max(0, v.rallyLeftSec - (int) (this.gone() / 20L));
+        String rLabel = rLeft > 0 ? ("Rally (" + rLeft + "s)") : ("Rally Defenders (" + Clans.RALLY_COST + "c)");
+        boolean rOk = canRally && rLeft <= 0 && v.treasury >= Clans.RALLY_COST && this.prompt == 0;
+        if (this.btn(mx, my, cx + cw - 134, cy + 6, 126, 16, rLabel, rOk, () -> this.send(Clans.A_RALLY, 0, ""))) {
+            this.tip = new ArrayList<>();
+            this.tip.add("\u00a76Call to Arms / Rally Defenders");
+            this.tip.add("\u00a77Recalls all living Guards, Archers & Healers to the Base Core,");
+            this.tip.add("\u00a77heals Core +25% HP, grants Strength + Absorption (30s),");
+            this.tip.add("\u00a77and repels nearby enemies. Cooldown: 3 min.");
+        }
+
+        // 2x2 Fortress Upgrade Cards
+        int[] lvls = {v.upWard, v.upTurret, v.upGarrison, v.upHearth};
+        int[] cols = {0xFF5FA8FF, 0xFFC474FF, 0xFFFFB84C, 0xFF70E888};
+        int cardW = (cw - 6) / 2;
+        int cardH = (ch - 34 - 6) / 2;
+        for (int i = 0; i < 4; ++i) {
+            int fx = cx + (i % 2) * (cardW + 6);
+            int fy = cy + 34 + (i / 2) * (cardH + 6);
+            int lv = Math.max(0, Math.min(3, lvls[i]));
+            UiKit.inset(fx, fy, cardW, cardH, 0xEB14100B);
+            UiKit.rect(fx + 1, fy + 1, fx + 3, fy + cardH - 1, cols[i]);
+
+            this.text(Clans.FORT_NAMES[i], fx + 8, fy + 6, GOLD);
+            // 3 level pips on top-right
+            for (int p = 0; p < 3; ++p) {
+                int px = fx + cardW - 36 + p * 10;
+                int py = fy + 6;
+                UiKit.rect(px, py, px + 7, py + 7, p < lv ? cols[i] : 0xFF2B2520);
+                UiKit.rect(px, py, px + 7, py + 1, 0xFF605446);
+            }
+            this.para(Clans.FORT_DESC[i], fx + 8, fy + 18, cardW - 14, TEXT);
+
+            int by = fy + cardH - 20;
+            if (lv >= 3) {
+                this.text("\u2714 MAX LEVEL (III)", fx + 8, by + 4, GREEN);
+            } else {
+                int cost = Clans.FORT_COST[lv];
+                final int idx = i;
+                boolean afford = canUp && v.treasury >= cost && this.prompt == 0;
+                this.btn(mx, my, fx + 8, by, cardW - 16, 15, "Upgrade Lv " + (lv + 1) + " (" + cost + "c)", afford,
+                        () -> this.send(Clans.A_FORT_UP, idx, ""));
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ NPCs
 
     private void drawNpcs(int mx, int my, int cx, int cy, int cw, int ch) {
@@ -643,13 +720,31 @@ public class GuiShrine extends GuiScreen {
             }
             String id = n.id;
             String who = EntityClanNPC.TYPE_NAMES[n.type] + " " + n.name;
+            boolean tactical = n.type == EntityClanNPC.GUARD || n.type == EntityClanNPC.ARCHER || n.type == EntityClanNPC.HEALER;
+            if (tactical && !n.dead) {
+                int st = Math.max(0, Math.min(2, n.stance));
+                int nextSt = (st + 1) % 3;
+                String sLbl = EntityClanNPC.STANCE_TAG[st];
+                if (this.btn(mx, my, cx + lw - 76, y + 2, 22, 16, sLbl, this.prompt == 0, () -> this.send(Clans.A_NPC_STANCE, nextSt, id))) {
+                    this.tip = new ArrayList<>();
+                    this.tip.add("\u00a76Stance: \u00a7e" + EntityClanNPC.STANCE_NAMES[st]);
+                    this.tip.add("\u00a77Click to cycle: Follow [F] -> Guard [G] -> Aggressive [A]");
+                }
+            }
             if (this.btn(mx, my, cx + lw - 52, y + 2, 46, 16, "Dismiss", can && this.prompt == 0, () -> this.send(Clans.A_DISMISS, 0, id))) {
                 this.tip = new ArrayList<>();
                 this.tip.add("Send " + who + " away. The hiring fee is not paid back.");
             }
             y += 24;
         }
-        int fy = cy + ch - 24;
+        int fy = cy + ch - 38;
+        this.text("All:", x, fy + 3, MUTED);
+        for (int sIdx = 0; sIdx < 3; ++sIdx) {
+            final int st = sIdx;
+            this.btn(mx, my, x + 22 + sIdx * 54, fy, 50, 13, EntityClanNPC.STANCE_NAMES[sIdx], this.prompt == 0,
+                    () -> this.send(Clans.A_NPC_STANCE, st, "all"));
+        }
+        fy += 16;
         this.text("Wages: " + num(v.wages) + " coins a day", x, fy, TEXT);
         String days = v.wages <= 0 ? "" : (v.treasury / v.wages >= 99 ? "treasury covers 99+ days" : "treasury covers " + v.treasury / v.wages + " days");
         this.text(days, x, fy + 10, v.wages > 0 && v.treasury < v.wages * 2L ? RED : MUTED);

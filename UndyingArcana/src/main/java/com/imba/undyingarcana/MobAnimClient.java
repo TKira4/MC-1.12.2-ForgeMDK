@@ -220,11 +220,42 @@ public final class MobAnimClient {
                 rot(c, e.getKey(), e.getValue(), sec, p.w);
                 pos(c, e.getKey(), e.getValue(), sec, p.w);
             }
-            // clips made for straight arms: a forearm the clip does not move straightens out while it plays
-            for (String fa : new String[]{"rightForearm", "leftForearm"}) {
+            // Dynamic elbow & knee articulation: instead of stiffening forearms straight, cock elbows during
+            // wind-ups, whip them into extension on fast downward swings, and flex knees with torso/stride weight.
+            float secPrev = Math.max(0.0f, sec - 0.05f);
+            for (int side = 0; side < 2; ++side) {
+                String fa = side == 0 ? "rightForearm" : "leftForearm";
+                String armName = side == 0 ? "rightArm" : "leftArm";
                 ModelRenderer r = rig.extras.get(fa);
                 if (r != null && c.track(fa, false) == null) {
-                    r.rotateAngleX += (rig.rest(r)[3] - 0.08f - r.rotateAngleX) * p.w;
+                    ModelRenderer arm = side == 0 ? m.bipedRightArm : m.bipedLeftArm;
+                    float armX = arm.rotateAngleX;
+                    float vel = 0.0f;
+                    MobAnim.Track at = c.track(armName, false);
+                    if (at != null) {
+                        at.sample(sec, V);
+                        float nowX = -V[0] * RAD;
+                        at.sample(secPrev, V);
+                        float prevX = -V[0] * RAD;
+                        vel = (nowX - prevX) * 20.0f; // rad/s (+ = swinging down/forward)
+                    }
+                    // High raised wind-up -> cocked elbow (-0.62); rapid swing -> dynamic snap (-0.12); idle/guard -> natural bend (-0.34)
+                    float raised = MathHelper.clamp((-armX - 0.65f) / 1.9f, 0.0f, 1.0f);
+                    float whip = MathHelper.clamp(vel / 6.5f, -0.45f, 1.0f);
+                    float bend = -0.30f - 0.42f * raised + 0.40f * Math.max(0.0f, whip) - 0.18f * Math.max(0.0f, -whip);
+                    bend = MathHelper.clamp(bend, -0.92f, -0.06f);
+                    r.rotateAngleX += (rig.rest(r)[3] + bend - r.rotateAngleX) * p.w;
+                }
+            }
+            float torsoLean = Math.max(0.0f, m.bipedBody.rotateAngleX);
+            for (int side = 0; side < 2; ++side) {
+                String sh = side == 0 ? "rightShin" : "leftShin";
+                ModelRenderer r = rig.extras.get(sh);
+                if (r != null && c.track(sh, false) == null) {
+                    ModelRenderer leg = side == 0 ? m.bipedRightLeg : m.bipedLeftLeg;
+                    float stride = Math.abs(leg.rotateAngleX);
+                    float knee = MathHelper.clamp(0.10f + torsoLean * 0.65f + Math.max(0.0f, -leg.rotateAngleX) * 0.55f + stride * 0.18f, 0.06f, 0.95f);
+                    r.rotateAngleX += (rig.rest(r)[3] + knee - r.rotateAngleX) * p.w;
                 }
             }
         } else {

@@ -113,8 +113,9 @@ public final class FxCine {
             FxClient.P(c.x + Math.cos(a) * rr, c.y + 0.2, c.z + Math.sin(a) * rr, -Math.sin(a) * 0.05, 0.12 + R.nextDouble() * 0.12, Math.cos(a) * 0.05, 1).color(FxClient.core(el)).toColor(FxClient.main(el)).scale(1.0f).life(26 + R.nextInt(14)).drag(0.97f).style(FxSprite.glowStyle(el));
         }
         if (FxCine.near(m, r + 4.0)) {
-            FxCine.bars(56);
-            FxCine.kick(0.16f, 22);
+            FxCine.bars(62);
+            FxCine.kick(0.20f, 24);
+            FxClient.debrisAt(c.x, c.y, c.z, Math.min(8.0, r * 0.55), 24);
         }
     }
 

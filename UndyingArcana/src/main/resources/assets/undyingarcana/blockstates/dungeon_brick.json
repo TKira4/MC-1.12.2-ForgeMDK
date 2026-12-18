@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "theme=0": {
+      "model": "undyingarcana:dungeon_brick_0"
+    },
+    "theme=1": {
+      "model": "undyingarcana:dungeon_brick_1"
+    },
+    "theme=2": {
+      "model": "undyingarcana:dungeon_brick_2"
+    },
+    "theme=3": {
+      "model": "undyingarcana:dungeon_brick_3"
+    },
+    "theme=4": {
+      "model": "undyingarcana:dungeon_brick_4"
+    },
+    "theme=5": {
+      "model": "undyingarcana:dungeon_brick_5"
+    },
+    "theme=6": {
+      "model": "undyingarcana:dungeon_brick_6"
+    },
+    "theme=7": {
+      "model": "undyingarcana:dungeon_brick_7"
+    }
+  }
+}

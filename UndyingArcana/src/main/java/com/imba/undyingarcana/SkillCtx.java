@@ -75,6 +75,14 @@ public final class SkillCtx {
      * Damage of a weapon's basic attack (bolt, throw, crossbow bolt, gun shot): the level bonus grows
      * with the base instead of a flat add per hit, and the skill rank bonus does not apply.
      */
+    public void refreshAim() {
+        this.look = this.p.getLookVec();
+        double l = Math.sqrt(this.look.x * this.look.x + this.look.z * this.look.z);
+        this.lx = l < 1.0E-4 ? 0.0 : this.look.x / l;
+        this.lz = l < 1.0E-4 ? 1.0 : this.look.z / l;
+        this.now = this.p.world.getTotalWorldTime();
+    }
+
     /** A copy for an effect spawned by an element branch: same damage, never triggers branches again. */
     public SkillCtx child() {
         SkillCtx c = new SkillCtx(this.p, this.in, this.slot);

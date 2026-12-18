@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","pattern":["SCS","ENE","SCS"],"key":{"S":{"item":"undyingarcana:relic_shard"},"C":{"item":"undyingarcana:mythic_core"},"E":{"item":"undyingarcana:calamity_essence"},"N":{"item":"minecraft:nether_star"}},"result":{"item":"undyingarcana:mythic_heart_stone","count":1}}

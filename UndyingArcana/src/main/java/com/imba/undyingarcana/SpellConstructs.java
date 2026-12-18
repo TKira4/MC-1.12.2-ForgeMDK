@@ -220,6 +220,9 @@ public final class SpellConstructs {
                     continue;
                 }
                 owner = SpellConstructs.findPlayer(w, v.owner);
+                if (owner != null && now % 24L == 0L) {
+                    ElementalWorld.pulseWorldFromOwner(w, owner, v.at, v.radius * 0.75, v.el);
+                }
                 for (EntityLivingBase t : SkillShapes.around(w, v.at.x, v.at.y, v.at.z, v.radius)) {
                     if (t == owner || !SkillShapes.isTarget(t)) continue;
                     Vec3d pull = new Vec3d(v.at.x - t.posX, v.at.y + 0.4 - t.posY, v.at.z - t.posZ);
@@ -232,7 +235,9 @@ public final class SpellConstructs {
                         t.velocityChanged = true;
                     }
                     if (now % 12L != 0L || owner == null || !(v.dmg > 0.0f)) continue;
+                    DamageNumbers.markElement(t, SpellConstructs.elFx(v.el));
                     t.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)owner, (Entity)owner), v.dmg);
+                    SkillStatus.applyElement(owner, t, v.el, v.dmg);
                 }
             }
         }
@@ -288,8 +293,10 @@ public final class SpellConstructs {
                 Fx.at(w, Fx.v(23, 2), fx, m.at.x, m.at.y, m.at.z, 1.6);
                 Fx.sound(w, m.at.x, m.at.y, m.at.z, "minecraft:entity.generic.explode", 0.75f, 1.35f);
                 if (owner == null) continue;
+                ElementalWorld.impactFromOwner(w, owner, m.at, 3.2, m.dmg, m.el, false);
                 for (EntityLivingBase t : SkillShapes.around(w, m.at.x, m.at.y, m.at.z, 4.2)) {
                     if (t == owner || !SkillShapes.isTarget(t)) continue;
+                    DamageNumbers.markElement(t, fx);
                     t.attackEntityFrom(DamageSource.causeIndirectMagicDamage((Entity)owner, (Entity)owner), m.dmg);
                     SkillStatus.applyElement(owner, t, m.el, m.dmg);
                 }

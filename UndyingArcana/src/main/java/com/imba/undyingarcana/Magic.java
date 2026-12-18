@@ -387,6 +387,9 @@ public final class Magic {
         m.setLong("cd" + slot, now + (long)cd);
         SpellVM.restoreBudget = Math.max(0.0f, manaBefore - Power.mana(p));
         Power.sync(p, true);
+        if (!ward) {
+            Quests.recordAction(p, "cast_spell", 1);
+        }
         return true;
     }
 
@@ -462,6 +465,7 @@ public final class Magic {
         p.sendStatusMessage(new TextComponentString("\u00a7dSpell " + (slot + 1) + " saved: " + g.name + " \u00a77(" + effCost + " mana)"), true);
         Magic.sendWeave(p);
         Power.sync(p, true);
+        Quests.recordAction(p, "weave_spell", 1);
     }
 
     public static void sendWeave(EntityPlayerMP p) {
@@ -729,6 +733,13 @@ public final class Magic {
         private static void castOwn(EntityPlayerMP p, int slot, int charge) {
         long ultLeft;
         if (!Stats.on(p.world) || slot < 0 || slot >= 6 || p.isDead || p.isSpectator() || !Magic.hasGrimoire(p)) {
+            return;
+        }
+        long silUntil = p.getEntityData().getLong("ua_silence_until");
+        if (silUntil > p.world.getTotalWorldTime() && !p.capabilities.isCreativeMode) {
+            long sec = (silUntil - p.world.getTotalWorldTime() + 19L) / 20L;
+            p.sendStatusMessage(new TextComponentString("\u00a75\u26a1 Arcane Silence! \u00a77Spells locked for " + sec + "s"), true);
+            Fx.sound(p, "minecraft:block.fire.extinguish", 0.5f, 1.4f);
             return;
         }
         NBTTagCompound m = Magic.mg(p);

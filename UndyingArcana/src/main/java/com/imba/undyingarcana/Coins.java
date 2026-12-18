@@ -71,12 +71,13 @@ public final class Coins {
         boolean share = false;
         boolean boss = dead instanceof EntityLSBoss && !((EntityLSBoss)dead).isLesser();
         boolean king = dead instanceof EntityUndyingKing;
+        boolean calamity = dead instanceof EntityAstralCalamity;
         boolean bl = adept = dead instanceof EntityArcanist && ((EntityArcanist)dead).adept();
         if (dead instanceof EntityLSBoss) {
             if (!boss) {
                 return;
             }
-            n = king ? 120 + r.nextInt(41) : 40 + r.nextInt(21);
+            n = calamity ? 240 + r.nextInt(61) : (king ? 120 + r.nextInt(41) : 40 + r.nextInt(21));
         } else if (dead instanceof EntityArcanist) {
             n = adept ? 5 + r.nextInt(4) : 2 + r.nextInt(2);
         } else if (dead instanceof EntityBandit) {
@@ -108,7 +109,7 @@ public final class Coins {
             n += 20 + r.nextInt(11);
         }
         float fortune = Gear.fortune(killer);
-        int gems = boss ? (king ? 4 : 2 + r.nextInt(2)) : (Affixes.isChampion(dead) ? 1 : (Affixes.isElite(dead) && r.nextFloat() < 0.12f * fortune || adept && r.nextFloat() < 0.1f * fortune ? 1 : 0));
+        int gems = boss ? (calamity ? 6 : (king ? 4 : 2 + r.nextInt(2))) : (Affixes.isChampion(dead) ? 1 : (Affixes.isElite(dead) && r.nextFloat() < 0.12f * fortune || adept && r.nextFloat() < 0.1f * fortune ? 1 : 0));
         for (int i = 0; i < gems; ++i) {
             e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Coins.randomGem(r)));
         }
@@ -162,7 +163,7 @@ public final class Coins {
             if (r.nextFloat() < 0.2f) {
                 e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Martial.randomManual(r)));
             }
-            if (king || r.nextFloat() < 0.25f) {
+            if (king || calamity || r.nextFloat() < 0.25f) {
                 e.getDrops().add(new EntityItem(dead.world, dead.posX, dead.posY + 0.5, dead.posZ, Coins.legendGem(r)));
             }
             float f = w = king ? r.nextFloat() * 0.35f : r.nextFloat();
@@ -182,7 +183,7 @@ public final class Coins {
             payees.add(killer);
         }
         for (EntityPlayer p : payees) {
-            float luck = (1.0f + 0.01f * (float)Stats.stats(p)[6] + (Gear.fortune(p) - 1.0f)) * Power.coinMult(p) * (Econ.blessed(p.world, 1) ? 1.1f : 1.0f) * RelicFx.coinMult(p, dead);
+            float luck = (1.0f + 0.01f * (float)Stats.stats(p)[6] + (Gear.fortune(p) - 1.0f)) * Power.coinMult(p) * (Econ.blessed(p.world, 1) ? 1.1f : 1.0f) * RelicFx.coinMult(p, dead) * ArcaneElixirs.coinMult(p) * ArcaneEnchants.coinMult(p);
             int got = (int)((float)n * luck) + (r.nextFloat() < (float)n * luck % 1.0f ? 1 : 0);
             Coins.add(p, got);
         }

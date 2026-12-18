@@ -459,7 +459,7 @@ public class ClanSelfTest extends CommandBase {
             this.at(1, () -> DomainSelfTest.run(this));
             this.at(30, () -> DomainSelfTest.mid(this));
             this.at(60, () -> DomainSelfTest.later(this));
-            this.at(60, () -> DomainSelfTest.clash(this));
+            this.at(115, () -> DomainSelfTest.clash(this)); // a clash takes 100 ticks
             this.at(1, () -> FormSelfTest.run(this));
             this.at(30, () -> FormSelfTest.mid(this));
             this.at(20, () -> FormSelfTest.later(this));
@@ -474,6 +474,16 @@ public class ClanSelfTest extends CommandBase {
             this.at(45, () -> GateSelfTest.later(this));
             this.at(30, () -> GateSelfTest.boss(this));
             this.at(1, () -> EliteSelfTest.run(this));
+            this.at(1, () -> WaterSelfTest.run(this));
+            this.at(1, () -> SmithSelfTest.run(this));
+            this.at(1, () -> EventSelfTest.run(this));
+            for (int k = 1; k <= 3; ++k) {
+                int kk = k;
+                // events tick every 10 ticks
+                this.at(k == 1 ? 1 : 24, () -> EventSelfTest.wave(this, kk));
+            }
+            this.at(24, () -> EventSelfTest.won(this));
+            this.at(24, () -> EventSelfTest.unloaded(this));
             this.at(1, () -> BossSelfTest.start(this));
             for (int k = 0; k <= BossSelfTest.MOVES; ++k) {
                 int kk = k;
@@ -486,6 +496,12 @@ public class ClanSelfTest extends CommandBase {
                 this.at(1, () -> AnimSelfTest.at(this, kk));
             }
             this.at(1, () -> AnimSelfTest.end(this));
+            this.at(1, () -> WeaponUltSelfTest.start(this));
+            for (int k = 0; k < WeaponKit.COUNT; ++k) {
+                int kk = k;
+                this.at(k == 0 ? 24 : 46, () -> WeaponUltSelfTest.stepUlt(this, kk));
+            }
+            this.at(48, () -> WeaponUltSelfTest.finish(this));
             this.at(1, () -> PerfSelfTest.start(this));
             this.at(PerfSelfTest.TOTAL + 5, () -> PerfSelfTest.end(this));
             this.at(1, () -> {
@@ -516,6 +532,36 @@ public class ClanSelfTest extends CommandBase {
 
         List<EntityBandit> campBandits(int idx) {
             return this.w.getEntities(EntityBandit.class, b -> b.isEntityAlive() && b.camp == idx);
+        }
+
+        /** Food lost with one relic worn: over six bursts of 6 exhaustion, or while healing from 4 health for 40 s. */
+        private int foodLost(TP t, Relics.Inv inv, int slot, String relic, boolean heal) {
+            for (int i = 0; i < Relics.DEFS.length; ++i) {
+                if (Relics.DEFS[i].id.equals(relic)) {
+                    inv.setInventorySlotContents(slot, new ItemStack(Relics.ITEMS[i]));
+                }
+            }
+            Gear.recompute(t);
+            RelicFx.refresh(t);
+            net.minecraft.util.FoodStats fs = t.getFoodStats();
+            net.minecraft.nbt.NBTTagCompound full = new net.minecraft.nbt.NBTTagCompound();
+            full.setInteger("foodLevel", 20);
+            fs.readNBT(full);
+            t.getEntityData().removeTag("ua_lexh");
+            t.setHealth(heal ? 4.0f : t.getMaxHealth());
+            for (int k = 0; k < (heal ? 800 : 100); ++k) {
+                if (!heal && k % 10 == 1 && k < 60) {
+                    fs.addExhaustion(6.0f);
+                }
+                RelicFx.onTick(new net.minecraftforge.fml.common.gameevent.TickEvent.PlayerTickEvent(net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START, t));
+                fs.onUpdate(t);
+            }
+            int lost = 20 - fs.getFoodLevel();
+            inv.setInventorySlotContents(slot, ItemStack.EMPTY);
+            fs.readNBT(full);
+            t.setHealth(t.getMaxHealth());
+            Gear.recompute(t);
+            return lost;
         }
 
         float hit(TP p, EntityUAZombie t, float amount) {
@@ -870,12 +916,19 @@ public class ClanSelfTest extends CommandBase {
             }
 
             // ---- relics
-            this.check(Relics.DEFS.length == 158 && "stormcrown".equals(Relics.DEFS[RelicFx.STORMCROWN].id) && "relic_phoenix_feather".equals(Relics.DEFS[RelicFx.PHOENIX_FEATHER].id)
+            this.check(Relics.DEFS.length == 166 && "stormcrown".equals(Relics.DEFS[RelicFx.STORMCROWN].id) && "relic_phoenix_feather".equals(Relics.DEFS[RelicFx.PHOENIX_FEATHER].id)
                     && "bloodmoon_chalice".equals(Relics.DEFS[RelicFx.CHALICE].id) && "ring_sinner".equals(Relics.DEFS[RelicFx.SINNER_RING].id)
-                    && "clan_banner".equals(Relics.DEFS[RelicFx.CLAN_BANNER].id) && "relic_bulwark".equals(Relics.DEFS[RelicFx.BULWARK].id), "158 relics with the expected ids (" + Relics.DEFS.length + ")");
+                    && "clan_banner".equals(Relics.DEFS[RelicFx.CLAN_BANNER].id) && "relic_bulwark".equals(Relics.DEFS[RelicFx.BULWARK].id), "166 relics with the expected ids (" + Relics.DEFS.length + ")");
             int missing = 0;
             int legends = 0;
+            String lost = "";
+            java.util.Set<String> ids = new java.util.HashSet<>();
             for (Relics.Def x : Relics.DEFS) {
+                ids.add(x.id);
+                if (x.legend && x.dropFrom.startsWith("e:") && !net.minecraftforge.fml.common.registry.ForgeRegistries.ENTITIES.containsKey(new net.minecraft.util.ResourceLocation("undyingarcana", x.dropFrom.substring(2)))
+                        || x.legend && (x.dropChance <= 0.0f || Relics.sourceName(x.dropFrom).equals(Relics.sourceName("?")))) {
+                    lost += " " + x.id;
+                }
                 if (ClanSelfTest.class.getResource("/assets/undyingarcana/models/item/" + x.id + ".json") == null
                         || ClanSelfTest.class.getResource("/assets/undyingarcana/textures/items/" + x.id + ".png") == null) {
                     ++missing;
@@ -883,7 +936,8 @@ public class ClanSelfTest extends CommandBase {
                 }
                 if (x.legend) ++legends;
             }
-            this.check(missing == 0 && legends == 18, "every relic has a model and a texture (" + missing + " missing), 18 legendaries");
+            this.check(missing == 0 && legends == 26 && ids.size() == Relics.DEFS.length, "every relic has its own id, a model and a texture (" + missing + " missing), 26 legendaries (" + legends + ")");
+            this.check(lost.isEmpty(), "every legendary relic drops from a foe that exists, and its tooltip says which" + lost);
             boolean legendSold = false;
             boolean recallSold = false;
             for (Shop.Offer o : Shop.offers.offers) {
@@ -978,6 +1032,12 @@ public class ClanSelfTest extends CommandBase {
             for (int i = 0; i < 18; ++i) {
                 inv.setInventorySlotContents(i, ItemStack.EMPTY);
             }
+            // hunger: bursts of 6 exhaustion (one natural heal each), then real healing
+            int plain = this.foodLost(t, inv, 4, "", false), slow = this.foodLost(t, inv, 4, "forager_belt", false);
+            int fast = this.foodLost(t, inv, 4, "gluttony_belt", false), none = this.foodLost(t, inv, 2, "hollow_amulet", false);
+            this.check(plain == 8 && slow == 6 && fast == 17 && none == 0, "hunger relics count every burst: plain -" + plain + " food, Forager's Belt -" + slow + ", Gluttony Belt -" + fast + ", Hollow Amulet -" + none);
+            int healing = this.foodLost(t, inv, 2, "", true), hollow = this.foodLost(t, inv, 2, "hollow_amulet", true);
+            this.check(healing > 0 && hollow == 0, "Hollow Amulet: healing up costs no food (-" + hollow + " instead of -" + healing + ")");
             inv.setInventorySlotContents(12, new ItemStack(Relics.ITEMS[RelicFx.PHYLACTERY]));
             Gear.recompute(t);
             net.minecraftforge.event.entity.living.LivingDeathEvent de = new net.minecraftforge.event.entity.living.LivingDeathEvent(t, DamageSource.GENERIC);

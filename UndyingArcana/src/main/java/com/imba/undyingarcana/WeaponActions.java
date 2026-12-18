@@ -362,7 +362,7 @@ public final class WeaponActions {
         if (!p.capabilities.isCreativeMode && "knives".equals(type)) {
             h.damageItem(1, p);
         }
-        Fx.sound(p, "minecraft:entity.snowball.throw", 0.9f, "javelin".equals(type) ? 0.6f : 1.1f);
+        Fx.sound(p, ModSounds.id("slash_light"), 0.8f, "javelin".equals(type) ? 0.85f : 1.15f);
         WeaponKit.sendPose(p, WeaponKit.THROWN, WeaponKit.P_THROW, 10);
         return true;
     }
@@ -512,7 +512,12 @@ public final class WeaponActions {
             return;
         }
         WeaponLevel.tag(bow).setInteger(K_LOAD, got);
-        Fx.sound(p, "minecraft:block.tripwire.click_on", 0.8f, repeater ? 1.5f : 1.0f);
+        Fx.sound(p, "minecraft:block.tripwire.click_on", 0.9f, repeater ? 1.45f : 1.05f);
+        Fx.sound(p, "minecraft:block.iron_trapdoor.close", 0.45f, repeater ? 1.65f : 1.35f);
+        if (p instanceof EntityPlayerMP) {
+            String label = repeater ? ("\u00a7aRepeater Loaded \u00a7f(" + got + "/" + want + ") \u00a77- Right-click to fire") : "\u00a7aCrossbow Loaded \u00a77- Right-click to fire";
+            p.sendStatusMessage(new net.minecraft.util.text.TextComponentString(label), true);
+        }
     }
 
     /** Server: fire one loaded shot. */
@@ -551,7 +556,7 @@ public final class WeaponActions {
         if (!p.capabilities.isCreativeMode) {
             bow.damageItem(1, p);
         }
-        Fx.sound(p, "minecraft:entity.arrow.shoot", 1.0f, repeater ? 1.6f : 0.8f);
+        Fx.sound(p, ModSounds.id("bow_release"), 0.95f, repeater ? 1.25f : 0.95f);
         p.getCooldownTracker().setCooldown(bow.getItem(), repeater ? 5 : 8);
         WeaponKit.sendPose(p, WeaponKit.BOW, WeaponKit.P_FIRE, 6);
     }

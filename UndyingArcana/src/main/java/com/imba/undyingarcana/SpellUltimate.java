@@ -133,6 +133,7 @@ public final class SpellUltimate {
         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.wither.spawn", 3.0f, 0.6f);
         SpellUltimate.hurt(c, at, R * 1.4, dmg, 2.2);
         SpellTerrain.crater(c, at, R * 0.45);
+        ElementalWorld.impact(c, at, R * 1.25, dmg, true);
         SpellArts.onImpact(c, at, R);
         SkillServer.schedule(8, () -> {
             SpellUltimate.hurtRing(c, at, R * 1.4, R * 3.0, dmg * 0.35f, 1.4);
@@ -142,6 +143,8 @@ public final class SpellUltimate {
             SpellUltimate.hurtRing(c, at, R * 3.0, R * 4.6, dmg * 0.15f, 0.9);
             Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.lightning.thunder", 5.0f, 0.4f);
         });
+        // Sustain elemental damage, burn/freeze/shock/poison and world pulses for the full 120t (6s) dome
+        ElementalWorld.sustainExplosion(c, at, R * 1.25, dmg * 0.75f, 24, 96, 12, true);
     }
 
     private static void hurt(SkillCtx c, Vec3d at, double r, float dmg, double push) {
@@ -193,6 +196,7 @@ public final class SpellUltimate {
                         Fx.send(c.w, 4, c.el, sun.x, sun.y, sun.z, hit.x, hit.y, hit.z, 0.8, 0.0, 6, -1);
                         Fx.at(c.w, 24, c.el, hit.x, hit.y, hit.z, 3.0);
                         SpellUltimate.hurt(c, hit, 3.0, dmg * 0.12f, 0.6);
+                        ElementalWorld.impact(c, hit, 2.8, dmg * 0.12f, false);
                     }
                     Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 3.0f, 0.8f);
                 });
@@ -203,12 +207,15 @@ public final class SpellUltimate {
                     Fx.sendFar(c.w, 25, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R, 0.0, 100, -1, 220.0);
                     Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 8.0f, 0.5f);
                     SpellUltimate.hurt(c, at, R * 1.2, dmg * 0.6f, 2.0);
+                    ElementalWorld.impact(c, at, R * 1.25, dmg * 0.6f, true);
+                    ElementalWorld.sustainExplosion(c, at, R * 1.2, dmg * 0.7f, 12, 88, 12, true);
                 });
                 break;
             }
             case 1: {
                 Fx.sendFar(c.w, 34, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 1.4, 0.0, 60, -1, 200.0);
                 Fx.sound(c.w, at.x, at.y, at.z, "minecraft:block.glass.place", 6.0f, 0.4f);
+                ElementalWorld.impact(c, at, R * 1.25, dmg * 0.3f, true);
                 java.util.List<EntityLivingBase> frozen = SpellUltimate.foes(c, at, R * 1.4);
                 long now = c.w.getTotalWorldTime();
                 for (EntityLivingBase t : frozen) {
@@ -217,6 +224,7 @@ public final class SpellUltimate {
                     Fx.send(c.w, Fx.v(6, 4), 2, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.5, (double)t.width + 0.5, 60, -1);
                     SkillShapes.damage(c, t, dmg * 0.3f, SkillShapes.hit().noStatus());
                 }
+                ElementalWorld.sustainExplosion(c, at, R * 1.35, dmg * 0.25f, 12, 48, 12, true);
                 SkillServer.schedule(60, () -> {
                     if (!SpellUltimate.alive(c)) {
                         return;
@@ -248,6 +256,7 @@ public final class SpellUltimate {
                         SkillShapes.damage(c, best, dmg * 0.35f, SkillShapes.hit());
                     }
                     SpellUltimate.hurt(c, hit, 2.0, dmg * 0.15f, 0.4);
+                    ElementalWorld.impact(c, hit, 2.6, dmg * 0.25f, false);
                 });
                 break;
             }
@@ -263,6 +272,7 @@ public final class SpellUltimate {
                     if (k % 10 == 0) {
                         Fx.at(c.w, 21, c.el, at.x, at.y + 1.0, at.z, R);
                         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.enderdragon.flap", 3.0f, 0.6f);
+                        ElementalWorld.pulseWorld(c, at, R * 1.1, ElementalWorld.WIND);
                         for (EntityLivingBase t : SpellUltimate.foes(c, at, R)) {
                             SkillShapes.damage(c, t, dmg * 0.12f, SkillShapes.hit().noFx());
                         }
@@ -272,6 +282,7 @@ public final class SpellUltimate {
                     if (!SpellUltimate.alive(c)) {
                         return;
                     }
+                    ElementalWorld.impact(c, at, R * 1.2, dmg * 0.4f, true);
                     for (EntityLivingBase t : SpellUltimate.foes(c, at, R * 1.4)) {
                         SkillShapes.damage(c, t, dmg * 0.4f, SkillShapes.hit());
                         t.motionY = 1.4;
@@ -292,6 +303,7 @@ public final class SpellUltimate {
                         double r1 = R * 0.8 * (double)(n + 1);
                         Fx.sendFar(c.w, 24, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r1, 0.0, 14, -1, 200.0);
                         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 5.0f, 0.4f);
+                        ElementalWorld.impact(c, at, Math.min(7.5, r1 * 0.6), dmg * 0.35f, true);
                         for (EntityLivingBase t : SpellUltimate.foes(c, at, r1)) {
                             if (t.getDistance(at.x, at.y, at.z) < r0) continue;
                             SkillShapes.damage(c, t, dmg * 0.5f, SkillShapes.hit());
@@ -301,14 +313,19 @@ public final class SpellUltimate {
                         }
                     });
                 }
+                ElementalWorld.sustainExplosion(c, at, R * 1.1, dmg * 0.3f, 34, 48, 12, false);
                 break;
             }
             case 5: {
                 Fx.sendFar(c.w, 34, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 1.6, 0.0, 80, -1, 200.0);
                 Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.wither.ambient", 4.0f, 0.5f);
+                ElementalWorld.impact(c, at, R * 1.3, dmg * 0.25f, true);
                 SkillServer.repeat(0, 10, 8, k -> {
                     if (!SpellUltimate.alive(c)) {
                         return;
+                    }
+                    if (k % 2 == 0) {
+                        ElementalWorld.pulseWorld(c, at, R * 1.2, ElementalWorld.SHADOW);
                     }
                     float dealt = 0.0f;
                     for (EntityLivingBase t : SpellUltimate.foes(c, at, R * 1.6)) {
@@ -325,6 +342,7 @@ public final class SpellUltimate {
                 break;
             }
             case 6: {
+                ElementalWorld.impact(c, at, R * 1.3, dmg * 0.3f, true);
                 java.util.List<EntityLivingBase> foes = SpellUltimate.foes(c, at, R * 1.6);
                 int n = 0;
                 for (EntityLivingBase t : foes) {
@@ -343,6 +361,8 @@ public final class SpellUltimate {
                 for (net.minecraft.entity.player.EntityPlayer pl : c.w.getEntitiesWithinAABB(net.minecraft.entity.player.EntityPlayer.class, box)) {
                     pl.heal(pl.getMaxHealth() * 0.3f);
                 }
+                Fx.send(c.w, Fx.FIELD, c.el, at.x, at.y + 0.1, at.z, 0.0, 0.0, 0.0, R * 1.1, 0.0, 80, -1);
+                ElementalWorld.sustainExplosion(c, at, R * 1.1, dmg * 0.35f, 16, 72, 12, true);
                 break;
             }
             default: {
@@ -352,6 +372,9 @@ public final class SpellUltimate {
                     }
                     double r = R * (0.5 + 1.1 * (double)k / 11.0);
                     Fx.send(c.w, 13, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r, 0.0, 14, -1);
+                    if (k % 2 == 0) {
+                        ElementalWorld.pulseWorld(c, at, Math.min(7.0, r), ElementalWorld.POISON);
+                    }
                     for (EntityLivingBase t : SpellUltimate.foes(c, at, r)) {
                         t.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.POISON, 60, 1, false, false));
                         SkillShapes.damage(c, t, dmg * 0.09f, SkillShapes.hit().noStatus().noFx());

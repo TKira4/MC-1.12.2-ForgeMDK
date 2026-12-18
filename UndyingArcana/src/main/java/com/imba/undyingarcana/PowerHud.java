@@ -172,7 +172,7 @@ public class PowerHud {
         boolean showStam;
         SkillNet.MsgPower d = data;
         Minecraft mc = Minecraft.getMinecraft();
-        if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || d == null || !d.on || mc.player == null || mc.player.isSpectator() || DebugToggles.noHud || mc.gameSettings.hideGUI) {
+        if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || d == null || !d.on || mc.player == null || mc.player.isSpectator() || DebugToggles.noHud || !ClientSettings.showPowerHud || mc.gameSettings.hideGUI) {
             return;
         }
         ScaledResolution sr = e.getResolution();

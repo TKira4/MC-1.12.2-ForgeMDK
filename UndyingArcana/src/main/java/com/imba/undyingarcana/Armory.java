@@ -333,14 +333,14 @@ public final class Armory {
 
                 public float apply(ItemStack stack, World world, EntityLivingBase e) {
                     if (Bow.this.loader() && WeaponActions.loaded(stack) > 0) {
-                        return 1.0f;
+                        return 0.0f;
                     }
-                    if (e == null || e.getActiveItemStack() != stack) {
+                    if (e == null || !e.isHandActive() || e.getActiveItemStack() != stack) {
                         return 0.0f;
                     }
                     float used = stack.getMaxItemUseDuration() - e.getItemInUseCount();
                     if (Bow.this.loader()) {
-                        return used / (float)WeaponActions.loadTicks(stack, Bow.this.type == 29);
+                        return Math.min(1.0f, used / (float)WeaponActions.loadTicks(stack, Bow.this.type == 29));
                     }
                     return used * Bow.this.drawFactor(stack) / 20.0f;
                 }
@@ -349,21 +349,40 @@ public final class Armory {
 
                 public float apply(ItemStack stack, World world, EntityLivingBase e) {
                     if (Bow.this.loader() && WeaponActions.loaded(stack) > 0) {
-                        return 1.0f;
+                        return 0.0f;
                     }
                     return e != null && e.isHandActive() && e.getActiveItemStack() == stack ? 1.0f : 0.0f;
+                }
+            });
+            this.addPropertyOverride(new ResourceLocation("charged"), new IItemPropertyGetter(){
+
+                public float apply(ItemStack stack, World world, EntityLivingBase e) {
+                    return Bow.this.loader() && WeaponActions.loaded(stack) > 0 ? 1.0f : 0.0f;
                 }
             });
         }
 
         /** Crossbow and repeater load first, then fire on the next right-click. */
-        boolean loader() {
+        public boolean loader() {
             return this.type == 28 || this.type == 29;
         }
 
         /** Armory type index: 26 shortbow, 27 longbow, 28 crossbow, 29 repeater. */
         public int kind() {
             return this.type;
+        }
+
+        @Override
+        public net.minecraft.item.EnumAction getItemUseAction(ItemStack stack) {
+            return this.loader() ? net.minecraft.item.EnumAction.NONE : super.getItemUseAction(stack);
+        }
+
+        @Override
+        public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+            if (this.loader()) {
+                return slotChanged || oldStack.getItem() != newStack.getItem();
+            }
+            return super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
         }
 
         /** Draw speed: shortbow full in 0.6s, longbow 1.4s (vanilla 1s), faster with talents. */
@@ -390,6 +409,9 @@ public final class Armory {
                 return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, s);
             }
             if (!WeaponActions.freeAmmo(p, s) && WeaponActions.ammo(p).isEmpty()) {
+                if (!w.isRemote) {
+                    p.sendStatusMessage(new net.minecraft.util.text.TextComponentString("\u00a77No arrows to load."), true);
+                }
                 return new ActionResult<ItemStack>(EnumActionResult.FAIL, s);
             }
             p.setActiveHand(hand);
@@ -401,12 +423,21 @@ public final class Armory {
             if (!this.loader() || !(e instanceof EntityPlayer)) {
                 return;
             }
+            if (WeaponActions.loaded(s) > 0) {
+                // Stay in active-use while RMB is still held so releasing RMB transitions cleanly into State 2 without auto-firing
+                return;
+            }
+            int need = WeaponActions.loadTicks(s, this.type == 29);
             int used = this.getMaxItemUseDuration(s) - count;
-            if (used >= WeaponActions.loadTicks(s, this.type == 29)) {
-                if (!e.world.isRemote && WeaponActions.loaded(s) <= 0) {
+            if (!e.world.isRemote) {
+                if (used == Math.max(2, need / 3)) {
+                    Fx.sound(e, "minecraft:block.wood_button.click_on", 0.55f, this.type == 29 ? 1.35f : 1.05f);
+                } else if (used == Math.max(4, need * 3 / 4)) {
+                    Fx.sound(e, "minecraft:block.wood_button.click_on", 0.65f, this.type == 29 ? 1.55f : 1.25f);
+                } else if (used >= need) {
                     WeaponActions.load((EntityPlayer)e, s, this.type == 29);
+                    ((EntityPlayer)e).getCooldownTracker().setCooldown(this, 5);
                 }
-                e.stopActiveHand();
             }
         }
 
@@ -417,6 +448,7 @@ public final class Armory {
             if (this.loader()) {
                 if (!w.isRemote && e instanceof EntityPlayer && WeaponActions.loaded(s) <= 0 && used >= WeaponActions.loadTicks(s, this.type == 29) - 2) {
                     WeaponActions.load((EntityPlayer)e, s, this.type == 29);
+                    ((EntityPlayer)e).getCooldownTracker().setCooldown(this, 4);
                 }
                 return;
             }

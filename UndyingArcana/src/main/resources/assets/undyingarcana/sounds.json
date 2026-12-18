@@ -1,0 +1,394 @@
+{
+  "parry_clang": {
+    "category": "player",
+    "subtitle": "Weapon parried",
+    "sounds": [
+      "undyingarcana:combat/parry_clang"
+    ]
+  },
+  "parry_perfect": {
+    "category": "player",
+    "subtitle": "Perfect parry!",
+    "sounds": [
+      "undyingarcana:combat/parry_perfect"
+    ]
+  },
+  "guard_block": {
+    "category": "player",
+    "subtitle": "Attack guarded",
+    "sounds": [
+      "undyingarcana:combat/guard_block"
+    ]
+  },
+  "posture_break": {
+    "category": "player",
+    "subtitle": "Posture broken",
+    "sounds": [
+      "undyingarcana:combat/posture_break"
+    ]
+  },
+  "glint_amber": {
+    "category": "player",
+    "subtitle": "Enemy winds up attack",
+    "sounds": [
+      "undyingarcana:combat/glint_amber"
+    ]
+  },
+  "glint_red": {
+    "category": "player",
+    "subtitle": "Unparryable attack warning",
+    "sounds": [
+      "undyingarcana:combat/glint_red"
+    ]
+  },
+  "dodge_whoosh": {
+    "category": "player",
+    "subtitle": "Dodge roll",
+    "sounds": [
+      "undyingarcana:combat/dodge_whoosh"
+    ]
+  },
+  "execute_leap": {
+    "category": "player",
+    "subtitle": "Execution leap",
+    "sounds": [
+      "undyingarcana:combat/execute_leap"
+    ]
+  },
+  "execute_impact": {
+    "category": "player",
+    "subtitle": "Execution strike",
+    "sounds": [
+      "undyingarcana:combat/execute_impact"
+    ]
+  },
+  "slash_light": {
+    "category": "player",
+    "subtitle": "Light weapon slash",
+    "sounds": [
+      "undyingarcana:weapon/slash_light"
+    ]
+  },
+  "slash_heavy": {
+    "category": "player",
+    "subtitle": "Heavy weapon cleave",
+    "sounds": [
+      "undyingarcana:weapon/slash_heavy"
+    ]
+  },
+  "slash_iai": {
+    "category": "player",
+    "subtitle": "Iaido draw slash",
+    "sounds": [
+      "undyingarcana:weapon/slash_iai"
+    ]
+  },
+  "thrust_pierce": {
+    "category": "player",
+    "subtitle": "Piercing thrust",
+    "sounds": [
+      "undyingarcana:weapon/thrust_pierce"
+    ]
+  },
+  "blunt_slam": {
+    "category": "player",
+    "subtitle": "Crushing impact",
+    "sounds": [
+      "undyingarcana:weapon/blunt_slam"
+    ]
+  },
+  "whip_crack": {
+    "category": "player",
+    "subtitle": "Chain whip crack",
+    "sounds": [
+      "undyingarcana:weapon/whip_crack"
+    ]
+  },
+  "bow_release": {
+    "category": "player",
+    "subtitle": "Bow loosed",
+    "sounds": [
+      "undyingarcana:weapon/bow_release"
+    ]
+  },
+  "gun_pistol": {
+    "category": "player",
+    "subtitle": "Firearm shot",
+    "sounds": [
+      "undyingarcana:weapon/gun_pistol"
+    ]
+  },
+  "gun_heavy": {
+    "category": "player",
+    "subtitle": "Heavy cannon blast",
+    "sounds": [
+      "undyingarcana:weapon/gun_heavy"
+    ]
+  },
+  "skill_charge": {
+    "category": "player",
+    "subtitle": "Charging weapon skill",
+    "sounds": [
+      "undyingarcana:weapon/skill_charge"
+    ]
+  },
+  "skill_tier": {
+    "category": "player",
+    "subtitle": "Skill charge tier up",
+    "sounds": [
+      "undyingarcana:weapon/skill_tier"
+    ]
+  },
+  "skill_art": {
+    "category": "player",
+    "subtitle": "Weapon Art wind-up",
+    "sounds": [
+      "undyingarcana:weapon/skill_art"
+    ]
+  },
+  "magic_fire": {
+    "category": "player",
+    "subtitle": "Fire spell",
+    "sounds": [
+      "undyingarcana:magic/magic_fire"
+    ]
+  },
+  "magic_ice": {
+    "category": "player",
+    "subtitle": "Ice spell",
+    "sounds": [
+      "undyingarcana:magic/magic_ice"
+    ]
+  },
+  "magic_lightning": {
+    "category": "player",
+    "subtitle": "Lightning spell",
+    "sounds": [
+      "undyingarcana:magic/magic_lightning"
+    ]
+  },
+  "magic_wind": {
+    "category": "player",
+    "subtitle": "Wind spell",
+    "sounds": [
+      "undyingarcana:magic/magic_wind"
+    ]
+  },
+  "magic_earth": {
+    "category": "player",
+    "subtitle": "Earth spell",
+    "sounds": [
+      "undyingarcana:magic/magic_earth"
+    ]
+  },
+  "magic_shadow": {
+    "category": "player",
+    "subtitle": "Shadow spell",
+    "sounds": [
+      "undyingarcana:magic/magic_shadow"
+    ]
+  },
+  "magic_light": {
+    "category": "player",
+    "subtitle": "Light spell",
+    "sounds": [
+      "undyingarcana:magic/magic_light"
+    ]
+  },
+  "magic_poison": {
+    "category": "player",
+    "subtitle": "Poison spell",
+    "sounds": [
+      "undyingarcana:magic/magic_poison"
+    ]
+  },
+  "magic_reaction": {
+    "category": "player",
+    "subtitle": "Elemental reaction",
+    "sounds": [
+      "undyingarcana:magic/magic_reaction"
+    ]
+  },
+  "domain_open": {
+    "category": "player",
+    "subtitle": "Domain Expansion",
+    "sounds": [
+      "undyingarcana:domain/domain_open"
+    ]
+  },
+  "domain_clash": {
+    "category": "player",
+    "subtitle": "Domain clash",
+    "sounds": [
+      "undyingarcana:domain/domain_clash"
+    ]
+  },
+  "domain_break": {
+    "category": "player",
+    "subtitle": "Domain shattered",
+    "sounds": [
+      "undyingarcana:domain/domain_break"
+    ]
+  },
+  "ult_activate": {
+    "category": "player",
+    "subtitle": "Weapon Ultimate unleashed",
+    "sounds": [
+      "undyingarcana:domain/ult_activate"
+    ]
+  },
+  "ult_riser": {
+    "category": "player",
+    "subtitle": "Ultimate energy surges",
+    "sounds": [
+      "undyingarcana:domain/ult_riser"
+    ]
+  },
+  "ult_slash_flurry": {
+    "category": "player",
+    "subtitle": "Dimensional flurry",
+    "sounds": [
+      "undyingarcana:domain/ult_slash_flurry"
+    ]
+  },
+  "ult_finisher": {
+    "category": "player",
+    "subtitle": "Ultimate finisher",
+    "sounds": [
+      "undyingarcana:domain/ult_finisher"
+    ]
+  },
+  "boss_phase": {
+    "category": "player",
+    "subtitle": "Boss phase shifts",
+    "sounds": [
+      "undyingarcana:world/boss_phase"
+    ]
+  },
+  "boss_death": {
+    "category": "player",
+    "subtitle": "Boss defeated",
+    "sounds": [
+      "undyingarcana:world/boss_death"
+    ]
+  },
+  "gate_open": {
+    "category": "player",
+    "subtitle": "Gate rift opens",
+    "sounds": [
+      "undyingarcana:world/gate_open"
+    ]
+  },
+  "gate_break": {
+    "category": "player",
+    "subtitle": "Gate breaks open",
+    "sounds": [
+      "undyingarcana:world/gate_break"
+    ]
+  },
+  "level_up": {
+    "category": "player",
+    "subtitle": "Weapon leveled up",
+    "sounds": [
+      "undyingarcana:world/level_up"
+    ]
+  },
+  "gate_door_open": {
+    "category": "player",
+    "subtitle": "Dungeon gate unseals",
+    "sounds": [
+      "undyingarcana:world/gate_door_open"
+    ]
+  },
+  "gate_door_close": {
+    "category": "player",
+    "subtitle": "Dungeon gate seals shut",
+    "sounds": [
+      "undyingarcana:world/gate_door_close"
+    ]
+  },
+  "boss_awaken": {
+    "category": "player",
+    "subtitle": "Boss awakens Phase II",
+    "sounds": [
+      "undyingarcana:world/boss_awaken"
+    ]
+  },
+  "rift_storm_start": {
+    "category": "player",
+    "subtitle": "Rift Storm erupts",
+    "sounds": [
+      "undyingarcana:world/rift_storm_start"
+    ]
+  },
+  "rift_spire_break": {
+    "category": "player",
+    "subtitle": "Rift Spire shatters",
+    "sounds": [
+      "undyingarcana:world/rift_spire_break"
+    ]
+  },
+  "merchant_bell": {
+    "category": "player",
+    "subtitle": "Arcane Merchant arrives",
+    "sounds": [
+      "undyingarcana:world/merchant_bell"
+    ]
+  },
+  "meteor_impact": {
+    "category": "player",
+    "subtitle": "Astral Meteor strikes",
+    "sounds": [
+      "undyingarcana:world/meteor_impact"
+    ]
+  },
+  "eclipse_horn": {
+    "category": "player",
+    "subtitle": "Abyssal Eclipse begins",
+    "sounds": [
+      "undyingarcana:world/eclipse_horn"
+    ]
+  },
+  "obelisk_chime": {
+    "category": "player",
+    "subtitle": "Arcane Obelisk awakens",
+    "sounds": [
+      "undyingarcana:world/obelisk_chime"
+    ]
+  },
+  "wayshrine_bless": {
+    "category": "player",
+    "subtitle": "Ancient Wayshrine blesses",
+    "sounds": [
+      "undyingarcana:world/wayshrine_bless"
+    ]
+  },
+  "ambient_crypt": {
+    "category": "player",
+    "subtitle": "Dungeon crypt echoes",
+    "sounds": [
+      "undyingarcana:ambient/ambient_crypt"
+    ]
+  },
+  "ambient_inferno": {
+    "category": "player",
+    "subtitle": "Volcanic magma rumbles",
+    "sounds": [
+      "undyingarcana:ambient/ambient_inferno"
+    ]
+  },
+  "ambient_frost": {
+    "category": "player",
+    "subtitle": "Glacial winds chime",
+    "sounds": [
+      "undyingarcana:ambient/ambient_frost"
+    ]
+  },
+  "ambient_void": {
+    "category": "player",
+    "subtitle": "Astral void hums",
+    "sounds": [
+      "undyingarcana:ambient/ambient_void"
+    ]
+  }
+}

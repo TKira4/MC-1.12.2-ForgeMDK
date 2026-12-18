@@ -22,6 +22,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumParticleTypes;
@@ -46,6 +47,9 @@ final class GateBlocks {
     static Block FRAME;
     static Block RUNE_DOOR;
     static Exit EXIT;
+    static ThemedBlock DUNGEON_BRICK;
+    static ThemedBlock DUNGEON_RUNE;
+    static ShrineCore SHRINE_CORE;
     static Key KEY;
     static Compass COMPASS;
 
@@ -58,10 +62,25 @@ final class GateBlocks {
 
     static void registerBlocks(RegistryEvent.Register<Block> event) {
         PORTAL = name(new Portal(), "gate_portal");
-        FRAME = name(new Solid(Material.ROCK, MapColor.BLACK, 0.0f), "gate_frame");
-        RUNE_DOOR = name(new Solid(Material.ROCK, MapColor.PURPLE, 0.5f), "rune_door");
+        FRAME = name(new InvisibleSolid(Material.ROCK, MapColor.BLACK, 0.0f), "gate_frame");
+        RUNE_DOOR = name(new InvisibleSolid(Material.ROCK, MapColor.PURPLE, 0.65f), "rune_door");
         EXIT = name(new Exit(), "gate_exit");
-        event.getRegistry().registerAll(PORTAL, FRAME, RUNE_DOOR, EXIT);
+        DUNGEON_BRICK = name(new ThemedBlock(Material.ROCK, MapColor.STONE, 0.0f), "dungeon_brick");
+        DUNGEON_RUNE = name(new ThemedBlock(Material.ROCK, MapColor.GOLD, 0.92f), "dungeon_rune");
+        SHRINE_CORE = name(new ShrineCore(), "shrine_core");
+        event.getRegistry().registerAll(PORTAL, FRAME, RUNE_DOOR, EXIT, DUNGEON_BRICK, DUNGEON_RUNE, SHRINE_CORE);
+    }
+
+    static IBlockState brick(int theme) {
+        return DUNGEON_BRICK.getDefaultState().withProperty(ThemedBlock.THEME, Math.max(0, Math.min(7, theme)));
+    }
+
+    static IBlockState rune(int theme) {
+        return DUNGEON_RUNE.getDefaultState().withProperty(ThemedBlock.THEME, Math.max(0, Math.min(7, theme)));
+    }
+
+    static IBlockState shrine(int kind) {
+        return SHRINE_CORE.getDefaultState().withProperty(ShrineCore.KIND, Math.max(0, Math.min(1, kind)));
     }
 
     static void registerItems(List<Item> all) {
@@ -108,7 +127,85 @@ final class GateBlocks {
         }
     }
 
-    /** The swirling face of a gate. Walk in to enter. The rank (0..5) tints it. */
+    /** Unbreakable solid collision blocks whose visual is rendered by sculpted 3D models (Gate Archway, Double Gate Doors). */
+    static class InvisibleSolid extends Solid {
+        InvisibleSolid(Material m, MapColor c, float light) {
+            super(m, c, light);
+        }
+
+        @Override
+        public boolean isOpaqueCube(IBlockState state) {
+            return false;
+        }
+
+        @Override
+        public boolean isFullCube(IBlockState state) {
+            return false;
+        }
+
+        @Override
+        public EnumBlockRenderType getRenderType(IBlockState state) {
+            return EnumBlockRenderType.INVISIBLE;
+        }
+    }
+
+    /** Unbreakable themed architectural dungeon blocks (8 variants matching the 8 Gate Themes). */
+    static class ThemedBlock extends Solid {
+        static final PropertyInteger THEME = PropertyInteger.create("theme", 0, 7);
+
+        ThemedBlock(Material m, MapColor c, float light) {
+            super(m, c, light);
+            this.setDefaultState(this.blockState.getBaseState().withProperty(THEME, 0));
+        }
+
+        @Override
+        protected BlockStateContainer createBlockState() {
+            return new BlockStateContainer(this, THEME);
+        }
+
+        @Override
+        public IBlockState getStateFromMeta(int meta) {
+            return this.getDefaultState().withProperty(THEME, Math.max(0, Math.min(7, meta)));
+        }
+
+        @Override
+        public int getMetaFromState(IBlockState state) {
+            return state.getValue(THEME);
+        }
+    }
+
+    /** Clickable invisible-render core for 3D Sanctuary Fountain (kind=0) and 3D Cursed Altar (kind=1). */
+    static class ShrineCore extends InvisibleSolid {
+        static final PropertyInteger KIND = PropertyInteger.create("kind", 0, 1);
+        static final AxisAlignedBB BOX = new AxisAlignedBB(0.1, 0.0, 0.1, 0.9, 1.4, 0.9);
+
+        ShrineCore() {
+            super(Material.ROCK, MapColor.GOLD, 0.75f);
+            this.setDefaultState(this.blockState.getBaseState().withProperty(KIND, 0));
+        }
+
+        @Override
+        protected BlockStateContainer createBlockState() {
+            return new BlockStateContainer(this, KIND);
+        }
+
+        @Override
+        public IBlockState getStateFromMeta(int meta) {
+            return this.getDefaultState().withProperty(KIND, Math.max(0, Math.min(1, meta)));
+        }
+
+        @Override
+        public int getMetaFromState(IBlockState state) {
+            return state.getValue(KIND);
+        }
+
+        @Override
+        public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess w, BlockPos pos) {
+            return BOX;
+        }
+    }
+
+    /** The swirling face of a gate. Walk in to enter. Rendered seamlessly inside the 3D Gate Archway. */
     static class Portal extends Block {
         static final PropertyInteger RANK = PropertyInteger.create("rank", 0, 5);
 
@@ -159,6 +256,11 @@ final class GateBlocks {
         @Override
         public BlockFaceShape getBlockFaceShape(IBlockAccess w, IBlockState state, BlockPos pos, EnumFacing face) {
             return BlockFaceShape.UNDEFINED;
+        }
+
+        @Override
+        public EnumBlockRenderType getRenderType(IBlockState state) {
+            return EnumBlockRenderType.INVISIBLE;
         }
 
         @Override
@@ -329,6 +431,7 @@ final class GateBlocks {
             tip.add("§7Right-click on open ground to tear open a");
             tip.add("§7rank " + rank(r) + "§7 gate in front of you.");
             tip.add("§8Up to " + Gates.cap(r) + " may enter in the first 30 s.");
+            tip.add("§8Your clan and allies may always follow.");
             tip.add("§8A key gate never breaks; it fades after a day unused.");
         }
     }

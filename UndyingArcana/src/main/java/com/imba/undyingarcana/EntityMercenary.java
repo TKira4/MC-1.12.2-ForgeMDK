@@ -31,10 +31,13 @@ import net.minecraft.world.WorldServer;
 
 /** Freed after a bandit chief falls. Hire with Soul Coins: follows and fights for you for a few days. */
 public class EntityMercenary extends EntityCreature {
+    public static final int STANCE_FOLLOW = 0, STANCE_GUARD = 1, STANCE_AGGRESSIVE = 2;
     public UUID owner;
     public String ownerName = "";
     /** Total world time when the contract ends. */
     public long until;
+    public int stance = STANCE_FOLLOW;
+    public BlockPos guardPos;
 
     public EntityMercenary(World w) {
         super(w);
@@ -77,6 +80,7 @@ public class EntityMercenary extends EntityCreature {
         this.tasks.addTask(0, new EntityAISwimming(this));
         this.tasks.addTask(2, new EntityAIAttackMelee(this, 1.2, true));
         this.tasks.addTask(4, new AIFollow(this));
+        this.tasks.addTask(5, new AIGuardPost(this));
         this.tasks.addTask(6, new EntityAIWanderAvoidWater(this, 0.6) {
             @Override
             public boolean shouldExecute() {
@@ -87,7 +91,27 @@ public class EntityMercenary extends EntityCreature {
         this.tasks.addTask(8, new EntityAILookIdle(this));
         this.targetTasks.addTask(1, new AIDefendOwner(this));
         this.targetTasks.addTask(2, new EntityAINearestAttackableTarget<>(this, EntityLiving.class, 10, true, false,
-                e -> e instanceof IMob && !(e instanceof net.minecraft.entity.monster.EntityCreeper)));
+                e -> e instanceof IMob && !(e instanceof net.minecraft.entity.monster.EntityCreeper) && this.stanceAllows(e)));
+    }
+
+    private boolean stanceAllows(EntityLiving e) {
+        if (!this.hired()) return true;
+        if (this.stance == STANCE_GUARD && this.guardPos != null) {
+            return e.getDistanceSq(this.guardPos) <= 196.0;
+        }
+        if (this.stance == STANCE_FOLLOW) {
+            EntityPlayer o = this.ownerEntity();
+            return o == null || e.getDistanceSq(o) <= 144.0;
+        }
+        return true; // AGGRESSIVE hunts full follow range
+    }
+
+    private void updateNameTag() {
+        if (this.hired()) {
+            this.setCustomNameTag(this.ownerName + "'s Mercenary " + EntityClanNPC.STANCE_TAG[Math.max(0, Math.min(2, this.stance))]);
+        } else {
+            this.setCustomNameTag("Mercenary");
+        }
     }
 
     @Override
@@ -120,6 +144,20 @@ public class EntityMercenary extends EntityCreature {
             p.sendStatusMessage(new TextComponentString("\u00a7eThis mercenary is sworn to " + this.ownerName + "."), true);
             return true;
         }
+        // Already hired by you & not sneaking -> cycle tactical Stance (Follow / Guard Post / Aggressive)!
+        if (this.hired() && !p.isSneaking()) {
+            this.stance = (this.stance + 1) % 3;
+            if (this.stance == STANCE_GUARD) {
+                this.guardPos = this.getPosition().toImmutable();
+            }
+            this.updateNameTag();
+            Fx.sound(this.world, this.posX, this.posY + 1.0, this.posZ, ModSounds.id("obelisk_chime"), 0.55f, 1.0f + this.stance * 0.14f);
+            long leftDays = Math.max(0L, (this.until - this.world.getTotalWorldTime()) / 24000L);
+            String hint = this.stance == STANCE_GUARD ? "holding this position" : (this.stance == STANCE_AGGRESSIVE ? "hunting nearby foes" : "following you");
+            p.sendStatusMessage(new TextComponentString("\u00a76Mercenary Stance: \u00a7e" + EntityClanNPC.STANCE_NAMES[this.stance]
+                    + " \u00a77(" + hint + " \u00b7 " + leftDays + "d left \u00b7 Sneak+Click to extend)"), true);
+            return true;
+        }
         if (!Coins.spend(p, cost)) {
             p.sendStatusMessage(new TextComponentString("\u00a7cA mercenary costs " + cost + " Soul Coins for " + days + " days."), true);
             return true;
@@ -128,9 +166,9 @@ public class EntityMercenary extends EntityCreature {
         this.until = Math.max(this.until, now) + days * 24000L;
         this.owner = p.getUniqueID();
         this.ownerName = p.getName();
-        this.setCustomNameTag(p.getName() + "'s Mercenary");
+        this.updateNameTag();
         this.heal(this.getMaxHealth());
-        p.sendStatusMessage(new TextComponentString("\u00a7aMercenary hired: " + ((this.until - now) / 24000L) + " days left. Right-click again to extend."), false);
+        p.sendStatusMessage(new TextComponentString("\u00a7aMercenary hired (" + ((this.until - now) / 24000L) + "d left). Click to cycle Stance, Sneak+Click to extend."), false);
         return true;
     }
 
@@ -142,6 +180,20 @@ public class EntityMercenary extends EntityCreature {
         }
         if (this.getHealth() < this.getMaxHealth()) {
             this.heal(0.5f);
+        }
+        // Garrison Armory bonus inside owner's friendly Clan Base
+        if (this.ticksExisted % 40 == 0 && this.hired()) {
+            Clans.Clan base = Clans.baseAt(this.world, this.getPosition());
+            if (base != null && !base.broken && base.upGarrison > 0) {
+                EntityPlayer o = this.ownerEntity();
+                if (o != null && Clans.friendlyTo(o, base.id)) {
+                    this.heal(1.0f);
+                    this.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.STRENGTH, 60, 0, true, false));
+                    if (base.upGarrison >= 2) {
+                        this.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.RESISTANCE, 60, 0, true, false));
+                    }
+                }
+            }
         }
         if (!this.hired()) {
             return;
@@ -173,6 +225,10 @@ public class EntityMercenary extends EntityCreature {
             n.setString("UAOwnerName", this.ownerName);
         }
         n.setLong("UAUntil", this.until);
+        n.setInteger("UAStance", this.stance);
+        if (this.guardPos != null) {
+            n.setIntArray("UAGuard", new int[]{this.guardPos.getX(), this.guardPos.getY(), this.guardPos.getZ()});
+        }
     }
 
     @Override
@@ -181,6 +237,9 @@ public class EntityMercenary extends EntityCreature {
         this.owner = n.hasUniqueId("UAOwner") ? n.getUniqueId("UAOwner") : null;
         this.ownerName = n.getString("UAOwnerName");
         this.until = n.getLong("UAUntil");
+        this.stance = n.hasKey("UAStance") ? Math.max(0, Math.min(2, n.getInteger("UAStance"))) : STANCE_FOLLOW;
+        int[] g = n.getIntArray("UAGuard");
+        this.guardPos = g.length == 3 ? new BlockPos(g[0], g[1], g[2]) : null;
     }
 
     static class AIFollow extends EntityAIBase {
@@ -194,12 +253,14 @@ public class EntityMercenary extends EntityCreature {
 
         @Override
         public boolean shouldExecute() {
+            if (this.m.stance == STANCE_GUARD) return false;
             EntityPlayer o = this.m.ownerEntity();
             return o != null && !o.isSpectator() && o.dimension == this.m.dimension && this.m.getDistanceSq(o) > 25.0;
         }
 
         @Override
         public boolean shouldContinueExecuting() {
+            if (this.m.stance == STANCE_GUARD) return false;
             EntityPlayer o = this.m.ownerEntity();
             return o != null && o.dimension == this.m.dimension && this.m.getDistanceSq(o) > 9.0 && !this.m.getNavigator().noPath();
         }
@@ -234,6 +295,35 @@ public class EntityMercenary extends EntityCreature {
                 }
             }
             this.m.getNavigator().tryMoveToEntityLiving(o, 1.1);
+        }
+    }
+
+    static class AIGuardPost extends EntityAIBase {
+        private final EntityMercenary m;
+        private int cd;
+
+        AIGuardPost(EntityMercenary m) {
+            this.m = m;
+            this.setMutexBits(1);
+        }
+
+        @Override
+        public boolean shouldExecute() {
+            return this.m.hired() && this.m.stance == STANCE_GUARD && this.m.guardPos != null
+                    && this.m.getAttackTarget() == null && this.m.getDistanceSq(this.m.guardPos) > 36.0;
+        }
+
+        @Override
+        public boolean shouldContinueExecuting() {
+            return this.m.stance == STANCE_GUARD && this.m.guardPos != null
+                    && this.m.getAttackTarget() == null && this.m.getDistanceSq(this.m.guardPos) > 9.0 && !this.m.getNavigator().noPath();
+        }
+
+        @Override
+        public void updateTask() {
+            if (--this.cd > 0 || this.m.guardPos == null) return;
+            this.cd = 15;
+            this.m.getNavigator().tryMoveToXYZ(this.m.guardPos.getX() + 0.5, this.m.guardPos.getY(), this.m.guardPos.getZ() + 0.5, 0.95);
         }
     }
 

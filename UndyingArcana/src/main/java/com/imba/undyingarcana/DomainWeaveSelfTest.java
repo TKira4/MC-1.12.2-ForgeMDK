@@ -160,13 +160,11 @@ final class DomainWeaveSelfTest {
         r.check(pl.inside(5, 64, 0, 0) && !pl.inside(7, 64, 0, 0) && pl.inside(0, 82, 0, 0) && !pl.inside(0, 85, 0, 0), "pillar shell: narrow and twice as tall");
         r.check(bx.inside(9, 64, 9, 0) && !bx.inside(0, 72, 0, 0) && !bx.inside(11, 64, 0, 0), "box shell: square corners count");
         r.check(!rg.inside(0, 64, 0, 0) && rg.inside(7, 64, 0, 0) && !rg.inside(7, 71, 0, 0), "ring shell: the heart is outside");
-        boolean homes = true;
+        boolean walls = true;
         for (SpellDomains.Exp e : new SpellDomains.Exp[]{sp, dmS, pl, bx, rg}) {
-            Vec3d h = e.home(30, 64, 5);
-            Vec3d h2 = e.home(0, 64, 0);
-            homes &= e.inside(h.x, h.y, h.z, 0) && e.inside(h2.x, h2.y, h2.z, 0);
+            walls &= e.holds(5.0, 64, 0, 0.5) && e.holds(5.0, 57, 0, 0.5) && !e.holds(5.0, 53, 0, 0.0) && !e.holds(16, 64, 0, 0.0) && !e.holds(5.0, 85, 0, 0.0);
         }
-        r.check(homes, "the barrier pulls back to a point inside every shell shape");
+        r.check(walls && !sp.holds(8, 72, 0, 0.0), "every shell shape has a wall around, above and below; a slope inside is no way out");
 
         // ---- a weaver: a maxed sword, WPN 120 (40 law points)
         P = r.w.getTopSolidOrLiquidBlock(r.s.add(110, 0, -170));

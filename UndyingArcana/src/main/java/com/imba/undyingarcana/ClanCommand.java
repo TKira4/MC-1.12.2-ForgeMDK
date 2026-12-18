@@ -17,7 +17,7 @@ import net.minecraft.util.text.TextComponentString;
 /** /clan: everything the Soul Shrine GUI does except founding and upgrading, which need the shrine. */
 public class ClanCommand extends CommandBase {
     private static final List<String> SUBS = Arrays.asList("info", "list", "join", "leave", "invite", "kick", "promote", "demote",
-            "leader", "deposit", "withdraw", "ally", "unally", "border");
+            "leader", "deposit", "withdraw", "ally", "unally", "border", "stance", "rally");
 
     @Override
     public String getName() {
@@ -26,7 +26,7 @@ public class ClanCommand extends CommandBase {
 
     @Override
     public String getUsage(ICommandSender s) {
-        return "/clan info|list|join <clan>|leave|invite <player>|kick <player>|promote <player>|demote <player>|leader <player>|deposit <n>|withdraw <n>|ally <clan>|unally <clan>|border";
+        return "/clan info|list|join <clan>|leave|invite|kick|promote|demote|leader|deposit|withdraw|ally|unally|border|stance <follow|guard|aggressive>|rally";
     }
 
     @Override
@@ -94,6 +94,34 @@ public class ClanCommand extends CommandBase {
             case "border":
                 Clans.act(p, Clans.A_BORDER, 0, "");
                 return;
+            case "rally":
+                Clans.act(p, Clans.A_RALLY, 0, "");
+                return;
+            case "stance": {
+                String mode = rest.toLowerCase();
+                int st = mode.startsWith("f") ? EntityClanNPC.STANCE_FOLLOW
+                        : (mode.startsWith("g") ? EntityClanNPC.STANCE_GUARD
+                        : (mode.startsWith("a") ? EntityClanNPC.STANCE_AGGRESSIVE : -1));
+                if (st < 0) {
+                    throw new WrongUsageException("/clan stance <follow|guard|aggressive>");
+                }
+                int mercs = 0;
+                for (EntityMercenary m : p.world.getEntitiesWithinAABB(EntityMercenary.class, p.getEntityBoundingBox().grow(48.0))) {
+                    if (m.isEntityAlive() && p.getUniqueID().equals(m.owner)) {
+                        m.stance = st;
+                        if (st == EntityMercenary.STANCE_GUARD) {
+                            m.guardPos = m.getPosition().toImmutable();
+                        }
+                        m.setCustomNameTag(m.ownerName + "'s Mercenary " + EntityClanNPC.STANCE_TAG[st]);
+                        mercs++;
+                    }
+                }
+                Clans.Clan cl = Clans.clanOf(p);
+                int npcs = cl != null ? Clans.setNpcStance(server, Clans.data(p.world), cl, "all", st, p) : 0;
+                p.sendMessage(new TextComponentString("\u00a76Allies ordered -> \u00a7e" + EntityClanNPC.STANCE_NAMES[st]
+                        + " \u00a77(" + mercs + " Mercenaries, " + npcs + " Clan NPCs)"));
+                return;
+            }
             default:
                 throw new WrongUsageException(this.getUsage(sender));
         }

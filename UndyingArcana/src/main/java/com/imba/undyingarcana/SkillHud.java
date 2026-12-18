@@ -77,7 +77,7 @@ public class SkillHud {
     public void onOverlay(RenderGameOverlayEvent.Post e) {
         int alpha;
         int i;
-        if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || cur == null || !SkillHud.cur.active || DebugToggles.noHud) {
+        if (e.getType() != RenderGameOverlayEvent.ElementType.HOTBAR || cur == null || !SkillHud.cur.active || DebugToggles.noHud || !ClientSettings.showSkillHud) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();

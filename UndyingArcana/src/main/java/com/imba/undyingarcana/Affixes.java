@@ -136,8 +136,13 @@ public final class Affixes {
     /**
      * Makes the mob an elite (or champion) on top of its own stats: call once, after its setup. hpMul is the health
      * of a plain elite (a champion gets twice that); damage x1.3 (champion x1.5). base is the name after the affixes.
+     * A mob that cannot carry affixes stays plain: this runs in the server tick, where a bad cast stops the server.
      */
     public static void apply(EntityLiving e, int m, double hpMul, String base) {
+        if (!(e instanceof Holder)) {
+            org.apache.logging.log4j.LogManager.getLogger("UndyingArcana").warn("{} cannot carry affixes: it stays a plain monster", e.getClass().getName());
+            return;
+        }
         ((Holder) e).setAffixes(m);
         if ((m & (ALL | CHAMPION)) == 0) {
             return;

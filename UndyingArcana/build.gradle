@@ -17,7 +17,7 @@ repositories {
 //Only edit below this line, the above code adds and enables the necessary things for Forge to be setup.
 
 
-version = "0.18.1"
+version = "0.30.0"
 group = "com.imba.undyingarcana" // http://maven.apache.org/guides/mini/guide-naming-conventions.html
 archivesBaseName = "undyingarcana-1.12.2"
 
@@ -57,6 +57,9 @@ dependencies {
     // except that these dependencies get remapped to your current MCP mappings
     //deobfCompile 'com.mod-buildcraft:buildcraft:6.0.8:dev'
     //deobfProvided 'com.mod-buildcraft:buildcraft:6.0.8:dev'
+
+    // Optional compile-time JEI API (soft dependency — never imported by core classes)
+    provided files('libs/jei_1.12.2-4.16.1.301.jar')
 
     // for more info...
     // http://www.gradle.org/docs/current/userguide/artifact_dependencies_tutorial.html

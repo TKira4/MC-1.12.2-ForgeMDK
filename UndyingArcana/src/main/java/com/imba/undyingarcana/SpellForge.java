@@ -178,6 +178,7 @@ public final class SpellForge {
             SpellForge.area(s, at, r, d, push);
             ElementPerks.onImpact(s.c, at, r, d);
             SpellTerrain.blast(s.c, at, r);
+            ElementalWorld.impact(s.c, at, r, d, r >= 3.0 || s.sp.shape == 14);
             SpellArts.onImpact(s.c, at, r);
             SpellArts.fusionImpact(s.c, at, r);
             int primaryEl = -1;
@@ -194,8 +195,21 @@ public final class SpellForge {
                 s.hooks.onEnd(at);
             }
             if (s.has(5)) {
-                Fx.send(s.c.w, 13, s.c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r * 0.8, 0.0, 60, -1);
-                SkillServer.repeat(10, 10, 6, k -> SpellForge.area(s, at, r, d * 0.2f, 0.0));
+                int lingerTicks = s.sp.shape == 14 ? 100 : 80;
+                int pulses = lingerTicks / 10;
+                Fx.send(s.c.w, 13, s.c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r * 0.85, 0.0, lingerTicks, -1);
+                int finalEl = primaryEl >= 0 ? primaryEl : ElementalWorld.resolveElement(s.c);
+                SkillServer.repeat(10, 10, pulses, k -> {
+                    SpellForge.area(s, at, r, d * 0.2f, 0.0);
+                    if (finalEl >= 0 && k % 2 == 0) {
+                        ElementalWorld.pulseWorld(s.c, at, r * 0.8, finalEl);
+                    }
+                });
+            } else if (s.sp.shape == 14 || r >= 2.5) {
+                int dur = s.sp.shape == 14 ? 60 : 36;
+                float ratio = s.sp.shape == 14 ? 0.55f : 0.35f;
+                Fx.send(s.c.w, 13, s.c.el, at.x, at.y + 0.06, at.z, 0.0, 0.0, 0.0, r * 0.8, 0.0, dur + 8, -1);
+                ElementalWorld.sustainExplosion(s.c, at, r * 0.9, d * ratio, 10, dur, 12, true);
             }
             if (s.has(10)) {
                 for (int k2 = 0; k2 < 4; ++k2) {
@@ -204,6 +218,7 @@ public final class SpellForge {
                     SkillServer.schedule(4 + k2 * 2, () -> {
                         Fx.at(s.c.w, 10, s.c.el, p.x, p.y, p.z, r * 0.5);
                         SpellForge.area(s, p, r * 0.5, d * 0.35f, 0.2);
+                        ElementalWorld.impact(s.c, p, r * 0.5, d * 0.35f, false);
                     });
                 }
             }
@@ -355,6 +370,9 @@ public final class SpellForge {
                     }
                     Vec3d from = SpellForge.eye(s);
                     Vec3d dir = SpellForge.look(s);
+                    if (i == 0 || i == 2) {
+                        ElementalWorld.beamHit(c, from, dir, len);
+                    }
                     for (EntityLivingBase t : SkillShapes.lineTargets(c.w, from, dir, len, width)) {
                         SpellForge.hitOne(s, t, d, from, 0.1);
                     }
@@ -373,6 +391,7 @@ public final class SpellForge {
                     SpellForge.impactNoFx(s, at3, r, nd, push);
                     break;
                 }
+                ElementalWorld.impact(c, at3, r * 0.85, nd, r >= 4.0);
                 HashSet reached = new HashSet();
                 SkillServer.repeat(1, 1, 10, k -> {
                     double u = (double)(k + 1) / 10.0;
@@ -528,8 +547,12 @@ public final class SpellForge {
                 float d = SpellForge.dmg(s, true);
                 Fx.send(c.w, 35, c.el, at6.x, at6.y, at6.z, f.x, 0.0, f.z, half * 2.0, 0.0, 60, -1);
                 Vec3d me = SpellForge.feet(s);
+                int wallEl = ElementalWorld.resolveElement(c);
                 SkillServer.repeat(0, 5, 12, k -> {
                     Vec3d a = at6.subtract(side.scale(half)).addVector(0.0, 1.0, 0.0);
+                    if (wallEl >= 0 && (k == 0 || k == 6)) {
+                        ElementalWorld.pulseWorld(c, at6, half * 0.85, wallEl);
+                    }
                     for (EntityLivingBase t : SkillShapes.lineTargets(c.w, a, side, half * 2.0, 1.2)) {
                         SpellForge.hitOne(s, t, d, me, 0.8);
                     }

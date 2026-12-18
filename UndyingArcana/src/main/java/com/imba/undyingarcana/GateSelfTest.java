@@ -80,6 +80,21 @@ final class GateSelfTest {
         }
     }
 
+    /** A wraith of the room, held still at a spot. */
+    static EntityWraith hidden(WorldServer gw, Gates.Run r, int i, BlockPos at) {
+        EntityWraith x = Gates.wraith(gw, at);
+        x.setNoAI(true);
+        Gates.spawn(gw, x, r, i, 1.0, 0.0);
+        r.rooms[i].mobs.add(x);
+        return x;
+    }
+
+    /** In the room, above its floor and clear of its blocks. */
+    static boolean reachable(WorldServer gw, Gates.Run r, int i, EntityLiving m) {
+        return m.isEntityAlive() && GateBuilder.inside(r.origin, r.layout.rooms.get(i), m.posX, m.posY, m.posZ)
+                && gw.getCollisionBoxes(null, m.getEntityBoundingBox()).isEmpty() && gw.getBlockState(new BlockPos(m).down(2)).getMaterial().blocksMovement();
+    }
+
     static boolean doorsAre(WorldServer gw, Gates.Run r, int i, net.minecraft.block.Block b) {
         List<BlockPos> cells = GateBuilder.allDoorCells(r.origin, r.layout.rooms.get(i));
         for (BlockPos p : cells) {
@@ -126,6 +141,23 @@ final class GateSelfTest {
         return Gates.create(r.w, s, rank, theme, false, "");
     }
 
+    private static Clans.Clan clan(WorldServer w, String id, EntityPlayer... ps) {
+        Clans.Clan c = new Clans.Clan();
+        c.id = c.name = id;
+        for (EntityPlayer p : ps) {
+            c.members.put(p.getUniqueID().toString(), 0);
+        }
+        Clans.data(w).clans.put(id, c);
+        return c;
+    }
+
+    /** Standing room for a player: inside the room, clear of blocks, with a floor. */
+    static boolean stands(WorldServer gw, Gates.Run r, int i, net.minecraft.util.math.Vec3d v) {
+        return GateBuilder.inside(r.origin, r.layout.rooms.get(i), v.x, v.y, v.z)
+                && gw.getCollisionBoxes(null, new AxisAlignedBB(v.x - 0.3, v.y, v.z - 0.3, v.x + 0.3, v.y + 1.8, v.z + 0.3)).isEmpty()
+                && gw.getBlockState(new BlockPos(v).down()).getMaterial().blocksMovement();
+    }
+
     static void run(ClanSelfTest.Run r) {
         Gates.TESTERS.clear();
         Gates.buildPeakNanos = 0L;
@@ -170,7 +202,9 @@ final class GateSelfTest {
         seed = -1;
         for (long sd = 1; sd < 3000 && seed < 0; ++sd) {
             GateLayout l = GateLayout.generate(sd, 3);
-            if (idx(l, GateLayout.COMBAT) > 0 && idx(l, GateLayout.TRAP) > 0 && idx(l, GateLayout.PUZZLE) > 0 && idx(l, GateLayout.REST) > 0 && idx(l, GateLayout.TREASURE) > 0) {
+            if (idx(l, GateLayout.COMBAT) > 0 && idx(l, GateLayout.TRAP) > 0 && idx(l, GateLayout.PUZZLE) > 0 && idx(l, GateLayout.REST) > 0 && idx(l, GateLayout.TREASURE) > 0
+                    // the trap and puzzle steps below play these two styles
+                    && l.rooms.get(idx(l, GateLayout.TRAP)).style == GateLayout.TRAP_FLAME_GRID && l.rooms.get(idx(l, GateLayout.PUZZLE)).style == GateLayout.PUZ_SIMON_PILLARS) {
                 seed = sd;
             }
         }
@@ -185,6 +219,8 @@ final class GateSelfTest {
         // ---- ground for the gates
         // a floating platform high above the terrain: no water, trees or cliffs of the random world can reach it
         P = new BlockPos(r.s.getX() - 40, 200, r.s.getZ() + 200);
+        // no real player stands here, so the autosave (every 900 ticks) would unload the gates in the middle of the test
+        r.w.disableLevelSaving = true;
         for (int dx = -12; dx <= 60; ++dx) {
             for (int dz = -24; dz <= 24; ++dz) {
                 r.w.setBlockState(P.add(dx, -1, dz), Blocks.STONE.getDefaultState(), 2);
@@ -236,6 +272,30 @@ final class GateSelfTest {
         run1 = Gates.runOf(g1);
         r.check(ok == 5 && last != null && last.startsWith("The gate is full"), "rank B takes 5 players, the 6th is turned away (" + last + ")");
         r.check(run1 != null && run1.state == Gates.BUILDING && !run1.queue.isEmpty() && run1.waiting.size() == 5, "the first player starts a run that builds its dungeon");
+        // ---- clan and allies of anybody inside come in freely: past the player limit, and after the gate sealed
+        ClanSelfTest.TP mate = tp(r.w, "GateMate", P.add(0, 0, 2)), ally = tp(r.w, "GateAlly", P.add(0, 0, 2)), rival = tp(r.w, "GateRival", P.add(0, 0, 2));
+        Clans.Clan ca = clan(r.w, "ua_gate_a", first, mate), cb = clan(r.w, "ua_gate_b", ally);
+        clan(r.w, "ua_gate_c", rival);
+        ca.allies.add(cb.id);
+        cb.allies.add(ca.id);
+        Clans.data(r.w).reindex();
+        String full = Gates.join(rival, g1, now);
+        boolean free = Gates.join(mate, g1, now) == null && Gates.join(ally, g1, now) == null && run1.members.size() == 7;
+        for (ClanSelfTest.TP p : new ClanSelfTest.TP[]{mate, ally}) {
+            run1.members.remove(p.getUniqueID());
+            run1.waiting.remove(p.getUniqueID());
+        }
+        run1.party = 5;
+        run1.state = Gates.SEALED;
+        boolean late = Gates.refuse(run1, mate, now) == null && Gates.refuse(run1, ally, now) == null;
+        String shut = Gates.refuse(run1, rival, now);
+        run1.state = Gates.BUILDING;
+        for (String id : new String[]{"ua_gate_a", "ua_gate_b", "ua_gate_c"}) {
+            Clans.data(r.w).clans.remove(id);
+        }
+        Clans.data(r.w).reindex();
+        r.check(free && full != null && full.startsWith("The gate is full"), "a clanmate and an ally join a full gate, another clan does not (" + full + ")");
+        r.check(late && shut != null && shut.startsWith("The gate has sealed"), "a clanmate and an ally follow into a sealed gate, another clan does not (" + shut + ")");
         net.minecraft.nbt.NBTTagCompound o = Stats.data(first).getCompoundTag("ua_gate_origin");
         r.check(o.getInteger("dim") == 0 && Math.abs(o.getDouble("z") - (g1.z + 0.5 + 3.0)) < 0.01, "entering saves where to come home: in front of the gate, on your side");
         ClanSelfTest.TP solo = tp(r.w, "GateSolo", P.add(20, 0, 2));
@@ -279,13 +339,60 @@ final class GateSelfTest {
         // ---- combat room
         int ic = idx(run1.layout, GateLayout.COMBAT);
         at(a2, c(run1, ic).add(2, 0, 0));
-        at(b2, c(run1, ic).add(-2, 0, 0));
+        r.check(GateRooms.sealed(run1) < 0 && run1.roomAt(b2.posX, b2.posY, b2.posZ) == 0, "no room is sealed yet, and one player still stands in the entrance room");
         tick(gw, run1, 1);
         Gates.RoomRun rc = run1.rooms[ic];
+        r.check(run1.roomAt(b2.posX, b2.posY, b2.posZ) == ic && b2.getDistance(a2) < 0.1 && GateRooms.sealed(run1) == ic, "one player walks into a room: the other is drawn in beside them");
+        at(b2, c0.add(-3, 0, 0));
+        boolean back = run1.roomAt(b2.posX, b2.posY, b2.posZ) == 0;
+        Gates.admit(run1, b2);
+        r.check(back && run1.roomAt(b2.posX, b2.posY, b2.posZ) == ic && b2.getDistance(a2) < 0.1, "whoever enters the gate while a room is sealed joins the party inside it (" + b2.getPosition() + ")");
+        // everybody died: whoever returns must land inside the sealed room, whatever its floor looks like
+        List<net.minecraft.entity.player.EntityPlayerMP> living = new ArrayList<net.minecraft.entity.player.EntityPlayerMP>(Gates.TESTERS);
+        Gates.TESTERS.clear();
+        StringBuilder noEntry = new StringBuilder();
+        int entries = 0;
+        for (Gates.Run q : new Gates.Run[]{run1, run2}) {
+            for (int i = 0; i < q.rooms.length; ++i) {
+                if (q.layout.rooms.get(i).locks()) {
+                    ++entries;
+                    if (!stands(gw, q, i, GateRooms.entry(gw, q, i, null))) {
+                        noEntry.append(" type ").append(q.layout.rooms.get(i).type).append(" style ").append(q.layout.rooms.get(i).style).append(" at ").append(GateRooms.entry(gw, q, i, null));
+                    }
+                }
+            }
+        }
+        Gates.TESTERS.addAll(living);
+        r.check(entries > 5 && noEntry.length() == 0, "with nobody left inside, every sealed room has a safe spot to return to (" + entries + " rooms)" + noEntry);
+        at(b2, c(run1, ic).add(-2, 0, 0));
         r.check(rc.state == 1 && doorsAre(gw, run1, ic, GateBlocks.RUNE_DOOR), "walking into a combat room seals its doors with runes");
         tick(gw, run1, 15);
         double want = Gates.rankHp(3) * Gates.partyHp(2) - 1.0;
         r.check(!rc.mobs.isEmpty() && Math.abs(hpMod(rc.mobs.get(0)) - want) < 0.01, "the first wave spawns, scaled for rank B and 2 players (x" + String.format("%.2f", hpMod(rc.mobs.isEmpty() ? null : rc.mobs.get(0)) + 1.0) + ")");
+        // ---- wraiths pass through walls: one behind a wall, and one resting under the floor, must come back within reach
+        EntityWraith away = hidden(gw, run1, ic, c(run1, ic).add(0, 1, run1.layout.rooms.get(ic).half() + 5));
+        EntityWraith under = hidden(gw, run1, ic, c(run1, ic).add(3, 0, 0));
+        // rooms have sunken floors and pits: look for a spot that counts as inside but that neither player can see
+        boolean unseen = false;
+        for (int k = 0; k < 3 * 121 && !unseen; ++k) {
+            BlockPos u = c(run1, ic).add(k % 11 - 5, k / 121 - 2, k / 11 % 11 - 5);
+            under.setPosition(u.getX() + 0.5, u.getY() + 0.1, u.getZ() + 0.5);
+            unseen = !a2.canEntityBeSeen(under) && !b2.canEntityBeSeen(under) && !gw.getCollisionBoxes(null, under.getEntityBoundingBox()).isEmpty();
+        }
+        boolean wasIn = GateBuilder.inside(run1.origin, run1.layout.rooms.get(ic), under.posX, under.posY, under.posZ);
+        BlockPos was = new BlockPos(under);
+        tick(gw, run1, 5);
+        boolean phasing = !GateBuilder.inside(run1.origin, run1.layout.rooms.get(ic), away.posX, away.posY, away.posZ);
+        tick(gw, run1, GateRooms.HIDE_TICKS);
+        r.check(phasing && reachable(gw, run1, ic, away), "a wraith may slip through the wall, but is called back into the sealed room (" + away.getPosition() + ")");
+        r.check(wasIn && unseen && reachable(gw, run1, ic, under), "a wraith resting in the floor, out of sight, is called back too (" + was + " -> " + new BlockPos(under) + ", inside " + wasIn + ", unseen " + unseen + ")");
+        // ---- something a monster summoned into the room counts as the room's and comes back as well
+        EntityUAZombie kin = Gates.zombie(gw, ZType.WALKER, BiomeZombies.NONE, 0, c(run1, ic).add(2, 0, 2));
+        Gates.spawn(gw, kin, run1, ic, 0.0, 0.0);
+        tick(gw, run1, 5);
+        kin.setPosition(kin.posX, kin.posY, kin.posZ + 40.0);
+        tick(gw, run1, 5);
+        r.check(rc.mobs.contains(kin) && GateBuilder.inside(run1.origin, run1.layout.rooms.get(ic), kin.posX, kin.posY, kin.posZ), "a summoned monster that leaves the sealed room is brought back");
         int waves = 0;
         for (int k = 0; k < 12 && rc.state == 1; ++k) {
             if (!rc.mobs.isEmpty()) {
@@ -372,14 +479,15 @@ final class GateSelfTest {
         double bw = Gates.F_HP[3] * Gates.partyHp(2) - 1.0;
         r.check(right && Math.abs(hpMod(rb.boss) - bw) < 0.01, "a rank B Crypt gate's boss is the High Priest, scaled for 2 (x" + String.format("%.2f", rb.boss == null ? 0.0 : hpMod(rb.boss) + 1.0) + ")");
         int coinsA = Coins.balance(a2);
+        int pay = Math.round(Gates.coins(3) * 2 * (1.0f + GateBoons.lootBonusPct(run1) / 100.0f));
         if (rb.boss != null) {
             kill(rb.boss);
         }
         tick(gw, run1, 5);
         r.check(run1.state == Gates.CLEARED && chestWithItems(gw, cb.add(0, 0, 3)) && gw.getBlockState(cb).getBlock() == GateBlocks.EXIT && doorsAre(gw, run1, ib, Blocks.AIR),
                 "the boss falls: gate cleared, reward chest, exit pad, doors open");
-        r.check(Coins.balance(a2) - coinsA == Gates.coins(3) * 2 && (Stats.data(a2).getInteger("ua_gate_first") & 8) != 0,
-                "each member gets Soul Coins, doubled for a first rank B clear (+" + (Coins.balance(a2) - coinsA) + ")");
+        r.check(Coins.balance(a2) - coinsA == pay && (Stats.data(a2).getInteger("ua_gate_first") & 8) != 0,
+                "each member gets Soul Coins, doubled for a first rank B clear, plus the mutators' bonus (+" + (Coins.balance(a2) - coinsA) + ")");
         r.check(!Gates.data().gates.containsKey(g1.id) && r.w.getBlockState(g1.pos()).getBlock() != GateBlocks.PORTAL && r.w.getScoreboard().getObjective("za_lb_gate") != null,
                 "the Overworld gate closes once cleared, and the gate leaderboard exists");
         // ---- leave the cleared run alone (FakePlayers cannot change dimension): end it directly
@@ -507,6 +615,8 @@ final class GateSelfTest {
     }
 
     static void boss(ClanSelfTest.Run r) {
+        r.w.disableLevelSaving = false;
+        r.say("gate break boss checked at server tick " + r.w.getMinecraftServer().getTickCounter() + " (an autosave falls on every 900th)");
         if (g3 == null) {
             return;
         }

@@ -4,8 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import net.minecraft.block.BlockChest;
 import net.minecraft.block.BlockColored;
 import net.minecraft.block.BlockLadder;
+import net.minecraft.block.BlockSkull;
+import net.minecraft.block.BlockStairs;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.CommandBase;
@@ -209,6 +212,7 @@ public final class FactionLairs implements IWorldGenerator {
 
     private static void build(World w, Lair l, Random r) {
         BlockPos o = l.pos();
+        int clearH = l.type == MAGE ? 17 : 11;
         // level a disc of radius 7
         for (int dx = -7; dx <= 7; ++dx) {
             for (int dz = -7; dz <= 7; ++dz) {
@@ -216,15 +220,15 @@ public final class FactionLairs implements IWorldGenerator {
                     continue;
                 }
                 BlockPos col = o.add(dx, 0, dz);
-                for (int dy = 0; dy <= 10; ++dy) {
+                for (int dy = 0; dy <= clearH; ++dy) {
                     if (!w.isAirBlock(col.up(dy))) {
                         set(w, col.up(dy), Blocks.AIR.getDefaultState());
                     }
                 }
-                for (int dy = 1; dy <= 4; ++dy) {
+                for (int dy = 1; dy <= 5; ++dy) {
                     Material m = w.getBlockState(col.down(dy)).getMaterial();
                     if (m == Material.AIR || m.isReplaceable() || m == Material.PLANTS || m == Material.LEAVES || m == Material.WOOD) {
-                        set(w, col.down(dy), Blocks.DIRT.getDefaultState());
+                        set(w, col.down(dy), dy >= 3 ? Blocks.COBBLESTONE.getDefaultState() : Blocks.DIRT.getDefaultState());
                     } else if (dy > 1) {
                         break;
                     }
@@ -233,95 +237,370 @@ public final class FactionLairs implements IWorldGenerator {
         }
         switch (l.type) {
             case CULT:
-                for (int dx = -5; dx <= 5; ++dx) {
-                    for (int dz = -5; dz <= 5; ++dz) {
-                        int dd = dx * dx + dz * dz;
-                        if (dd <= 25) {
-                            set(w, o.add(dx, -1, dz), dd >= 16 ? Blocks.OBSIDIAN.getDefaultState() : Blocks.NETHER_BRICK.getDefaultState());
-                        }
-                    }
-                }
-                for (int[] p : new int[][]{{4, 0}, {-4, 0}, {0, 4}, {0, -4}}) {
-                    BlockPos b = o.add(p[0], 0, p[1]);
-                    set(w, b, Blocks.OBSIDIAN.getDefaultState());
-                    set(w, b.up(), Blocks.OBSIDIAN.getDefaultState());
-                    set(w, b.up(2), Blocks.REDSTONE_TORCH.getDefaultState());
-                }
-                set(w, o, Blocks.SOUL_SAND.getDefaultState());
-                set(w, o.up(), Blocks.SKULL.getDefaultState().withProperty(net.minecraft.block.BlockSkull.FACING, EnumFacing.UP));
+                buildCultSanctum(w, o, r);
                 break;
             case LEGION:
-                for (int dx = -6; dx <= 6; ++dx) {
-                    for (int dz = -6; dz <= 6; ++dz) {
-                        set(w, o.add(dx, -1, dz), r.nextInt(4) == 0 ? Blocks.GRAVEL.getDefaultState() : Blocks.COBBLESTONE.getDefaultState());
-                        boolean edge = Math.abs(dx) == 6 || Math.abs(dz) == 6;
-                        boolean gate = Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
-                        if (edge && !gate) {
-                            set(w, o.add(dx, 0, dz), Blocks.COBBLESTONE_WALL.getDefaultState());
-                            if (Math.abs(dx) == 6 && Math.abs(dz) == 6) {
-                                set(w, o.add(dx, 0, dz), Blocks.BONE_BLOCK.getDefaultState());
-                                set(w, o.add(dx, 1, dz), Blocks.BONE_BLOCK.getDefaultState());
-                                set(w, o.add(dx, 2, dz), Blocks.TORCH.getDefaultState());
-                            }
-                        }
-                    }
-                }
-                set(w, o.add(0, 0, 2), Blocks.OAK_FENCE.getDefaultState());
-                set(w, o.add(0, 1, 2), Blocks.OAK_FENCE.getDefaultState());
-                set(w, o.add(0, 2, 2), Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR, EnumDyeColor.RED));
+                buildLegionFort(w, o, r);
                 break;
             case MUTANT:
-                for (int dx = -5; dx <= 5; ++dx) {
-                    for (int dz = -5; dz <= 5; ++dz) {
-                        for (int dy = 0; dy <= 4; ++dy) {
-                            double e = dx * dx / 25.0 + dz * dz / 25.0 + dy * dy / 16.0;
-                            BlockPos p = o.add(dx, dy, dz);
-                            if (e <= 1.0 && e > 0.55 && !(dz >= 3 && Math.abs(dx) <= 1 && dy <= 2)) {
-                                set(w, p, r.nextInt(3) == 0 ? Blocks.MOSSY_COBBLESTONE.getDefaultState() : Blocks.DIRT.getDefaultState());
-                            }
-                        }
-                        if (dx * dx + dz * dz <= 25) {
-                            set(w, o.add(dx, -1, dz), Blocks.DIRT.getStateFromMeta(1));
-                        }
-                    }
-                }
-                set(w, o.add(2, 0, -1), Blocks.BONE_BLOCK.getDefaultState());
-                set(w, o.add(-2, 0, 1), Blocks.BONE_BLOCK.getDefaultState());
-                set(w, o.add(1, 0, 2), Blocks.TORCH.getDefaultState());
+                buildMutantDen(w, o, r);
                 break;
-            default: {
-                // renegade tower: 7x7 stone brick, 9 high, door on +z, ladder inside, roof platform
-                for (int dx = -3; dx <= 3; ++dx) {
-                    for (int dz = -3; dz <= 3; ++dz) {
-                        set(w, o.add(dx, -1, dz), Blocks.STONEBRICK.getDefaultState());
-                        boolean wall = Math.abs(dx) == 3 || Math.abs(dz) == 3;
-                        for (int dy = 0; dy < 9; ++dy) {
-                            if (wall && !(dz == 3 && dx == 0 && dy < 2) && !(dy == 4 && (dx == 0 || dz == 0))) {
-                                set(w, o.add(dx, dy, dz), r.nextInt(5) == 0 ? Blocks.STONEBRICK.getStateFromMeta(1) : Blocks.STONEBRICK.getDefaultState());
-                            }
-                        }
-                        set(w, o.add(dx, 9, dz), Blocks.STONEBRICK.getDefaultState());
-                        if (wall && (dx + dz) % 2 == 0) {
-                            set(w, o.add(dx, 10, dz), Blocks.COBBLESTONE_WALL.getDefaultState());
-                        }
-                    }
-                }
-                for (int dy = 0; dy < 9; ++dy) {
-                    set(w, o.add(0, dy, -2), Blocks.LADDER.getDefaultState().withProperty(BlockLadder.FACING, EnumFacing.SOUTH));
-                }
-                set(w, o.add(0, 9, -2), Blocks.AIR.getDefaultState());
-                set(w, o.add(-2, 0, 2), Blocks.BOOKSHELF.getDefaultState());
-                set(w, o.add(2, 0, 2), Blocks.BOOKSHELF.getDefaultState());
-                set(w, o.add(2, 0, -2), Blocks.ENCHANTING_TABLE.getDefaultState());
-                set(w, o.add(0, 2, 2), Blocks.TORCH.getDefaultState());
-                set(w, o.add(0, 11, 0), Blocks.GLOWSTONE.getDefaultState());
-            }
+            default:
+                buildRenegadeTower(w, o, r);
+                break;
         }
         BlockPos ch = l.chest();
         if (l.type == MAGE) {
             ch = o.add(-2, 0, -2);
         }
-        set(w, ch, Blocks.CHEST.getDefaultState().withProperty(net.minecraft.block.BlockChest.FACING, EnumFacing.SOUTH));
+        set(w, ch, Blocks.CHEST.getDefaultState().withProperty(BlockChest.FACING, EnumFacing.SOUTH));
+    }
+
+    /** Undying Sanctum: sunken crimson ritual amphitheater, 4 flaming bone/obsidian obelisks & gothic arch. */
+    private static void buildCultSanctum(World w, BlockPos o, Random r) {
+        IBlockState obs = Blocks.OBSIDIAN.getDefaultState();
+        IBlockState nbrick = Blocks.NETHER_BRICK.getDefaultState();
+        IBlockState redBrick = Blocks.RED_NETHER_BRICK.getDefaultState();
+        IBlockState nfence = Blocks.NETHER_BRICK_FENCE.getDefaultState();
+        IBlockState redGlass = Blocks.STAINED_GLASS.getStateFromMeta(EnumDyeColor.RED.getMetadata());
+
+        // Stepped circular ritual floor with glowing crimson inlaid sigil ring
+        for (int dx = -6; dx <= 6; ++dx) {
+            for (int dz = -6; dz <= 6; ++dz) {
+                int dd = dx * dx + dz * dz;
+                if (dd > 37) {
+                    continue;
+                }
+                if (dd >= 28) {
+                    set(w, o.add(dx, -1, dz), obs);
+                    if ((Math.abs(dx) + Math.abs(dz)) % 2 == 0 && !(dz >= 4 && Math.abs(dx) <= 2)) {
+                        set(w, o.add(dx, 0, dz), nfence);
+                    }
+                } else if (dd >= 13 && dd <= 18) {
+                    // Glowing crimson rune circle
+                    set(w, o.add(dx, -2, dz), Blocks.GLOWSTONE.getDefaultState());
+                    set(w, o.add(dx, -1, dz), (dx == 0 || dz == 0 || Math.abs(dx) == Math.abs(dz)) ? redGlass : redBrick);
+                } else {
+                    set(w, o.add(dx, -1, dz), r.nextInt(5) == 0 ? Blocks.SOUL_SAND.getDefaultState() : nbrick);
+                }
+            }
+        }
+        // 4 diagonal towering rune obelisks with bone capitals & flaming braziers
+        for (int[] p : new int[][]{{4, 4}, {-4, 4}, {4, -4}, {-4, -4}}) {
+            BlockPos b = o.add(p[0], 0, p[1]);
+            set(w, b, obs);
+            set(w, b.up(), nbrick);
+            set(w, b.up(2), redBrick);
+            set(w, b.up(3), nbrick);
+            set(w, b.up(4), Blocks.BONE_BLOCK.getDefaultState());
+            set(w, b.up(5), Blocks.NETHERRACK.getDefaultState());
+            set(w, b.up(6), Blocks.FIRE.getDefaultState());
+        }
+        // Gothic ruined ritual arch framing the north loot chest (z = -5)
+        for (int sx : new int[]{-2, 2}) {
+            for (int dy = 0; dy <= 4; ++dy) {
+                set(w, o.add(sx, dy, -5), dy == 0 || dy == 4 ? obs : nbrick);
+            }
+            set(w, o.add(sx, 5, -5), nfence);
+            set(w, o.add(sx, 0, -4), Blocks.REDSTONE_TORCH.getDefaultState());
+        }
+        for (int gx = -1; gx <= 1; ++gx) {
+            set(w, o.add(gx, 4, -5), gx == 0 ? redBrick : nbrick);
+            set(w, o.add(gx, 5, -5), gx == 0 ? obs : Blocks.NETHER_BRICK_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, gx < 0 ? EnumFacing.EAST : EnumFacing.WEST));
+        }
+        set(w, o.add(0, 6, -5), Blocks.SKULL.getDefaultState().withProperty(BlockSkull.FACING, EnumFacing.UP));
+
+        // Central Blood Altar (leaves o.add(0,0,2) boss wake clear)
+        set(w, o.down(), obs);
+        set(w, o, Blocks.SOUL_SAND.getDefaultState());
+        set(w, o.up(), Blocks.SKULL.getDefaultState().withProperty(BlockSkull.FACING, EnumFacing.UP));
+        set(w, o.add(-1, 0, 0), Blocks.REDSTONE_TORCH.getDefaultState());
+        set(w, o.add(1, 0, 0), Blocks.REDSTONE_TORCH.getDefaultState());
+    }
+
+    /** Legion Fort: crenellated 13x13 stone bastion, 4 flaming bone watch turrets & arched gatehouse. */
+    private static void buildLegionFort(World w, BlockPos o, Random r) {
+        IBlockState sb = Blocks.STONEBRICK.getDefaultState();
+        IBlockState sbCracked = Blocks.STONEBRICK.getStateFromMeta(2);
+        IBlockState sbMoss = Blocks.STONEBRICK.getStateFromMeta(1);
+        IBlockState sbChisel = Blocks.STONEBRICK.getStateFromMeta(3);
+        IBlockState bone = Blocks.BONE_BLOCK.getDefaultState();
+        IBlockState redWool = Blocks.WOOL.getDefaultState().withProperty(BlockColored.COLOR, EnumDyeColor.RED);
+        IBlockState redCarpet = Blocks.CARPET.getDefaultState().withProperty(BlockColored.COLOR, EnumDyeColor.RED);
+
+        for (int dx = -6; dx <= 6; ++dx) {
+            for (int dz = -6; dz <= 6; ++dz) {
+                boolean road = Math.abs(dx) <= 1 || Math.abs(dz) <= 1;
+                IBlockState fl = road ? (r.nextInt(4) == 0 ? sbCracked : sb)
+                        : (r.nextInt(4) == 0 ? Blocks.GRAVEL.getDefaultState() : (r.nextInt(3) == 0 ? sbMoss : Blocks.COBBLESTONE.getDefaultState()));
+                set(w, o.add(dx, -1, dz), fl);
+
+                boolean edge = Math.abs(dx) == 6 || Math.abs(dz) == 6;
+                boolean corner = Math.abs(dx) == 6 && Math.abs(dz) == 6;
+                boolean southGate = dz == 6 && Math.abs(dx) <= 1;
+                boolean sidePostern = (Math.abs(dx) == 6 && dz == 0);
+                if (edge && !corner && !southGate && !sidePostern) {
+                    set(w, o.add(dx, 0, dz), r.nextInt(5) == 0 ? sbCracked : sb);
+                    set(w, o.add(dx, 1, dz), r.nextInt(4) == 0 ? sbMoss : sb);
+                    if (((dx + dz) & 1) == 0) {
+                        set(w, o.add(dx, 2, dz), sb);
+                        set(w, o.add(dx, 3, dz), Blocks.STONE_SLAB.getStateFromMeta(5));
+                    } else {
+                        set(w, o.add(dx, 2, dz), Blocks.COBBLESTONE_WALL.getDefaultState());
+                    }
+                }
+            }
+        }
+        // 4 corner bone-crested watch turrets with flaming braziers
+        for (int sx : new int[]{-6, 6}) {
+            for (int sz : new int[]{-6, 6}) {
+                BlockPos c = o.add(sx, 0, sz);
+                set(w, c, sbChisel);
+                set(w, c.up(), sb);
+                set(w, c.up(2), bone);
+                set(w, c.up(3), sbChisel);
+                set(w, c.up(4), Blocks.NETHERRACK.getDefaultState());
+                set(w, c.up(5), Blocks.FIRE.getDefaultState());
+            }
+        }
+        // Grand Arched Southern Gatehouse (+z)
+        for (int sx : new int[]{-2, 2}) {
+            for (int dy = 0; dy <= 4; ++dy) {
+                set(w, o.add(sx, dy, 6), dy == 4 ? bone : sb);
+            }
+            set(w, o.add(sx, 5, 6), Blocks.TORCH.getDefaultState());
+        }
+        for (int gx = -1; gx <= 1; ++gx) {
+            set(w, o.add(gx, 3, 6), sb);
+            set(w, o.add(gx, 4, 6), gx == 0 ? redWool : sbChisel);
+            set(w, o.add(gx, 2, 6), Blocks.IRON_BARS.getDefaultState());
+        }
+        // Northern Commander's Shrine & War Standards framing loot chest at (0,0,-3)
+        for (int dx = -2; dx <= 2; ++dx) {
+            for (int dz = -5; dz <= -3; ++dz) {
+                set(w, o.add(dx, -1, dz), sbChisel);
+                if (dz == -4 && Math.abs(dx) <= 1) {
+                    set(w, o.add(dx, 0, dz), redCarpet);
+                }
+            }
+        }
+        for (int sx : new int[]{-2, 2}) {
+            set(w, o.add(sx, 0, -4), bone);
+            set(w, o.add(sx, 1, -4), Blocks.DARK_OAK_FENCE.getDefaultState());
+            set(w, o.add(sx, 2, -4), redWool);
+            set(w, o.add(sx, 3, -4), Blocks.TORCH.getDefaultState());
+        }
+        // Field armory props along east/west inner walls
+        set(w, o.add(-4, 0, 0), Blocks.ANVIL.getDefaultState());
+        set(w, o.add(4, 0, 0), Blocks.CAULDRON.getStateFromMeta(3));
+        set(w, o.add(-4, 0, -1), Blocks.COBBLESTONE_WALL.getDefaultState());
+        set(w, o.add(-4, 1, -1), Blocks.TORCH.getDefaultState());
+        set(w, o.add(4, 0, -1), Blocks.COBBLESTONE_WALL.getDefaultState());
+        set(w, o.add(4, 1, -1), Blocks.TORCH.getDefaultState());
+    }
+
+    /** Mutant Den: vaulted mossy cavern mound, giant ribcage entrance arch, roots & glowing toxic pits. */
+    private static void buildMutantDen(World w, BlockPos o, Random r) {
+        IBlockState moss = Blocks.MOSSY_COBBLESTONE.getDefaultState();
+        IBlockState cobble = Blocks.COBBLESTONE.getDefaultState();
+        IBlockState coarse = Blocks.DIRT.getStateFromMeta(1);
+        IBlockState darkLog = Blocks.LOG2.getStateFromMeta(1);
+        IBlockState bone = Blocks.BONE_BLOCK.getDefaultState();
+        IBlockState limeGlass = Blocks.STAINED_GLASS.getStateFromMeta(EnumDyeColor.LIME.getMetadata());
+
+        // Organic vaulted cavern dome (radius 6, height 5) with wide south cave mouth (+z)
+        for (int dx = -6; dx <= 6; ++dx) {
+            for (int dz = -6; dz <= 6; ++dz) {
+                int dd = dx * dx + dz * dz;
+                if (dd <= 36) {
+                    set(w, o.add(dx, -1, dz), r.nextInt(3) == 0 ? moss : (r.nextInt(2) == 0 ? coarse : Blocks.MYCELIUM.getDefaultState()));
+                }
+                for (int dy = 0; dy <= 5; ++dy) {
+                    double e = (dx * dx) / 36.0 + (dz * dz) / 36.0 + (dy * dy) / 25.0;
+                    boolean mouth = dz >= 2 && Math.abs(dx) <= 2 && dy <= 3;
+                    if (e <= 1.0 && e > 0.56 && !mouth) {
+                        int roll = r.nextInt(6);
+                        IBlockState shell = roll == 0 ? darkLog : (roll <= 2 ? moss : (roll == 3 ? cobble : coarse));
+                        set(w, o.add(dx, dy, dz), shell);
+                    }
+                }
+            }
+        }
+        // Giant Bone Ribcage Archway framing the southern cavern mouth (z = 4..5)
+        for (int sx : new int[]{-3, 3}) {
+            set(w, o.add(sx, 0, 4), bone);
+            set(w, o.add(sx, 1, 4), bone);
+            set(w, o.add(sx, 2, 4), bone);
+        }
+        set(w, o.add(-2, 3, 4), bone);
+        set(w, o.add(2, 3, 4), bone);
+        set(w, o.add(-1, 4, 4), bone);
+        set(w, o.add(1, 4, 4), bone);
+        set(w, o.add(0, 4, 4), bone);
+
+        // Glowing toxic slime pools sunk into floor pits (safe walkable stained glass over glowstone)
+        for (int[] pit : new int[][]{{-3, 0}, {3, 0}, {-2, -2}, {2, -2}}) {
+            set(w, o.add(pit[0], -2, pit[1]), Blocks.GLOWSTONE.getDefaultState());
+            set(w, o.add(pit[0], -1, pit[1]), limeGlass);
+        }
+        set(w, o.add(-3, 0, 1), Blocks.SLIME_BLOCK.getDefaultState());
+        set(w, o.add(3, 0, 1), Blocks.SLIME_BLOCK.getDefaultState());
+
+        // Gnarled roots & bone prey nest inside
+        set(w, o.add(-2, 0, -3), bone);
+        set(w, o.add(2, 0, -3), bone);
+        set(w, o.add(2, 1, -3), Blocks.SKULL.getDefaultState().withProperty(BlockSkull.FACING, EnumFacing.UP));
+        set(w, o.add(-2, 3, -1), Blocks.WEB.getDefaultState());
+        set(w, o.add(2, 3, 1), Blocks.WEB.getDefaultState());
+        set(w, o.add(0, 4, -2), Blocks.WEB.getDefaultState());
+        set(w, o.add(-2, 0, 5), darkLog);
+        set(w, o.add(-2, 1, 5), Blocks.TORCH.getDefaultState());
+        set(w, o.add(2, 0, 5), darkLog);
+        set(w, o.add(2, 1, 5), Blocks.TORCH.getDefaultState());
+    }
+
+    /** Renegade Tower: 3-story sculpted Gothic Wizard Spire with overhanging crown & floating astrarium. */
+    private static void buildRenegadeTower(World w, BlockPos o, Random r) {
+        IBlockState sb = Blocks.STONEBRICK.getDefaultState();
+        IBlockState sbMoss = Blocks.STONEBRICK.getStateFromMeta(1);
+        IBlockState sbCracked = Blocks.STONEBRICK.getStateFromMeta(2);
+        IBlockState purpur = Blocks.PURPUR_BLOCK.getDefaultState();
+        IBlockState purpurPillar = Blocks.PURPUR_PILLAR.getDefaultState();
+        IBlockState obs = Blocks.OBSIDIAN.getDefaultState();
+        IBlockState darkPlank = Blocks.PLANKS.getStateFromMeta(5);
+        IBlockState purpleGlass = Blocks.STAINED_GLASS_PANE.getStateFromMeta(EnumDyeColor.PURPLE.getMetadata());
+        IBlockState purpleCarpet = Blocks.CARPET.getDefaultState().withProperty(BlockColored.COLOR, EnumDyeColor.PURPLE);
+
+        // Paved arcane courtyard apron around tower (r <= 6)
+        for (int dx = -6; dx <= 6; ++dx) {
+            for (int dz = -6; dz <= 6; ++dz) {
+                int dd = dx * dx + dz * dz;
+                if (dd <= 40 && (Math.abs(dx) > 3 || Math.abs(dz) > 3)) {
+                    set(w, o.add(dx, -1, dz), r.nextInt(3) == 0 ? sbMoss : (r.nextInt(4) == 0 ? sbCracked : Blocks.COBBLESTONE.getDefaultState()));
+                }
+            }
+        }
+        // Entrance arcane bollards flanking southern walkway
+        for (int sx : new int[]{-2, 2}) {
+            set(w, o.add(sx, 0, 5), obs);
+            set(w, o.add(sx, 1, 5), purpurPillar);
+            set(w, o.add(sx, 2, 5), Blocks.END_ROD.getDefaultState());
+        }
+
+        // Main 7x7 Gothic Spire shaft (y = 0..8) + ground & mezzanine floors
+        for (int dx = -3; dx <= 3; ++dx) {
+            for (int dz = -3; dz <= 3; ++dz) {
+                set(w, o.add(dx, -1, dz), (Math.abs(dx) <= 1 && Math.abs(dz) <= 1) ? purpur : sb);
+                boolean wall = Math.abs(dx) == 3 || Math.abs(dz) == 3;
+                boolean corner = Math.abs(dx) == 3 && Math.abs(dz) == 3;
+                for (int dy = 0; dy < 9; ++dy) {
+                    if (!wall) {
+                        continue;
+                    }
+                    boolean door = dz == 3 && dx == 0 && dy <= 2;
+                    boolean lowWin = dy == 2 && dz == 0 && Math.abs(dx) == 3;
+                    boolean highWin = (dy == 6 || dy == 7) && ((dz == 0 && Math.abs(dx) == 3) || (dx == 0 && dz == 3));
+                    if (door) {
+                        continue;
+                    }
+                    if (lowWin || highWin) {
+                        set(w, o.add(dx, dy, dz), purpleGlass);
+                    } else if (corner) {
+                        set(w, o.add(dx, dy, dz), dy % 3 == 0 ? obs : purpurPillar);
+                    } else {
+                        set(w, o.add(dx, dy, dz), r.nextInt(5) == 0 ? sbCracked : (r.nextInt(6) == 0 ? sbMoss : sb));
+                    }
+                }
+                // Mezzanine 2nd floor at y = 5
+                if (!wall) {
+                    set(w, o.add(dx, 5, dz), darkPlank);
+                }
+            }
+        }
+        // Exterior corner stone buttresses at ground level (y = 0..2)
+        for (int sx : new int[]{-3, 3}) {
+            for (int sz : new int[]{-3, 3}) {
+                int bx = sx + (sx > 0 ? 1 : -1);
+                int bz = sz + (sz > 0 ? 1 : -1);
+                set(w, o.add(bx, 0, sz), sb);
+                set(w, o.add(bx, 1, sz), sb);
+                set(w, o.add(bx, 2, sz), Blocks.STONE_BRICK_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, sx > 0 ? EnumFacing.WEST : EnumFacing.EAST));
+                set(w, o.add(sx, 0, bz), sb);
+                set(w, o.add(sx, 1, bz), sb);
+                set(w, o.add(sx, 2, bz), Blocks.STONE_BRICK_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, sz > 0 ? EnumFacing.NORTH : EnumFacing.SOUTH));
+            }
+        }
+        // Arched entrance lintel on +z
+        set(w, o.add(0, 3, 3), purpur);
+        set(w, o.add(-1, 3, 4), Blocks.PURPUR_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, EnumFacing.EAST));
+        set(w, o.add(1, 3, 4), Blocks.PURPUR_STAIRS.getDefaultState().withProperty(BlockStairs.FACING, EnumFacing.WEST));
+        set(w, o.add(0, 4, 4), Blocks.END_ROD.getDefaultState());
+
+        // Overhanging corbelled battlement deck (9x9 at y = 9, open center at y = 10 for boss wake!)
+        for (int dx = -4; dx <= 4; ++dx) {
+            for (int dz = -4; dz <= 4; ++dz) {
+                boolean outer = Math.abs(dx) == 4 || Math.abs(dz) == 4;
+                boolean outerCorner = Math.abs(dx) == 4 && Math.abs(dz) == 4;
+                set(w, o.add(dx, 9, dz), outer ? sb : ((Math.abs(dx) <= 1 && Math.abs(dz) <= 1) ? purpur : sb));
+                if (outer && !outerCorner) {
+                    // Corbel support underneath overhang
+                    if (Math.abs(dx) == 4 && Math.abs(dz) <= 3) {
+                        set(w, o.add(dx, 8, dz), Blocks.STONE_BRICK_STAIRS.getDefaultState()
+                                .withProperty(BlockStairs.FACING, dx > 0 ? EnumFacing.WEST : EnumFacing.EAST)
+                                .withProperty(BlockStairs.HALF, BlockStairs.EnumHalf.TOP));
+                    } else if (Math.abs(dz) == 4 && Math.abs(dx) <= 3) {
+                        set(w, o.add(dx, 8, dz), Blocks.STONE_BRICK_STAIRS.getDefaultState()
+                                .withProperty(BlockStairs.FACING, dz > 0 ? EnumFacing.NORTH : EnumFacing.SOUTH)
+                                .withProperty(BlockStairs.HALF, BlockStairs.EnumHalf.TOP));
+                    }
+                    // Parapet crenellations at y = 10
+                    if (((dx + dz) & 1) == 0) {
+                        set(w, o.add(dx, 10, dz), purpur);
+                        set(w, o.add(dx, 11, dz), Blocks.COBBLESTONE_WALL.getDefaultState());
+                    } else {
+                        set(w, o.add(dx, 10, dz), Blocks.COBBLESTONE_WALL.getDefaultState());
+                    }
+                }
+            }
+        }
+        // 4 Tall Corner Arcane Spire Pinnacles on the roof (y = 10..14)
+        for (int sx : new int[]{-4, 4}) {
+            for (int sz : new int[]{-4, 4}) {
+                set(w, o.add(sx, 10, sz), obs);
+                set(w, o.add(sx, 11, sz), purpurPillar);
+                set(w, o.add(sx, 12, sz), Blocks.SEA_LANTERN.getDefaultState());
+                set(w, o.add(sx, 13, sz), Blocks.END_ROD.getDefaultState());
+            }
+        }
+        // Floating Arcane Astrarium Halo high above roof (y = 15, leaves y=10..13 boss arena 100% clear!)
+        set(w, o.add(0, 15, 0), Blocks.SEA_LANTERN.getDefaultState());
+        for (EnumFacing f : EnumFacing.HORIZONTALS) {
+            set(w, o.add(0, 15, 0).offset(f), Blocks.STAINED_GLASS.getStateFromMeta(EnumDyeColor.PURPLE.getMetadata()));
+            set(w, o.add(0, 15, 0).offset(f, 2), Blocks.END_ROD.getDefaultState());
+        }
+        set(w, o.add(0, 16, 0), Blocks.END_ROD.getDefaultState());
+
+        // Continuous interior ladder on solid north wall (z = -2 facing SOUTH) + hatch openings
+        for (int dy = 0; dy < 9; ++dy) {
+            set(w, o.add(0, dy, -2), Blocks.LADDER.getDefaultState().withProperty(BlockLadder.FACING, EnumFacing.SOUTH));
+        }
+        set(w, o.add(0, 5, -2), Blocks.LADDER.getDefaultState().withProperty(BlockLadder.FACING, EnumFacing.SOUTH));
+        set(w, o.add(0, 9, -2), Blocks.AIR.getDefaultState());
+
+        // Ground-floor Arcane Library (chest at (-2, 0, -2) placed after switch)
+        set(w, o.add(-2, 0, 2), Blocks.BOOKSHELF.getDefaultState());
+        set(w, o.add(-2, 1, 2), Blocks.BOOKSHELF.getDefaultState());
+        set(w, o.add(2, 0, 2), Blocks.BOOKSHELF.getDefaultState());
+        set(w, o.add(2, 1, 2), Blocks.BOOKSHELF.getDefaultState());
+        set(w, o.add(2, 0, -2), Blocks.ENCHANTING_TABLE.getDefaultState());
+        set(w, o.add(2, 0, 0), Blocks.BREWING_STAND.getDefaultState());
+        set(w, o.add(0, 0, 0), purpleCarpet);
+        set(w, o.add(0, 4, 0), Blocks.END_ROD.getDefaultState());
+
+        // Second-floor Summoner Study (y = 6)
+        set(w, o.add(-2, 6, -2), Blocks.BOOKSHELF.getDefaultState());
+        set(w, o.add(2, 6, -2), Blocks.CAULDRON.getStateFromMeta(3));
+        set(w, o.add(0, 8, 0), Blocks.END_ROD.getDefaultState());
     }
 
     static BlockPos chestOf(Lair l) {
@@ -443,6 +722,7 @@ public final class FactionLairs implements IWorldGenerator {
         for (EntityPlayer p : w.playerEntities) {
             if (p.getDistanceSq(l.x, l.y, l.z) < 64.0 * 64.0 || p == killer) {
                 p.sendMessage(new TextComponentString("\u00a76The " + LAIR_NAME[l.type] + " falls silent. \u00a77It will stir again in " + RESPAWN_DAYS + " days."));
+                Quests.recordAction(p, "lair_clear", 1);
             }
         }
     }

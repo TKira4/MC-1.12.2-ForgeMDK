@@ -1,1106 +1,1862 @@
 {
- "quests": [
-  {
-   "id": "story_first_night",
-   "tab": "story",
-   "title": "The First Night",
-   "story": "The dead walk. Thin their numbers before they find your door.",
-   "icon": "minecraft:wooden_sword",
-   "requires": [],
-   "goals": [
-    {
-     "type": "kill",
-     "target": "zombie",
-     "count": 10
-    }
-   ],
-   "xp": 60,
-   "items": [
-    "undyingarcana:soul_coin*6",
-    "minecraft:bread*8",
-    "minecraft:torch*16"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_iron_door",
-   "tab": "story",
-   "title": "Iron Holds",
-   "story": "Zombies chew through wood and glass. Iron and stone stop most of them.",
-   "icon": "minecraft:iron_door",
-   "requires": [
-    "story_first_night"
-   ],
-   "goals": [
-    {
-     "type": "craft",
-     "target": "minecraft:iron_door",
-     "count": 1
-    }
-   ],
-   "xp": 80,
-   "items": [
-    "undyingarcana:soul_coin*8",
-    "minecraft:iron_ingot*4"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_level5",
-   "tab": "story",
-   "title": "Getting Stronger",
-   "story": "Every kill makes you stronger. Press K to spend your stat points.",
-   "icon": "minecraft:experience_bottle",
-   "requires": [
+  "version": 6,
+  "remove": [
     "story_iron_door"
-   ],
-   "goals": [
+  ],
+  "chapters": [
     {
-     "type": "level",
-     "target": "",
-     "count": 5
-    }
-   ],
-   "xp": 60,
-   "items": [
-    "undyingarcana:soul_coin*6",
-    "minecraft:cooked_beef*8"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_screamer",
-   "tab": "story",
-   "title": "Silence the Screamer",
-   "story": "Its shriek calls every zombie within 32 blocks. Kill it first.",
-   "icon": "minecraft:skull@2",
-   "requires": [
-    "story_level5"
-   ],
-   "goals": [
-    {
-     "type": "kill",
-     "target": "zombie:screamer",
-     "count": 1
-    }
-   ],
-   "xp": 100,
-   "items": [
-    "undyingarcana:soul_coin*10",
-    "minecraft:arrow*32"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_build",
-   "tab": "story",
-   "title": "A Path of Your Own",
-   "story": "At level 16 your stat split becomes a build. Changing it later costs a Scroll of Rebirth, so choose well.",
-   "icon": "undyingarcana:scroll_rebirth",
-   "requires": [
-    "story_level5"
-   ],
-   "goals": [
-    {
-     "type": "build",
-     "target": "any",
-     "count": 1
-    }
-   ],
-   "xp": 200,
-   "items": [
-    "undyingarcana:soul_coin*20",
-    "undyingarcana:relic_shard*3"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_bloodmoon",
-   "tab": "story",
-   "title": "Red Night",
-   "story": "Every eighth night the moon turns red and the dead come in hordes. Live until dawn.",
-   "icon": "minecraft:redstone",
-   "requires": [
-    "story_build"
-   ],
-   "goals": [
-    {
-     "type": "bloodmoon",
-     "target": "",
-     "count": 1
-    }
-   ],
-   "xp": 300,
-   "items": [
-    "undyingarcana:soul_coin*30",
-    "undyingarcana:scroll_rebirth*1",
-    "minecraft:golden_apple*2"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_elites",
-   "tab": "story",
-   "title": "Marked Ones",
-   "story": "Gold-named zombies carry gifts: Swift, Vampiric, Bomber and worse. Take this sigil: use it in a swamp to call the Plague Mother.",
-   "icon": "minecraft:gold_ingot",
-   "requires": [
-    "story_bloodmoon"
-   ],
-   "goals": [
-    {
-     "type": "kill",
-     "target": "elite",
-     "count": 5
-    }
-   ],
-   "xp": 250,
-   "items": [
-    "undyingarcana:soul_coin*25",
-    "undyingarcana:relic_shard*5",
-    "undyingarcana:sigil_plague_mother*1"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_boss",
-   "tab": "story",
-   "title": "Bigger Than the Rest",
-   "story": "Old powers wait out there: a brute in the Nether, a lich in the cold, a warden in the hills. A Zombie Warlord counts too. Boss Sigils (see JEI) call a boss in its own land. Find one and end it.",
-   "icon": "undyingarcana:mythic_core",
-   "requires": [
-    "story_elites"
-   ],
-   "goals": [
-    {
-     "type": "kill",
-     "target": "miniboss",
-     "count": 1
-    }
-   ],
-   "xp": 600,
-   "items": [
-    "undyingarcana:soul_coin*60",
-    "undyingarcana:mythic_core*1"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_level50",
-   "tab": "story",
-   "title": "Undying",
-   "story": "Half way to legend. The dead have learned your name.",
-   "icon": "minecraft:nether_star",
-   "requires": [
-    "story_boss"
-   ],
-   "goals": [
-    {
-     "type": "level",
-     "target": "",
-     "count": 50
-    }
-   ],
-   "xp": 800,
-   "items": [
-    "undyingarcana:soul_coin*100",
-    "undyingarcana:relic_shard*10",
-    "minecraft:diamond*5"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_survival",
-   "tab": "story",
-   "title": "Water & Warmth",
-   "story": "Boil water or brew hearty stews in a Cooking Pot over a Campfire. Keep a Waterskin full and eat varied foods to stay strong.",
-   "icon": "undyingarcana:cooking_pot",
-   "requires": [],
-   "goals": [
-    {
-     "type": "craft",
-     "target": "undyingarcana:cooking_pot",
-     "count": 1
-    }
-   ],
-   "xp": 50,
-   "items": [
-    "undyingarcana:waterskin*1",
-    "undyingarcana:salt*8",
-    "undyingarcana:soul_coin*6"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_exchange",
-   "tab": "story",
-   "title": "The Soul Exchange",
-   "story": "Build a Soul Exchange to spend Soul Coins on gems, relics, scrolls, and daily Black Market bargains.",
-   "icon": "undyingarcana:soul_exchange",
-   "requires": [
-    "story_first_night"
-   ],
-   "goals": [
-    {
-     "type": "craft",
-     "target": "undyingarcana:soul_exchange",
-     "count": 1
-    }
-   ],
-   "xp": 80,
-   "items": [
-    "undyingarcana:soul_coin*25",
-    "undyingarcana:mana_potion*2"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_jeweler",
-   "tab": "story",
-   "title": "Cutting & Socketing",
-   "story": "Cut uncut gems with reagents at a Jeweler's Bench, then socket them into Rare or higher gear.",
-   "icon": "undyingarcana:jeweler_bench",
-   "requires": [
-    "story_exchange"
-   ],
-   "goals": [
-    {
-     "type": "craft",
-     "target": "undyingarcana:jeweler_bench",
-     "count": 1
-    }
-   ],
-   "xp": 100,
-   "items": [
-    "undyingarcana:gem_ruby*2",
-    "undyingarcana:soul_coin*15"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_grimoire",
-   "tab": "story",
-   "title": "Weaving Arcana",
-   "story": "Buy or craft a Grimoire (G) to unlock elements and weave custom spells. Attune spells to wands or catalysts.",
-   "icon": "undyingarcana:grimoire",
-   "requires": [
-    "story_exchange"
-   ],
-   "goals": [
-    {
-     "type": "item",
-     "target": "undyingarcana:grimoire",
-     "count": 1
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:mana_potion*4",
-    "undyingarcana:soul_coin*20"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_altar",
-   "tab": "story",
-   "title": "The Relic Altar",
-   "story": "Craft a Relic Altar to fuse or reroll Relics, forge Legendary weapons from Blueprints, and craft Mythic Armor.",
-   "icon": "undyingarcana:relic_altar",
-   "requires": [
-    "story_build"
-   ],
-   "goals": [
-    {
-     "type": "craft",
-     "target": "undyingarcana:relic_altar",
-     "count": 1
-    }
-   ],
-   "xp": 200,
-   "items": [
-    "undyingarcana:relic_shard*6",
-    "undyingarcana:soul_coin*30"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_level60",
-   "tab": "story",
-   "title": "Awakened",
-   "story": "Level 60 unlocks Awakening in the Stats screen (K). Activate your Awakened burst (V) when the tide turns.",
-   "icon": "minecraft:nether_star",
-   "requires": [
-    "story_level50"
-   ],
-   "goals": [
-    {
-     "type": "level",
-     "target": "",
-     "count": 60
-    }
-   ],
-   "xp": 1000,
-   "items": [
-    "undyingarcana:soul_coin*120",
-    "undyingarcana:mythic_core*1"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_undying_king",
-   "tab": "story",
-   "title": "Crown of the Undying",
-   "story": "Forge the Sigil of the Undying King with Mythic Cores and a Nether Star, then end the sovereign of the dead.",
-   "icon": "undyingarcana:sigil_undying_king",
-   "requires": [
-    "story_level60"
-   ],
-   "goals": [
-    {
-     "type": "kill",
-     "target": "boss:undying_king",
-     "count": 1
-    }
-   ],
-   "xp": 2500,
-   "items": [
-    "undyingarcana:soul_coin*300",
-    "undyingarcana:mythic_core*3",
-    "undyingarcana:relic_shard*20"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "story_level100",
-   "tab": "story",
-   "title": "Arcane Sovereign",
-   "story": "You have reached the pinnacle of power. Even the Blood Moon trembles at your footsteps.",
-   "icon": "undyingarcana:mythic_core",
-   "requires": [
-    "story_undying_king"
-   ],
-   "goals": [
-    {
-     "type": "level",
-     "target": "",
-     "count": 100
-    }
-   ],
-   "xp": 5000,
-   "items": [
-    "undyingarcana:soul_coin*500",
-    "undyingarcana:mythic_core*4"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "trial_1",
-   "tab": "trials",
-   "title": "Awakening Trial I",
-   "story": "Prove your build. Reach Level 60 to unlock Awakening in the Stats screen (K) and claim your build's Awakened power.",
-   "icon": "minecraft:enchanted_book",
-   "requires": [
-    "story_build"
-   ],
-   "goals": [
-    {
-     "type": "level",
-     "target": "",
-     "count": 50
+      "id": "ch_awakening",
+      "title": "I. Awakening & Combat",
+      "shortTitle": "I. Awake",
+      "subtitle": "Master weapon arts, active defense, and stats",
+      "icon": "undyingarcana:arm_longsword_iron",
+      "levelRange": "Lv 1-8",
+      "color": 15775816,
+      "daily": false,
+      "milestoneNeed": 4,
+      "milestoneXp": 180,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*40",
+        "undyingarcana:iron_canteen*1"
+      ],
+      "milestoneChoices": [
+        "minecraft:iron_ingot*12",
+        "minecraft:leather*12",
+        "minecraft:lapis_block*2"
+      ]
     },
     {
-     "type": "kill",
-     "target": "elite",
-     "count": 10
+      "id": "ch_survival",
+      "title": "II. Survival & Early Path",
+      "shortTitle": "II. Survive",
+      "subtitle": "Cooking, early weapon talents, bandits, and Level 16 Class Build",
+      "icon": "undyingarcana:cooking_pot",
+      "levelRange": "Lv 5-16",
+      "color": 5038218,
+      "daily": false,
+      "milestoneNeed": 5,
+      "milestoneXp": 300,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*65",
+        "undyingarcana:boss_compass*1"
+      ],
+      "milestoneChoices": [
+        "undyingarcana:relic_shard*4",
+        "undyingarcana:gem_ruby*2",
+        "undyingarcana:mana_potion*6"
+      ]
     },
     {
-     "type": "kill",
-     "target": "boss",
-     "count": 1
+      "id": "ch_craft",
+      "title": "III. Stations, Gems & Relics",
+      "shortTitle": "III. Craft",
+      "subtitle": "Mid-game crafting stations, gem socketing, and Relic forging",
+      "icon": "undyingarcana:jeweler_bench",
+      "levelRange": "Lv 16-35",
+      "color": 6211839,
+      "daily": false,
+      "milestoneNeed": 6,
+      "milestoneXp": 450,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*100",
+        "undyingarcana:relic_shard*10"
+      ],
+      "milestoneChoices": [
+        "undyingarcana:gem_sunstone*2",
+        "undyingarcana:gem_moonstone*2",
+        "undyingarcana:scroll_reforge*4"
+      ]
     },
     {
-     "type": "build",
-     "target": "any",
-     "count": 1
-    }
-   ],
-   "xp": 500,
-   "items": [
-    "undyingarcana:soul_coin*50",
-    "undyingarcana:relic_shard*10"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "trial_2",
-   "tab": "trials",
-   "title": "Awakening Trial II",
-   "story": "Push your Awakening to the limit. Face the strongest horrors of the world and endure the Red Nights.",
-   "icon": "minecraft:nether_star",
-   "requires": [
-    "trial_1"
-   ],
-   "goals": [
-    {
-     "type": "level",
-     "target": "",
-     "count": 90
+      "id": "ch_arcana",
+      "title": "IV. Arcana & Spellcraft",
+      "shortTitle": "IV. Arcana",
+      "subtitle": "Grimoire binding, Spell Weaving, and Element Mastery",
+      "icon": "undyingarcana:grimoire",
+      "levelRange": "Lv 16-45",
+      "color": 11828479,
+      "daily": false,
+      "milestoneNeed": 5,
+      "milestoneXp": 600,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*120",
+        "undyingarcana:relic_shard*10",
+        "undyingarcana:mana_potion*10"
+      ],
+      "milestoneChoices": []
     },
     {
-     "type": "kill",
-     "target": "boss",
-     "count": 3
+      "id": "ch_world",
+      "title": "V. Living World, Gates & Events",
+      "shortTitle": "V. World",
+      "subtitle": "Overworld Events, Ancient Structures, Dimensional Gates, Lairs & Blood Moons",
+      "icon": "undyingarcana:gate_key",
+      "levelRange": "Lv 16-50",
+      "color": 16735340,
+      "daily": false,
+      "milestoneNeed": 6,
+      "milestoneXp": 850,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*160",
+        "undyingarcana:mythic_core*2",
+        "undyingarcana:relic_shard*12"
+      ],
+      "milestoneChoices": []
     },
     {
-     "type": "bloodmoon",
-     "target": "",
-     "count": 3
-    }
-   ],
-   "xp": 1500,
-   "items": [
-    "undyingarcana:soul_coin*150",
-    "undyingarcana:mythic_core*2"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "m_blade",
-   "tab": "mastery",
-   "title": "Blade Work",
-   "story": "Steel does not run out of ammo.",
-   "icon": "minecraft:iron_sword",
-   "requires": [],
-   "goals": [
-    {
-     "type": "kill",
-     "target": "zombie",
-     "count": 40,
-     "with": "melee"
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:soul_coin*12",
-    "minecraft:iron_ingot*6"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "m_bow",
-   "tab": "mastery",
-   "title": "Steady Aim",
-   "story": "Drop them before they reach you.",
-   "icon": "minecraft:bow",
-   "requires": [],
-   "goals": [
-    {
-     "type": "kill",
-     "target": "zombie",
-     "count": 40,
-     "with": "bow"
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:soul_coin*12",
-    "minecraft:arrow*64"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "m_gunsmith",
-   "tab": "mastery",
-   "title": "Gunsmith",
-   "story": "A pistol and a pocket of bullets. Loud, so mind the horde.",
-   "icon": "undyingarcana:gun_pistol",
-   "requires": [],
-   "goals": [
-    {
-     "type": "craft",
-     "target": "undyingarcana:gun_pistol",
-     "count": 1
+      "id": "ch_mastery",
+      "title": "VI. Mastery & Domains",
+      "shortTitle": "VI. Master",
+      "subtitle": "Weapon styles, Lv 10 Domains, Ultimates, and Legends",
+      "icon": "undyingarcana:arm_katana_arcane",
+      "levelRange": "Lv 25-70",
+      "color": 16752222,
+      "daily": false,
+      "milestoneNeed": 6,
+      "milestoneXp": 1200,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*200",
+        "undyingarcana:mythic_core*2"
+      ],
+      "milestoneChoices": [
+        "undyingarcana:relic_shard*16",
+        "minecraft:diamond*12",
+        "undyingarcana:scroll_reforge*6"
+      ]
     },
     {
-     "type": "craft",
-     "target": "undyingarcana:ammo_bullet",
-     "count": 16
-    }
-   ],
-   "xp": 100,
-   "items": [
-    "undyingarcana:soul_coin*10",
-    "undyingarcana:ammo_bullet*32"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "m_gun",
-   "tab": "mastery",
-   "title": "Lead and Smoke",
-   "story": "Every shot is heard. Make every shot count.",
-   "icon": "undyingarcana:gun_shotgun",
-   "requires": [
-    "m_gunsmith"
-   ],
-   "goals": [
+      "id": "ch_bosses",
+      "title": "VII. The Boss Pantheon",
+      "shortTitle": "VII. Boss",
+      "subtitle": "Challenge all 11 Regional Bosses and the Undying King",
+      "icon": "undyingarcana:sigil_undying_king",
+      "levelRange": "Lv 25-100",
+      "color": 16765516,
+      "daily": false,
+      "milestoneNeed": 7,
+      "milestoneXp": 3000,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*400",
+        "undyingarcana:mythic_core*4",
+        "undyingarcana:relic_shard*24"
+      ],
+      "milestoneChoices": []
+    },
     {
-     "type": "kill",
-     "target": "zombie",
-     "count": 40,
-     "with": "gun"
+      "id": "ch_daily",
+      "title": "Daily Bounty Board",
+      "shortTitle": "Daily",
+      "subtitle": "Rotating contracts scaled to your level with daily Reroll",
+      "icon": "minecraft:clock",
+      "levelRange": "Scaled",
+      "color": 3856580,
+      "daily": true,
+      "milestoneNeed": 3,
+      "milestoneXp": 300,
+      "milestoneItems": [
+        "undyingarcana:soul_coin*60",
+        "undyingarcana:relic_shard*2"
+      ],
+      "milestoneChoices": []
     }
-   ],
-   "xp": 150,
-   "items": [
-    "undyingarcana:soul_coin*15",
-    "undyingarcana:ammo_shell*16"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "m_wand",
-   "tab": "mastery",
-   "title": "Spellcaster",
-   "story": "Your magic, your rules.",
-   "icon": "minecraft:blaze_rod",
-   "requires": [],
-   "goals": [
+  ],
+  "quests": [
     {
-     "type": "kill",
-     "target": "zombie",
-     "count": 40,
-     "with": "wand"
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:soul_coin*12",
-    "minecraft:dye@4*16"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "m_fist",
-   "tab": "mastery",
-   "title": "Bare Knuckles",
-   "story": "Strength builds hit hardest with empty hands.",
-   "icon": "minecraft:leather",
-   "requires": [],
-   "goals": [
+      "id": "q_first_night",
+      "chapter": "ch_awakening",
+      "tab": "story",
+      "stage": "I. Awakening",
+      "title": "The First Night",
+      "story": "The dead walk again. Thin their numbers before night swallows the land.",
+      "tip": "Hold any weapon and press Z / X / C for skills. Tap Left Alt on amber attack glints to parry, or double-tap WASD to dodge.",
+      "icon": "minecraft:wooden_sword",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie", "count": 6, "text": "Slay 6 Zombies" }
+      ],
+      "xp": 70,
+      "items": [
+        "undyingarcana:soul_coin*15",
+        "minecraft:bread*8",
+        "minecraft:torch*16",
+        "undyingarcana:waterskin*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie",
-     "count": 20,
-     "with": "unarmed"
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:soul_coin*12",
-    "minecraft:cooked_beef*16"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "m_legend",
-   "tab": "mastery",
-   "title": "Legend Forged",
-   "story": "Bring a blueprint, 8 Relic Shards and 4 Diamonds to the Relic Altar.",
-   "icon": "undyingarcana:relic_altar",
-   "requires": [],
-   "goals": [
+      "id": "q_steel_reflex",
+      "chapter": "ch_awakening",
+      "tab": "story",
+      "stage": "I. Awakening",
+      "title": "Steel & Reflex",
+      "story": "Brute force alone will not save you. Master your weapon arts and active defense to claim your starter Armory weapon.",
+      "tip": "Press Z (Quick), hold X (Heavy), or press C (Art). Double-tap WASD to dodge or tap Left Alt on an amber glint. Pick 1 Iron weapon below!",
+      "icon": "undyingarcana:arm_katana_iron",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "weapon_skill", "count": 3, "text": "Use 3 weapon skills (Z / X / C)" },
+        { "type": "action", "target": "parry_or_dodge", "count": 2, "text": "Dodge (2x WASD) or Parry (L-Alt) 2 times" }
+      ],
+      "xp": 80,
+      "items": [
+        "undyingarcana:soul_coin*16",
+        "minecraft:iron_ingot*4"
+      ],
+      "choices": [
+        "undyingarcana:arm_katana_iron*1",
+        "undyingarcana:arm_longsword_iron*1",
+        "undyingarcana:arm_shortbow_iron*1",
+        "undyingarcana:arm_wand_iron*1",
+        "undyingarcana:arm_wraps_iron*1"
+      ],
+      "retro": true
+    },
     {
-     "type": "item",
-     "target": "undyingarcana:legend_*",
-     "count": 1,
-     "text": "Own a legendary weapon"
-    }
-   ],
-   "xp": 500,
-   "items": [
-    "undyingarcana:soul_coin*50",
-    "undyingarcana:relic_shard*8"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_walker",
-   "tab": "hunts",
-   "title": "Hunt: Walkers",
-   "story": "Slow, but never alone.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_awakening_stats",
+      "chapter": "ch_awakening",
+      "tab": "story",
+      "stage": "I. Awakening",
+      "title": "Awakening Potential",
+      "story": "Every kill grants XP and 2 stat points per level. Shape your hero freely before your Class Build locks in.",
+      "tip": "Press K to open Character Stats and invest points. Refunds are 100% FREE until Level 16!",
+      "icon": "minecraft:experience_bottle",
+      "requires": ["q_first_night"],
+      "goals": [
+        { "type": "level", "target": "", "count": 3, "text": "Reach Level 3" },
+        { "type": "action", "target": "spend_stat", "count": 4, "text": "Spend 4 Stat Points in K" }
+      ],
+      "xp": 80,
+      "items": [
+        "undyingarcana:soul_coin*20",
+        "minecraft:cooked_beef*8"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie:walker",
-     "count": 50
-    }
-   ],
-   "xp": 100,
-   "items": [
-    "undyingarcana:soul_coin*10"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_runner",
-   "tab": "hunts",
-   "title": "Hunt: Runners",
-   "story": "They climb, they leap, they flank.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_weapon_forge",
+      "chapter": "ch_awakening",
+      "tab": "story",
+      "stage": "I. Awakening",
+      "title": "Forged in Iron",
+      "story": "40 specialized Armory weapons await — each with unique combos, reach, and Arts.",
+      "tip": "Craft any Iron Armory weapon (Katana, Claymore, Spear, Halberd, Crossbow, Wand...) — check JEI! Retroactive if you already own one.",
+      "icon": "undyingarcana:arm_longsword_iron",
+      "requires": ["q_first_night"],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:arm_*", "count": 1, "text": "Craft or own any Armory weapon" }
+      ],
+      "xp": 90,
+      "items": [
+        "undyingarcana:soul_coin*20",
+        "minecraft:iron_ingot*6",
+        "minecraft:coal*16"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie:runner",
-     "count": 30
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:soul_coin*12"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_crawler",
-   "tab": "hunts",
-   "title": "Hunt: Crawlers",
-   "story": "Check under every gap.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_screamer",
+      "chapter": "ch_awakening",
+      "tab": "story",
+      "stage": "I. Awakening",
+      "title": "Silence the Screamer",
+      "story": "Its shriek calls every zombie within 32 blocks. Hunt it down before the horde snowballs.",
+      "tip": "Screamers spawn alongside night hordes. Lock on with H or Middle-Click and burst them down with Z/X skills.",
+      "icon": "minecraft:skull@2",
+      "requires": ["q_awakening_stats"],
+      "goals": [
+        { "type": "kill", "target": "zombie:screamer", "count": 1, "text": "Slay 1 Screamer Zombie" }
+      ],
+      "xp": 120,
+      "items": [
+        "undyingarcana:soul_coin*22",
+        "minecraft:arrow*32"
+      ],
+      "choices": [],
+      "retro": true
+    },
+
     {
-     "type": "kill",
-     "target": "zombie:crawler",
-     "count": 20
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:soul_coin*12"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_brute",
-   "tab": "hunts",
-   "title": "Hunt: Brutes",
-   "story": "Keep your distance; they break stone.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_cooking_pot",
+      "chapter": "ch_survival",
+      "tab": "story",
+      "stage": "II. Survival",
+      "title": "Water & Warmth",
+      "story": "Boil clean water and simmer hearty buff stews in a Cooking Pot over fire or lava.",
+      "tip": "Recipe: 5 Iron Ingots + 1 Stick. Place over fire, magma, or a lit furnace. Retroactive if already crafted!",
+      "icon": "undyingarcana:cooking_pot",
+      "requires": [],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:cooking_pot", "count": 1, "text": "Craft or own a Cooking Pot" }
+      ],
+      "xp": 70,
+      "items": [
+        "undyingarcana:waterskin*1",
+        "undyingarcana:salt*8",
+        "undyingarcana:soul_coin*15"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie:brute",
-     "count": 10
-    }
-   ],
-   "xp": 250,
-   "items": [
-    "undyingarcana:soul_coin*25",
-    "undyingarcana:relic_shard*2"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_screamer",
-   "tab": "hunts",
-   "title": "Hunt: Screamers",
-   "story": "Kill them before they call for help.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_hearty_stew",
+      "chapter": "ch_survival",
+      "tab": "story",
+      "stage": "II. Survival",
+      "title": "Hearty Provisions",
+      "story": "Meals combining multiple food groups grant Well Fed stamina regeneration and bonus vitality.",
+      "tip": "Add water + 2 to 4 different foods into a heated Cooking Pot, wait for it to finish, then ladle Stew with a Bowl.",
+      "icon": "undyingarcana:stew",
+      "requires": ["q_cooking_pot"],
+      "goals": [
+        { "type": "action", "target": "cook_stew", "count": 1, "text": "Cook 1 Stew in a Cooking Pot" }
+      ],
+      "xp": 90,
+      "items": [
+        "undyingarcana:soul_coin*20",
+        "undyingarcana:salt*12",
+        "minecraft:cooked_beef*6"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie:screamer",
-     "count": 10
-    }
-   ],
-   "xp": 150,
-   "items": [
-    "undyingarcana:soul_coin*15"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_spitter",
-   "tab": "hunts",
-   "title": "Hunt: Spitters",
-   "story": "Acid eats armor. Close in fast.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_weapon_talent",
+      "chapter": "ch_survival",
+      "tab": "story",
+      "stage": "II. Survival",
+      "title": "Blade's First Edge",
+      "story": "Your weapon levels up through combat and unlocks permanent Talents at Levels 3, 6, and 9.",
+      "tip": "Fight with one favorite weapon until Level 3, then hold it and press J to choose your first permanent Talent!",
+      "icon": "undyingarcana:arm_longsword_steel",
+      "requires": ["q_weapon_forge"],
+      "goals": [
+        { "type": "wpn_level", "target": "", "count": 3, "text": "Raise any weapon to Level 3" },
+        { "type": "action", "target": "weapon_talent", "count": 1, "text": "Pick 1 Weapon Talent in J" }
+      ],
+      "xp": 140,
+      "items": [
+        "undyingarcana:soul_coin*30",
+        "minecraft:iron_block*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie:spitter",
-     "count": 20
-    }
-   ],
-   "xp": 150,
-   "items": [
-    "undyingarcana:soul_coin*15"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_bloater",
-   "tab": "hunts",
-   "title": "Hunt: Bloaters",
-   "story": "Shoot them from afar, or step back when they swell.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_bandit_raid",
+      "chapter": "ch_survival",
+      "tab": "story",
+      "stage": "II. Survival",
+      "title": "Highwaymen",
+      "story": "Bandit camps dot the wilds, hoarding stolen supplies and Soul Coins.",
+      "tip": "Watch for campfires and banners across Overworld plains and forests. Defeat bandits to plunder their camp chests.",
+      "icon": "minecraft:iron_axe",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "undyingarcana:bandit", "count": 5, "text": "Defeat 5 Bandits" }
+      ],
+      "xp": 160,
+      "items": [
+        "undyingarcana:soul_coin*35",
+        "minecraft:golden_apple*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie:bloater",
-     "count": 15
-    }
-   ],
-   "xp": 150,
-   "items": [
-    "undyingarcana:soul_coin*15"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_armored",
-   "tab": "hunts",
-   "title": "Hunt: Armored",
-   "story": "Shields stop bullets from the front. Flank them or pierce the armor.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_steel_upgrade",
+      "chapter": "ch_survival",
+      "tab": "story",
+      "stage": "II. Survival",
+      "title": "Tempered Steel",
+      "story": "Iron will chip against tougher foes. Temper your Armory weapon into Steel using Iron Blocks and Coal.",
+      "tip": "Shapeless upgrade: Iron Armory Weapon + Iron Block + 2 Coal = Steel tier! Retroactive if you already own a Steel+ weapon.",
+      "icon": "undyingarcana:arm_katana_steel",
+      "requires": ["q_weapon_forge"],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:arm_*_steel", "count": 1, "text": "Craft or own any Steel Armory weapon" }
+      ],
+      "xp": 180,
+      "items": [
+        "undyingarcana:soul_coin*35",
+        "minecraft:coal*24",
+        "undyingarcana:relic_shard*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie:armored",
-     "count": 15
-    }
-   ],
-   "xp": 200,
-   "items": [
-    "undyingarcana:soul_coin*20",
-    "undyingarcana:relic_shard*2"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_necromancer",
-   "tab": "hunts",
-   "title": "Hunt: Necromancers",
-   "story": "Spells slide off them. Steel does not.",
-   "icon": "minecraft:rotten_flesh",
-   "requires": [],
-   "goals": [
+      "id": "q_class_build",
+      "chapter": "ch_survival",
+      "tab": "story",
+      "stage": "II. Survival",
+      "title": "A Path of Your Own",
+      "story": "At Level 16 your stat split crystallizes into one of 39 Class Builds with a unique Signature Passive.",
+      "tip": "Put 60%+ in 1 stat for a Pure Build, or 40%+ in 2 stats for a Hybrid Build. View all 39 builds in Guide Book!",
+      "icon": "undyingarcana:scroll_rebirth",
+      "requires": ["q_awakening_stats"],
+      "goals": [
+        { "type": "build", "target": "any", "count": 1, "text": "Unlock a Class Build (Level 16)" }
+      ],
+      "xp": 250,
+      "items": [
+        "undyingarcana:soul_coin*45",
+        "undyingarcana:relic_shard*4",
+        "undyingarcana:scroll_rebirth*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+
     {
-     "type": "kill",
-     "target": "zombie:necromancer",
-     "count": 5
-    }
-   ],
-   "xp": 300,
-   "items": [
-    "undyingarcana:soul_coin*30",
-    "undyingarcana:relic_shard*3"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "h_elite",
-   "tab": "hunts",
-   "title": "Hunt: Elites",
-   "story": "Every gold name you put down makes the next night easier.",
-   "icon": "minecraft:gold_ingot",
-   "requires": [
-    "story_elites"
-   ],
-   "goals": [
+      "id": "q_jeweler_bench",
+      "chapter": "ch_craft",
+      "tab": "story",
+      "stage": "III. Craft",
+      "title": "The Jeweler's Bench",
+      "story": "Now that your Build is awakened, craft a Jeweler's Bench to cut raw gems and socket them into Rare+ gear.",
+      "tip": "Recipe: 2 Gold Ingots + 1 Diamond + 5 Planks + Crafting Table. Retroactive if already crafted!",
+      "icon": "undyingarcana:jeweler_bench",
+      "requires": ["q_class_build"],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:jeweler_bench", "count": 1, "text": "Craft or own a Jeweler's Bench" }
+      ],
+      "xp": 180,
+      "items": [
+        "undyingarcana:gem_ruby*2",
+        "undyingarcana:gem_sapphire*2",
+        "undyingarcana:soul_coin*25"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "elite",
-     "count": 25
-    }
-   ],
-   "xp": 400,
-   "items": [
-    "undyingarcana:soul_coin*40",
-    "undyingarcana:relic_shard*5"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_desert",
-   "tab": "exploration",
-   "title": "Explore: Desert",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:sand",
-   "requires": [],
-   "goals": [
+      "id": "q_cut_and_socket",
+      "chapter": "ch_craft",
+      "tab": "story",
+      "stage": "III. Craft",
+      "title": "Faceted Power",
+      "story": "Uncut gems hold dormant power. Facet one at the Jeweler's Bench and socket it into a Rare or better item.",
+      "tip": "Hold a Rare/Epic/Mythic weapon or armor in main hand when opening the Jeweler's Bench to cut gems and fill sockets.",
+      "icon": "undyingarcana:gem_ruby",
+      "requires": ["q_jeweler_bench"],
+      "goals": [
+        { "type": "action", "target": "cut_gem", "count": 1, "text": "Cut 1 Gem at the Jeweler's Bench" },
+        { "type": "action", "target": "socket_gem", "count": 1, "text": "Socket 1 Jewel into gear" }
+      ],
+      "xp": 220,
+      "items": [
+        "undyingarcana:scroll_reforge*2",
+        "undyingarcana:soul_coin*35"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "desert",
-     "count": 1,
-     "text": "Visit a desert biome"
-    }
-   ],
-   "xp": 60,
-   "items": [
-    "undyingarcana:soul_coin*6"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_ice",
-   "tab": "exploration",
-   "title": "Explore: Frozen",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:ice",
-   "requires": [],
-   "goals": [
+      "id": "q_soul_exchange",
+      "chapter": "ch_craft",
+      "tab": "story",
+      "stage": "III. Craft",
+      "title": "The Soul Exchange",
+      "story": "Build the Soul Exchange to spend Soul Coins on Grimoires, Enchant Scrolls, Gems, and Recall Scrolls.",
+      "tip": "Recipe: 2 Gold Ingots + Emerald + Diamond + 5 Obsidian. Retroactive if already crafted!",
+      "icon": "undyingarcana:soul_exchange",
+      "requires": ["q_class_build"],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:soul_exchange", "count": 1, "text": "Craft or own a Soul Exchange" }
+      ],
+      "xp": 240,
+      "items": [
+        "undyingarcana:soul_coin*60",
+        "undyingarcana:recall_scroll*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "ice",
-     "count": 1,
-     "text": "Visit a frozen biome"
-    }
-   ],
-   "xp": 60,
-   "items": [
-    "undyingarcana:soul_coin*6"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_swamp",
-   "tab": "exploration",
-   "title": "Explore: Swamp",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:vine",
-   "requires": [],
-   "goals": [
+      "id": "q_marked_elites",
+      "chapter": "ch_craft",
+      "tab": "story",
+      "stage": "III. Craft",
+      "title": "Marked Ones",
+      "story": "Gold-named Elites bear deadly affixes and drop Relic Shards and Uncut Gems. Slay 5 to earn your first Boss Sigil.",
+      "tip": "Rewards the Plague Mother Sigil — right-click it in a Swamp biome when you are ready for your first Boss!",
+      "icon": "minecraft:gold_ingot",
+      "requires": ["q_class_build"],
+      "goals": [
+        { "type": "kill", "target": "elite", "count": 5, "text": "Slay 5 Gold-named Elites" }
+      ],
+      "xp": 280,
+      "items": [
+        "undyingarcana:soul_coin*40",
+        "undyingarcana:relic_shard*6",
+        "undyingarcana:sigil_plague_mother*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "swamp",
-     "count": 1,
-     "text": "Visit a swamp biome"
-    }
-   ],
-   "xp": 60,
-   "items": [
-    "undyingarcana:soul_coin*6"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_jungle",
-   "tab": "exploration",
-   "title": "Explore: Jungle",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:melon",
-   "requires": [],
-   "goals": [
+      "id": "q_relic_altar",
+      "chapter": "ch_craft",
+      "tab": "story",
+      "stage": "III. Craft",
+      "title": "The Relic Altar",
+      "story": "Turn 8 Relic Shards into wearable Relics, fuse duplicates to raise rarity, or Reforge weapons and armor.",
+      "tip": "Recipe: 2 Relic Shards + Diamond + 5 Obsidian + Enchanting Table. Retroactive if already crafted!",
+      "icon": "undyingarcana:relic_altar",
+      "requires": ["q_soul_exchange", "q_marked_elites"],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:relic_altar", "count": 1, "text": "Craft or own a Relic Altar" }
+      ],
+      "xp": 340,
+      "items": [
+        "undyingarcana:relic_shard*8",
+        "undyingarcana:soul_coin*50"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "jungle",
-     "count": 1,
-     "text": "Visit a jungle biome"
-    }
-   ],
-   "xp": 60,
-   "items": [
-    "undyingarcana:soul_coin*6"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_mesa",
-   "tab": "exploration",
-   "title": "Explore: Mesa",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:hardened_clay",
-   "requires": [],
-   "goals": [
+      "id": "q_forge_and_wear_relic",
+      "chapter": "ch_craft",
+      "tab": "story",
+      "stage": "III. Craft",
+      "title": "Awakened Artifacts",
+      "story": "Forge a Relic from Shards at the Altar and equip 2 Relics in your inventory's Relic slots.",
+      "tip": "Right-click the Relic Altar to forge with 8 Shards, then open your inventory (E) and place Relics into the side Relic slots!",
+      "icon": "undyingarcana:relic_shard",
+      "requires": ["q_relic_altar"],
+      "goals": [
+        { "type": "action", "target": "forge_relic", "count": 1, "text": "Forge 1 Relic at the Relic Altar" },
+        { "type": "relic_worn", "target": "", "count": 2, "text": "Equip 2 Relics simultaneously" }
+      ],
+      "xp": 360,
+      "items": [
+        "undyingarcana:soul_coin*65",
+        "undyingarcana:relic_shard*6"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "mesa",
-     "count": 1,
-     "text": "Visit a mesa biome"
-    }
-   ],
-   "xp": 80,
-   "items": [
-    "undyingarcana:soul_coin*8"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_extreme_hills",
-   "tab": "exploration",
-   "title": "Explore: Mountain",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:stone",
-   "requires": [],
-   "goals": [
+      "id": "q_soul_shrine",
+      "chapter": "ch_craft",
+      "tab": "story",
+      "stage": "III. Craft",
+      "title": "Sanctuary Stone",
+      "story": "Place a Soul Shrine at your stronghold to anchor Recall Scrolls and protect your base.",
+      "tip": "Recipe: 2 Quartz + Diamond + 2 Gold + Emerald + 3 Obsidian. Retroactive if already crafted!",
+      "icon": "undyingarcana:soul_shrine",
+      "requires": ["q_soul_exchange"],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:soul_shrine", "count": 1, "text": "Craft or own a Soul Shrine" }
+      ],
+      "xp": 280,
+      "items": [
+        "undyingarcana:recall_scroll*4",
+        "undyingarcana:soul_coin*50"
+      ],
+      "choices": [],
+      "retro": true
+    },
+
     {
-     "type": "biome",
-     "target": "extreme_hills",
-     "count": 1,
-     "text": "Visit a mountain biome"
-    }
-   ],
-   "xp": 60,
-   "items": [
-    "undyingarcana:soul_coin*6"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_mushroom",
-   "tab": "exploration",
-   "title": "Explore: Mushroom island",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:red_mushroom",
-   "requires": [],
-   "goals": [
+      "id": "q_grimoire",
+      "chapter": "ch_arcana",
+      "tab": "story",
+      "stage": "IV. Arcana",
+      "title": "Tome of the Unbound",
+      "story": "Acquire a Grimoire (150 Soul Coins at the Soul Exchange) and hold it once to bind spellweaving permanently.",
+      "tip": "Once bound, press Shift+V anywhere to weave spells and V to cast! Choose your starter catalyst below.",
+      "icon": "undyingarcana:grimoire",
+      "requires": ["q_soul_exchange"],
+      "goals": [
+        { "type": "grimoire_bound", "target": "", "count": 1, "text": "Acquire & bind a Grimoire" }
+      ],
+      "xp": 220,
+      "items": [
+        "undyingarcana:mana_potion*4",
+        "undyingarcana:soul_coin*35"
+      ],
+      "choices": [
+        "undyingarcana:arm_wand_iron*1",
+        "undyingarcana:arm_staff_iron*1",
+        "undyingarcana:arm_orb_iron*1"
+      ],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "mushroom",
-     "count": 1,
-     "text": "Visit a mushroom island biome"
-    }
-   ],
-   "xp": 150,
-   "items": [
-    "undyingarcana:soul_coin*15"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_ocean",
-   "tab": "exploration",
-   "title": "Explore: Ocean",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:boat",
-   "requires": [],
-   "goals": [
+      "id": "q_weave_spell",
+      "chapter": "ch_arcana",
+      "tab": "story",
+      "stage": "IV. Arcana",
+      "title": "First Incantation",
+      "story": "Combine Elements, Shapes, and Runes in the Spell Weaver to craft your own signature magic.",
+      "tip": "Press Shift+V to open the Spell Weaver, save a spell to Slot 1, then cast it 5 times with V.",
+      "icon": "undyingarcana:mana_potion",
+      "requires": ["q_grimoire"],
+      "goals": [
+        { "type": "action", "target": "weave_spell", "count": 1, "text": "Weave & save 1 custom Spell (Shift+V)" },
+        { "type": "action", "target": "cast_spell", "count": 5, "text": "Cast 5 Spells (V)" }
+      ],
+      "xp": 240,
+      "items": [
+        "undyingarcana:mana_potion*6",
+        "minecraft:lapis_block*2",
+        "undyingarcana:soul_coin*40"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "ocean",
-     "count": 1,
-     "text": "Visit an ocean biome"
-    }
-   ],
-   "xp": 40,
-   "items": [
-    "undyingarcana:soul_coin*5"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_hell",
-   "tab": "exploration",
-   "title": "Explore: Nether",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:netherrack",
-   "requires": [],
-   "goals": [
+      "id": "q_arcanists",
+      "chapter": "ch_arcana",
+      "tab": "story",
+      "stage": "IV. Arcana",
+      "title": "Rival Casters",
+      "story": "Rogue Arcanists roam the night hurling woven bolts. Outduel 5 of them.",
+      "tip": "Parry or sidestep their elemental volleys — they drop Spell Scrolls, Mana Potions, and Soul Coins.",
+      "icon": "undyingarcana:arm_staff_steel",
+      "requires": ["q_grimoire"],
+      "goals": [
+        { "type": "kill", "target": "undyingarcana:arcanist", "count": 5, "text": "Defeat 5 Rogue Arcanists" }
+      ],
+      "xp": 280,
+      "items": [
+        "undyingarcana:soul_coin*45",
+        "undyingarcana:relic_shard*4"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "hell",
-     "count": 1,
-     "text": "Visit a Nether biome"
-    }
-   ],
-   "xp": 150,
-   "items": [
-    "undyingarcana:soul_coin*15"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "x_sky",
-   "tab": "exploration",
-   "title": "Explore: End",
-   "story": "Map the world before the dead take it.",
-   "icon": "minecraft:end_stone",
-   "requires": [],
-   "goals": [
+      "id": "q_element_tier1",
+      "chapter": "ch_arcana",
+      "tab": "story",
+      "stage": "IV. Arcana",
+      "title": "Elemental Affinity",
+      "story": "Dealing spell damage levels that Element's Mastery, unlocking branch perks at Levels 3, 6, and 9.",
+      "tip": "Keep casting spells of your main element until Element Mastery Lv 3, then pick an Elemental Branch!",
+      "icon": "minecraft:blaze_powder",
+      "requires": ["q_weave_spell"],
+      "goals": [
+        { "type": "el_level", "target": "", "count": 3, "text": "Reach Element Mastery Lv 3 in any element" }
+      ],
+      "xp": 350,
+      "items": [
+        "undyingarcana:soul_coin*60",
+        "undyingarcana:mana_potion*8"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "biome",
-     "target": "sky",
-     "count": 1,
-     "text": "Visit an End biome"
-    }
-   ],
-   "xp": 300,
-   "items": [
-    "undyingarcana:soul_coin*30"
-   ],
-   "repeat": ""
-  },
-  {
-   "id": "d_cull",
-   "tab": "daily",
-   "title": "Daily: Cull",
-   "story": "Thin the horde before nightfall.",
-   "icon": "minecraft:iron_sword",
-   "requires": [],
-   "goals": [
+      "id": "q_arcane_armory",
+      "chapter": "ch_arcana",
+      "tab": "story",
+      "stage": "IV. Arcana",
+      "title": "Arcane Infusion",
+      "story": "Infuse a Steel Armory weapon with Relic Shards and Lapis into the Arcane tier.",
+      "tip": "Shapeless upgrade: Steel Armory Weapon + 2 Relic Shards + Lapis Block = Arcane tier! Retroactive if owned.",
+      "icon": "undyingarcana:arm_wand_arcane",
+      "requires": ["q_marked_elites"],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:arm_*_arcane", "count": 1, "text": "Craft or own any Arcane Armory weapon" }
+      ],
+      "xp": 380,
+      "items": [
+        "undyingarcana:soul_coin*60",
+        "undyingarcana:relic_shard*6"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "zombie",
-     "count": 30
-    }
-   ],
-   "xp": 120,
-   "items": [
-    "undyingarcana:soul_coin*12",
-    "minecraft:bread*6"
-   ],
-   "repeat": "daily"
-  },
-  {
-   "id": "d_runners",
-   "tab": "daily",
-   "title": "Daily: Fast Ones",
-   "story": "Runners scout for the horde. Blind it.",
-   "icon": "minecraft:feather",
-   "requires": [],
-   "goals": [
+      "id": "q_element_tier2",
+      "chapter": "ch_arcana",
+      "tab": "story",
+      "stage": "IV. Arcana",
+      "title": "Archmage's Crucible",
+      "story": "Push any Element to Mastery Level 6 to unlock high-tier Elemental Perks.",
+      "tip": "Cast combos in Gates, Blood Moons, and Boss fights for rapid Element Mastery XP.",
+      "icon": "undyingarcana:mythic_core",
+      "requires": ["q_element_tier1"],
+      "goals": [
+        { "type": "el_level", "target": "", "count": 6, "text": "Reach Element Mastery Lv 6 in any element" }
+      ],
+      "xp": 650,
+      "items": [
+        "undyingarcana:soul_coin*120",
+        "undyingarcana:mythic_core*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+
     {
-     "type": "kill",
-     "target": "zombie:runner",
-     "count": 10
-    }
-   ],
-   "xp": 80,
-   "items": [
-    "undyingarcana:soul_coin*8"
-   ],
-   "repeat": "daily"
-  },
-  {
-   "id": "d_elite",
-   "tab": "daily",
-   "title": "Daily: Marked",
-   "story": "Find two gold names and put them down.",
-   "icon": "minecraft:gold_nugget",
-   "requires": [],
-   "goals": [
+      "id": "q_bloodmoon",
+      "chapter": "ch_world",
+      "tab": "story",
+      "stage": "V. Gates",
+      "title": "Red Night",
+      "story": "When the crimson moon rises, relentless swarms descend. Endure until sunrise.",
+      "tip": "Every few nights a Blood Moon strikes. Survive until dawn for massive XP and a Scroll of Rebirth!",
+      "icon": "minecraft:redstone",
+      "requires": ["q_class_build"],
+      "goals": [
+        { "type": "bloodmoon", "target": "", "count": 1, "text": "Survive 1 Blood Moon" }
+      ],
+      "xp": 320,
+      "items": [
+        "undyingarcana:soul_coin*50",
+        "undyingarcana:scroll_rebirth*1",
+        "minecraft:golden_apple*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
     {
-     "type": "kill",
-     "target": "elite",
-     "count": 2
+      "id": "q_lair_clear",
+      "chapter": "ch_world",
+      "tab": "story",
+      "stage": "V. Gates",
+      "title": "Shatter the Lair",
+      "story": "Four hostile Factions fortify lairs across the Overworld. Defeat a Lair Boss to claim its vault.",
+      "tip": "Use a Boss Compass (from Chapter II Chest!) to locate the nearest standing Faction Lair. Rewards a Gate Compass!",
+      "icon": "undyingarcana:boss_compass",
+      "requires": ["q_class_build"],
+      "goals": [
+        { "type": "action", "target": "lair_clear", "count": 1, "text": "Clear 1 Faction Lair (kill Lair Boss)" }
+      ],
+      "xp": 340,
+      "items": [
+        "undyingarcana:soul_coin*55",
+        "undyingarcana:relic_shard*5",
+        "undyingarcana:gate_compass*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_gate_enter",
+      "chapter": "ch_world",
+      "tab": "story",
+      "stage": "V. Gates",
+      "title": "Beyond the Threshold",
+      "story": "Dimensional Gates tear open across the land. Step inside one before it breaks open into the Overworld.",
+      "tip": "Follow your Gate Compass to a glowing Gate portal and walk through to enter the dungeon dimension!",
+      "icon": "undyingarcana:gate_compass",
+      "requires": ["q_class_build"],
+      "goals": [
+        { "type": "action", "target": "gate_enter", "count": 1, "text": "Enter 1 Dimensional Gate" }
+      ],
+      "xp": 220,
+      "items": [
+        "undyingarcana:soul_coin*35",
+        "undyingarcana:recall_scroll*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_gate_clear_1",
+      "chapter": "ch_world",
+      "tab": "story",
+      "stage": "V. Gates",
+      "title": "Gate Breaker",
+      "story": "Clear every sealed chamber inside a Dimensional Gate and slay its dungeon boss.",
+      "tip": "First clear of each Gate Rank awards DOUBLE Soul Coins and can drop a higher-rank Gate Key!",
+      "icon": "undyingarcana:gate_key",
+      "requires": ["q_gate_enter"],
+      "goals": [
+        { "type": "action", "target": "gate_clear", "count": 1, "text": "Clear 1 Dimensional Gate" }
+      ],
+      "xp": 380,
+      "items": [
+        "undyingarcana:soul_coin*65",
+        "undyingarcana:relic_shard*6"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_gate_rank_c",
+      "chapter": "ch_world",
+      "tab": "story",
+      "stage": "V. Gates",
+      "title": "Mid-Rank Delver",
+      "story": "Conquer a Rank C or higher Gate where fierce elites and regional bosses guard mythic vaults.",
+      "tip": "Find a Rank C/B/A/S Gate in the wild or open one using a Gate Key dropped from lower Gates.",
+      "icon": "undyingarcana:gate_key",
+      "requires": ["q_gate_clear_1"],
+      "goals": [
+        { "type": "gate_rank", "target": "2", "count": 1, "text": "Clear a Rank C or higher Gate" }
+      ],
+      "xp": 550,
+      "items": [
+        "undyingarcana:soul_coin*95",
+        "undyingarcana:mythic_core*1",
+        "undyingarcana:relic_shard*8"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_horde_hunters",
+      "chapter": "ch_world",
+      "tab": "hunts",
+      "stage": "V. Gates",
+      "title": "Purge the Undying",
+      "story": "Heavy Brutes, Armored vanguard, and Necromancers lead the undead armies. Break their command.",
+      "tip": "Focus Necromancers first before they summon reinforcements; parry or dodge Brute slams.",
+      "icon": "minecraft:iron_chestplate",
+      "requires": ["q_bloodmoon"],
+      "goals": [
+        { "type": "kill", "target": "zombie:brute", "count": 3, "text": "Slay 3 Zombie Brutes" },
+        { "type": "kill", "target": "zombie:necromancer", "count": 3, "text": "Slay 3 Necromancers" },
+        { "type": "kill", "target": "zombie:armored", "count": 10, "text": "Slay 10 Armored Zombies" }
+      ],
+      "xp": 420,
+      "items": [
+        "undyingarcana:soul_coin*70",
+        "undyingarcana:relic_shard*6"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_gate_rank_a",
+      "chapter": "ch_world",
+      "tab": "story",
+      "stage": "V. Gates",
+      "title": "Abyssal Raider",
+      "story": "Only the strongest heroes survive Rank A and Rank S Gates.",
+      "tip": "Bring upgraded Relics, socketed gear, cooked buff stews, and your Domain Expansion!",
+      "icon": "undyingarcana:mythic_core",
+      "requires": ["q_gate_rank_c"],
+      "goals": [
+        { "type": "gate_rank", "target": "4", "count": 1, "text": "Clear a Rank A or S Gate" }
+      ],
+      "xp": 1100,
+      "items": [
+        "undyingarcana:soul_coin*180",
+        "undyingarcana:mythic_core*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
+
+    {
+      "id": "q_style_melee",
+      "chapter": "ch_mastery",
+      "tab": "mastery",
+      "stage": "VI. Master",
+      "title": "Way of the Blade",
+      "story": "Prove your mastery of close-quarters steel against 40 undead.",
+      "tip": "Swords, Katanas, Greatswords, Polearms, Axes, Hammers, and Daggers all count as Melee.",
+      "icon": "undyingarcana:arm_katana_steel",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie", "with": "melee", "count": 40, "text": "Slay 40 zombies with Melee" }
+      ],
+      "xp": 140,
+      "items": [
+        "undyingarcana:soul_coin*25",
+        "minecraft:iron_ingot*8"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_style_ranged",
+      "chapter": "ch_mastery",
+      "tab": "mastery",
+      "stage": "VI. Master",
+      "title": "Way of the Bow",
+      "story": "Strike cleanly from afar with bows and crossbows.",
+      "tip": "Shortbows, Longbows, Crossbows, Repeaters, and Vanilla Bows all count.",
+      "icon": "undyingarcana:arm_shortbow_steel",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie", "with": "bow", "count": 40, "text": "Slay 40 zombies with Bows/Crossbows" }
+      ],
+      "xp": 140,
+      "items": [
+        "undyingarcana:soul_coin*25",
+        "minecraft:arrow*64"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_style_gun",
+      "chapter": "ch_mastery",
+      "tab": "mastery",
+      "stage": "VI. Master",
+      "title": "Blackpowder Craft",
+      "story": "Forge a firearm and thunder through the undead ranks.",
+      "tip": "Craft a Pistol and Bullets (check JEI), then fell 30 zombies with Firearms.",
+      "icon": "undyingarcana:gun_pistol",
+      "requires": [],
+      "goals": [
+        { "type": "craft_or_have", "target": "undyingarcana:gun_pistol", "count": 1, "text": "Craft or own a Pistol" },
+        { "type": "kill", "target": "zombie", "with": "gun", "count": 30, "text": "Slay 30 zombies with Firearms" }
+      ],
+      "xp": 200,
+      "items": [
+        "undyingarcana:soul_coin*35",
+        "undyingarcana:ammo_bullet*48",
+        "undyingarcana:ammo_shell*16"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_style_martial",
+      "chapter": "ch_mastery",
+      "tab": "mastery",
+      "stage": "VI. Master",
+      "title": "Way of the Iron Fist",
+      "story": "Shatter the undead with bare fists, Hand Wraps, Gauntlets, or Claws.",
+      "tip": "Unarmed and Hand Wraps scale directly with Strength and unlock Martial Forms!",
+      "icon": "undyingarcana:arm_wraps_steel",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie", "with": "unarmed", "count": 25, "text": "Slay 25 zombies Unarmed / Wraps" }
+      ],
+      "xp": 150,
+      "items": [
+        "undyingarcana:soul_coin*25",
+        "minecraft:cooked_beef*16"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_weapon_lv10",
+      "chapter": "ch_mastery",
+      "tab": "mastery",
+      "stage": "VI. Master",
+      "title": "Apex Armament",
+      "story": "Temper one weapon to Mastery Level 10 to awaken its Domain Expansion.",
+      "tip": "Keep wielding your main weapon through Elites, Gates, and Bosses. At Lv 10, press Y to expand its Domain!",
+      "icon": "undyingarcana:arm_katana_arcane",
+      "requires": ["q_weapon_talent"],
+      "goals": [
+        { "type": "wpn_level", "target": "", "count": 10, "text": "Raise any weapon to Level 10" }
+      ],
+      "xp": 550,
+      "items": [
+        "undyingarcana:soul_coin*90",
+        "undyingarcana:relic_shard*8"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_domain_expand",
+      "chapter": "ch_mastery",
+      "tab": "story",
+      "stage": "VI. Master",
+      "title": "Domain Expansion",
+      "story": "Manifest your inner realm onto reality, bending the battlefield to your weapon's mastery.",
+      "tip": "Hold your Level 10 weapon (or Elemental Mastery Lv 10 Grimoire) and press Y to expand a Domain!",
+      "icon": "minecraft:nether_star",
+      "requires": ["q_weapon_lv10"],
+      "goals": [
+        { "type": "action", "target": "domain_expand", "count": 1, "text": "Expand a Domain (Y)" }
+      ],
+      "xp": 750,
+      "items": [
+        "undyingarcana:soul_coin*110",
+        "undyingarcana:mythic_core*1",
+        "undyingarcana:relic_shard*8"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_weapon_ult",
+      "chapter": "ch_mastery",
+      "tab": "mastery",
+      "stage": "VI. Master",
+      "title": "Calamity Unleashed",
+      "story": "Inside your expanded Domain, push your Level 10 weapon beyond its limit to trigger its Ultimate Finisher.",
+      "tip": "While standing inside your active Domain with a Lv 10 weapon held, press Y a second time to cast your Weapon Ultimate!",
+      "icon": "undyingarcana:arm_katana_soulforged",
+      "requires": ["q_domain_expand"],
+      "goals": [
+        { "type": "action", "target": "weapon_ult", "count": 1, "text": "Unleash 1 Weapon Ultimate (Y in Domain)" }
+      ],
+      "xp": 900,
+      "items": [
+        "undyingarcana:soul_coin*140",
+        "undyingarcana:mythic_core*1",
+        "undyingarcana:relic_shard*10"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_legend_weapon",
+      "chapter": "ch_mastery",
+      "tab": "mastery",
+      "stage": "VI. Master",
+      "title": "Myth & Legend",
+      "story": "Forge or claim one of the fabled Legendary Weapons with its own bespoke Legend Art.",
+      "tip": "Bosses drop Legendary Blueprints and Mythic Cores — combine them to forge a Legendary weapon!",
+      "icon": "undyingarcana:legend_stormcaller",
+      "requires": ["q_relic_altar"],
+      "goals": [
+        { "type": "item", "target": "undyingarcana:legend_*", "count": 1, "text": "Obtain any Legendary Weapon" }
+      ],
+      "xp": 800,
+      "items": [
+        "undyingarcana:soul_coin*120",
+        "undyingarcana:relic_shard*12"
+      ],
+      "choices": [],
+      "retro": true
+    },
+
+    {
+      "id": "q_boss_plague",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Plague Mother",
+      "story": "Matriarch of toxic marshes. Use her Sigil in a Swamp biome to begin your Pantheon ascent.",
+      "tip": "Right-click the Plague Mother Sigil (from Marked Ones) in a Swamp with 4 blocks of headroom. Rewards Bone Colossus Sigil!",
+      "icon": "undyingarcana:sigil_plague_mother",
+      "requires": ["q_marked_elites"],
+      "goals": [
+        { "type": "kill", "target": "boss:plague_mother", "count": 1, "text": "Slay the Plague Mother (Swamp)" }
+      ],
+      "xp": 450,
+      "items": [
+        "undyingarcana:soul_coin*70",
+        "undyingarcana:relic_shard*6",
+        "undyingarcana:sigil_bone_colossus*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_colossus",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Bone Colossus",
+      "story": "An ancient desert titan of fused bone and sandstorms.",
+      "tip": "Use the Bone Colossus Sigil in a Desert biome. Dodge its seismic slams and watch for sweeping strikes!",
+      "icon": "undyingarcana:sigil_bone_colossus",
+      "requires": ["q_boss_plague"],
+      "goals": [
+        { "type": "kill", "target": "boss:bone_colossus", "count": 1, "text": "Slay the Bone Colossus (Desert)" }
+      ],
+      "xp": 500,
+      "items": [
+        "undyingarcana:soul_coin*80",
+        "undyingarcana:relic_shard*8",
+        "undyingarcana:sigil_crimson_matriarch*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_crimson",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Crimson Matriarch",
+      "story": "Sovereign of blood magic lurking beneath dark canopy boughs.",
+      "tip": "Summon her in a Roofed Forest biome using the Crimson Matriarch Sigil. Interrupt her blood drains!",
+      "icon": "undyingarcana:sigil_crimson_matriarch",
+      "requires": ["q_boss_colossus"],
+      "goals": [
+        { "type": "kill", "target": "boss:crimson_matriarch", "count": 1, "text": "Slay the Crimson Matriarch (Roofed Forest)" }
+      ],
+      "xp": 550,
+      "items": [
+        "undyingarcana:soul_coin*85",
+        "undyingarcana:mythic_core*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_frost_infernal",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Fire & Ice",
+      "story": "Vanquish the twin elemental warlords of the frozen wastes and the Nether.",
+      "tip": "Frost Lich spawns/summons in Cold Ice biomes; Infernal Brute dwells in the Nether. Craft their Sigils or find them in Gates!",
+      "icon": "undyingarcana:sigil_frost_lich",
+      "requires": ["q_boss_colossus"],
+      "goals": [
+        { "type": "kill", "target": "boss:frost_lich", "count": 1, "text": "Slay the Frost Lich (Cold Biome)" },
+        { "type": "kill", "target": "boss:infernal_brute", "count": 1, "text": "Slay the Infernal Brute (Nether)" }
+      ],
+      "xp": 800,
+      "items": [
+        "undyingarcana:soul_coin*130",
+        "undyingarcana:mythic_core*1",
+        "undyingarcana:relic_shard*10"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_storm_gale",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Lords of the Sky",
+      "story": "Ascend the mountain peaks and topple both Thunder Warden and Gale Sovereign.",
+      "tip": "Both dwell in Extreme Hills mountain biomes. Bring high mobility or ranged options to punish airborne bursts!",
+      "icon": "undyingarcana:sigil_thunder_warden",
+      "requires": ["q_boss_crimson"],
+      "goals": [
+        { "type": "kill", "target": "boss:thunder_warden", "count": 1, "text": "Slay the Thunder Warden (Extreme Hills)" },
+        { "type": "kill", "target": "boss:gale_sovereign", "count": 1, "text": "Slay the Gale Sovereign (Extreme Hills)" }
+      ],
+      "xp": 900,
+      "items": [
+        "undyingarcana:soul_coin*140",
+        "undyingarcana:mythic_core*1",
+        "undyingarcana:relic_shard*10"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_mirror_seraph",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Eclipse & Halo",
+      "story": "Confront your own reflection in the Mirror Lich and the radiance of the Fallen Seraph.",
+      "tip": "Mirror Lich can only be summoned at night; Fallen Seraph descends on Plains and Deserts.",
+      "icon": "undyingarcana:sigil_fallen_seraph",
+      "requires": ["q_boss_frost_infernal"],
+      "goals": [
+        { "type": "kill", "target": "boss:mirror_lich", "count": 1, "text": "Slay the Mirror Lich (Night)" },
+        { "type": "kill", "target": "boss:fallen_seraph", "count": 1, "text": "Slay the Fallen Seraph (Plains/Desert)" }
+      ],
+      "xp": 1100,
+      "items": [
+        "undyingarcana:soul_coin*160",
+        "undyingarcana:mythic_core*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_void",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Void Stalker",
+      "story": "The apex hunter of The End awaits. Defeat it to earn the Undying King's Sigil.",
+      "tip": "Summon or hunt Void Stalker in The End dimension. Rewards the Sigil of the Undying King!",
+      "icon": "undyingarcana:sigil_void_stalker",
+      "requires": ["q_boss_storm_gale"],
+      "goals": [
+        { "type": "kill", "target": "boss:void_stalker", "count": 1, "text": "Slay the Void Stalker (The End)" }
+      ],
+      "xp": 1300,
+      "items": [
+        "undyingarcana:soul_coin*180",
+        "undyingarcana:mythic_core*2",
+        "undyingarcana:sigil_undying_king*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_king",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Crown of the Undying",
+      "story": "Reach Level 60 and defeat the Undying King, sovereign of the apocalypse.",
+      "tip": "Bring maxed Relics, socketed Mythic/Legendary gear, buff stews, and unleash your Domain + Weapon Ultimate!",
+      "icon": "undyingarcana:sigil_undying_king",
+      "requires": ["q_boss_void"],
+      "goals": [
+        { "type": "level", "target": "", "count": 60, "text": "Reach Level 60" },
+        { "type": "kill", "target": "boss:undying_king", "count": 1, "text": "Slay the Undying King" }
+      ],
+      "xp": 2500,
+      "items": [
+        "undyingarcana:soul_coin*320",
+        "undyingarcana:mythic_core*3",
+        "undyingarcana:relic_shard*20"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_sovereign",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Arcane Sovereign",
+      "story": "Ascend to Level 100 — the pinnacle of mortal and arcane mastery.",
+      "tip": "High-rank Gates, Boss Pantheon rematches, and Blood Moons provide the fastest Endgame XP.",
+      "icon": "minecraft:nether_star",
+      "requires": ["q_boss_king"],
+      "goals": [
+        { "type": "level", "target": "", "count": 100, "text": "Reach Level 100" }
+      ],
+      "xp": 5000,
+      "items": [
+        "undyingarcana:soul_coin*500",
+        "undyingarcana:mythic_core*5"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_arcane_elixir",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Alchemical Mastery",
+      "story": "Long-duration 15-minute Alchemical Elixirs stack together to prepare you for the deadliest foes.",
+      "tip": "Craft any of the 4 Arcane Elixirs (Titan's Blood, Astral Mind, Berserker, Starlight Fortune) or buy discounted 2-packs from the Traveling Arcane Merchant, then drink one!",
+      "icon": "undyingarcana:elixir_astral",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "drink_elixir", "count": 1, "text": "Drink 1 Alchemical Elixir" }
+      ],
+      "xp": 360,
+      "items": [
+        "undyingarcana:soul_coin*120",
+        "undyingarcana:elixir_fortune*1",
+        "undyingarcana:relic_shard*4"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_relic_awaken",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Mythic Relic Awakening",
+      "story": "Channel Mythic Cores and Relic Shards at the Relic Altar to awaken dormant power inside any Relic.",
+      "tip": "Open the Relic Altar -> Breakthrough tab -> select any Relic to awaken it to Tier I (Awakened) or Tier II (Transcendent with 1 Calamity Essence)!",
+      "icon": "undyingarcana:calamity_essence",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "relic_awaken", "count": 1, "text": "Awaken 1 Relic at the Relic Altar" }
+      ],
+      "xp": 600,
+      "items": [
+        "undyingarcana:soul_coin*180",
+        "undyingarcana:mythic_core*1",
+        "undyingarcana:relic_shard*6"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_boss_calamity",
+      "chapter": "ch_bosses",
+      "tab": "story",
+      "stage": "VII. Boss",
+      "title": "Beyond the Stars",
+      "story": "Craft the Astral Calamity Sigil and challenge the hidden 3-phase Superboss beneath an open Overworld night sky.",
+      "tip": "Recipe: 4 Mythic Cores + End Crystal + 2 Relic Shards + Nether Star + Abyssal Key. Stack all 4 Elixirs & Awakened Relics — drops Calamity Essence for Tier II Transcendent Relics!",
+      "icon": "undyingarcana:sigil_astral_calamity",
+      "requires": ["q_boss_king"],
+      "goals": [
+        { "type": "action", "target": "astral_calamity", "count": 1, "text": "Vanquish the Astral Calamity (Superboss)" }
+      ],
+      "xp": 3200,
+      "items": [
+        "undyingarcana:soul_coin*600",
+        "undyingarcana:calamity_essence*2",
+        "undyingarcana:mythic_core*3"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_world_wayshrine",
+      "chapter": "ch_world",
+      "tab": "exploration",
+      "stage": "V. World",
+      "title": "Sanctuary on the Road",
+      "story": "Ancient quartz Wayshrines still hum with restorative light across the wilds.",
+      "tip": "Explore the Overworld to find an Ancient Wayshrine and right-click its glowing crystal pedestal for a full restore and 10-minute blessing.",
+      "icon": "minecraft:sea_lantern",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "wayshrine", "count": 1, "text": "Discover and activate 1 Ancient Wayshrine" }
+      ],
+      "xp": 180,
+      "items": [
+        "undyingarcana:soul_coin*60",
+        "undyingarcana:relic_shard*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_world_sunken_ruin",
+      "chapter": "ch_world",
+      "tab": "exploration",
+      "stage": "V. World",
+      "title": "Depths of the Sunken Ruin",
+      "story": "Mossy broken arches mark forgotten subterranean vaults guarded by ancient traps.",
+      "tip": "Descend the stairway of a Sunken Arcane Ruin and watch your step around the central floor pressure plate!",
+      "icon": "minecraft:mossy_cobblestone",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "sunken_ruin", "count": 1, "text": "Uncover 1 Sunken Arcane Ruin vault" }
+      ],
+      "xp": 220,
+      "items": [
+        "undyingarcana:soul_coin*80",
+        "undyingarcana:relic_shard*3"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_world_monolith",
+      "chapter": "ch_world",
+      "tab": "exploration",
+      "stage": "V. World",
+      "title": "Shatter the Astral Monolith",
+      "story": "Floating obsidian monoliths seal Astral Wardens and mythic reliquaries within.",
+      "tip": "Right-click the glowing core of an Astral Monolith to awaken the Astral Warden and defeat it to claim the Reliquary Chest.",
+      "icon": "minecraft:purpur_pillar",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "monolith", "count": 1, "text": "Conquer 1 Astral Monolith trial" }
+      ],
+      "xp": 320,
+      "items": [
+        "undyingarcana:soul_coin*120",
+        "undyingarcana:relic_shard*4"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_event_merchant",
+      "chapter": "ch_world",
+      "tab": "exploration",
+      "stage": "V. World",
+      "title": "Astral Caravan",
+      "story": "A mysterious Traveling Arcane Merchant occasionally pitches his lantern camp with rare discounted relics.",
+      "tip": "Watch chat for the golden bell announcement with (X, Z) coordinates and claim any deal before he departs in 5 minutes.",
+      "icon": "undyingarcana:soul_coin",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "merchant_trade", "count": 1, "text": "Purchase 1 deal from the Traveling Arcane Merchant" }
+      ],
+      "xp": 200,
+      "items": [
+        "undyingarcana:soul_coin*80",
+        "undyingarcana:relic_shard*2"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_event_rift_storm",
+      "chapter": "ch_world",
+      "tab": "hunts",
+      "stage": "V. World",
+      "title": "Quell the Rift Storm",
+      "story": "Three converging Rift Spires tear at the Overworld sky, summoning Wraiths and Arcanists.",
+      "tip": "Follow the 3 converging sky beams and destroy all 3 Rift Spire crystals within 3 minutes to unlock the Rift Vault Chest.",
+      "icon": "minecraft:end_crystal",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "rift_storm", "count": 1, "text": "Quell 1 Overworld Rift Storm (3 Spires)" }
+      ],
+      "xp": 450,
+      "items": [
+        "undyingarcana:soul_coin*200",
+        "undyingarcana:mythic_core*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_event_meteor",
+      "chapter": "ch_world",
+      "tab": "hunts",
+      "stage": "V. World",
+      "title": "Starfall Harvester",
+      "story": "Blazing Astral Meteorites fall from the heavens, guarded by fierce Starfall Guardians.",
+      "tip": "Defeat all Guardians around a fallen Meteorite, then right-click the unsealed glowing Starfall Core.",
+      "icon": "minecraft:magma",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "meteor_fall", "count": 1, "text": "Claim 1 Fallen Meteorite Starfall Core" }
+      ],
+      "xp": 420,
+      "items": [
+        "undyingarcana:soul_coin*180",
+        "undyingarcana:relic_shard*4"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_event_obelisk",
+      "chapter": "ch_world",
+      "tab": "hunts",
+      "stage": "V. World",
+      "title": "Champion of the Obelisk",
+      "story": "An Arcane Obelisk rises to test warriors through three escalating waves of elites.",
+      "tip": "Right-click the glowing Obelisk core to start Wave 1 and defeat all 3 waves before time runs out.",
+      "icon": "undyingarcana:echo_vessel",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "obelisk_trial", "count": 1, "text": "Clear 1 Arcane Obelisk 3-Wave Trial" }
+      ],
+      "xp": 500,
+      "items": [
+        "undyingarcana:soul_coin*220",
+        "undyingarcana:echo_vessel*1"
+      ],
+      "choices": [],
+      "retro": true
+    },
+    {
+      "id": "q_event_eclipse",
+      "chapter": "ch_world",
+      "tab": "hunts",
+      "stage": "V. World",
+      "title": "Breaker of the Eclipse",
+      "story": "Under an Abyssal Eclipse, a roaming Sovereign descends upon the Overworld.",
+      "tip": "Prepare Domains, Echoes, and potions — slay the roaming Eclipse Sovereign before the 4-minute Eclipse fades!",
+      "icon": "undyingarcana:abyssal_key",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "eclipse_boss", "count": 1, "text": "Slay 1 Abyssal Eclipse Sovereign" }
+      ],
+      "xp": 900,
+      "items": [
+        "undyingarcana:soul_coin*350",
+        "undyingarcana:mythic_core*2",
+        "undyingarcana:abyssal_key*1"
+      ],
+      "choices": [],
+      "retro": true
     }
-   ],
-   "xp": 150,
-   "items": [
-    "undyingarcana:soul_coin*15",
-    "undyingarcana:relic_shard*1"
-   ],
-   "repeat": "daily"
-  }
- ]
+  ],
+  "dailies": [
+    {
+      "id": "d1_zombies",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 1,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Night Watch",
+      "story": "Thin the wandering undead stalking your perimeter.",
+      "tip": "Any Undying Arcana zombie counts toward today's contract.",
+      "icon": "minecraft:rotten_flesh",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie", "count": 20, "text": "Slay 20 Zombies" }
+      ],
+      "xp": 100,
+      "items": ["undyingarcana:soul_coin*15", "minecraft:bread*6"],
+      "choices": []
+    },
+    {
+      "id": "d1_runners",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 1,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Fleet-Footed Dead",
+      "story": "Intercept swift Runners before they flank you.",
+      "tip": "Tap Left Alt on amber glints to stagger Runners instantly.",
+      "icon": "minecraft:feather",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie:runner", "count": 8, "text": "Slay 8 Runners" }
+      ],
+      "xp": 95,
+      "items": ["undyingarcana:soul_coin*14"],
+      "choices": []
+    },
+    {
+      "id": "d1_crawlers",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 1,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Low Stalkers",
+      "story": "Clear out low-creeping Crawlers lurking in the grass.",
+      "tip": "Sweeping Z/X melee arcs easily catch Crawlers.",
+      "icon": "minecraft:bone",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie:crawler", "count": 8, "text": "Slay 8 Crawlers" }
+      ],
+      "xp": 95,
+      "items": ["undyingarcana:soul_coin*14"],
+      "choices": []
+    },
+    {
+      "id": "d1_skills",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 1,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Combat Drills",
+      "story": "Keep your reflexes sharp with live weapon techniques.",
+      "tip": "Use Z, X, or C with any weapon equipped.",
+      "icon": "undyingarcana:arm_longsword_iron",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "weapon_skill", "count": 10, "text": "Use 10 Weapon Skills (Z / X / C)" }
+      ],
+      "xp": 85,
+      "items": ["undyingarcana:soul_coin*12", "minecraft:iron_ingot*3"],
+      "choices": []
+    },
+    {
+      "id": "d1_bandits",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 1,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Road Patrol",
+      "story": "Drive highway bandits out of nearby wilderness camps.",
+      "tip": "Bandit Camps spawn across Overworld plains and forests.",
+      "icon": "minecraft:iron_axe",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "undyingarcana:bandit", "count": 4, "text": "Defeat 4 Bandits" }
+      ],
+      "xp": 115,
+      "items": ["undyingarcana:soul_coin*18"],
+      "choices": []
+    },
+    {
+      "id": "d1_stew",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 1,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Warm Kettle",
+      "story": "Prepare a fresh pot of stew for the road ahead.",
+      "tip": "Cook a stew in your Cooking Pot and ladle it with a Bowl.",
+      "icon": "undyingarcana:stew",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "cook_stew", "count": 1, "text": "Cook 1 Stew in a Cooking Pot" }
+      ],
+      "xp": 85,
+      "items": ["undyingarcana:soul_coin*12", "undyingarcana:salt*6"],
+      "choices": []
+    },
+
+    {
+      "id": "d2_elites",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Elite Bounty",
+      "story": "Hunt down gold-named Elites stalking the wilderness.",
+      "tip": "Elites drop Uncut Gems and Relic Shards.",
+      "icon": "minecraft:gold_ingot",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "elite", "count": 3, "text": "Slay 3 Elites" }
+      ],
+      "xp": 200,
+      "items": ["undyingarcana:soul_coin*30", "undyingarcana:relic_shard*1"],
+      "choices": []
+    },
+    {
+      "id": "d2_brutes",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Heavy Breakers",
+      "story": "Topple towering Zombie Brutes before they smash defenses.",
+      "tip": "Dodge heavy overhead slams with 2x WASD.",
+      "icon": "undyingarcana:arm_longsword_steel",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie:brute", "count": 3, "text": "Slay 3 Zombie Brutes" }
+      ],
+      "xp": 190,
+      "items": ["undyingarcana:soul_coin*28", "undyingarcana:mana_potion*2"],
+      "choices": []
+    },
+    {
+      "id": "d2_necro",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Grave Silencer",
+      "story": "Eliminate Necromancers raising reinforcements in the dark.",
+      "tip": "Rush them down quickly using gap-closing Z/C skills.",
+      "icon": "minecraft:skull@1",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "zombie:necromancer", "count": 2, "text": "Slay 2 Necromancers" }
+      ],
+      "xp": 210,
+      "items": ["undyingarcana:soul_coin*32", "undyingarcana:relic_shard*1"],
+      "choices": []
+    },
+    {
+      "id": "d2_gate",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Rift Suppression",
+      "story": "Enter and seal any active Dimensional Gate.",
+      "tip": "Use a Gate Compass to locate the nearest rift.",
+      "icon": "undyingarcana:gate_key",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "gate_clear", "count": 1, "text": "Clear 1 Dimensional Gate" }
+      ],
+      "xp": 240,
+      "items": ["undyingarcana:soul_coin*38", "undyingarcana:relic_shard*2"],
+      "choices": []
+    },
+    {
+      "id": "d2_lair",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Faction Sweep",
+      "story": "Assault a hostile Faction Lair and defeat its commander.",
+      "tip": "Right-click a Boss Compass to find the nearest active Faction Lair.",
+      "icon": "undyingarcana:boss_compass",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "lair_clear", "count": 1, "text": "Clear 1 Faction Lair" }
+      ],
+      "xp": 230,
+      "items": ["undyingarcana:soul_coin*35", "undyingarcana:relic_shard*2"],
+      "choices": []
+    },
+    {
+      "id": "d2_spells",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Arcane Practice",
+      "story": "Channel woven Grimoire spells in active combat.",
+      "tip": "Press V with a bound Grimoire to cast your woven spells.",
+      "icon": "undyingarcana:grimoire",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "cast_spell", "count": 15, "text": "Cast 15 Spells (V)" }
+      ],
+      "xp": 180,
+      "items": ["undyingarcana:soul_coin*26", "undyingarcana:mana_potion*3"],
+      "choices": []
+    },
+
+    {
+      "id": "d3_elites",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 3,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Apex Cull",
+      "story": "Eliminate 6 high-threat Elites across the realm.",
+      "tip": "Great to pair with Gate raids or Blood Moons.",
+      "icon": "minecraft:gold_block",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "elite", "count": 6, "text": "Slay 6 Elites" }
+      ],
+      "xp": 380,
+      "items": ["undyingarcana:soul_coin*60", "undyingarcana:relic_shard*3"],
+      "choices": []
+    },
+    {
+      "id": "d3_boss",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 3,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Sovereign Contract",
+      "story": "Bring down any Regional or Endgame Boss.",
+      "tip": "Use any Boss Sigil or defeat a Gate Boss.",
+      "icon": "undyingarcana:sigil_thunder_warden",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "boss", "count": 1, "text": "Slay 1 Boss" }
+      ],
+      "xp": 450,
+      "items": ["undyingarcana:soul_coin*70", "undyingarcana:relic_shard*4"],
+      "choices": []
+    },
+    {
+      "id": "d3_gate",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 3,
+      "repeat": "daily",
+      "retro": false,
+      "title": "High-Rank Raid",
+      "story": "Clear 2 Dimensional Gates in a single day.",
+      "tip": "High-rank Gates also yield Mythic Cores and higher Gate Keys.",
+      "icon": "undyingarcana:gate_key",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "gate_clear", "count": 2, "text": "Clear 2 Dimensional Gates" }
+      ],
+      "xp": 440,
+      "items": ["undyingarcana:soul_coin*68", "undyingarcana:relic_shard*4"],
+      "choices": []
+    },
+    {
+      "id": "d3_bloodmoon",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 3,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Crimson Vigil",
+      "story": "Stand unbroken through a Blood Moon siege.",
+      "tip": "Completes as soon as dawn breaks.",
+      "icon": "minecraft:redstone_block",
+      "requires": [],
+      "goals": [
+        { "type": "bloodmoon", "target": "", "count": 1, "text": "Survive 1 Blood Moon" }
+      ],
+      "xp": 420,
+      "items": ["undyingarcana:soul_coin*65", "minecraft:golden_apple*2"],
+      "choices": []
+    },
+    {
+      "id": "d3_domain",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 3,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Realm Weaver",
+      "story": "Project your Domain Expansion twice in live battle.",
+      "tip": "Hold a Level 10 weapon or Lv 10 Element Grimoire and press Y.",
+      "icon": "minecraft:nether_star",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "domain_expand", "count": 2, "text": "Expand a Domain 2 times (Y)" }
+      ],
+      "xp": 360,
+      "items": ["undyingarcana:soul_coin*55", "undyingarcana:relic_shard*2"],
+      "choices": []
+    },
+    {
+      "id": "d3_miniboss",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 3,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Warlord Hunt",
+      "story": "Slay a Zombie Warlord, Miniboss, or Regional Boss.",
+      "tip": "Warlords appear during Blood Moons and high-tier raids.",
+      "icon": "undyingarcana:mythic_core",
+      "requires": [],
+      "goals": [
+        { "type": "kill", "target": "miniboss", "count": 1, "text": "Slay 1 Miniboss or Boss" }
+      ],
+      "xp": 400,
+      "items": ["undyingarcana:soul_coin*62", "undyingarcana:relic_shard*3"],
+      "choices": []
+    },
+    {
+      "id": "d2_world_rift",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Rift Breaker",
+      "story": "Quell an Overworld Rift Storm by shattering all 3 Spires.",
+      "tip": "Follow the converging Ender Crystal sky beams during a Rift Storm.",
+      "icon": "minecraft:end_crystal",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "rift_storm", "count": 1, "text": "Quell 1 Rift Storm" }
+      ],
+      "xp": 280,
+      "items": ["undyingarcana:soul_coin*50", "undyingarcana:relic_shard*3"],
+      "choices": []
+    },
+    {
+      "id": "d2_world_meteor",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 2,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Meteor Hunter",
+      "story": "Defeat Starfall Guardians and claim a Fallen Meteorite Core.",
+      "tip": "Wait for the Meteor Fall announcement, slay its Guardians, and right-click the glowing core.",
+      "icon": "minecraft:magma",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "meteor_fall", "count": 1, "text": "Claim 1 Meteor Fall Core" }
+      ],
+      "xp": 270,
+      "items": ["undyingarcana:soul_coin*48", "undyingarcana:relic_shard*3"],
+      "choices": []
+    },
+    {
+      "id": "d3_world_obelisk",
+      "chapter": "ch_daily",
+      "tab": "daily",
+      "tier": 3,
+      "repeat": "daily",
+      "retro": false,
+      "title": "Obelisk Gauntlet",
+      "story": "Clear all 3 waves of an Arcane Obelisk Trial in the Overworld.",
+      "tip": "Right-click a risen Arcane Obelisk to begin its 3-wave combat gauntlet.",
+      "icon": "undyingarcana:echo_vessel",
+      "requires": [],
+      "goals": [
+        { "type": "action", "target": "obelisk_trial", "count": 1, "text": "Clear 1 Arcane Obelisk Trial" }
+      ],
+      "xp": 420,
+      "items": ["undyingarcana:soul_coin*70", "undyingarcana:relic_shard*4"],
+      "choices": []
+    }
+  ]
 }

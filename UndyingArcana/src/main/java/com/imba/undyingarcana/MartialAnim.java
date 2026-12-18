@@ -304,9 +304,15 @@ public final class MartialAnim {
         m.bipedLeftLeg.rotateAngleX = o[11];
         m.bipedLeftLeg.rotateAngleY = o[12];
         m.bipedLeftLeg.rotateAngleZ = o[13];
-        if (m.bipedBody.rotationPointY != 0.0f || m.bipedBody.rotationPointZ != 0.0f) {
-            // the body leans at the hips (PlayerMotion): keep the shoulders and head on the moved neck
+        if (Math.abs(m.bipedBody.rotateAngleX) > 0.02f || Math.abs(m.bipedBody.rotateAngleY) > 0.02f
+                || m.bipedBody.rotationPointY != 0.0f || m.bipedBody.rotationPointZ != 0.0f) {
+            // Keep torso, neck, shoulders and head attached to the hips whenever the body leans or twists
             MobAnimClient.hipPivot(m, false);
+        }
+        ModelBase.copyModelAngles((ModelRenderer)m.bipedHead, (ModelRenderer)m.bipedHeadwear);
+        if (m instanceof PlayerModel) {
+            PlayerModel pm = (PlayerModel) m;
+            pm.syncJointWear();
         }
         if (m instanceof ModelPlayer) {
             ModelPlayer p = (ModelPlayer)m;
@@ -318,13 +324,33 @@ public final class MartialAnim {
         }
     }
 
+    /** Writes articulated elbow, knee and held-item wrist angles when running on our PlayerModel. */
+    static void writeJoints(ModelBiped m, float rElbow, float lElbow, float rKnee, float lKnee, float wristPitch, float wristRoll, boolean rightPrimary) {
+        if (!(m instanceof PlayerModel)) {
+            return;
+        }
+        PlayerModel pm = (PlayerModel) m;
+        pm.rightForearm.rotateAngleX = Math.min(0.0f, rElbow);
+        pm.leftForearm.rotateAngleX = Math.min(0.0f, lElbow);
+        pm.rightShin.rotateAngleX = Math.max(0.0f, rKnee);
+        pm.leftShin.rotateAngleX = Math.max(0.0f, lKnee);
+        pm.wristPitch = wristPitch;
+        pm.wristRoll = wristRoll;
+        pm.rightPrimary = rightPrimary;
+        pm.syncJointWear();
+    }
+
     private static void swap(RenderPlayer r) {
         if (failed || SWAPPED.contains(r)) {
             return;
         }
         SWAPPED.add(r);
         try {
+            if (!(r.getMainModel() instanceof ModelPlayer)) {
+                return;
+            }
             if (r.getMainModel().getClass() != ModelPlayer.class) {
+                LogManager.getLogger((String)"undyingarcana").debug("Skipping ModelPlayer swap for custom renderer model {}", r.getMainModel().getClass().getName());
                 return;
             }
             boolean slim = r == Minecraft.getMinecraft().getRenderManager().getSkinMap().get("slim");
@@ -516,14 +542,139 @@ public final class MartialAnim {
 
     static final class PlayerModel
     extends ModelPlayer {
+        private final boolean slim;
+        final ModelRenderer rightForearm;
+        final ModelRenderer leftForearm;
+        final ModelRenderer rightShin;
+        final ModelRenderer leftShin;
+        final ModelRenderer rightForearmWear;
+        final ModelRenderer leftForearmWear;
+        final ModelRenderer rightShinWear;
+        final ModelRenderer leftShinWear;
+        float wristPitch;
+        float wristRoll;
+        boolean rightPrimary = true;
+
         PlayerModel(float size, boolean slim) {
             super(size, slim);
+            this.slim = slim;
+            int armW = slim ? 3 : 4;
+            float armX = slim ? -2.0f : -3.0f;
+
+            // Right arm -> upper 6px + articulated forearm 6px
+            this.bipedRightArm.cubeList.clear();
+            this.bipedRightArm.setTextureOffset(40, 16);
+            this.bipedRightArm.addBox(armX, -2.0f, -2.0f, armW, 6, 4, size);
+            this.rightForearm = new ModelRenderer(this, 40, 22);
+            this.rightForearm.setRotationPoint(0.0f, 4.0f, 0.0f);
+            this.rightForearm.addBox(armX, 0.0f, -2.0f, armW, 6, 4, size);
+            this.bipedRightArm.addChild(this.rightForearm);
+
+            this.bipedRightArmwear.cubeList.clear();
+            this.bipedRightArmwear.setTextureOffset(40, 32);
+            this.bipedRightArmwear.addBox(armX, -2.0f, -2.0f, armW, 6, 4, size + 0.25f);
+            this.rightForearmWear = new ModelRenderer(this, 40, 38);
+            this.rightForearmWear.setRotationPoint(0.0f, 4.0f, 0.0f);
+            this.rightForearmWear.addBox(armX, 0.0f, -2.0f, armW, 6, 4, size + 0.25f);
+            this.bipedRightArmwear.addChild(this.rightForearmWear);
+
+            // Left arm -> upper 6px + articulated forearm 6px
+            this.bipedLeftArm.cubeList.clear();
+            this.bipedLeftArm.setTextureOffset(32, 48);
+            this.bipedLeftArm.addBox(-1.0f, -2.0f, -2.0f, armW, 6, 4, size);
+            this.leftForearm = new ModelRenderer(this, 32, 54);
+            this.leftForearm.setRotationPoint(0.0f, 4.0f, 0.0f);
+            this.leftForearm.addBox(-1.0f, 0.0f, -2.0f, armW, 6, 4, size);
+            this.bipedLeftArm.addChild(this.leftForearm);
+
+            this.bipedLeftArmwear.cubeList.clear();
+            this.bipedLeftArmwear.setTextureOffset(48, 48);
+            this.bipedLeftArmwear.addBox(-1.0f, -2.0f, -2.0f, armW, 6, 4, size + 0.25f);
+            this.leftForearmWear = new ModelRenderer(this, 48, 54);
+            this.leftForearmWear.setRotationPoint(0.0f, 4.0f, 0.0f);
+            this.leftForearmWear.addBox(-1.0f, 0.0f, -2.0f, armW, 6, 4, size + 0.25f);
+            this.bipedLeftArmwear.addChild(this.leftForearmWear);
+
+            // Right leg -> thigh 6px + articulated shin 6px
+            this.bipedRightLeg.cubeList.clear();
+            this.bipedRightLeg.setTextureOffset(0, 16);
+            this.bipedRightLeg.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size);
+            this.rightShin = new ModelRenderer(this, 0, 22);
+            this.rightShin.setRotationPoint(0.0f, 6.0f, 0.0f);
+            this.rightShin.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size);
+            this.bipedRightLeg.addChild(this.rightShin);
+
+            this.bipedRightLegwear.cubeList.clear();
+            this.bipedRightLegwear.setTextureOffset(0, 32);
+            this.bipedRightLegwear.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size + 0.25f);
+            this.rightShinWear = new ModelRenderer(this, 0, 38);
+            this.rightShinWear.setRotationPoint(0.0f, 6.0f, 0.0f);
+            this.rightShinWear.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size + 0.25f);
+            this.bipedRightLegwear.addChild(this.rightShinWear);
+
+            // Left leg -> thigh 6px + articulated shin 6px
+            this.bipedLeftLeg.cubeList.clear();
+            this.bipedLeftLeg.setTextureOffset(16, 48);
+            this.bipedLeftLeg.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size);
+            this.leftShin = new ModelRenderer(this, 16, 54);
+            this.leftShin.setRotationPoint(0.0f, 6.0f, 0.0f);
+            this.leftShin.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size);
+            this.bipedLeftLeg.addChild(this.leftShin);
+
+            this.bipedLeftLegwear.cubeList.clear();
+            this.bipedLeftLegwear.setTextureOffset(0, 48);
+            this.bipedLeftLegwear.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size + 0.25f);
+            this.leftShinWear = new ModelRenderer(this, 0, 54);
+            this.leftShinWear.setRotationPoint(0.0f, 6.0f, 0.0f);
+            this.leftShinWear.addBox(-2.0f, 0.0f, -2.0f, 4, 6, 4, size + 0.25f);
+            this.bipedLeftLegwear.addChild(this.leftShinWear);
+        }
+
+        void syncJointWear() {
+            this.rightForearmWear.rotateAngleX = this.rightForearm.rotateAngleX;
+            this.leftForearmWear.rotateAngleX = this.leftForearm.rotateAngleX;
+            this.rightShinWear.rotateAngleX = this.rightShin.rotateAngleX;
+            this.leftShinWear.rotateAngleX = this.leftShin.rotateAngleX;
+        }
+
+        @Override
+        public void postRenderArm(float scale, EnumHandSide side) {
+            ModelRenderer upper = this.getArmForSide(side);
+            ModelRenderer fore = side == EnumHandSide.RIGHT ? this.rightForearm : this.leftForearm;
+            if (this.slim) {
+                float ox = side == EnumHandSide.RIGHT ? 0.5f : -0.5f;
+                upper.rotationPointX += ox;
+                upper.postRender(scale);
+                upper.rotationPointX -= ox;
+            } else {
+                upper.postRender(scale);
+            }
+            fore.postRender(scale);
+            GlStateManager.translate(0.0f, -4.0f * scale, 0.0f);
+            boolean isMain = (side == EnumHandSide.RIGHT) == this.rightPrimary;
+            if (isMain && (this.wristPitch != 0.0f || this.wristRoll != 0.0f)) {
+                GlStateManager.translate(0.0f, 10.0f * scale, 0.0f);
+                if (this.wristPitch != 0.0f) GlStateManager.rotate(this.wristPitch, 1.0f, 0.0f, 0.0f);
+                if (this.wristRoll != 0.0f) GlStateManager.rotate(this.wristRoll, 0.0f, 0.0f, 1.0f);
+                GlStateManager.translate(0.0f, -10.0f * scale, 0.0f);
+            }
         }
 
         public void setRotationAngles(float limbSwing, float limbAmount, float age, float yaw, float pitch, float scale, Entity e) {
             MartialAnim.resetArmPivots(this);
             PlayerMotion.begin(this);
             super.setRotationAngles(limbSwing, limbAmount, age, yaw, pitch, scale, e);
+            this.wristPitch = 0.0f;
+            this.wristRoll = 0.0f;
+            // Mo' Bends style baseline articulation: natural elbow bend + stride knee flexion
+            float walk = Math.min(1.0f, limbAmount * 1.4f);
+            float sprint = e instanceof EntityPlayer && e.isSprinting() ? 1.0f : 0.0f;
+            float baseElbow = -0.14f - 0.24f * sprint;
+            this.rightForearm.rotateAngleX = baseElbow - Math.max(0.0f, (float) Math.sin(limbSwing * 0.6662f)) * walk * 0.35f;
+            this.leftForearm.rotateAngleX = baseElbow - Math.max(0.0f, (float) -Math.sin(limbSwing * 0.6662f)) * walk * 0.35f;
+            this.rightShin.rotateAngleX = (this.isSneak ? 0.42f : 0.05f) + Math.max(0.0f, (float) -Math.sin(limbSwing * 0.6662f)) * walk * (0.65f + 0.35f * sprint);
+            this.leftShin.rotateAngleX = (this.isSneak ? 0.42f : 0.05f) + Math.max(0.0f, (float) Math.sin(limbSwing * 0.6662f)) * walk * (0.65f + 0.35f * sprint);
+            this.syncJointWear();
             if (age == 0.0f && limbSwing == 0.0f && limbAmount == 0.0f && yaw == 0.0f && pitch == 0.0f) {
                 ModelBase.copyModelAngles(this.bipedLeftArm, this.bipedLeftArmwear);
                 ModelBase.copyModelAngles(this.bipedRightArm, this.bipedRightArmwear);

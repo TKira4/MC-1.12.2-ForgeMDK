@@ -78,6 +78,10 @@ extends GlintItem {
         if ("fallen_seraph".equals(this.boss)) {
             return dim == 0 && world.isDaytime() && world.canSeeSky(pos.up()) ? "" : "The Seraph Sigil only answers under the open sky by day.";
         }
+        if ("astral_calamity".equals(this.boss)) {
+            return dim == 0 && !world.isDaytime() && world.canSeeSky(pos.up())
+                    ? "" : "The Astral Calamity Sigil only answers at night under the open Overworld sky.";
+        }
         return "";
     }
 
@@ -131,6 +135,9 @@ extends GlintItem {
             }
             case "fallen_seraph": {
                 return new EntityFallenSeraph(world);
+            }
+            case "astral_calamity": {
+                return new EntityAstralCalamity(world);
             }
         }
         return new EntityUndyingKing(world);

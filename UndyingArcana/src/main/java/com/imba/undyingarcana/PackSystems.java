@@ -132,6 +132,40 @@ public final class PackSystems {
             return false;
         }
         String path = rl.getResourcePath();
+        if (path.startsWith("blueprint_mythic_")) {
+            if (p.world.isRemote) {
+                return true;
+            }
+            String key = path.substring("blueprint_mythic_".length());
+            Item target = Item.getByNameOrId((String)("undyingarcana:mythic_" + key));
+            if (target == null) {
+                return false;
+            }
+            boolean creative = p.capabilities.isCreativeMode;
+            int cores = PackSystems.countItem(p, ModItems.MYTHIC_CORE);
+            int ess = PackSystems.countItem(p, ModItems.CALAMITY_ESSENCE);
+            int shards = PackSystems.countItem(p, ModItems.RELIC_SHARD);
+            if (!(creative || (cores >= 2 && ess >= 1 && shards >= 12))) {
+                p.sendStatusMessage(new TextComponentString("\u00a7cNeed 2 Mythic Cores (" + cores + "/2), 1 Calamity Essence (" + ess + "/1), and 12 Relic Shards (" + shards + "/12)."), true);
+                return true;
+            }
+            if (!creative) {
+                PackSystems.takeItem(p, ModItems.MYTHIC_CORE, 2);
+                PackSystems.takeItem(p, ModItems.CALAMITY_ESSENCE, 1);
+                PackSystems.takeItem(p, ModItems.RELIC_SHARD, 12);
+                held.shrink(1);
+            }
+            ItemStack out = new ItemStack(target);
+            Gear.setQuality(out, 4);
+            PackSystems.give(p, out);
+            Fx.sendFar(p.world, Fx.v(Fx.PILLAR, 1), Fx.ARCANE, fx, fy, fz, 0.0, 1.0, 0.0, 3.0, 2.0, 20, -1, 56.0);
+            Fx.sound(p.world, fx, fy, fz, "minecraft:entity.enderdragon.growl", 0.8f, 1.2f);
+            p.sendMessage(new TextComponentString("\u00a7d\u00a7l[Relic Altar] \u00a76Forged MYTHIC Weapon: " + out.getDisplayName() + "\u00a76!"));
+            if (p instanceof EntityPlayerMP) {
+                Quests.recordAction((EntityPlayerMP) p, "forge_mythic", 1);
+            }
+            return true;
+        }
         if (path.startsWith("blueprint_")) {
             if (p.world.isRemote) {
                 return true;
@@ -205,8 +239,14 @@ public final class PackSystems {
     }
 
     private static String classOfPath(String path) {
-        if ("berserker".equals(path) || "guardian".equals(path) || "assassin".equals(path)) {
+        if ("berserker".equals(path)) {
             return "warrior";
+        }
+        if ("assassin".equals(path)) {
+            return "assassin";
+        }
+        if ("guardian".equals(path)) {
+            return "paladin";
         }
         if ("sharpshooter".equals(path) || "beastmaster".equals(path) || "skirmisher".equals(path)) {
             return "ranger";
@@ -701,9 +741,31 @@ public final class PackSystems {
                 if (info != null) {
                     tip.add("\u00a76Passive: \u00a7e" + info);
                 }
+            } else if (p.startsWith("blueprint_mythic_")) {
+                tip.add("\u00a7d\u2726 Mythic Weapon Blueprint");
+                tip.add("\u00a77Right-click a \u00a7eRelic Altar\u00a77 with");
+                tip.add("\u00a762 Mythic Cores \u00a77+ \u00a7d1 Calamity Essence \u00a77+ \u00a7b12 Relic Shards\u00a77.");
             } else if (p.startsWith("blueprint_")) {
                 tip.add("\u00a77Right-click a \u00a7eRelic Altar\u00a77 with");
                 tip.add("\u00a7b8 Relic Shards \u00a77+ \u00a7b4 Diamonds \u00a77to forge.");
+            } else if (p.startsWith("mythic_astral_blade")) {
+                tip.add("\u00a7d\u2726 MYTHIC KATANA \u00a77(Art: Astral Severance)");
+                tip.add("\u00a76Passive: \u00a7e+15% Crit (x1.55); every 3rd hit calls a Starfall Beam AoE!");
+            } else if (p.startsWith("mythic_worldbreaker")) {
+                tip.add("\u00a7d\u2726 MYTHIC WARHAMMER \u00a77(Art: Cataclysmic Quake)");
+                tip.add("\u00a76Passive: \u00a7e+6% target Max HP bonus dmg; 35%/jump seismic launch AoE!");
+            } else if (p.startsWith("mythic_soul_reaper")) {
+                tip.add("\u00a7d\u2726 MYTHIC HALBERD \u00a77(Art: Eclipse Harvest)");
+                tip.add("\u00a76Passive: \u00a7e18% Lifesteal, Wither III, kills trigger Soul Detonation AoE!");
+            } else if (p.startsWith("mythic_celestial_bow")) {
+                tip.add("\u00a7d\u2726 MYTHIC LONGBOW \u00a77(Art: Celestial Barrage)");
+                tip.add("\u00a76Passive: \u00a7eArrow hits summon 3 Starlight Bolts from the sky; 40% ammo save!");
+            } else if (p.startsWith("mythic_void_staff")) {
+                tip.add("\u00a7d\u2726 MYTHIC ARCANE STAFF \u00a77(Art: Astral Singularity)");
+                tip.add("\u00a76Passive: \u00a7e+35% Spell Dmg, -20% Mana cost, spell hits echo AoE & +8 Mana!");
+            } else if (p.startsWith("mythic_nova_cannon")) {
+                tip.add("\u00a7d\u2726 MYTHIC RAIL-CANNON \u00a77(Art: Hypernova Orbital Strike)");
+                tip.add("\u00a76Passive: \u00a7e+2 Mag, +35% Plasma Dmg, 4.5-block blast radius, pierces 2 foes!");
             } else if (p.startsWith("sigil_")) {
                 String info = SIGIL_TIP.get(p.substring("sigil_".length()));
                 if (info != null) {
@@ -714,7 +776,11 @@ public final class PackSystems {
             } else if (p.startsWith("mythic_ranger_")) {
                 tip.add("\u00a764pc Windrunner: \u00a77No fall dmg, Speed II, +25% projectile dmg");
             } else if (p.startsWith("mythic_mage_")) {
-                tip.add("\u00a764pc Archon's Vestments: \u00a77+30% spell dmg, Absorption II/20s");
+                tip.add("\u00a764pc Archon's Vestments: \u00a77+30% spell dmg, Absorption II/20s, +300 Mana");
+            } else if (p.startsWith("mythic_assassin_")) {
+                tip.add("\u00a754pc Shadow Sovereign: \u00a77Speed II, 15% Dodge -> Stealth, +18% Crit, +35% Ambush");
+            } else if (p.startsWith("mythic_paladin_")) {
+                tip.add("\u00a7e4pc Dawnforged Aegis: \u00a77+10 HP, Fire/KB Immune, Ally Heal, Low-HP Absorption IV");
             } else if ("mythic_core".equals(p)) {
                 tip.add("\u00a77Right-click a \u00a7eRelic Altar \u00a77holding Diamond Path Armor");
                 tip.add("\u00a77with \u00a7b12 Relic Shards \u00a77to ascend to Mythic Armor.");
@@ -767,6 +833,7 @@ public final class PackSystems {
             SIGIL_TIP.put("gale_sovereign", "Use up high (Y 90+) to summon the Gale Sovereign");
             SIGIL_TIP.put("fallen_seraph", "Use under the open sky by day to summon the Fallen Seraph");
             SIGIL_TIP.put("undying_king", "Use anywhere in the Overworld at night to summon the Undying King");
+            SIGIL_TIP.put("astral_calamity", "Use at night under the open Overworld sky to summon the Astral Calamity (Superboss)");
         }
     }
 

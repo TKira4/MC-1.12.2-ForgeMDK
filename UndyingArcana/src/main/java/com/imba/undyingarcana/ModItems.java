@@ -69,10 +69,14 @@ public final class ModItems {
     public static Block JEWELER;
     public static Block EXCHANGE;
     public static Block SHRINE;
+    public static Block ARCANE_TURRET;
+    public static Block BOSS_TROPHY;
     public static Item FROST_ARROW;
     public static Item STORM_ARROW;
     public static Item BLAST_ARROW;
     public static Item MYTHIC_CORE;
+    public static Item CALAMITY_ESSENCE;
+    public static Item SIGIL_CALAMITY;
     public static Item RELIC_SHARD;
     public static Item SOUL_COIN;
     public static Item AMMO_BULLET;
@@ -144,7 +148,21 @@ public final class ModItems {
         SHRINE.setUnlocalizedName("undyingarcana.soul_shrine");
         SHRINE.setCreativeTab(UndyingArcana.TAB);
         event.getRegistry().register(SHRINE);
+        ARCANE_TURRET = new ArcaneTurret();
+        ARCANE_TURRET.setRegistryName("undyingarcana", "arcane_turret");
+        ARCANE_TURRET.setUnlocalizedName("undyingarcana.arcane_turret");
+        ARCANE_TURRET.setCreativeTab(UndyingArcana.TAB);
+        event.getRegistry().register(ARCANE_TURRET);
+        net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(ArcaneTurret.Tile.class, new ResourceLocation("undyingarcana", "arcane_turret"));
+        BOSS_TROPHY = new BossTrophy();
+        BOSS_TROPHY.setRegistryName("undyingarcana", "boss_trophy");
+        BOSS_TROPHY.setUnlocalizedName("undyingarcana.boss_trophy");
+        BOSS_TROPHY.setCreativeTab(UndyingArcana.TAB);
+        event.getRegistry().register(BOSS_TROPHY);
+        net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(BossTrophy.Tile.class, new ResourceLocation("undyingarcana", "boss_trophy"));
         FoodBlocks.registerBlocks(event);
+        WaterBlocks.registerBlocks(event);
+        SmithStation.registerBlocks(event);
         GateBlocks.registerBlocks(event);
     }
 
@@ -179,11 +197,14 @@ public final class ModItems {
         ItemBlock altar = new ItemBlock(RELIC_ALTAR);
         altar.setRegistryName(RELIC_ALTAR.getRegistryName());
         ALL.add(altar);
-        for (Block b : new Block[]{JEWELER, EXCHANGE, SHRINE}) {
+        for (Block b : new Block[]{JEWELER, EXCHANGE, SHRINE, ARCANE_TURRET}) {
             ItemBlock ib = new ItemBlock(b);
             ib.setRegistryName(b.getRegistryName());
             ALL.add(ib);
         }
+        ItemBlock trophyItem = new BossTrophy.ItemTrophy(BOSS_TROPHY);
+        trophyItem.setRegistryName(BOSS_TROPHY.getRegistryName());
+        ALL.add(trophyItem);
         Jewelry.register(ALL);
         SpellScrolls.register(ALL);
     }
@@ -212,6 +233,7 @@ public final class ModItems {
 
     private static void registerBuild1() {
         MYTHIC_CORE = ModItems.simple("mythic_core", true, 16);
+        CALAMITY_ESSENCE = ModItems.simple("calamity_essence", true, 16);
         FROST_ARROW = ModItems.arrow("frost_arrow", 0);
         STORM_ARROW = ModItems.arrow("storm_arrow", 1);
         BLAST_ARROW = ModItems.arrow("blast_arrow", 2);
@@ -222,11 +244,21 @@ public final class ModItems {
             sigil.setCreativeTab(UndyingArcana.TAB);
             ALL.add(sigil);
         }
+        BossSigil calSigil = new BossSigil("astral_calamity");
+        calSigil.setRegistryName("undyingarcana", "sigil_astral_calamity");
+        calSigil.setUnlocalizedName("undyingarcana.sigil_astral_calamity");
+        calSigil.setCreativeTab(UndyingArcana.TAB);
+        SIGIL_CALAMITY = calSigil;
+        ALL.add(calSigil);
         EntityEquipmentSlot[] slots = new EntityEquipmentSlot[]{EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST, EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET};
         String[] slotNames = new String[]{"helmet", "chestplate", "leggings", "boots"};
-        for (String c : CLASSES) {
+        String[] mythicSets = new String[]{"warrior", "ranger", "mage", "assassin", "paladin"};
+        for (String c : mythicSets) {
             String path = "mythic_" + c;
-            ItemArmor.ArmorMaterial m = EnumHelper.addArmorMaterial("LASTSTAND_MYTHIC_" + c.toUpperCase(), "undyingarcana:" + path, 60, new int[]{3, 7, 9, 3}, 15, SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, 3.0f);
+            int dur = "paladin".equals(c) ? 72 : 60;
+            int[] prot = "paladin".equals(c) ? new int[]{4, 8, 9, 4} : new int[]{3, 7, 9, 3};
+            float tough = "paladin".equals(c) ? 3.5f : 3.0f;
+            ItemArmor.ArmorMaterial m = EnumHelper.addArmorMaterial("LASTSTAND_MYTHIC_" + c.toUpperCase(), "undyingarcana:" + path, dur, prot, 18, SoundEvents.ITEM_ARMOR_EQUIP_DIAMOND, tough);
             m.setRepairItem(new ItemStack(RELIC_SHARD));
             MYTHIC_MATS.add(m);
             for (int i = 0; i < 4; ++i) {
@@ -266,6 +298,12 @@ public final class ModItems {
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityFallenSeraph.class).id(new ResourceLocation("undyingarcana", "fallen_seraph"), 22).name("undyingarcana.fallen_seraph").tracker(80, 3, true).egg(0xF0E6C0, 0xE0B030).spawn(EnumCreatureType.MONSTER, 1, 1, 1, Biomes.PLAINS, Biomes.MUTATED_PLAINS, Biomes.DESERT).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityMercenary.class).id(new ResourceLocation("undyingarcana", "mercenary"), 16).name("undyingarcana.mercenary").tracker(80, 3, true).egg(0x6B4A2A, 0xC0C0C0).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityArcanist.class).id(new ResourceLocation("undyingarcana", "arcanist"), 13).name("undyingarcana.arcanist").tracker(80, 3, true).egg(4071016, 13469695).spawn(EnumCreatureType.MONSTER, 6, 1, 1, EntityArcanist.spawnBiomes()).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityBossEcho.class).id(new ResourceLocation("undyingarcana", "boss_echo"), 23).name("undyingarcana.boss_echo").tracker(80, 3, true).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityArcaneMerchant.class).id(new ResourceLocation("undyingarcana", "arcane_merchant"), 24).name("undyingarcana.arcane_merchant").tracker(80, 3, true).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityAstralCalamity.class).id(new ResourceLocation("undyingarcana", "astral_calamity"), 25).name("undyingarcana.astral_calamity").tracker(96, 3, true).egg(0x1C0E34, 0xF2C85B).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(ArcaneCompanions.EntitySpectralSteed.class).id(new ResourceLocation("undyingarcana", "spectral_steed"), 26).name("undyingarcana.spectral_steed").tracker(80, 3, true).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(ArcaneCompanions.EntityArcaneWisp.class).id(new ResourceLocation("undyingarcana", "arcane_wisp"), 27).name("undyingarcana.arcane_wisp").tracker(64, 2, true).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(ArcaneCompanions.EntityShadowHound.class).id(new ResourceLocation("undyingarcana", "shadow_hound"), 28).name("undyingarcana.shadow_hound").tracker(80, 3, true).build());
     }
 
     @SubscribeEvent
@@ -309,7 +347,15 @@ public final class ModItems {
         Econ.register(ALL);
         Food.register(ALL);
         FoodBlocks.registerItems(ALL);
+        WaterBlocks.registerItems(ALL);
+        SmithStation.registerItems(ALL);
         GateBlocks.registerItems(ALL);
+        BossEchoes.register(ALL);
+        AbyssTower.register(ALL);
+        ArcaneElixirs.register(ALL);
+        MythicItems.register(ALL);
+        BossPantheon.register(ALL);
+        ArcaneCompanions.register(ALL);
         ModItems.registerBuild1();
         ModItems.registerGuns();
         Armory.register(ALL);

@@ -109,11 +109,23 @@ public final class FxPerf {
     }
 
     static int liveCap() {
-        return Math.max(600, Math.round(3000.0f * q));
+        return Math.max(450, Math.round(1800.0f * q));
     }
 
     static String toggleStats() {
         stats = !stats;
         return stats ? "FX stats on (right side of F3 area)" : "FX stats off";
+    }
+
+    static double currentFps() {
+        return 1000.0 / Math.max(1.0, frameMs);
+    }
+
+    static double currentFxMs() {
+        return fxMs;
+    }
+
+    static float currentQuality() {
+        return q;
     }
 }

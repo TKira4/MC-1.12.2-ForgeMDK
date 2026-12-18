@@ -192,7 +192,7 @@ public final class MeleeCombat {
             Power.addFocus(p, 6.0f);
             Fx.send(p.world, 9, 11, p.posX, p.posY + 0.8, p.posZ, target.posX, target.posY + 0.8, target.posZ, 1.0, 0.0, 6, -1);
             Fx.send(p.world, 0, 11, target.posX, target.posY + (double)target.height * 0.6, target.posZ, dir.x, 0.0, dir.z, 1.8, 0.0, 5, -1);
-            Fx.sound(p, "minecraft:entity.player.attack.sweep", 1.0f, 1.45f);
+            Fx.sound(p, ModSounds.id("slash_light"), 0.9f, 1.2f);
             p.sendStatusMessage(new TextComponentString("\u00a7b\u2726 DODGE STRIKE!"), true);
         }
         boolean bl = plunge = !p.onGround && p.fallDistance >= 1.8f;
@@ -203,7 +203,7 @@ public final class MeleeCombat {
             Fx.at(p.world, 3, fxEl, target.posX, target.posY + 0.25, target.posZ, 3.2);
             Fx.at(p.world, 17, 5, target.posX, target.posY + 0.1, target.posZ, 2.2);
             Fx.shake(p.world, p.posX, p.posY, p.posZ, 7.0, 0.65f, 4);
-            Fx.sound(p, "minecraft:entity.generic.explode", 0.65f, 1.25f);
+            Fx.sound(p, ModSounds.id("blunt_slam"), 0.85f, 1.05f);
             MeleeCombat.runProc(() -> {
                 for (EntityLivingBase other : SkillShapes.around(p.world, target.posX, target.posY, target.posZ, 3.5)) {
                     if (other == target || other == p || !SkillShapes.isTarget(other)) continue;
@@ -237,7 +237,7 @@ public final class MeleeCombat {
                 boolean big = arch == WeaponKit.HEAVY || arch == WeaponKit.CRUSHER || arch == WeaponKit.LANCE;
                 Fx.send(p.world, 1, fxEl, target.posX, target.posY + (double)target.height * 0.6, target.posZ, dir.x, 0.0, dir.z, big ? 2.2 : 1.85, 0.0, 6, -1);
                 Fx.shake(p.world, p.posX, p.posY, p.posZ, 6.0, big ? 0.85f : (arch == WeaponKit.FENCER ? 0.3f : 0.48f), big ? 4 : 3);
-                Fx.sound(p, "minecraft:entity.player.attack.crit", 0.95f, big ? 0.8f : 1.05f);
+                Fx.sound(p, MeleeCombat.finisherSound(arch), 0.95f, big ? 0.9f : 1.05f);
                 WeaponKit.sendPose(p, arch, WeaponKit.P_FINISH, period + period / 3);
                 MeleeCombat.applyFinisher(p, target, arch, wtype, s.stance, dmg, fxEl, dir);
             }
@@ -344,8 +344,8 @@ public final class MeleeCombat {
         Fx.at(p.world, Fx.v(23, 1), 12, execTarget.posX, execTarget.posY + (double)execTarget.height * 0.6, execTarget.posZ, 1.8);
         Fx.at(p.world, 50, 12, p.posX, p.posY + 1.0, p.posZ, 0.5);
         Fx.shake(p.world, p.posX, p.posY, p.posZ, 10.0, 1.1f, 5);
-        Fx.sound(p, "minecraft:entity.wither.break_block", 0.9f, 1.25f);
-        Fx.sound(p, "minecraft:entity.player.attack.crit", 1.1f, 0.7f);
+        Fx.sound(p, ModSounds.id("execute_leap"), 0.9f, 1.05f);
+        Fx.sound(p, ModSounds.id("execute_impact"), 1.0f, 0.95f);
         p.sendStatusMessage(new TextComponentString("\u00a7c\u2726 EXECUTION! \u00a77(+25 Stamina, +15% HP)"), true);
         Power.sync(p, true);
     }
@@ -395,6 +395,24 @@ public final class MeleeCombat {
             return Fx.elementOf(elName);
         }
         return 0;
+    }
+
+    static String finisherSound(int arch) {
+        switch (arch) {
+            case WeaponKit.IAI:
+                return ModSounds.id("slash_iai");
+            case WeaponKit.FENCER:
+            case WeaponKit.LANCE:
+                return ModSounds.id("thrust_pierce");
+            case WeaponKit.HEAVY:
+                return ModSounds.id("slash_heavy");
+            case WeaponKit.CRUSHER:
+                return ModSounds.id("blunt_slam");
+            case WeaponKit.CHAIN:
+                return ModSounds.id("whip_crack");
+            default:
+                return ModSounds.id("slash_light");
+        }
     }
 
     /** True while MeleeCombat deals its own extra hits (plunge, follow-ups): Martial must not count them as punches. */

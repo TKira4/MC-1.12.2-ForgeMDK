@@ -128,10 +128,10 @@ extends GuiScreen {
         Keyboard.enableRepeatEvents((boolean)true);
         int tabOut = 32;
         this.bw = Math.max(300, Math.min(480, this.width - 2 * (tabOut + 6)));
-        this.bh = Math.max(190, Math.min(310, this.height - 22));
+        this.bh = Math.max(182, Math.min(294, this.height - 42));
         this.bh = Math.min(this.bh, Math.round((float)this.bw * 0.7f));
         this.bx = (this.width - this.bw) / 2;
-        this.by = (this.height - this.bh) / 2;
+        this.by = HubNav.panelY(this.height, this.bh);
         int m = 9;
         this.pw = (this.bw - 2 * m) / 2;
         this.ph = this.bh - 2 * m;
@@ -477,7 +477,13 @@ extends GuiScreen {
     protected void mouseClicked(int mx, int my, int button) throws IOException {
         int r;
         super.mouseClicked(mx, my, button);
-        if (button != 0 || this.a.openT(0.28f) < 1.0f) {
+        if (button != 0) {
+            return;
+        }
+        if (HubNav.click(this.mc, this, HubNav.GUIDE, this.bx, this.by, this.bw, mx, my)) {
+            return;
+        }
+        if (this.a.openT(0.28f) < 1.0f) {
             return;
         }
         int t = this.tabAt(mx, my);
@@ -603,6 +609,7 @@ extends GuiScreen {
         this.updateTabs();
         this.hoverTab = live ? this.tabAt(mx, my) : -1;
         UiKit.beginOpen(this.a, this.width / 2, this.height / 2);
+        HubNav.draw(this.fontRenderer, this.a, HubNav.GUIDE, this.bx, this.by, this.bw, mx, my);
         this.drawTabs(mx, my);
         GlStateManager.clear((int)256);
         this.drawCover();

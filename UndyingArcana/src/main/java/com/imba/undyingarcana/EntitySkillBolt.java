@@ -49,6 +49,7 @@ extends Entity {
     public int blockBounces;
     final Set<Integer> hit = new HashSet<Integer>();
     private boolean spent;
+    private boolean touchedWater;
     private EntityLivingBase seek;
     private Vec3d sentDir;
 
@@ -176,11 +177,19 @@ extends Entity {
             return;
         }
         if (block != null) {
+            ElementalWorld.boltHitBlock(this.ctx, block.getBlockPos(), block.sideHit, block.hitVec);
             SkillMoves.boltEnd(this, block.hitVec);
             this.retire();
             return;
         }
         this.setPosition(this.posX + this.motionX, this.posY + this.motionY, this.posZ + this.motionZ);
+        if (!this.touchedWater && !this.ghost && this.ticksExisted % 2 == 0) {
+            net.minecraft.util.math.BlockPos wp = new net.minecraft.util.math.BlockPos(this.posX, this.posY, this.posZ);
+            if (this.world.isBlockLoaded(wp) && this.world.getBlockState(wp).getMaterial() == net.minecraft.block.material.Material.WATER) {
+                this.touchedWater = true;
+                ElementalWorld.boltInWater(this, wp);
+            }
+        }
     }
 
     private void retire() {

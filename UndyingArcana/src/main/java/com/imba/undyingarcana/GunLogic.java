@@ -46,10 +46,11 @@ public final class GunLogic {
         return st.hasTagCompound() ? Math.max(0, Math.min(3, st.getTagCompound().getInteger("ua_tier"))) : 0;
     }
 
-    /** Magazine of this gun: +1 per tier, +50% with the magazine talents. */
+    /** Magazine of this gun: +1 per tier (+2 for Mythic Nova Cannon), +50% with the magazine talents. */
     public static int magSize(ItemStack st, String t) {
         int base = GunLogic.magSize(t);
-        return base + GunLogic.tier(st) + Math.round((float)base * WeaponLevel.talent(st, WeaponLevel.T_MAG));
+        int mythicBonus = (st.getItem() instanceof ItemGun && "mythic_nova_cannon".equals(((ItemGun) st.getItem()).legend)) ? 2 : 0;
+        return base + mythicBonus + GunLogic.tier(st) + Math.round((float)base * WeaponLevel.talent(st, WeaponLevel.T_MAG));
     }
 
     public static int interval(String t) {
@@ -266,7 +267,7 @@ public final class GunLogic {
         if (in == null) {
             return;
         }
-        if (!gun.legend.isEmpty() && !GunLogic.ranger(p)) {
+        if (!gun.legend.isEmpty() && !gun.legend.startsWith("mythic_") && !GunLogic.ranger(p)) {
             SkillServer.msg(p, "\u00a7cOnly a ranger can wield this legend.");
             return;
         }
@@ -319,31 +320,33 @@ public final class GunLogic {
                 for (int i = 0; i < 8; ++i) {
                     SkillMoves.bullet(c, "pellet", muzzle, GunLogic.spread(p, look, 0.11), 3.6, dmg, 0, 7);
                 }
-                Fx.sound(p, "minecraft:entity.generic.explode", 0.6f, 1.5f);
-                Fx.sound(p, "minecraft:entity.firework.large_blast", 0.9f, 0.8f);
+                Fx.sound(p, ModSounds.id("gun_heavy"), 0.9f, 1.2f);
                 GunLogic.recoil(p, 0.9f, -0.25);
                 break;
             }
             case "rifle": {
                 SkillMoves.bullet(c, "rifle", muzzle, look, 6.0, dmg, 2, 14);
-                Fx.sound(p, "minecraft:entity.firework.large_blast", 1.0f, 1.5f);
-                Fx.sound(p, "minecraft:entity.generic.explode", 0.4f, 1.9f);
+                Fx.sound(p, ModSounds.id("gun_pistol"), 1.0f, 0.82f);
                 Fx.send(p.world, 4, c.el, muzzle.x, muzzle.y, muzzle.z, muzzle.x + look.x * 12.0, muzzle.y + look.y * 12.0, muzzle.z + look.z * 12.0, 0.12, 0.0, 3, -1);
                 GunLogic.recoil(p, 1.1f, 0.0);
                 break;
             }
             case "cannon": {
-                EntitySkillBolt b = SkillMoves.bullet(c, "shell", muzzle, look.addVector(0.0, 0.04, 0.0), 2.2, dmg, 0, 30);
-                b.radius = 2.8;
-                Fx.sound(p, "minecraft:entity.generic.explode", 1.0f, 0.9f);
-                Fx.at(p.world, 5, c.el, muzzle.x, muzzle.y - 0.5, muzzle.z, 0.6);
+                boolean nova = "mythic_nova_cannon".equals(in.legend);
+                EntitySkillBolt b = SkillMoves.bullet(c, "shell", muzzle, look.addVector(0.0, nova ? 0.01 : 0.04, 0.0), nova ? 3.8 : 2.2, nova ? dmg * 1.35f : dmg, nova ? 2 : 0, 30);
+                b.radius = nova ? 4.5 : 2.8;
+                if (nova) {
+                    Fx.sendFar(p.world, Fx.BEAM, Fx.ARCANE, muzzle.x, muzzle.y, muzzle.z, muzzle.x + look.x * 16.0, muzzle.y + look.y * 16.0, muzzle.z + look.z * 16.0, 0.45, 0.0, 8, -1, 64.0);
+                    Fx.sound(p, ModSounds.id("turret_beam"), 1.0f, 0.85f);
+                }
+                Fx.sound(p, ModSounds.id("gun_heavy"), 1.1f, nova ? 0.72f : 0.85f);
+                Fx.at(p.world, 5, nova ? Fx.ARCANE : c.el, muzzle.x, muzzle.y - 0.5, muzzle.z, nova ? 1.1 : 0.6);
                 GunLogic.recoil(p, 1.6f, -0.5);
                 break;
             }
             default: {
                 SkillMoves.bullet(c, "bullet", muzzle, GunLogic.spread(p, look, 0.012), 4.5, dmg, 0, 10);
-                Fx.sound(p, "minecraft:entity.firework.blast", 0.9f, 1.6f);
-                Fx.sound(p, "minecraft:entity.generic.explode", 0.25f, 2.0f);
+                Fx.sound(p, ModSounds.id("gun_pistol"), 0.85f, 1.08f);
                 GunLogic.recoil(p, 0.45f, 0.0);
             }
         }

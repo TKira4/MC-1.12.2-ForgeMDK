@@ -80,6 +80,7 @@ public final class GateDimension {
 
     /** Moves a player to another dimension and point (works for the gate dimension and back). */
     public static void send(EntityPlayerMP p, int dim, double x, double y, double z, float yaw) {
+        SpellDomains.release(p);
         if (p.isRiding()) {
             p.dismountRidingEntity();
         }
@@ -198,13 +199,13 @@ public final class GateDimension {
         @Override
         @SideOnly(Side.CLIENT)
         public Vec3d getFogColor(float angle, float pt) {
-            return new Vec3d(0.04, 0.03, 0.06);
+            return GateAtmosphereClient.fogColor();
         }
 
         @Override
         @SideOnly(Side.CLIENT)
         public Vec3d getSkyColor(Entity camera, float pt) {
-            return new Vec3d(0.02, 0.015, 0.03);
+            return GateAtmosphereClient.skyColor();
         }
 
         @Override

@@ -128,7 +128,9 @@ extends GuiScreen {
         return row[3] >= 3 && (Coins.count(this.mc.player) >= Bench.FUSE_COST[row[2] + 1] || this.mc.player.capabilities.isCreativeMode);
     }
 
-    protected void mouseClicked(int mx, int my, int button) throws IOException {
+    protected void mouseClicked(int rawX, int rawY, int button) throws IOException {
+        int mx = UiKit.fitX(this, this.fitScale(), rawX);
+        int my = UiKit.fitY(this, this.fitScale(), rawY);
         int i;
         super.mouseClicked(mx, my, button);
         if (button != 0 || this.a.openT(0.28f) < 1.0f) {
@@ -206,7 +208,7 @@ extends GuiScreen {
         if (d == 0) {
             return;
         }
-        int mx = Mouse.getEventX() * this.width / this.mc.displayWidth;
+        int mx = UiKit.fitX(this, this.fitScale(), Mouse.getEventX() * this.width / this.mc.displayWidth);
         int n = step = d > 0 ? -1 : 1;
         if (mx >= this.rightX()) {
             int max = Math.max(0, this.jewelSlots().size() - 5);
@@ -234,12 +236,26 @@ extends GuiScreen {
         return false;
     }
 
-    public void drawScreen(int mx, int my, float pt) {
+    public void drawScreen(int rawX, int rawY, float pt) {
+        float k = this.fitScale();
+        UiKit.beginFit(this, k);
+        try {
+            this.drawFitted(UiKit.fitX(this, k, rawX), UiKit.fitY(this, k, rawY), pt);
+        } finally {
+            UiKit.endOpen();
+        }
+    }
+
+    private float fitScale() {
+        return UiKit.fit(this, W, H);
+    }
+
+    private void drawFitted(int mx, int my, float pt) {
         List<String> tip;
         this.a.frame();
         float open = UiKit.easeOutCubic(this.a.openT(0.22f));
         int dim = Math.round(144.0f * open);
-        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         UiKit.beginOpen(this.a, this.x0 + 192, this.y0 + 133);
         UiKit.panel(this.x0, this.y0, 384, 266);
         UiKit.header(this.fontRenderer, this.x0, this.y0, 384, "JEWELER'S BENCH");

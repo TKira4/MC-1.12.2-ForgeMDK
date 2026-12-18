@@ -29,11 +29,14 @@ public class BossSelfTest {
     static int[] current = new int[IDS.length];
     static int[][] hits = new int[IDS.length][MOVES];
     static boolean active;
+    static BlockPos arena;
 
     static void start(ClanSelfTest.Run r) {
         WorldServer w = r.w;
         BlockPos p = new BlockPos(r.s.getX() + 300, 200, r.s.getZ() + 80);
         EliteSelfTest.floor(w, p, 40, 16);
+        arena = p;
+        hold(w);
         BOSSES.clear();
         TPS.clear();
         hits = new int[IDS.length][MOVES];
@@ -58,6 +61,15 @@ public class BossSelfTest {
                 "the three new boss sigils make their bosses");
         active = true;
         r.say("§7[selftest] three new bosses run their moves for " + MOVES * STEP / 20 + " s...");
+    }
+
+    /** Every 900 ticks the autosave drops chunks without a real player, and the bosses in them stop: keep theirs. */
+    private static void hold(net.minecraft.world.World w) {
+        for (int cx = arena.getX() - 76 >> 4; cx <= arena.getX() + 76 >> 4; ++cx) {
+            for (int cz = arena.getZ() - 48 >> 4; cz <= arena.getZ() + 48 >> 4; ++cz) {
+                w.getChunkProvider().provideChunk(cx, cz);
+            }
+        }
     }
 
     /** Checks move k-1 and makes every boss use move k. */
@@ -149,10 +161,31 @@ public class BossSelfTest {
             }
         }
         r.check(roam != null && roam.getTags().contains(BossNight.ROAM_TAG) && near <= 64.5, "a roaming boss stalks the night (" + (roam == null ? "none" : String.format("%.0f blocks from the nearest player", near)) + ")");
+        // the boss panel: a living boss, one left in an unloaded chunk, and one that is gone from a loaded chunk
+        BossTracker.scan(w);
+        BossTracker.Mark mk = roam == null ? null : BossTracker.MARKS.get(roam.getUniqueID());
+        r.check(mk != null && mk.live && mk.hp == 100 && mk.x == (int) Math.floor(roam.posX) && mk.z == (int) Math.floor(roam.posZ)
+                && BossTracker.near(w, rt.posX, rt.posZ).contains(mk) && !BossTracker.near(w, roam.posX + 5000.0, roam.posZ).contains(mk),
+                "the boss panel shows a roaming boss where it stands, but not to players far away");
+        java.util.UUID far = java.util.UUID.randomUUID(), gone = java.util.UUID.randomUUID();
+        for (java.util.UUID id : new java.util.UUID[]{far, gone}) {
+            BossTracker.Mark m = new BossTracker.Mark();
+            m.name = "Old boss";
+            m.x = id == far ? 20000 : rc.getX();
+            m.z = id == far ? 20000 : rc.getZ();
+            m.live = true;
+            BossTracker.MARKS.put(id, m);
+        }
+        BossTracker.scan(w);
+        BossTracker.Mark fm = BossTracker.MARKS.get(far);
+        r.check(fm != null && !fm.live && !BossTracker.MARKS.containsKey(gone), "a boss in an unloaded chunk keeps its last known place, a slain one leaves the panel");
+        BossTracker.MARKS.remove(far);
         if (roam != null) {
             roam.setAttackTarget(null);
             int left = BossNight.dawn(w);
             r.check(left >= 1 && !roam.isEntityAlive(), "an untouched roaming boss leaves at dawn");
+            BossTracker.scan(w);
+            r.check(!BossTracker.MARKS.containsKey(roam.getUniqueID()), "a boss that left is off the panel");
         }
         // Boss Night every 7 days (not on a Blood Moon)
         long t0 = w.getWorldTime();
@@ -188,6 +221,9 @@ public class BossSelfTest {
     public static void onTick(TickEvent.WorldTickEvent e) {
         if (!active || e.phase != TickEvent.Phase.START || e.world.isRemote) {
             return;
+        }
+        if (e.world.provider.getDimension() == 0) {
+            hold(e.world);
         }
         for (int i = 0; i < BOSSES.size(); ++i) {
             EntityLSBoss b = BOSSES.get(i);

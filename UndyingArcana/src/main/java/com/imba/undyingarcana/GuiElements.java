@@ -98,7 +98,19 @@ extends GuiScreen {
 
     public void initGui() {
         this.x0 = (this.width - W) / 2;
-        this.y0 = (this.height - H) / 2;
+        this.y0 = HubNav.panelY(this.height, H);
+    }
+
+    private float fitScale() {
+        return UiKit.fit(this, W, H + HubNav.HEIGHT + HubNav.GAP);
+    }
+
+    private int unscaleX(int mx) {
+        return Math.round(this.width / 2.0f + (mx - this.width / 2.0f) / this.fitScale());
+    }
+
+    private int unscaleY(int my) {
+        return Math.round(this.height / 2.0f + (my - this.height / 2.0f) / this.fitScale());
     }
 
     public boolean doesGuiPauseGame() {
@@ -149,9 +161,17 @@ extends GuiScreen {
         super.keyTyped(ch, key);
     }
 
-    protected void mouseClicked(int mx, int my, int button) throws IOException {
+    protected void mouseClicked(int rawX, int rawY, int button) throws IOException {
+        int mx = this.unscaleX(rawX);
+        int my = this.unscaleY(rawY);
         super.mouseClicked(mx, my, button);
-        if (button != 0 || this.a.openT(0.28f) < 1.0f) {
+        if (button != 0) {
+            return;
+        }
+        if (HubNav.click(this.mc, this, HubNav.ELEMENTS, this.x0, this.y0, W, mx, my)) {
+            return;
+        }
+        if (this.a.openT(0.28f) < 1.0f) {
             return;
         }
         if (UiKit.in(mx, my, this.x0 + 12, this.y0 + 28, 16, 16)) {
@@ -202,14 +222,30 @@ extends GuiScreen {
         this.confirm = "";
     }
 
-    public void drawScreen(int mx, int my, float pt) {
+    public void drawScreen(int rawX, int rawY, float pt) {
+        float k = this.fitScale();
+        GlStateManager.pushMatrix();
+        if (k < 0.999f) {
+            GlStateManager.translate(this.width / 2.0f, this.height / 2.0f, 0.0f);
+            GlStateManager.scale(k, k, 1.0f);
+            GlStateManager.translate(-this.width / 2.0f, -this.height / 2.0f, 0.0f);
+        }
+        try {
+            this.drawScaled(this.unscaleX(rawX), this.unscaleY(rawY), pt);
+        } finally {
+            GlStateManager.popMatrix();
+        }
+    }
+
+    private void drawScaled(int mx, int my, float pt) {
         this.a.frame();
         float tm = this.a.time();
         float open = UiKit.easeOutCubic(this.a.openT(0.22f));
         int dim = Math.round(144.0f * open);
-        this.drawGradientRect(0, 0, this.width, this.height, dim << 24, dim + 16 << 24);
+        this.drawGradientRect(-this.width, -this.height, this.width * 2, this.height * 2, dim << 24, dim + 16 << 24);
         int rgb = Magic.ELEMENT_RGB[this.el];
         UiKit.beginOpen(this.a, this.x0 + W / 2, this.y0 + H / 2);
+        HubNav.draw(this.fontRenderer, this.a, HubNav.ELEMENTS, this.x0, this.y0, W, mx, my);
         UiKit.panel(this.x0, this.y0, W, H);
         UiKit.magicCircle(0, (float)this.x0 + W / 2.0f, (float)this.y0 + H / 2.0f + 8.0f, 170.0f, tm * 0.04f, 0x26000000 | rgb);
         UiKit.header(this.fontRenderer, this.x0, this.y0, W, "ELEMENT MASTERY");

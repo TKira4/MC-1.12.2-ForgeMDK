@@ -71,6 +71,16 @@ public final class Clans {
     public static final int[] UP_OBSIDIAN = {0, 0, 8, 12, 16, 24};
     public static final int[] UP_DIAMOND = {0, 0, 1, 2, 4, 8};
     public static final int[] UP_SHARD = {0, 0, 0, 1, 1, 2};
+    public static final int[] FORT_COST = {350, 750, 1400};
+    public static final String[] FORT_NAMES = {"Aegis Ward", "Turret Conduit", "Garrison Armory", "Sanctuary Hearth"};
+    public static final String[] FORT_DESC = {
+            "Core Max HP +25/50/80%, siege dmg -15/28/40% & passive Core regen",
+            "Base Arcane Turrets: +20/40/65% dmg, +3/6/9m range, faster fire",
+            "Clan NPCs & Mercenaries: +25/50/80% HP, +20/40/65% dmg & Diamond gear",
+            "In-base Aura: Regen I -> +Mana/Speed I -> Strength & Resist in sieges"
+    };
+    public static final int RALLY_COST = 100;
+    public static final long RALLY_CD = 3600L; // 3 minutes
     public static final int FOUND_COST = 300;
     /** Bases must be this far apart (two level 5 squares never overlap). */
     public static final int BASE_GAP = 100;
@@ -119,6 +129,8 @@ public final class Clans {
         /** Shrine at 0 HP during a Blood Moon: no spawn block, no block strength until dawn. */
         public boolean broken;
         public long lastPayDay = Long.MIN_VALUE;
+        public int upWard, upTurret, upGarrison, upHearth;
+        public long lastRallyTick = -10000L;
         public final List<Npc> npcs = new ArrayList<>();
         public final List<String[]> log = new ArrayList<>();
         /** Shared quest progress: quest id -> {p: int[], day: long}. Members see the best of their own and this. */
@@ -151,6 +163,24 @@ public final class Clans {
 
         public int radius() {
             return RADIUS[Math.max(1, Math.min(MAX_LEVEL, this.level))];
+        }
+
+        public int maxShrineHp() {
+            float[] mult = {1.0f, 1.25f, 1.50f, 1.80f};
+            int base = SHRINE_HP[Math.max(1, Math.min(MAX_LEVEL, this.level))];
+            return Math.round(base * mult[Math.max(0, Math.min(3, this.upWard))]);
+        }
+
+        public int fortLevel(int idx) {
+            return idx == 0 ? this.upWard : (idx == 1 ? this.upTurret : (idx == 2 ? this.upGarrison : this.upHearth));
+        }
+
+        public void setFortLevel(int idx, int val) {
+            int v = Math.max(0, Math.min(3, val));
+            if (idx == 0) this.upWard = v;
+            else if (idx == 1) this.upTurret = v;
+            else if (idx == 2) this.upGarrison = v;
+            else this.upHearth = v;
         }
 
         public boolean contains(World w, BlockPos p) {
@@ -205,6 +235,11 @@ public final class Clans {
             n.setInteger("hp", this.shrineHp);
             n.setBoolean("broken", this.broken);
             n.setLong("payDay", this.lastPayDay);
+            n.setInteger("uW", this.upWard);
+            n.setInteger("uT", this.upTurret);
+            n.setInteger("uG", this.upGarrison);
+            n.setInteger("uH", this.upHearth);
+            n.setLong("rally", this.lastRallyTick);
             NBTTagList nl = new NBTTagList();
             for (Npc x : this.npcs) {
                 nl.appendTag(x.write());
@@ -253,6 +288,11 @@ public final class Clans {
             c.shrineHp = n.getInteger("hp");
             c.broken = n.getBoolean("broken");
             c.lastPayDay = n.hasKey("payDay") ? n.getLong("payDay") : Long.MIN_VALUE;
+            c.upWard = Math.max(0, Math.min(3, n.getInteger("uW")));
+            c.upTurret = Math.max(0, Math.min(3, n.getInteger("uT")));
+            c.upGarrison = Math.max(0, Math.min(3, n.getInteger("uG")));
+            c.upHearth = Math.max(0, Math.min(3, n.getInteger("uH")));
+            c.lastRallyTick = n.hasKey("rally") ? n.getLong("rally") : -10000L;
             NBTTagList nl = n.getTagList("npcs", Constants.NBT.TAG_COMPOUND);
             for (int i = 0; i < nl.tagCount(); ++i) {
                 c.npcs.add(Npc.read(nl.getCompoundTagAt(i)));
@@ -275,6 +315,8 @@ public final class Clans {
         public boolean dead;
         public long respawnDay;
         public int hp, hpMax;
+        public int stance = EntityClanNPC.STANCE_GUARD;
+        public String followUuid = "";
 
         NBTTagCompound write() {
             NBTTagCompound n = new NBTTagCompound();
@@ -285,6 +327,8 @@ public final class Clans {
             n.setLong("back", this.respawnDay);
             n.setInteger("hp", this.hp);
             n.setInteger("hpMax", this.hpMax);
+            n.setInteger("st", this.stance);
+            n.setString("fu", this.followUuid == null ? "" : this.followUuid);
             return n;
         }
 
@@ -297,6 +341,8 @@ public final class Clans {
             x.respawnDay = n.getLong("back");
             x.hp = n.getInteger("hp");
             x.hpMax = n.getInteger("hpMax");
+            x.stance = n.hasKey("st") ? Math.max(0, Math.min(2, n.getInteger("st"))) : EntityClanNPC.STANCE_GUARD;
+            x.followUuid = n.getString("fu");
             return x;
         }
     }
@@ -712,15 +758,17 @@ public final class Clans {
         public float nDur;
         public String[] permNames = PERM_NAMES;
         public String[] guestNames = GUEST_NAMES;
-        // NPCs and siege
+        // NPCs, siege and Fortress upgrades
         public boolean broken;
         public int wages;
+        public int upWard, upTurret, upGarrison, upHearth;
+        public int turrets, turretCap, rallyLeftSec;
         public List<NpcView> npcs = new ArrayList<>();
     }
 
     public static final class NpcView {
         public String id, name;
-        public int type, hp, hpMax;
+        public int type, hp, hpMax, stance;
         public boolean dead;
     }
 
@@ -751,7 +799,7 @@ public final class Clans {
             v.durability = DURABILITY[c.level];
             v.npcSlots = NPC_SLOTS[c.level];
             v.hp = c.shrineHp;
-            v.hpMax = SHRINE_HP[c.level];
+            v.hpMax = c.maxShrineHp();
             v.treasury = c.treasury;
             v.myRole = c.members.getOrDefault(me, 0);
             v.myPerms = c.perms(me);
@@ -761,6 +809,15 @@ public final class Clans {
             v.hasBase = c.hasBase;
             v.broken = c.broken;
             v.wages = c.wages();
+            v.upWard = c.upWard;
+            v.upTurret = c.upTurret;
+            v.upGarrison = c.upGarrison;
+            v.upHearth = c.upHearth;
+            WorldServer cw = c.hasBase ? srv.getWorld(c.dim) : null;
+            v.turrets = cw != null ? ArcaneTurret.countInBase(cw, c) : 0;
+            v.turretCap = ArcaneTurret.maxTurretsFor(c);
+            long rLeft = (c.lastRallyTick + RALLY_CD) - srv.getWorld(0).getTotalWorldTime();
+            v.rallyLeftSec = rLeft > 0L ? (int) (rLeft / 20L) : 0;
             for (Npc n : c.npcs) {
                 NpcView x = new NpcView();
                 x.id = n.id;
@@ -768,6 +825,7 @@ public final class Clans {
                 x.type = n.type;
                 x.hp = n.hp;
                 x.hpMax = n.hpMax;
+                x.stance = n.stance;
                 x.dead = n.dead;
                 v.npcs.add(x);
             }
@@ -917,7 +975,8 @@ public final class Clans {
 
     public static final int A_FOUND = 1, A_UPGRADE = 2, A_RENAME = 3, A_INVITE = 4, A_KICK = 5, A_PROMOTE = 6, A_DEMOTE = 7,
             A_LEAVE = 8, A_DEPOSIT = 9, A_WITHDRAW = 10, A_ALLY = 11, A_ALLY_ACCEPT = 12, A_ALLY_DECLINE = 13, A_ALLY_BREAK = 14,
-            A_PERM = 15, A_GUEST = 16, A_JOIN = 17, A_TRANSFER = 18, A_BORDER = 19, A_REFRESH = 20, A_HIRE = 21, A_DISMISS = 22;
+            A_PERM = 15, A_GUEST = 16, A_JOIN = 17, A_TRANSFER = 18, A_BORDER = 19, A_REFRESH = 20, A_HIRE = 21, A_DISMISS = 22,
+            A_FORT_UP = 23, A_RALLY = 24, A_NPC_STANCE = 25;
 
     public static void act(EntityPlayerMP p, int op, int a, String s) {
         if (p == null || p.isDead || !Stats.on(p.world)) {
@@ -1306,6 +1365,105 @@ public final class Clans {
                 d.markDirty();
                 return null;
             }
+            case A_FORT_UP: {
+                if (c == null || (perms & P_UPGRADE) == 0) {
+                    return "Your rank can't upgrade Fortress modules.";
+                }
+                if (!c.hasBase) {
+                    return "Claim a Base Core first.";
+                }
+                if (a < 0 || a > 3) {
+                    return null;
+                }
+                int cur = c.fortLevel(a);
+                if (cur >= 3) {
+                    return FORT_NAMES[a] + " is already Max Level (III).";
+                }
+                int cost = FORT_COST[cur];
+                if (c.treasury < cost) {
+                    return "Treasury needs " + cost + " Soul Coins.";
+                }
+                c.treasury -= cost;
+                c.setFortLevel(a, cur + 1);
+                if (a == 0 && !c.broken) {
+                    c.shrineHp = Math.min(c.maxShrineHp(), c.shrineHp + Math.round(SHRINE_HP[c.level] * 0.25f));
+                }
+                c.addLog(w, FORT_NAMES[a] + " Lv " + (cur + 1) + " (" + p.getName() + ")", -cost);
+                d.markDirty();
+                Fx.sound(w, c.x + 0.5, c.y + 1.0, c.z + 0.5, ModSounds.id("wayshrine_bless"), 1.0f, 1.05f);
+                Fx.at(w, Fx.TIERUP, Fx.HOLY, c.x + 0.5, c.y + 1.2, c.z + 0.5, 3.0);
+                tell(w, c, "\u00a76\u2726 Fortress Upgrade! \u00a7e" + FORT_NAMES[a] + " \u00a76raised to \u00a7eLevel " + (cur + 1) + "/3\u00a76!");
+                return null;
+            }
+            case A_RALLY: {
+                if (c == null || ((perms & (P_NPC | P_UPGRADE)) == 0 && role < ROLE_OFFICER)) {
+                    return "Only Leaders/Officers or NPC commanders can sound the Rally Horn.";
+                }
+                if (!c.hasBase) {
+                    return "No Base Core to defend.";
+                }
+                long now = p.getServer().getWorld(0).getTotalWorldTime();
+                if (now < c.lastRallyTick + RALLY_CD) {
+                    long sec = (c.lastRallyTick + RALLY_CD - now) / 20L;
+                    return "Rally Defenders recharging (" + sec + "s left).";
+                }
+                if (c.treasury < RALLY_COST) {
+                    return "Treasury needs " + RALLY_COST + " Soul Coins.";
+                }
+                c.treasury -= RALLY_COST;
+                c.lastRallyTick = now;
+                if (!c.broken) {
+                    c.shrineHp = Math.min(c.maxShrineHp(), c.shrineHp + c.maxShrineHp() / 4);
+                }
+                c.addLog(w, "Rally Defenders (" + p.getName() + ")", -RALLY_COST);
+                d.markDirty();
+                WorldServer bw = p.getServer().getWorld(c.dim);
+                if (bw != null) {
+                    BlockPos core = new BlockPos(c.x, c.y, c.z);
+                    Fx.at(bw, Fx.M_DOME, Fx.HOLY, c.x + 0.5, c.y + 0.8, c.z + 0.5, 8.0);
+                    Fx.sound(bw, c.x + 0.5, c.y + 1.0, c.z + 0.5, ModSounds.id("boss_awaken"), 1.05f, 1.15f);
+                    for (Npc n : c.npcs) {
+                        if (n.dead || n.id.isEmpty()) continue;
+                        if (n.type != EntityClanNPC.GUARD && n.type != EntityClanNPC.ARCHER && n.type != EntityClanNPC.HEALER) continue;
+                        Entity ent = bw.getEntityFromUuid(UUID.fromString(n.id));
+                        if (ent instanceof EntityClanNPC && ent.isEntityAlive()) {
+                            EntityClanNPC npc = (EntityClanNPC) ent;
+                            npc.setLocationAndAngles(c.x + 0.5 + (bw.rand.nextDouble() - 0.5) * 4.0, c.y + 0.5, c.z + 0.5 + (bw.rand.nextDouble() - 0.5) * 4.0, npc.rotationYaw, 0.0f);
+                            npc.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.STRENGTH, 600, 0));
+                            npc.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.ABSORPTION, 600, 1));
+                            npc.heal(npc.getMaxHealth() * 0.4f);
+                        }
+                    }
+                    net.minecraft.util.math.AxisAlignedBB box = new net.minecraft.util.math.AxisAlignedBB(core).grow(18.0, 8.0, 18.0);
+                    for (net.minecraft.entity.EntityLivingBase lb : bw.getEntitiesWithinAABB(net.minecraft.entity.EntityLivingBase.class, box)) {
+                        if (lb instanceof EntityPlayer && friendlyTo((EntityPlayer) lb, c.id)) {
+                            lb.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.STRENGTH, 600, 0));
+                            lb.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.ABSORPTION, 600, 1));
+                        } else if (lb instanceof IMob && lb.isEntityAlive()) {
+                            double dx = lb.posX - (c.x + 0.5);
+                            double dz = lb.posZ - (c.z + 0.5);
+                            double len = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
+                            lb.motionX += (dx / len) * 1.15;
+                            lb.motionY = Math.max(lb.motionY, 0.42);
+                            lb.motionZ += (dz / len) * 1.15;
+                            lb.velocityChanged = true;
+                        }
+                    }
+                }
+                tell(w, c, "\u00a76\u00a7l\u2694 CALL TO ARMS! \u00a7e" + p.getName() + " rallied all defenders to the Base Core (+25% Core HP & Fortress Buff)!");
+                return null;
+            }
+            case A_NPC_STANCE: {
+                if (c == null) {
+                    return "You are not in a clan.";
+                }
+                int st = Math.max(0, Math.min(2, a));
+                int changed = setNpcStance(p.getServer(), d, c, s, st, p);
+                if (changed > 0) {
+                    p.sendStatusMessage(new TextComponentString("\u00a76Garrison Stance -> \u00a7e" + EntityClanNPC.STANCE_NAMES[st] + " \u00a77(" + changed + " NPC)"), true);
+                }
+                return null;
+            }
             default:
                 return null;
         }
@@ -1343,7 +1501,8 @@ public final class Clans {
         EntityClanNPC e = new EntityClanNPC(w);
         e.setup(n.type, c.id, n.name);
         e.setLocationAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, w.rand.nextFloat() * 360.0f, 0.0f);
-        e.applyLevel(c.level);
+        e.applyLevel(c.level, c.upGarrison);
+        e.setStance(n.stance, n.followUuid);
         e.setHomePosAndDistance(shrine, c.radius());
         n.id = e.getUniqueID().toString();
         n.dead = false;
@@ -1432,6 +1591,16 @@ public final class Clans {
             }
             if (now % 100L == 0L) {
                 respawn(srv, d, c, day);
+                if (c.hasBase && !c.broken && c.upWard > 0 && c.shrineHp < c.maxShrineHp()) {
+                    Long lastHit = SIEGE_WARN.get(c.id);
+                    if (lastHit == null || now - lastHit > 300L) {
+                        c.shrineHp = Math.min(c.maxShrineHp(), c.shrineHp + c.upWard * 8);
+                        d.markDirty();
+                    }
+                }
+            }
+            if (now % 40L == 0L && c.hasBase && !c.broken && c.upHearth > 0) {
+                applyHearthAura(srv, c, bm);
             }
             bar(srv, c, bm);
         }
@@ -1439,7 +1608,7 @@ public final class Clans {
     }
 
     private static void newDay(World w, Data d, Clan c) {
-        int max = SHRINE_HP[c.level];
+        int max = c.maxShrineHp();
         if (c.broken || c.shrineHp < max) {
             if (c.broken) {
                 tell(w, c, "\u00a7aDawn: the Base Core is whole again.");
@@ -1487,7 +1656,7 @@ public final class Clans {
 
     private static void bar(MinecraftServer srv, Clan c, boolean bm) {
         BossInfoServer b = BARS.get(c.id);
-        int max = SHRINE_HP[c.level];
+        int max = c.maxShrineHp();
         boolean show = c.hasBase && (bm && c.dim == 0 || c.shrineHp < max || c.broken);
         WorldServer w = show ? srv.getWorld(c.dim) : null;
         if (w == null) {
@@ -1549,7 +1718,11 @@ public final class Clans {
         if (c.broken || !c.hasBase) {
             return;
         }
-        int max = SHRINE_HP[c.level];
+        int max = c.maxShrineHp();
+        if (c.upWard > 0) {
+            float[] cut = {1.0f, 0.85f, 0.72f, 0.60f};
+            dmg *= cut[Math.max(0, Math.min(3, c.upWard))];
+        }
         for (EntityPlayer guard : w.playerEntities) {
             // Clan Guard set (4): a guard near the core takes the edge off
             if (c.members.containsKey(guard.getUniqueID().toString()) && guard.getDistanceSq(c.x + 0.5, c.y + 0.5, c.z + 0.5) <= 1024.0 && Relics.set(guard, RelicFx.CLAN_GUARD) >= 4) {
@@ -1583,12 +1756,80 @@ public final class Clans {
         public String name;
         public int x, y, z, hp, max;
         public boolean ally;
+        /** 0 = Clanmate, 1 = Ally player, 2 = Mercenary, 3 = Clan NPC, 4 = Boss Echo. */
+        public int kind;
+        /** -1 = none, 0 = Follow, 1 = Guard, 2 = Aggressive. */
+        public int stance = -1;
+    }
+
+    static int setNpcStance(MinecraftServer srv, Data d, Clan c, String npcId, int stance, EntityPlayer commander) {
+        int changed = 0;
+        String cmdUuid = commander == null ? "" : commander.getUniqueID().toString();
+        for (Npc n : c.npcs) {
+            if (n.type != EntityClanNPC.GUARD && n.type != EntityClanNPC.ARCHER && n.type != EntityClanNPC.HEALER) {
+                continue;
+            }
+            if (!"all".equals(npcId) && !n.id.equals(npcId)) {
+                continue;
+            }
+            n.stance = stance;
+            n.followUuid = stance == EntityClanNPC.STANCE_FOLLOW ? cmdUuid : "";
+            changed++;
+            if (srv != null && !n.id.isEmpty()) {
+                for (WorldServer ws : srv.worlds) {
+                    Entity ent = ws.getEntityFromUuid(UUID.fromString(n.id));
+                    if (ent instanceof EntityClanNPC) {
+                        ((EntityClanNPC) ent).setStance(stance, n.followUuid);
+                        break;
+                    }
+                }
+            }
+        }
+        if (changed > 0) {
+            d.markDirty();
+        }
+        return changed;
+    }
+
+    private static void applyHearthAura(MinecraftServer srv, Clan c, boolean bm) {
+        WorldServer bw = srv.getWorld(c.dim);
+        if (bw == null || !bw.isBlockLoaded(new BlockPos(c.x, c.y, c.z))) {
+            return;
+        }
+        boolean siege = bm;
+        if (!siege && c.upHearth >= 3) {
+            net.minecraft.util.math.AxisAlignedBB rbox = new net.minecraft.util.math.AxisAlignedBB(c.x, c.y, c.z, c.x + 1, c.y + 1, c.z + 1).grow(c.radius() + 16.0);
+            for (EntityBandit b : bw.getEntitiesWithinAABB(EntityBandit.class, rbox)) {
+                if (!b.raid.isEmpty() && b.isEntityAlive()) {
+                    siege = true;
+                    break;
+                }
+            }
+        }
+        for (EntityPlayer pl : bw.playerEntities) {
+            if (!pl.isEntityAlive() || pl.isSpectator() || !friendlyTo(pl, c.id) || !c.contains(bw, pl.getPosition())) {
+                continue;
+            }
+            pl.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.REGENERATION, 65, 0, true, false));
+            if (c.upHearth >= 2) {
+                pl.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.SPEED, 65, 0, true, false));
+                if (pl instanceof EntityPlayerMP) {
+                    Power.setMana(pl, Math.min(Power.maxMana(pl), Power.mana(pl) + 12.0f));
+                    Power.setFocus(pl, Math.min(Power.maxFocus(pl), Power.focus(pl) + 10.0f));
+                }
+            }
+            if (c.upHearth >= 3 && siege) {
+                pl.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.STRENGTH, 65, 0, true, false));
+                pl.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.RESISTANCE, 65, 0, true, false));
+            }
+        }
     }
 
     private static void allyHud(MinecraftServer srv, Data d) {
         List<EntityPlayerMP> all = srv.getPlayerList().getPlayers();
         for (EntityPlayerMP p : all) {
-            String cid = d.byPlayer.get(p.getUniqueID().toString());
+            String myUuid = p.getUniqueID().toString();
+            String cid = d.byPlayer.get(myUuid);
             Clan c = cid == null ? null : d.clans.get(cid);
             List<HudEntry> list = new ArrayList<>();
             if (c != null) {
@@ -1608,6 +1849,50 @@ public final class Clans {
                     h.hp = Math.round(o.getHealth());
                     h.max = Math.round(o.getMaxHealth());
                     h.ally = !oid.equals(c.id);
+                    h.kind = h.ally ? 1 : 0;
+                    list.add(h);
+                }
+            }
+            net.minecraft.util.math.AxisAlignedBB cbox = p.getEntityBoundingBox().grow(48.0, 24.0, 48.0);
+            for (EntityMercenary m : p.world.getEntitiesWithinAABB(EntityMercenary.class, cbox)) {
+                if (m.isEntityAlive() && p.getUniqueID().equals(m.owner)) {
+                    HudEntry h = new HudEntry();
+                    h.name = "Mercenary";
+                    h.x = MathHelper.floor(m.posX);
+                    h.y = MathHelper.floor(m.posY);
+                    h.z = MathHelper.floor(m.posZ);
+                    h.hp = Math.round(m.getHealth());
+                    h.max = Math.round(m.getMaxHealth());
+                    h.kind = 2;
+                    h.stance = m.stance;
+                    list.add(h);
+                }
+            }
+            for (EntityClanNPC n : p.world.getEntitiesWithinAABB(EntityClanNPC.class, cbox)) {
+                if (n.isEntityAlive() && n.stance() == EntityClanNPC.STANCE_FOLLOW && myUuid.equals(n.followUuid)) {
+                    HudEntry h = new HudEntry();
+                    h.name = EntityClanNPC.TYPE_NAMES[n.type()];
+                    h.x = MathHelper.floor(n.posX);
+                    h.y = MathHelper.floor(n.posY);
+                    h.z = MathHelper.floor(n.posZ);
+                    h.hp = Math.round(n.getHealth());
+                    h.max = Math.round(n.getMaxHealth());
+                    h.kind = 3;
+                    h.stance = n.stance();
+                    list.add(h);
+                }
+            }
+            for (EntityBossEcho echo : p.world.getEntitiesWithinAABB(EntityBossEcho.class, cbox)) {
+                if (echo.isEntityAlive() && p.getUniqueID().equals(echo.owner)) {
+                    HudEntry h = new HudEntry();
+                    BossBestiary.Entry be = BossBestiary.byId(echo.bossId());
+                    h.name = (be != null ? be.name : "Boss") + " Echo";
+                    h.x = MathHelper.floor(echo.posX);
+                    h.y = MathHelper.floor(echo.posY);
+                    h.z = MathHelper.floor(echo.posZ);
+                    h.hp = Math.round(echo.getHealth());
+                    h.max = Math.round(echo.getMaxHealth());
+                    h.kind = 4;
                     list.add(h);
                 }
             }
@@ -1617,7 +1902,8 @@ public final class Clans {
                 }
                 continue;
             }
-            list.sort((a, b) -> Double.compare(p.getDistanceSq(a.x, a.y, a.z), p.getDistanceSq(b.x, b.y, b.z)));
+            list.sort((a, b) -> a.kind != b.kind ? Integer.compare(a.kind, b.kind)
+                    : Double.compare(p.getDistanceSq(a.x, a.y, a.z), p.getDistanceSq(b.x, b.y, b.z)));
             while (list.size() > 8) {
                 list.remove(list.size() - 1);
             }

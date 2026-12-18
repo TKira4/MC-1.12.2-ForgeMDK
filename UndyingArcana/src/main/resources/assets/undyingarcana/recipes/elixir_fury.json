@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " F ",
+    "RGR",
+    " B "
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:blaze_rod"
+    },
+    "R": {
+      "item": "undyingarcana:relic_shard"
+    },
+    "G": {
+      "item": "minecraft:ghast_tear"
+    },
+    "B": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "item": "undyingarcana:elixir_fury",
+    "count": 1
+  }
+}

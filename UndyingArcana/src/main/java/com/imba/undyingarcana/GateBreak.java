@@ -80,7 +80,7 @@ final class GateBreak {
             for (EntityPlayer p : near) {
                 p.sendStatusMessage(new TextComponentString("§c☠ Gate Break wave " + g.breakWave + "/" + WAVES + (g.breakWave == WAVES ? " §7- something larger stirs behind them" : "")), true);
             }
-            Fx.sound(w, g.x + 0.5, g.y + 1, g.z + 0.5, "minecraft:entity.wither.ambient", 1.2f, 0.6f);
+            Fx.sound(w, g.x + 0.5, g.y + 1, g.z + 0.5, ModSounds.id("gate_break"), 1.2f, 0.9f);
             return;
         }
         if (g.breakWave == WAVES) {

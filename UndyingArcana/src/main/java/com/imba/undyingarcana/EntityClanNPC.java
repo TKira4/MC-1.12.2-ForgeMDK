@@ -52,6 +52,9 @@ import net.minecraftforge.common.IPlantable;
 /** A worker hired at a clan's Base Core. Paid daily from the clan treasury; comes back at dawn if it dies. */
 public class EntityClanNPC extends EntityCreature {
     public static final int GUARD = 0, ARCHER = 1, HEALER = 2, SMITH = 3, MERCHANT = 4, FARMER = 5, MINER = 6;
+    public static final int STANCE_FOLLOW = 0, STANCE_GUARD = 1, STANCE_AGGRESSIVE = 2;
+    public static final String[] STANCE_NAMES = {"Follow", "Guard", "Aggressive"};
+    public static final String[] STANCE_TAG = {"[F]", "[G]", "[A]"};
     public static final int TYPES = 7;
     public static final String[] TYPE_NAMES = {"Guard", "Archer", "Healer", "Blacksmith", "Merchant", "Farmer", "Miner"};
     public static final String[] TYPE_DESC = {
@@ -70,7 +73,10 @@ public class EntityClanNPC extends EntityCreature {
     private static final DataParameter<Byte> TYPE = EntityDataManager.createKey(EntityClanNPC.class, DataSerializers.BYTE);
 
     public String clanId = "";
+    public String followUuid = "";
+    private int stance = STANCE_GUARD;
     private int level = -1;
+    private int garrison = -1;
     private int cooldown;
     int workTimer;
 
@@ -109,6 +115,31 @@ public class EntityClanNPC extends EntityCreature {
         return t == GUARD || t == ARCHER;
     }
 
+    public boolean tactical() {
+        int t = this.type();
+        return t == GUARD || t == ARCHER || t == HEALER;
+    }
+
+    public int stance() {
+        return this.stance;
+    }
+
+    public void setStance(int s, String follow) {
+        this.stance = Math.max(0, Math.min(2, s));
+        this.followUuid = follow == null ? "" : follow;
+    }
+
+    public EntityPlayer commander() {
+        if (this.followUuid == null || this.followUuid.isEmpty()) {
+            return null;
+        }
+        try {
+            return this.world.getPlayerEntityByUUID(java.util.UUID.fromString(this.followUuid));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
     @Override
     protected void applyEntityAttributes() {
         super.applyEntityAttributes();
@@ -120,17 +151,38 @@ public class EntityClanNPC extends EntityCreature {
     }
 
     void applyLevel(int lvl) {
-        if (lvl == this.level) {
+        this.applyLevel(lvl, Math.max(0, this.garrison));
+    }
+
+    void applyLevel(int lvl, int upGarrison) {
+        int ug = Math.max(0, Math.min(3, upGarrison));
+        if (lvl == this.level && ug == this.garrison) {
             return;
         }
         this.level = lvl;
+        this.garrison = ug;
         int t = this.type();
-        double hp = t == GUARD ? 40 + 8 * lvl : (t == ARCHER ? 30 + 5 * lvl : (t == HEALER ? 30 + 4 * lvl : 24 + 2 * lvl));
+        float[] hpMul = {1.0f, 1.25f, 1.50f, 1.80f};
+        float[] dmgMul = {1.0f, 1.20f, 1.40f, 1.65f};
+        double baseHp = t == GUARD ? 40 + 8 * lvl : (t == ARCHER ? 30 + 5 * lvl : (t == HEALER ? 30 + 4 * lvl : 24 + 2 * lvl));
+        double hp = Math.round(baseHp * hpMul[ug]);
+        double dmg = (t == GUARD ? 5 + lvl : 2) * dmgMul[ug];
         boolean full = this.getHealth() >= this.getMaxHealth();
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(hp);
-        this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(t == GUARD ? 5 + lvl : 2);
+        this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(dmg);
         if (full || this.getHealth() > hp) {
             this.setHealth((float) hp);
+        }
+        // Garrison Armory Lv 2-3 upgrades Guard & Archer visual gear!
+        if (t == GUARD && ug >= 2) {
+            this.setItemStackToSlot(EntityEquipmentSlot.MAINHAND, new ItemStack(Items.DIAMOND_SWORD));
+            this.setItemStackToSlot(EntityEquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            if (ug >= 3) {
+                this.setItemStackToSlot(EntityEquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET));
+                this.setItemStackToSlot(EntityEquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS));
+            }
+        } else if (t == ARCHER && ug >= 2) {
+            this.setItemStackToSlot(EntityEquipmentSlot.CHEST, new ItemStack(ug >= 3 ? Items.DIAMOND_CHESTPLATE : Items.IRON_CHESTPLATE));
         }
     }
 
@@ -150,8 +202,14 @@ public class EntityClanNPC extends EntityCreature {
                 return !EntityClanNPC.this.fighter() && super.shouldExecute();
             }
         });
+        this.tasks.addTask(3, new AIFollowCommander(this));
         this.tasks.addTask(3, new AIFarm(this));
-        this.tasks.addTask(4, new EntityAIMoveTowardsRestriction(this, 1.0));
+        this.tasks.addTask(4, new EntityAIMoveTowardsRestriction(this, 1.0) {
+            @Override
+            public boolean shouldExecute() {
+                return EntityClanNPC.this.stance != STANCE_FOLLOW && super.shouldExecute();
+            }
+        });
         this.tasks.addTask(6, new EntityAIWanderAvoidWater(this, 0.6));
         this.tasks.addTask(7, new EntityAIWatchClosest(this, EntityPlayer.class, 8.0f));
         this.tasks.addTask(8, new EntityAILookIdle(this));
@@ -171,11 +229,18 @@ public class EntityClanNPC extends EntityCreature {
     }
 
     private boolean nearHome(Entity e) {
+        if (this.stance == STANCE_FOLLOW) {
+            EntityPlayer cmd = this.commander();
+            if (cmd != null && cmd.dimension == this.dimension) {
+                return e.getDistanceSq(cmd) <= 324.0;
+            }
+        }
         if (!this.hasHome()) {
             return true;
         }
         BlockPos h = this.getHomePosition();
-        double r = this.getMaximumHomeDistance() + 8.0;
+        double extra = this.stance == STANCE_AGGRESSIVE ? 20.0 : 8.0;
+        double r = this.getMaximumHomeDistance() + extra;
         return Math.abs(e.posX - h.getX()) <= r && Math.abs(e.posZ - h.getZ()) <= r;
     }
 
@@ -289,7 +354,7 @@ public class EntityClanNPC extends EntityCreature {
             if (c == null) {
                 return;
             }
-            this.applyLevel(c.level);
+            this.applyLevel(c.level, c.upGarrison);
             this.setHomePosAndDistance(new BlockPos(c.x, c.y, c.z), c.radius());
             if (this.getHealth() < this.getMaxHealth() && this.getAttackTarget() == null && this.getRevengeTarget() == null) {
                 this.heal(1.0f);
@@ -408,6 +473,21 @@ public class EntityClanNPC extends EntityCreature {
             Econ.sendState((EntityPlayerMP) p);
             return true;
         }
+        if (this.tactical()) {
+            int next = (this.stance + 1) % 3;
+            Clans.Data d = Clans.data(this.world);
+            Clans.Clan c = d.clans.get(this.clanId);
+            if (c != null) {
+                Clans.setNpcStance(this.world.getMinecraftServer(), d, c, this.getUniqueID().toString(), next, p);
+            } else {
+                this.setStance(next, next == STANCE_FOLLOW ? p.getUniqueID().toString() : "");
+            }
+            Fx.sound(this.world, this.posX, this.posY + 1.0, this.posZ, ModSounds.id("obelisk_chime"), 0.55f, 1.05f + next * 0.12f);
+            String desc = next == STANCE_FOLLOW ? "following you!" : (next == STANCE_GUARD ? "guarding Base Core" : "aggressive patrol");
+            p.sendStatusMessage(new TextComponentString("\u00a76" + this.getName() + " \u00a77(" + Math.round(this.getHealth()) + "/" + Math.round(this.getMaxHealth())
+                    + " HP) \u00a7bStance: \u00a7e" + STANCE_NAMES[next] + " \u00a77(" + desc + ")"), true);
+            return true;
+        }
         String s = "\u00a76" + this.getName() + "\u00a77: " + Math.round(this.getHealth()) + "/" + Math.round(this.getMaxHealth()) + " HP, "
                 + WAGE[t] + " coins a day. " + TYPE_DESC[t] + ".";
         p.sendStatusMessage(new TextComponentString(s), true);
@@ -432,6 +512,8 @@ public class EntityClanNPC extends EntityCreature {
         n.setByte("UAType", (byte) this.type());
         n.setString("UAClan", this.clanId);
         n.setInteger("UAWork", this.workTimer);
+        n.setInteger("UAStance", this.stance);
+        n.setString("UAFollow", this.followUuid == null ? "" : this.followUuid);
     }
 
     @Override
@@ -440,9 +522,63 @@ public class EntityClanNPC extends EntityCreature {
         this.dataManager.set(TYPE, n.getByte("UAType"));
         this.clanId = n.getString("UAClan");
         this.workTimer = n.getInteger("UAWork");
+        this.stance = n.hasKey("UAStance") ? Math.max(0, Math.min(2, n.getInteger("UAStance"))) : STANCE_GUARD;
+        this.followUuid = n.getString("UAFollow");
     }
 
     // ------------------------------------------------------------------ AI
+
+    static class AIFollowCommander extends EntityAIBase {
+        private final EntityClanNPC n;
+        private int repath;
+
+        AIFollowCommander(EntityClanNPC n) {
+            this.n = n;
+            this.setMutexBits(1);
+        }
+
+        @Override
+        public boolean shouldExecute() {
+            if (!this.n.tactical() || this.n.stance != STANCE_FOLLOW) return false;
+            EntityPlayer cmd = this.n.commander();
+            return cmd != null && cmd.isEntityAlive() && !cmd.isSpectator() && cmd.dimension == this.n.dimension && this.n.getDistanceSq(cmd) > 25.0;
+        }
+
+        @Override
+        public boolean shouldContinueExecuting() {
+            if (this.n.stance != STANCE_FOLLOW) return false;
+            EntityPlayer cmd = this.n.commander();
+            return cmd != null && cmd.dimension == this.n.dimension && this.n.getDistanceSq(cmd) > 10.0 && !this.n.getNavigator().noPath();
+        }
+
+        @Override
+        public void startExecuting() {
+            this.repath = 0;
+        }
+
+        @Override
+        public void resetTask() {
+            this.n.getNavigator().clearPath();
+        }
+
+        @Override
+        public void updateTask() {
+            EntityPlayer cmd = this.n.commander();
+            if (cmd == null) return;
+            this.n.getLookHelper().setLookPositionWithEntity(cmd, 10.0f, this.n.getVerticalFaceSpeed());
+            if (--this.repath > 0) return;
+            this.repath = 10;
+            if (this.n.getDistanceSq(cmd) > 576.0 && cmd.onGround) {
+                BlockPos b = new BlockPos(cmd).add(this.n.rand.nextInt(3) - 1, 0, this.n.rand.nextInt(3) - 1);
+                if (this.n.world.isAirBlock(b) && this.n.world.isAirBlock(b.up()) && this.n.world.getBlockState(b.down()).isTopSolid()) {
+                    this.n.setLocationAndAngles(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, this.n.rotationYaw, this.n.rotationPitch);
+                    this.n.getNavigator().clearPath();
+                    return;
+                }
+            }
+            this.n.getNavigator().tryMoveToEntityLiving(cmd, 1.12);
+        }
+    }
 
     static class AIShoot extends EntityAIBase {
         /** Ticks until the path to the target is worked out again. */
@@ -492,7 +628,8 @@ public class EntityClanNPC extends EntityCreature {
             double dz = t.posZ - this.n.posZ;
             double h = Math.sqrt(dx * dx + dz * dz);
             a.shoot(dx, dy + h * 0.2, dz, 1.6f, 2.0f);
-            a.setDamage(2.0 + 0.5 * Math.max(1, this.n.level));
+            float[] dmgMul = {1.0f, 1.20f, 1.40f, 1.65f};
+            a.setDamage((2.0 + 0.5 * Math.max(1, this.n.level)) * dmgMul[Math.max(0, Math.min(3, this.n.garrison))]);
             a.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
             this.n.swingArm(EnumHand.MAIN_HAND);
             this.n.playSound(SoundEvents.ENTITY_SKELETON_SHOOT, 1.0f, 1.0f / (this.n.getRNG().nextFloat() * 0.4f + 0.8f));

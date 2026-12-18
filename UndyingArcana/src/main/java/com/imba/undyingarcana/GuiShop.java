@@ -50,6 +50,7 @@ extends GuiScreen {
     private static final String[] SERVICE = new String[]{"Repair held item", "Repair all gear", "Soul Ward", "Recall Scroll", "Cleanse curse"};
     private static final String[][] SERVICE_TIP = new String[][]{{"Restores the held item's durability."}, {"Restores the held item and all worn armor."}, {"Your next death keeps your hotbar, relics and coins.", "\u00a7cWithout it, death costs 10% of your coins."}, {"Read it for 2 s to return to your bed (Overworld)."}, {"Removes a cursed enchant from the held item."}};
     private final UiKit.Anim a;
+    private final UiKit.Confirm confirm = new UiKit.Confirm();
     private final List<Shop.Offer> offers;
     private final List<ItemStack> stacks;
     private final List<Integer> view;
@@ -239,16 +240,20 @@ extends GuiScreen {
                         this.flashAt = System.currentTimeMillis();
                         return;
                     }
-                    SkillNet.NET.sendToServer(new SkillNet.MsgBuy(i, times));
                     UiKit.click();
+                    if (this.confirm.click("buy" + i + "x" + times)) {
+                        SkillNet.NET.sendToServer(new SkillNet.MsgBuy(i, times));
+                    }
                     break block8;
                 }
                 if (this.tab != 1 || this.econ == null) break block9;
                 for (int i = 0; i < this.econ.market.size(); ++i) {
                     Econ.MarketOffer o = this.econ.market.get(i);
                     if (!UiKit.in(mx, my, this.cardX(i) + 6, this.y0 + 162, 54, 15) || o.owned || coins < o.price && !creative) continue;
-                    SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(1, i, 0));
                     UiKit.click();
+                    if (this.confirm.click("market" + i + ":" + o.price)) {
+                        SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(1, i, 0));
+                    }
                 }
                 break block8;
             }
@@ -256,8 +261,10 @@ extends GuiScreen {
             for (int i = 0; i < SERVICE.length; ++i) {
                 int c = this.econ.svc[i];
                 if (!UiKit.in(mx, my, this.x0 + 300 - 70, this.rowY(i) + 5, 53, 14) || c <= 0 || coins < c && !creative) continue;
-                SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(2, i, 0));
                 UiKit.click();
+                if (this.confirm.click("service" + i + ":" + c)) {
+                    SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(2, i, 0));
+                }
             }
         }
     }
@@ -385,13 +392,16 @@ extends GuiScreen {
                     this.fontRenderer.drawStringWithShadow(n, cx + 39 - 4 - this.fontRenderer.getStringWidth(n), cy + 14, 0xFFFFFF);
                 }
             }
-            String p = String.valueOf(this.offers.get((int)i).price);
+            boolean five = this.confirm.armed("buy" + i + "x5");
+            boolean ask = five || this.confirm.armed("buy" + i + "x1");
+            String p = ask ? (five ? "Buy 5?" : "Buy?") : String.valueOf(this.offers.get((int)i).price);
             boolean afford = coins >= this.offers.get((int)i).price || creative;
-            this.fontRenderer.drawStringWithShadow(p, cx + 18 - this.fontRenderer.getStringWidth(p) / 2, cy + 26, afford ? 16765008 : 9062970);
+            this.fontRenderer.drawStringWithShadow(p, cx + 18 - this.fontRenderer.getStringWidth(p) / 2, cy + 26, ask ? 0x8CFF8C : (afford ? 16765008 : 9062970));
             if (v != hover || s.isEmpty()) continue;
             tip = new ArrayList<String>(this.getItemToolTip(s));
             int pr = this.offers.get((int)i).price;
-            tip.add((afford ? "\u00a76" : "\u00a7c") + pr + " Soul Coins \u00a78- shift-click: buy 5 (" + pr * 5 + ")");
+            tip.add((afford ? "\u00a76" : "\u00a7c") + pr + " Soul Coins \u00a78- shift-click: 5 for " + pr * 5);
+            tip.add(ask ? "\u00a7aClick again to buy" : "\u00a78Click twice to buy");
         }
         int ms = this.maxScroll();
         if (ms > 0) {
@@ -454,7 +464,7 @@ extends GuiScreen {
                 UiKit.button(this.fontRenderer, x + 6, y + 110, 54, 15, "Owned", false, 0.0f, 14725184);
                 continue;
             }
-            this.coinButton(x + 6, y + 110, 54, 15, String.valueOf(o.price), can, bh && can);
+            this.coinButton(x + 6, y + 110, 54, 15, this.confirm.armed("market" + i + ":" + o.price) ? "Sure?" : String.valueOf(o.price), can, bh && can);
         }
         return tip;
     }
@@ -493,8 +503,10 @@ extends GuiScreen {
             return;
         }
         if (UiKit.in(mx, my, this.x0 + 210, this.y0 + 48, 78, 15) && this.libSlot < open) {
-            SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(10, this.libSlot, this.libPrice));
             UiKit.click();
+            if (this.confirm.click("publish" + this.libSlot + ":" + this.libPrice)) {
+                SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(10, this.libSlot, this.libPrice));
+            }
             return;
         }
         if (this.econ.library == null) {
@@ -505,8 +517,12 @@ extends GuiScreen {
             if (i >= this.econ.library.size()) break;
             SpellLibrary.Row r = this.econ.library.get(i);
             if (!UiKit.in(mx, my, this.x0 + 300 - 66, this.libRowY(k) + 2, 52, 14)) continue;
-            SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(r.mine && GuiShop.isShiftKeyDown() ? 12 : 11, r.id, 0));
             UiKit.click();
+            boolean remove = r.mine && GuiShop.isShiftKeyDown();
+            // a blueprint of one's own spell is free
+            if (r.mine && !remove || this.confirm.click((remove ? "remove" : "spell") + r.id)) {
+                SkillNet.NET.sendToServer(new SkillNet.MsgEconAct(remove ? 12 : 11, r.id, 0));
+            }
             return;
         }
     }
@@ -542,7 +558,7 @@ extends GuiScreen {
         }
         boolean hb = UiKit.in(mx, my, this.x0 + 210, this.y0 + 48, 78, 15);
         boolean canPub = this.libSlot < open && (coins >= this.econ.libFee || creative);
-        this.coinButton(this.x0 + 210, this.y0 + 48, 78, 15, "Publish " + this.econ.libFee, canPub, hb && canPub);
+        this.coinButton(this.x0 + 210, this.y0 + 48, 78, 15, this.confirm.armed("publish" + this.libSlot + ":" + this.libPrice) ? "Sure?" : "Publish " + this.econ.libFee, canPub, hb && canPub);
         if (hb) {
             SpellGraph g = GuiWeave.savedGraph(this.libSlot);
             tip = Arrays.asList("\u00a7bPublish spell " + (this.libSlot + 1) + (g != null ? " (" + g.name + ")" : "") + " for " + this.libPrice + " coins", "\u00a77Buyers get a Spell Blueprint of it; you keep the spell.", "\u00a78Up to 5 spells per player. Fee: " + this.econ.libFee + " coins.");
@@ -568,10 +584,10 @@ extends GuiScreen {
             this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", "\u00a77" + r.desc + " \u00a78" + r.sold + " sold", 200), this.x0 + 18, y + 10, 0xFFFFFF);
             boolean bh = UiKit.in(mx, my, this.x0 + 300 - 66, y + 2, 52, 14);
             if (r.mine) {
-                UiKit.button(this.fontRenderer, this.x0 + 300 - 66, y + 2, 52, 14, "Copy", true, bh ? 1.0f : 0.0f, 0x55AAFF);
+                UiKit.button(this.fontRenderer, this.x0 + 300 - 66, y + 2, 52, 14, this.confirm.armed("remove" + r.id) ? "Remove?" : "Copy", true, bh ? 1.0f : 0.0f, 0x55AAFF);
             } else {
                 boolean can = coins >= r.price || creative;
-                this.coinButton(this.x0 + 300 - 66, y + 2, 52, 14, String.valueOf(r.price), can, bh && can);
+                this.coinButton(this.x0 + 300 - 66, y + 2, 52, 14, this.confirm.armed("spell" + r.id) ? "Sure?" : String.valueOf(r.price), can, bh && can);
             }
             if (rh) {
                 tip = new ArrayList<String>();
@@ -616,7 +632,7 @@ extends GuiScreen {
                 this.fontRenderer.drawStringWithShadow(s, this.x0 + 300 - 43 - this.fontRenderer.getStringWidth(s) / 2, y + 8, 0x8CFF8C);
             } else {
                 boolean can = c > 0 && (coins >= c || creative);
-                this.coinButton(this.x0 + 300 - 70, y + 5, 53, 14, c > 0 ? String.valueOf(c) : "-", can, bh && can);
+                this.coinButton(this.x0 + 300 - 70, y + 5, 53, 14, this.confirm.armed("service" + i + ":" + c) ? "Sure?" : (c > 0 ? String.valueOf(c) : "-"), can, bh && can);
             }
             if (!UiKit.in(mx, my, this.x0 + 12, y, 276, 24)) continue;
             tip = new ArrayList<String>(Arrays.asList(SERVICE_TIP[i]));

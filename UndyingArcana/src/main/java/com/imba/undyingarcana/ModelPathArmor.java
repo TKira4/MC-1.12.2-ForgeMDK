@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
+import net.minecraft.entity.Entity;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -15,6 +16,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public class ModelPathArmor
 extends ModelBiped {
     private static final Map<String, ModelPathArmor> CACHE = new HashMap<String, ModelPathArmor>();
+    private MythicArmorGeometry.AnimRefs mythicAnim;
 
     public static ModelPathArmor get(String path, EntityEquipmentSlot slot) {
         String key = path + ":" + slot.getName();
@@ -27,7 +29,7 @@ extends ModelBiped {
     }
 
     private ModelPathArmor(String path, EntityEquipmentSlot slot) {
-        super(slot == EntityEquipmentSlot.LEGS ? 0.5f : 1.0f, 0.0f, 64, 64);
+        super(slot == EntityEquipmentSlot.LEGS ? 0.5f : 1.0f, 0.0f, MythicArmorGeometry.isMythic(path) ? 128 : 64, MythicArmorGeometry.isMythic(path) ? 128 : 64);
         if ("berserker".equals(path) && slot == EntityEquipmentSlot.HEAD) {
             ModelRenderer r1 = new ModelRenderer(this, 0, 32);
             r1.setRotationPoint(4.6f, -7.5f, 0.0f);
@@ -370,232 +372,16 @@ extends ModelBiped {
             r56.rotateAngleZ = 0.0f;
             this.bipedBody.addChild(r56);
         }
-        if ("mythic_warrior".equals(path) && slot == EntityEquipmentSlot.HEAD) {
-            ModelRenderer r57 = new ModelRenderer(this, 0, 32);
-            r57.setRotationPoint(4.6f, -6.5f, -1.0f);
-            r57.addBox(-1.0f, -3.0f, -1.0f, 2, 3, 2, 0.0f);
-            r57.rotateAngleX = -0.3491f;
-            r57.rotateAngleY = 0.0f;
-            r57.rotateAngleZ = 1.0472f;
-            this.bipedHead.addChild(r57);
-            ModelRenderer r58 = new ModelRenderer(this, 8, 32);
-            r58.setRotationPoint(0.0f, -2.5f, 0.0f);
-            r58.addBox(-1.0f, -2.5f, -1.0f, 2, 3, 2, 0.0f);
-            r58.rotateAngleX = -0.4363f;
-            r58.rotateAngleY = 0.0f;
-            r58.rotateAngleZ = 0.3491f;
-            r57.addChild(r58);
-            ModelRenderer r59 = new ModelRenderer(this, 16, 32);
-            r59.setRotationPoint(0.0f, -2.5f, 0.5f);
-            r59.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r59.rotateAngleX = -0.3491f;
-            r59.rotateAngleY = 0.0f;
-            r59.rotateAngleZ = 0.3491f;
-            r58.addChild(r59);
-            ModelRenderer r60 = new ModelRenderer(this, 0, 32);
-            r60.setRotationPoint(-4.6f, -6.5f, -1.0f);
-            r60.addBox(-1.0f, -3.0f, -1.0f, 2, 3, 2, 0.0f);
-            r60.rotateAngleX = -0.3491f;
-            r60.rotateAngleY = 0.0f;
-            r60.rotateAngleZ = -1.0472f;
-            this.bipedHead.addChild(r60);
-            ModelRenderer r61 = new ModelRenderer(this, 8, 32);
-            r61.setRotationPoint(0.0f, -2.5f, 0.0f);
-            r61.addBox(-1.0f, -2.5f, -1.0f, 2, 3, 2, 0.0f);
-            r61.rotateAngleX = -0.4363f;
-            r61.rotateAngleY = 0.0f;
-            r61.rotateAngleZ = -0.3491f;
-            r60.addChild(r61);
-            ModelRenderer r62 = new ModelRenderer(this, 16, 32);
-            r62.setRotationPoint(0.0f, -2.5f, 0.5f);
-            r62.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r62.rotateAngleX = -0.3491f;
-            r62.rotateAngleY = 0.0f;
-            r62.rotateAngleZ = -0.3491f;
-            r61.addChild(r62);
-            ModelRenderer r63 = new ModelRenderer(this, 20, 32);
-            r63.setRotationPoint(0.0f, -9.4f, 0.0f);
-            r63.addBox(-0.5f, -2.0f, -4.0f, 1, 2, 8, 0.0f);
-            this.bipedHead.addChild(r63);
+        if (MythicArmorGeometry.isMythic(path)) {
+            this.mythicAnim = MythicArmorGeometry.build(this, path, slot);
         }
-        if ("mythic_warrior".equals(path) && slot == EntityEquipmentSlot.CHEST) {
-            ModelRenderer r64 = new ModelRenderer(this, 38, 32);
-            r64.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r64.addBox(-5.5f, -3.8f, -3.5f, 6, 3, 7, 0.0f);
-            this.bipedRightArm.addChild(r64);
-            ModelRenderer r65 = new ModelRenderer(this, 0, 42);
-            r65.setRotationPoint(-3.5f, -3.8f, -1.5f);
-            r65.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r65.rotateAngleX = 0.0f;
-            r65.rotateAngleY = 0.0f;
-            r65.rotateAngleZ = -0.4363f;
-            r64.addChild(r65);
-            ModelRenderer r66 = new ModelRenderer(this, 0, 42);
-            r66.setRotationPoint(-3.5f, -3.8f, 1.5f);
-            r66.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r66.rotateAngleX = 0.0f;
-            r66.rotateAngleY = 0.0f;
-            r66.rotateAngleZ = -0.4363f;
-            r64.addChild(r66);
-            ModelRenderer r67 = new ModelRenderer(this, 0, 42);
-            r67.setRotationPoint(-1.2f, -3.8f, 0.0f);
-            r67.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r67.rotateAngleX = 0.0f;
-            r67.rotateAngleY = 0.0f;
-            r67.rotateAngleZ = -0.1396f;
-            r64.addChild(r67);
-            ModelRenderer r68 = new ModelRenderer(this, 38, 32);
-            r68.mirror = true;
-            r68.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r68.addBox(-0.5f, -3.8f, -3.5f, 6, 3, 7, 0.0f);
-            this.bipedLeftArm.addChild(r68);
-            ModelRenderer r69 = new ModelRenderer(this, 0, 42);
-            r69.setRotationPoint(3.5f, -3.8f, -1.5f);
-            r69.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r69.rotateAngleX = 0.0f;
-            r69.rotateAngleY = 0.0f;
-            r69.rotateAngleZ = 0.4363f;
-            r68.addChild(r69);
-            ModelRenderer r70 = new ModelRenderer(this, 0, 42);
-            r70.setRotationPoint(3.5f, -3.8f, 1.5f);
-            r70.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r70.rotateAngleX = 0.0f;
-            r70.rotateAngleY = 0.0f;
-            r70.rotateAngleZ = 0.4363f;
-            r68.addChild(r70);
-            ModelRenderer r71 = new ModelRenderer(this, 0, 42);
-            r71.setRotationPoint(1.2f, -3.8f, 0.0f);
-            r71.addBox(-0.5f, -2.0f, -0.5f, 1, 2, 1, 0.0f);
-            r71.rotateAngleX = 0.0f;
-            r71.rotateAngleY = 0.0f;
-            r71.rotateAngleZ = 0.1396f;
-            r68.addChild(r71);
-            ModelRenderer r72 = new ModelRenderer(this, 4, 42);
-            r72.setRotationPoint(0.0f, 0.2f, 2.7f);
-            r72.addBox(-4.0f, 0.0f, 0.0f, 8, 13, 1, 0.0f);
-            r72.rotateAngleX = 0.1047f;
-            r72.rotateAngleY = 0.0f;
-            r72.rotateAngleZ = 0.0f;
-            this.bipedBody.addChild(r72);
-            ModelRenderer r73 = new ModelRenderer(this, 22, 42);
-            r73.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r73.addBox(-4.6f, 9.2f, -2.6f, 9, 1, 5, 0.0f);
-            this.bipedBody.addChild(r73);
-        }
-        if ("mythic_ranger".equals(path) && slot == EntityEquipmentSlot.HEAD) {
-            ModelRenderer r74 = new ModelRenderer(this, 0, 32);
-            r74.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r74.addBox(-4.6f, -9.3f, -4.6f, 9, 1, 9, 0.0f);
-            this.bipedHead.addChild(r74);
-            ModelRenderer r75 = new ModelRenderer(this, 36, 32);
-            r75.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r75.addBox(-4.6f, -8.3f, 4.1f, 9, 8, 1, 0.0f);
-            this.bipedHead.addChild(r75);
-            ModelRenderer r76 = new ModelRenderer(this, 56, 32);
-            r76.setRotationPoint(3.6f, -8.6f, 0.5f);
-            r76.addBox(-0.5f, -6.0f, 0.0f, 1, 6, 2, 0.0f);
-            r76.rotateAngleX = -0.5236f;
-            r76.rotateAngleY = 0.0f;
-            r76.rotateAngleZ = 0.2618f;
-            this.bipedHead.addChild(r76);
-            ModelRenderer r77 = new ModelRenderer(this, 56, 32);
-            r77.mirror = true;
-            r77.setRotationPoint(-3.6f, -8.6f, 0.5f);
-            r77.addBox(-0.5f, -6.0f, 0.0f, 1, 6, 2, 0.0f);
-            r77.rotateAngleX = -0.5236f;
-            r77.rotateAngleY = 0.0f;
-            r77.rotateAngleZ = -0.2618f;
-            this.bipedHead.addChild(r77);
-        }
-        if ("mythic_ranger".equals(path) && slot == EntityEquipmentSlot.CHEST) {
-            ModelRenderer r78 = new ModelRenderer(this, 0, 42);
-            r78.setRotationPoint(-2.5f, -2.6f, 0.5f);
-            r78.addBox(-1.0f, -5.0f, -3.0f, 1, 5, 6, 0.0f);
-            r78.rotateAngleX = 0.0f;
-            r78.rotateAngleY = 0.0f;
-            r78.rotateAngleZ = 0.4363f;
-            this.bipedRightArm.addChild(r78);
-            ModelRenderer r79 = new ModelRenderer(this, 0, 42);
-            r79.mirror = true;
-            r79.setRotationPoint(2.5f, -2.6f, 0.5f);
-            r79.addBox(0.0f, -5.0f, -3.0f, 1, 5, 6, 0.0f);
-            r79.rotateAngleX = 0.0f;
-            r79.rotateAngleY = 0.0f;
-            r79.rotateAngleZ = -0.4363f;
-            this.bipedLeftArm.addChild(r79);
-            ModelRenderer r80 = new ModelRenderer(this, 14, 42);
-            r80.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r80.addBox(-4.5f, -0.6f, -2.5f, 9, 2, 5, 0.0f);
-            this.bipedBody.addChild(r80);
-            ModelRenderer r81 = new ModelRenderer(this, 42, 42);
-            r81.setRotationPoint(1.5f, 1.0f, 3.2f);
-            r81.addBox(-1.5f, -2.0f, 0.0f, 3, 10, 2, 0.0f);
-            r81.rotateAngleX = 0.0f;
-            r81.rotateAngleY = 0.0f;
-            r81.rotateAngleZ = -0.4363f;
-            this.bipedBody.addChild(r81);
-        }
-        if ("mythic_mage".equals(path) && slot == EntityEquipmentSlot.HEAD) {
-            ModelRenderer r82 = new ModelRenderer(this, 0, 32);
-            r82.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r82.addBox(-4.6f, -9.6f, -4.6f, 9, 1, 9, 0.0f);
-            this.bipedHead.addChild(r82);
-            ModelRenderer r83 = new ModelRenderer(this, 36, 32);
-            r83.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r83.addBox(-4.3f, -11.6f, -4.6f, 1, 2, 1, 0.0f);
-            this.bipedHead.addChild(r83);
-            ModelRenderer r84 = new ModelRenderer(this, 40, 32);
-            r84.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r84.addBox(-0.5f, -12.6f, -4.6f, 1, 3, 1, 0.0f);
-            this.bipedHead.addChild(r84);
-            ModelRenderer r85 = new ModelRenderer(this, 36, 32);
-            r85.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r85.addBox(3.3f, -11.6f, -4.6f, 1, 2, 1, 0.0f);
-            this.bipedHead.addChild(r85);
-            ModelRenderer r86 = new ModelRenderer(this, 44, 32);
-            r86.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r86.addBox(-1.0f, -11.2f, -5.1f, 2, 2, 1, 0.0f);
-            this.bipedHead.addChild(r86);
-            ModelRenderer r87 = new ModelRenderer(this, 0, 42);
-            r87.setRotationPoint(0.0f, -13.2f, 0.0f);
-            r87.addBox(-4.0f, -0.5f, -4.0f, 8, 1, 1, 0.0f);
-            r87.rotateAngleX = 0.1396f;
-            r87.rotateAngleY = 0.0f;
-            r87.rotateAngleZ = 0.0f;
-            this.bipedHead.addChild(r87);
-            ModelRenderer r88 = new ModelRenderer(this, 0, 42);
-            r88.setRotationPoint(0.0f, 0.0f, 7.0f);
-            r88.addBox(-4.0f, -0.5f, 0.0f, 8, 1, 1, 0.0f);
-            r87.addChild(r88);
-            ModelRenderer r89 = new ModelRenderer(this, 18, 42);
-            r89.setRotationPoint(0.0f, 0.0f, 1.0f);
-            r89.addBox(-4.0f, -0.5f, 0.0f, 1, 1, 6, 0.0f);
-            r87.addChild(r89);
-            ModelRenderer r90 = new ModelRenderer(this, 18, 42);
-            r90.setRotationPoint(7.0f, 0.0f, 1.0f);
-            r90.addBox(0.0f, -0.5f, 0.0f, 1, 1, 6, 0.0f);
-            r87.addChild(r90);
-        }
-        if ("mythic_mage".equals(path) && slot == EntityEquipmentSlot.CHEST) {
-            ModelRenderer r91 = new ModelRenderer(this, 32, 42);
-            r91.setRotationPoint(-3.0f, -6.5f, 0.0f);
-            r91.addBox(-1.0f, -1.0f, -1.0f, 2, 2, 2, 0.0f);
-            this.bipedRightArm.addChild(r91);
-            ModelRenderer r92 = new ModelRenderer(this, 32, 42);
-            r92.setRotationPoint(3.0f, -6.5f, 0.0f);
-            r92.addBox(-1.0f, -1.0f, -1.0f, 2, 2, 2, 0.0f);
-            this.bipedLeftArm.addChild(r92);
-            ModelRenderer r93 = new ModelRenderer(this, 0, 49);
-            r93.setRotationPoint(0.0f, 0.0f, 0.0f);
-            r93.addBox(-4.5f, -0.8f, -3.0f, 9, 2, 6, 0.0f);
-            this.bipedBody.addChild(r93);
-            ModelRenderer r94 = new ModelRenderer(this, 30, 49);
-            r94.setRotationPoint(0.0f, 12.0f, 0.0f);
-            r94.addBox(-4.2f, 0.0f, -2.4f, 8, 6, 5, 0.0f);
-            r94.rotateAngleX = -0.1047f;
-            r94.rotateAngleY = 0.0f;
-            r94.rotateAngleZ = 0.0f;
-            this.bipedBody.addChild(r94);
+    }
+
+    @Override
+    public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scaleFactor, Entity entityIn) {
+        super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scaleFactor, entityIn);
+        if (this.mythicAnim != null) {
+            MythicArmorGeometry.animate(this.mythicAnim, limbSwing, limbSwingAmount, ageInTicks, entityIn);
         }
     }
 }

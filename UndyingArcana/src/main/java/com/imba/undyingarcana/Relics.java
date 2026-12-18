@@ -211,6 +211,11 @@ public final class Relics {
             case "e:thunder_warden": return "dropped by the Thunder Warden";
             case "e:void_stalker": return "dropped by the Void Stalker";
             case "king": return "dropped by the Undying King";
+            case "e:astral_calamity": return "dropped by the Astral Calamity or crafted with Calamity Essence";
+            case "e:mirror_lich": return "dropped by the Mirror Lich";
+            case "e:crimson_matriarch": return "dropped by the Crimson Matriarch";
+            case "e:gale_sovereign": return "dropped by the Gale Sovereign";
+            case "e:fallen_seraph": return "dropped by the Fallen Seraph";
             case "fb:0": return "dropped by the High Priest of the Undying";
             case "fb:1": return "dropped by the Bone Legate";
             case "fb:2": return "dropped by the Alpha Ravager";
@@ -288,7 +293,9 @@ public final class Relics {
             return;
         }
         Def x = DEFS[i];
-        float v = Math.round(x.scale * QMUL[Gear.quality(s)]);
+        int aw = RelicAltar.relicAwakenTier(s);
+        float awMul = aw >= 2 ? 1.55f : (aw == 1 ? 1.25f : 1.0f);
+        float v = Math.round(x.scale * QMUL[Gear.quality(s)] * awMul);
         if (x.stat >= 0) {
             int n = x.stat;
             out[n] = out[n] + v;
@@ -426,13 +433,35 @@ public final class Relics {
         boolean[] h = new boolean[DEFS.length];
         int[] sets = new int[SET.length];
         HashSet<Integer> seen = new HashSet<Integer>();
+        int awHp = 0;
+        int awMana = 0;
+        int awDmg = 0;
+        int awCritPts = 0;
         for (ItemStack s : Relics.equipped(p)) {
             int d = Relics.defOf(s);
             if (d < 0) continue;
             h[d] = true;
+            int aw = RelicAltar.relicAwakenTier(s);
+            if (aw == 1) {
+                awHp += 4;
+                awMana += 25;
+                awDmg += 3;
+            } else if (aw >= 2) {
+                awHp += 8;
+                awMana += 60;
+                awDmg += 7;
+                awCritPts += 10; // 10 crit stat pts = +5% crit chance (0.005f * stat[8])
+            }
             if (Relics.DEFS[d].set < 0 || !seen.add(d)) continue;
             int n = Relics.DEFS[d].set;
             sets[n] = sets[n] + 1;
+        }
+        awHp = Math.min(24, awHp);
+        awMana = Math.min(180, awMana);
+        awDmg = Math.min(25, awDmg);
+        awCritPts = Math.min(30, awCritPts); // cap +15% crit chance across all awakened relics
+        if (awCritPts > 0) {
+            gear[8] = gear[8] + (float) awCritPts;
         }
         if (sets[1] >= 2) {
             gear[1] = gear[1] + 6.0f;
@@ -442,7 +471,7 @@ public final class Relics {
         }
         HAS.put(p.getUniqueID(), h);
         SETS.put(p.getUniqueID(), sets);
-        RelicFx.rebuild(p, h, sets);
+        RelicFx.rebuild(p, h, sets, awHp, awMana, awDmg);
     }
 
     public static boolean has(EntityPlayer p, int def) {
@@ -969,6 +998,16 @@ public final class Relics {
         l.add(Relics.active("relic_plaguejar", "Plague Jar Relic", 35, "Throws a cloud of Poison II where you look"));
         l.add(Relics.active("relic_gravity", "Gravity Well Relic", 45, "Hurls enemies within 8 blocks into the air"));
         l.add(Relics.active("relic_phoenix_feather", "Phoenix Feather Relic", 900, "Full heal, cleanses bad effects, lifts nearby allies below 20% to half health"));
+        // ---- mythic endgame relics (158-161): dropped by Astral Calamity or crafted with Calamity Essence
+        l.add(legend(fx(two(d("mythic_astral_crown", "Crown of the Astral Sovereign", 0, 5, 5.0f, "+15% all damage, +80 max mana"), 7), RelicFx.DMG, 0, 15, RelicFx.MAX_MANA, 0, 80), "e:astral_calamity", 0.35f));
+        l.add(legend(fx(d("mythic_eclipse_mantle", "Mantle of the Eclipse", 3, 2, 4.0f, "12% dodge, +20% speed, immune to fall damage & Slowness"), RelicFx.DODGE, 0, 12, RelicFx.SPEED, 0, 20, RelicFx.DR_FALL, 0, 100, RelicFx.IMMUNE, 0, 2), "e:astral_calamity", 0.35f));
+        l.add(legend(fx(two(d("mythic_infinity_signet", "Signet of Infinity", 9, 8, 5.0f, "-15% all skill & spell cooldowns, high Crit & Crit Dmg"), 9), RelicFx.COOLDOWN, 0, 15), "e:astral_calamity", 0.35f));
+        l.add(legend(Relics.active("mythic_calamity_core", "Calamity Core Relic", 45, "Unleashes an Astral Nova: 6 orbital beams strike foes within 14 blocks"), "e:astral_calamity", 0.35f));
+        // ---- 4 remaining regional boss legendary relics (162-165): completes all 13 Bosses!
+        l.add(legend(fx(d("mirror_shard", "Mirror of Reflections", 10, 5, 4.0f, "+15% spell damage; 20% magic damage reduction"), RelicFx.DMG_MAGIC, 0, 15, RelicFx.DR_MAGIC, 0, 20), "e:mirror_lich", 0.2f));
+        l.add(legend(fx(d("crimson_chalice", "Crimson Matriarch's Heart", 2, 10, 4.0f, "8% universal lifesteal; +12% damage while above half health"), RelicFx.LIFESTEAL, 0, 8, RelicFx.DMG, RelicFx.FULL_HP, 12), "e:crimson_matriarch", 0.2f));
+        l.add(legend(fx(d("gale_crest", "Crest of the Gale Sovereign", 0, 2, 4.0f, "+25% speed, +15% attack speed, immune to fall damage"), RelicFx.SPEED, 0, 25, RelicFx.ATK_SPEED, 0, 15, RelicFx.DR_FALL, 0, 100), "e:gale_sovereign", 0.2f));
+        l.add(legend(fx(d("seraph_halo", "Fallen Seraph's Halo", 8, 11, 4.0f, "+15% damage by day, heal 2 health every 10 s, hits smite undead"), RelicFx.DMG, RelicFx.DAY, 15, RelicFx.REGEN, 0, 2, RelicFx.HIT_FIRE, RelicFx.VS_UNDEAD, 100), "e:fallen_seraph", 0.2f));
         // ---- old relics joining the new sets
         for (Def x : l) {
             switch (x.id) {
@@ -987,7 +1026,7 @@ public final class Relics {
         }
         DEFS = l.toArray(new Def[0]);
         ITEMS = new Item[DEFS.length];
-        QMUL = new float[]{1.0f, 1.5f, 2.0f, 2.75f, 3.5f};
+        QMUL = new float[]{1.0f, 1.5f, 2.0f, 2.75f, 3.5f, 4.5f};
         DIRTY = new HashSet<UUID>();
         clientMask = 262143;
         HAS = new HashMap<UUID, boolean[]>();
@@ -1003,9 +1042,16 @@ public final class Relics {
             this.def = def;
         }
 
+        @Override
+        public boolean hasEffect(ItemStack s) {
+            return RelicAltar.relicAwakenTier(s) > 0 || super.hasEffect(s);
+        }
+
         public String getItemStackDisplayName(ItemStack s) {
             int q = Gear.quality(s);
-            return (Gear.rolled(s) ? Gear.QUALITY_COLOR[q] : "\u00a7f") + Relics.DEFS[this.def].name;
+            int aw = RelicAltar.relicAwakenTier(s);
+            String prefix = aw >= 2 ? "\u00a76\u2726 " : (aw == 1 ? "\u00a7b\u2726 " : "");
+            return prefix + (Gear.rolled(s) ? Gear.QUALITY_COLOR[q] : "\u00a7f") + Relics.DEFS[this.def].name;
         }
 
         public ActionResult<ItemStack> onItemRightClick(World w, EntityPlayer p, EnumHand hand) {
@@ -1025,6 +1071,14 @@ public final class Relics {
         @SideOnly(value=Side.CLIENT)
         public void addInformation(ItemStack s, World w, List<String> tip, ITooltipFlag flag) {
             Def x = DEFS[this.def];
+            int aw = RelicAltar.relicAwakenTier(s);
+            if (aw == 1) {
+                tip.add("\u00a7b\u2726 AWAKENED RELIC (Tier I) \u00a77[+25% Stats]");
+                tip.add("\u00a73  +4 Max HP \u00b7 +25 Max Mana \u00b7 +3% All Dmg");
+            } else if (aw >= 2) {
+                tip.add("\u00a76\u00a7l\u2726 TRANSCENDENT RELIC (Tier II) \u00a7r\u00a7e[+55% Stats]");
+                tip.add("\u00a7e  +8 Max HP \u00b7 +60 Max Mana \u00b7 +7% All Dmg \u00b7 +5% Crit");
+            }
             tip.add("\u00a78" + KIND_NAME[x.kind] + (x.kind == 12 ? " - active, " + x.cooldown / 20 + " s cooldown" : ""));
             if (!x.desc.isEmpty()) {
                 tip.add("\u00a7b" + x.desc);

@@ -1,0 +1,61 @@
+{
+ "textures": {
+  "particle": "undyingarcana:blocks/relic_filter",
+  "f": "undyingarcana:blocks/relic_filter"
+ },
+ "elements": [
+  {
+   "from": [
+    5,
+    13.01,
+    5
+   ],
+   "to": [
+    11,
+    15.01,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#f",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#f",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#f",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#f",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#f"
+    }
+   }
+  }
+ ]
+}

@@ -187,6 +187,7 @@ public final class Bench {
         Fx.at(p.world, Fx.v(23, 3), 8, p.posX, p.posY + 1.0, p.posZ, 0.8);
         Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:block.anvil.use", 0.6f, 1.6f);
         Bench.msg(p, "\u00a7dCut: " + Jewelry.jewelLine(j));
+        Quests.recordAction(p, "cut_gem", 1);
     }
 
     private static void socket(EntityPlayerMP p, int slot) {
@@ -224,6 +225,7 @@ public final class Bench {
         Gear.tag(gear).setTag("j", list);
         js.shrink(1);
         Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:block.end_portal_frame.fill", 1.0f, 1.2f);
+        Quests.recordAction(p, "socket_gem", 1);
     }
 
     private static void unsocket(EntityPlayerMP p, int idx) {
