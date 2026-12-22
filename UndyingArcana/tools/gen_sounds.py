@@ -667,9 +667,26 @@ SPECS = [
 ]
 
 
+# Sounds now built from layers by tools/sfx_build.py and installed by tools/install_sounds.py (every recipe
+# in tools/sfx_recipes.json). main() leaves their files and sounds.json entries alone, and keeps every other
+# entry it does not generate (music, new events).
+def layered_names():
+    path = os.path.join(ROOT, "tools", "sfx_recipes.json")
+    if not os.path.exists(path):
+        return set()
+    with open(path, encoding="utf-8") as f:
+        return set(json.load(f))
+
+
 def main():
+    layered = layered_names()
     manifest = {}
+    if os.path.exists(SOUNDS_JSON):
+        with open(SOUNDS_JSON, encoding="utf-8") as f:
+            manifest = json.load(f)
     for sid, rel, fn, sub in SPECS:
+        if sid in layered:
+            continue
         out_path = os.path.join(SOUNDS_DIR, rel.replace("/", os.sep) + ".ogg")
         encode_ogg(fn(), out_path)
         manifest[sid] = {
@@ -680,7 +697,7 @@ def main():
     os.makedirs(RES_DIR, exist_ok=True)
     with open(SOUNDS_JSON, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
-    print(f"Generated {len(SPECS)} sounds and wrote {SOUNDS_JSON}")
+    print(f"Generated {len([1 for sid, *_ in SPECS if sid not in layered])} sounds (skipped {len(layered)} layered) and wrote {SOUNDS_JSON}")
 
 
 if __name__ == "__main__":

@@ -25,3 +25,6 @@ UndyingArcana/_backup_removed/
 _backup_*/
 UndyingArcana/tools/preview/
 __pycache__/
+
+# raw generated audio (Stable Audio 3 takes), never shipped
+UndyingArcana/audio_raw/

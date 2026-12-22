@@ -1,0 +1,485 @@
+{
+  "_help": "Stable Audio 3 prompts. tools/sa3_generate.py makes `takes` versions of each entry into audio_raw/<id>/ and logs model, prompt and seed. Same group = same wording style so the set sounds like one game.",
+  "trial": [
+    {
+      "id": "magic_fire",
+      "model": "small-sfx",
+      "duration": 1.8,
+      "prompt": "TrackType: SFX, a fire spell being cast: a sharp whoosh of igniting flame that bursts into a roaring fireball and trails off with crackling embers. Close-mic'd, dry, punchy, fantasy game sound effect."
+    },
+    {
+      "id": "slash_heavy",
+      "model": "small-sfx",
+      "duration": 1.2,
+      "prompt": "TrackType: SFX, a heavy steel greatsword swung hard through the air and cutting into armor: a deep whoosh, a bright metallic shing and a meaty impact with fast decay. Close-mic'd, dry, fantasy game sound effect."
+    },
+    {
+      "id": "zombie_groan",
+      "model": "small-sfx",
+      "duration": 2.2,
+      "prompt": "TrackType: SFX, a rotting undead zombie letting out a low guttural moan with wet raspy breathing. Close-mic'd creature vocal recorded in a dead room, dry, horror game sound effect."
+    },
+    {
+      "id": "boss_awaken",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, a colossal ancient monster awakening: a deep sub-bass rumble rising into a thunderous roar with stone cracking, ending in a dark reverberant tail. Cinematic, huge, fantasy game sound effect."
+    },
+    {
+      "id": "magic_explosion",
+      "model": "small-sfx",
+      "duration": 1.6,
+      "prompt": "TrackType: SFX, a magical explosion: a punchy boom with a crisp crack and a short shimmering arcane tail. Close distance, short room, no long reverb, fantasy game sound effect."
+    },
+    {
+      "id": "gate_open",
+      "model": "small-sfx",
+      "duration": 3.2,
+      "prompt": "TrackType: SFX, a dimensional portal tearing open: a swelling magical hum, crackling energy and a deep whoosh that settles into a low pulsing drone. Fantasy game sound effect."
+    },
+    {
+      "id": "music_blood_moon",
+      "model": "small-music",
+      "duration": 40,
+      "kind": "music",
+      "bpm": 90,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Cinematic, Genre: Horror. A tense, relentless dark orchestral survival theme for a blood-red night under siege at 90 BPM. Pounding taiko and low string ostinato, ominous brass swells, dissonant choir-like pads and metallic percussion hits. Dark, driving, menacing, loopable video game battle music."
+    }
+  ],
+  "round2": [
+    {
+      "id": "slash_v1",
+      "model": "small-sfx",
+      "duration": 1.2,
+      "prompt": "TrackType: SFX, Sword Slash Hit 01. sword, slash, swing, whoosh, metal, blade, impact, hit, combat, foley, close"
+    },
+    {
+      "id": "slash_v2",
+      "model": "small-sfx",
+      "duration": 1.2,
+      "prompt": "TrackType: SFX, Heavy Sword Swing And Hit. Fast whoosh followed by a hard blade impact on armor. Tags: sword, whoosh, impact, metal, armor, fight, game"
+    },
+    {
+      "id": "slash_v3",
+      "model": "small-sfx",
+      "duration": 1.2,
+      "prompt": "TrackType: SFX, Game Melee Attack - Greatsword Slash Impact. Punchy, tight, short, no reverb."
+    },
+    {
+      "id": "boom_v1",
+      "model": "small-sfx",
+      "duration": 1.6,
+      "prompt": "TrackType: SFX, Explosion Close Punchy 01. explosion, boom, blast, impact, magic, game, short"
+    },
+    {
+      "id": "boom_v2",
+      "model": "small-sfx",
+      "duration": 1.6,
+      "prompt": "TrackType: SFX, Magic Spell Impact Explosion. Deep punchy boom with crackle. Tags: magic, spell, explosion, impact, fantasy, game, boom"
+    },
+    {
+      "id": "boom_v3",
+      "model": "small-sfx",
+      "duration": 1.6,
+      "prompt": "TrackType: SFX, Fireball Explosion Impact. Short, loud, close, bass heavy blast, no reverb tail."
+    }
+  ],
+  "round3": [
+    {
+      "id": "fire_v1",
+      "model": "small-sfx",
+      "duration": 1.8,
+      "prompt": "TrackType: SFX, Fireball Cast Whoosh. Fire ignition burst with a roaring flame whoosh and crackle. Tags: fire, fireball, whoosh, flame, magic, spell, cast, game"
+    },
+    {
+      "id": "fire_v2",
+      "model": "small-sfx",
+      "duration": 1.8,
+      "prompt": "TrackType: SFX, Fire Spell Burst 01. fire, flame, burst, ignite, woosh, magic, fantasy, game, short"
+    },
+    {
+      "id": "zombie_v1",
+      "model": "small-sfx",
+      "duration": 2.2,
+      "prompt": "TrackType: SFX, Zombie Growl 01. zombie, growl, moan, undead, creature, monster, horror, vocal, close"
+    },
+    {
+      "id": "zombie_v2",
+      "model": "small-sfx",
+      "duration": 2.2,
+      "prompt": "TrackType: SFX, Undead Zombie Moan. Low guttural groan with raspy breath. Tags: zombie, undead, moan, groan, creature, horror, game"
+    },
+    {
+      "id": "boss_v1",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Giant Monster Roar. Huge deep beast roar with heavy low end. Tags: monster, roar, giant, creature, beast, boss, cinematic"
+    },
+    {
+      "id": "boss_v2",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Boss Appear Impact Rumble Roar. deep boom, rumble, monster roar, cinematic, trailer, epic, game"
+    },
+    {
+      "id": "gate_v1",
+      "model": "small-sfx",
+      "duration": 3.2,
+      "prompt": "TrackType: SFX, Magic Portal Open. Swelling magical whoosh into a humming portal. Tags: portal, magic, teleport, open, energy, whoosh, fantasy, game"
+    },
+    {
+      "id": "gate_v2",
+      "model": "small-sfx",
+      "duration": 3.2,
+      "prompt": "TrackType: SFX, Portal Opening 01. portal, rift, energy, hum, whoosh, sci-fi, magic, swell"
+    }
+  ],
+  "music": [
+    {
+      "id": "mus_boss_a",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 140,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Epic, Genre: Orchestral, Genre: Video Game, Instruments: Strings, Brass, Taiko, Timpani, Choir, Mood: Intense, Heroic, Aggressive, 140 BPM. Fantasy boss battle music, driving and loopable."
+    },
+    {
+      "id": "mus_boss_b",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 140,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Cinematic, Genre: Action, Instruments: Staccato Strings, French Horns, Trombones, Percussion, Mood: Tense, Powerful, 140 BPM. A relentless battle theme against a giant monster, constant energy, no intro, no ending."
+    },
+    {
+      "id": "mus_final_a",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 150,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Epic, Genre: Dark Orchestral, Genre: Video Game, Instruments: Choir, Pipe Organ, Brass, Strings, Taiko, Mood: Dark, Apocalyptic, Menacing, 150 BPM. Final boss battle music, loopable."
+    },
+    {
+      "id": "mus_final_b",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 150,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Cinematic, Genre: Hybrid Orchestral, Instruments: Choir, Low Brass, Distorted Synth Bass, Epic Drums, Mood: Ominous, Overwhelming, 150 BPM. The last battle against an undying king, huge and relentless, no intro, no ending."
+    },
+    {
+      "id": "mus_bloodmoon_a",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 90,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Horror, Genre: Cinematic, Genre: Video Game, Instruments: Taiko, Low Strings, Brass, Metal Percussion, Mood: Dark, Tense, Menacing, 90 BPM. Survival horror night under siege, loopable."
+    },
+    {
+      "id": "mus_bloodmoon_b",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 90,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Dark Ambient, Genre: Horror, Instruments: Tribal Drums, Cello Ostinato, Dissonant Strings, Drones, Mood: Dread, Relentless, 90 BPM. A blood red moon rises and the dead attack, steady pulse, no intro, no ending."
+    },
+    {
+      "id": "mus_gate_a",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 80,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Dark Ambient, Genre: Fantasy, Genre: Video Game, Instruments: Drones, Low Strings, Bells, Soft Percussion, Mood: Mysterious, Tense, Eerie, 80 BPM. Dungeon exploration music, loopable."
+    },
+    {
+      "id": "mus_gate_b",
+      "model": "small-music",
+      "duration": 90,
+      "kind": "music",
+      "bpm": 80,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Cinematic, Genre: Ambient, Instruments: Dark Pads, Harp, Celesta, Low Choir, Mood: Ancient, Haunting, Suspenseful, 80 BPM. Exploring a cursed crypt in another dimension, calm but uneasy, no intro, no ending."
+    },
+    {
+      "id": "mus_victory_a",
+      "model": "small-music",
+      "duration": 12,
+      "kind": "music",
+      "bpm": 0,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Orchestral, Genre: Video Game, Instruments: Brass, Strings, Timpani, Cymbals, Mood: Triumphant, Heroic. A short victory fanfare after defeating a boss, ending on a strong final chord."
+    },
+    {
+      "id": "mus_victory_b",
+      "model": "small-music",
+      "duration": 12,
+      "kind": "music",
+      "bpm": 0,
+      "prompt": "TrackType: Music, VocalType: Instrumental, Genre: Fantasy, Genre: Cinematic, Instruments: French Horns, Choir, Harp, Mood: Glorious, Relieved. Short triumphant stinger, rising to a final held chord."
+    }
+  ],
+  "slash_layers": [
+    {
+      "id": "lay_whoosh",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Sword Swing Whoosh. Single fast blade swish through the air, close, dry, no impact. Tags: whoosh, swish, sword, swing, air, fast, foley"
+    },
+    {
+      "id": "lay_hit",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Sword Hit Steel Armor. Single hard blade impact on steel plate armor, close, dry, no reverb. Tags: impact, metal, clang, sword, armor, hit, foley"
+    },
+    {
+      "id": "lay_flesh",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Sword Slash Flesh Impact. Single blade cutting into meat, wet slice, close, dry. Tags: slash, flesh, cut, impact, meat, gore, foley"
+    },
+    {
+      "id": "lay_ring",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Sword Blade Ring. Metallic shing of a steel blade ringing after a strike, shimmering decay. Tags: metal, ring, shing, resonance, blade, sword"
+    }
+  ],
+  "layers2": [
+    {
+      "id": "lay_blast",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Explosion Blast Close. Single loud dry explosion impact, close, short, no tail. Tags: explosion, blast, boom, bomb, impact, dry, close"
+    },
+    {
+      "id": "lay_debris",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Debris Rubble Falling. Rocks, dirt and stone pieces falling and scattering after a blast. Tags: debris, rubble, rocks, falling, dirt, scatter, foley"
+    },
+    {
+      "id": "lay_rumble",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Explosion Rumble Tail. Deep distant rumble rolling away, low, long decay. Tags: rumble, low, thunder, explosion, tail, distant, bass"
+    },
+    {
+      "id": "lay_firewhoosh",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Fire Whoosh Burst. Single fast flame burst whoosh, fireball launched, close, dry. Tags: fire, flame, whoosh, burst, fireball, ignite, woosh"
+    },
+    {
+      "id": "lay_crackle",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Fire Crackle Close. Burning flames crackling and popping, close, dry. Tags: fire, crackle, burning, flames, pops, embers, foley"
+    },
+    {
+      "id": "lay_animal",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Pig Grunt Growl. Low aggressive animal grunt and snarl, close, dry. Tags: pig, grunt, growl, snarl, animal, creature, vocal"
+    },
+    {
+      "id": "lay_gurgle",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Wet Throat Gurgle. Disgusting wet gurgling and choking throat sound, close. Tags: gurgle, wet, throat, gross, choke, creature, vocal"
+    },
+    {
+      "id": "lay_roar",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Giant Monster Roar. Huge deep beast roar, close, powerful, no music. Tags: roar, monster, beast, creature, giant, growl, vocal"
+    },
+    {
+      "id": "lay_riser",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Magic Energy Riser. Rising swelling magical energy building up, sweeping upward, ends abruptly. Tags: riser, rise, build up, energy, magic, swell, sweep"
+    },
+    {
+      "id": "lay_burst",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Magic Energy Burst Impact. Single powerful magical energy blast with whoosh, close, dry. Tags: magic, burst, impact, energy, blast, spell, whoosh"
+    },
+    {
+      "id": "lay_hum",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Portal Energy Hum. Steady low magical energy hum and shimmer of an open portal. Tags: portal, hum, energy, drone, magic, rift, shimmer"
+    }
+  ],
+  "fire2": [
+    {
+      "id": "lay_ignite",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Gas Fire Ignition Fwoomp. Single gas burner igniting, flames bursting into life with a deep whoosh, close, dry. Tags: fire, ignite, fwoomp, gas, flame, burst, foley"
+    },
+    {
+      "id": "lay_flamethrower",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Flamethrower Short Burst. Short blast of roaring flame, close, dry. Tags: flamethrower, fire, flame, roar, burst, blast, foley"
+    },
+    {
+      "id": "lay_torch",
+      "model": "small-sfx",
+      "duration": 3.0,
+      "prompt": "TrackType: SFX, Burning Torch Swing Whoosh. Flaming torch swung fast through the air, roaring flame whoosh, close. Tags: torch, fire, flame, whoosh, swing, burning, foley"
+    },
+    {
+      "id": "lay_campfire",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Campfire Crackle Close. Wood fire burning with sharp crackles and pops, close, dry. Tags: campfire, fire, crackle, wood, burning, pops, foley"
+    }
+  ],
+  "layers3": [
+    {
+      "id": "lay_hitlight",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Knife Slash Cut Hit. Single quick light blade slice hitting cloth and leather, close, dry. Tags: knife, slash, cut, hit, light, blade, foley"
+    },
+    {
+      "id": "lay_stab",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Sword Stab Pierce. Single sharp blade thrust piercing armor and flesh, close, dry. Tags: stab, pierce, thrust, sword, impact, blade, foley"
+    },
+    {
+      "id": "lay_blunt",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Heavy Hammer Hit Thud. Single massive war hammer impact on armor, deep thud, close, dry. Tags: hammer, blunt, thud, impact, heavy, hit, foley"
+    },
+    {
+      "id": "lay_sheath",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Katana Unsheathe Shing. Single fast steel sword drawn from its sheath, bright metallic shing, close. Tags: katana, unsheathe, draw, sword, shing, metal, foley"
+    },
+    {
+      "id": "lay_whip",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Whip Crack. Single loud leather whip crack snap, close, dry. Tags: whip, crack, snap, leather, lash, foley"
+    },
+    {
+      "id": "lay_chain",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Metal Chain Swing Rattle. Heavy iron chain swung and rattling, close. Tags: chain, metal, rattle, swing, iron, foley"
+    },
+    {
+      "id": "lay_clang",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Sword Clash Clang. Single hard steel sword parry clash, bright metallic clang, close, dry. Tags: sword, clash, clang, parry, metal, block, foley"
+    },
+    {
+      "id": "lay_shield",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Shield Block Impact. Single weapon hit blocked by a wooden shield with metal rim, close, dry. Tags: shield, block, impact, wood, metal, hit, foley"
+    },
+    {
+      "id": "lay_cloth",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Cloth Fast Movement Rustle. Quick fabric and leather armor rustle from a fast dodge, close. Tags: cloth, fabric, rustle, movement, leather, foley"
+    },
+    {
+      "id": "lay_ice",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Ice Shatter. Single block of ice smashed and shattering into crystals, close, dry. Tags: ice, shatter, break, crystal, glass, smash, foley"
+    },
+    {
+      "id": "lay_icecrack",
+      "model": "small-sfx",
+      "duration": 4,
+      "prompt": "TrackType: SFX, Ice Cracking Freeze. Ice freezing and cracking quickly, crisp crackles, close. Tags: ice, crack, freeze, frost, crackle, foley"
+    },
+    {
+      "id": "lay_zap",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Electric Zap Spark. Single high voltage electric discharge zap with crackling sparks, close. Tags: electric, zap, spark, electricity, discharge, crackle"
+    },
+    {
+      "id": "lay_thunder",
+      "model": "small-sfx",
+      "duration": 5,
+      "prompt": "TrackType: SFX, Thunder Crack Close. Single very close lightning strike thunder crack with short rumble. Tags: thunder, lightning, crack, strike, storm, boom"
+    },
+    {
+      "id": "lay_wind",
+      "model": "small-sfx",
+      "duration": 4,
+      "prompt": "TrackType: SFX, Wind Gust Whoosh. Single strong gust of wind blowing past, powerful swirl. Tags: wind, gust, whoosh, air, blow, storm"
+    },
+    {
+      "id": "lay_rock",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Rock Smash Impact. Single large boulder smashing into stone ground, crumbling, close, dry. Tags: rock, stone, smash, impact, crumble, earth, foley"
+    },
+    {
+      "id": "lay_bow",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Bow Release Twang. Single bow string release with arrow shot, wooden twang, close, dry. Tags: bow, arrow, release, twang, string, shot, foley"
+    },
+    {
+      "id": "lay_arrow",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Arrow Whoosh Fly By. Single arrow flying fast past the listener, sharp whoosh. Tags: arrow, whoosh, fly by, swish, air, fast"
+    },
+    {
+      "id": "lay_pistol",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Pistol Gunshot Close. Single pistol shot, sharp and punchy, close, dry, short tail. Tags: pistol, gunshot, gun, shot, handgun, firearm"
+    },
+    {
+      "id": "lay_gunmech",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Gun Slide Mechanical Click. Pistol slide and hammer mechanism click, metallic, close, dry. Tags: gun, mechanism, click, slide, metal, reload, foley"
+    },
+    {
+      "id": "lay_shotgun",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Shotgun Blast Close. Single heavy shotgun blast, loud, punchy, close, short tail. Tags: shotgun, blast, gunshot, gun, heavy, firearm"
+    },
+    {
+      "id": "lay_pulse",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Magic Energy Pulse Wave. Single deep magical shockwave pulse, whoom, energy wave expanding. Tags: magic, pulse, shockwave, energy, wave, whoom, spell"
+    },
+    {
+      "id": "lay_meteor",
+      "model": "small-sfx",
+      "duration": 5,
+      "prompt": "TrackType: SFX, Falling Bomb Whistle. Descending whistle of a bomb or meteor falling from the sky, pitch dropping, no explosion. Tags: whistle, falling, bomb, descending, incoming, meteor"
+    },
+    {
+      "id": "lay_bell",
+      "model": "small-sfx",
+      "duration": 6,
+      "prompt": "TrackType: SFX, Large Church Bell Toll. Single deep heavy bronze bell strike with long ringing decay. Tags: bell, toll, church, bronze, deep, ring, strike"
+    },
+    {
+      "id": "lay_laser",
+      "model": "small-sfx",
+      "duration": 3,
+      "prompt": "TrackType: SFX, Energy Laser Beam Fire. Single powerful sci-fi laser beam firing, charged energy blast with sizzle. Tags: laser, beam, energy, sci-fi, blast, zap, weapon"
+    }
+  ]
+}
