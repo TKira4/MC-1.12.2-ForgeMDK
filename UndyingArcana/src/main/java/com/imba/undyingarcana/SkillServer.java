@@ -797,6 +797,7 @@ public final class SkillServer {
 
     private static void executeSkillCast(EntityPlayerMP p, SkillCatalog.Info in, int slot, int tier, SkillCtx c) {
         SkillMoves.cast(c);
+        Tutorial.did(p, Tutorial.SKILL); // a miss counts too: there may be nothing to hit yet
         if (c.aborted) {
             return;
         }

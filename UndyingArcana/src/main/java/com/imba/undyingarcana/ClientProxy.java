@@ -65,7 +65,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new GuiStats.Keys());
         GuiJournal.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiJournal.Client());
-        MinecraftForge.EVENT_BUS.register(new Onboarding.Client());
+        MinecraftForge.EVENT_BUS.register(new Tutorial.Client());
         MinecraftForge.EVENT_BUS.register(new GearTooltips());
         PowerHud.registerKey();
         CombatClient.registerKey();
@@ -131,6 +131,11 @@ extends CommonProxy {
     @Override
     public void onShake(SkillNet.MsgShake msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> FxClient.shake(msg.power, msg.ticks));
+    }
+
+    @Override
+    public void onTutorial(SkillNet.MsgTutorial msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> Tutorial.Client.receive(msg.on, msg.steps, msg.done));
     }
 
     @Override

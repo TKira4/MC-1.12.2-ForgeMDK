@@ -207,6 +207,6 @@ public final class ClientSettings {
         }
         FxPerf.stats = showFxStats;
         GateHud.setMode(gateHudMode);
-        Onboarding.Client.dismissedHud = !showQuickGuide;
+        Tutorial.Client.tipsOff = !showQuickGuide;
     }
 }

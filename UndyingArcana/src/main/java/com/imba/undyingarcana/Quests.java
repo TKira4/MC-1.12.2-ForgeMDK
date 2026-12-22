@@ -95,6 +95,15 @@ public final class Quests {
     private Quests() {
     }
 
+    /** A quest file written by an older version still tells new players to press skills they do not have yet. Edited tips are left alone. */
+    private static void retip(QuestDefs.Quest q) {
+        if ("Hold any weapon and press Z / X / C for skills. Tap Left Alt on amber attack glints to parry, or double-tap WASD to dodge.".equals(q.tip)) {
+            q.tip = "Zombies come out after dark. Hold any weapon, hold X until its Heavy skill is charged, then let go. Tap Left Alt on amber attack glints to parry, or double-tap WASD to dodge.";
+        } else if ("Press Z (Quick), hold X (Heavy), or press C (Art). Double-tap WASD to dodge or tap Left Alt on an amber glint. Pick 1 Iron weapon below!".equals(q.tip)) {
+            q.tip = "X (Heavy) works from the start: hold it, then let go. Z opens at 9 WPN points and C at 47. Double-tap WASD to dodge or tap Left Alt on an amber glint. Pick 1 Iron weapon below!";
+        }
+    }
+
     public static void load() {
         File dir = new File(Loader.instance().getConfigDir(), "undyingarcana/quests");
         try {
@@ -156,6 +165,7 @@ public final class Quests {
                         if (pack.quests != null) {
                             for (QuestDefs.Quest q : pack.quests) {
                                 if (q == null || q.id == null || q.id.isEmpty()) continue;
+                                Quests.retip(q);
                                 if ("daily".equals(q.repeat) && (q.chapter == null || q.chapter.isEmpty() || "ch_daily".equals(q.chapter))) {
                                     q.chapter = "ch_daily";
                                     q.retro = false;
@@ -601,6 +611,9 @@ public final class Quests {
     }
 
     public static void recordAction(EntityPlayer p, String action, int amount) {
+        if (p != null && !p.world.isRemote && amount > 0) {
+            Tutorial.onAction(p, action);
+        }
         if (p == null || p.world.isRemote || amount <= 0 || !Quests.on(p.world)) {
             return;
         }
@@ -823,6 +836,10 @@ public final class Quests {
     }
 
     public static void act(EntityPlayerMP p, int op, String id, int arg) {
+        if (op >= Tutorial.OP_OPENED) {
+            Tutorial.act(p, op);
+            return;
+        }
         if (!Quests.on(p.world)) {
             return;
         }

@@ -76,9 +76,9 @@ public class AllyHud {
         }
     }
 
-    /** Below the Onboarding Quick-Start Card when that is up, or the gate's one-line strip. */
+    /** Below the tutorial card when that is up, or the gate's one-line strip. */
     private static int topY() {
-        return top + (GateHud.strip(Minecraft.getMinecraft()) ? 17 : 0) + (Onboarding.Client.shouldShowQuickCard() ? Onboarding.Client.CARD_H + 4 : 0);
+        return top + (GateHud.strip(Minecraft.getMinecraft()) ? 17 : 0) + (Tutorial.Client.shown() ? Tutorial.Client.height() + 4 : 0);
     }
 
     private static int height() {

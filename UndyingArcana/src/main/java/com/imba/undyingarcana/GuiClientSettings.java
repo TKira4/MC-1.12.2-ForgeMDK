@@ -138,7 +138,7 @@ public class GuiClientSettings extends GuiScreen {
         drawRow(rightX, startY + 1 * ROW, colW, vi ? "Thanh Skill V\u0169 Kh\u00ed" : "Weapon Skill Bar", onOff(ClientSettings.showSkillHud, vi), ClientSettings.showSkillHud, mx, my);
         drawRow(rightX, startY + 2 * ROW, colW, vi ? "Thanh \u0110\u1ed3ng Minh" : "Ally & Party HUD", onOff(ClientSettings.showAllyHud, vi), ClientSettings.showAllyHud, mx, my);
         drawRow(rightX, startY + 3 * ROW, colW, vi ? "B\u1ea3n \u0111\u1ed3 Gate HUD" : "Gate Map HUD", gm, ClientSettings.gateHudMode != 3, mx, my);
-        drawRow(rightX, startY + 4 * ROW, colW, vi ? "B\u1ea3ng H\u01b0\u1edbng D\u1eabn Nhanh" : "Quick-Start Card", onOff(ClientSettings.showQuickGuide, vi), ClientSettings.showQuickGuide, mx, my);
+        drawRow(rightX, startY + 4 * ROW, colW, vi ? "H\u01b0\u1edbng d\u1eabn & m\u1eb9o" : "Tutorial & Tips", onOff(ClientSettings.showQuickGuide, vi), ClientSettings.showQuickGuide, mx, my);
         drawRow(rightX, startY + 5 * ROW, colW, vi ? "Th\u00f4ng s\u1ed1 VFX (F3)" : "Live VFX Profiler", onOff(ClientSettings.showFxStats, vi), ClientSettings.showFxStats, mx, my);
         drawRow(rightX, startY + 6 * ROW, colW, vi ? "V\u1ecb tr\u00ed Boss" : "Boss Locations", onOff(ClientSettings.showBossHud, vi), ClientSettings.showBossHud, mx, my);
 

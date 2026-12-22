@@ -2,6 +2,11 @@
 
 **Server and every player need this version: an older jar cannot join.**
 
+## Tutorial
+- A new character is guided one step at a time: spend stat points, make a weapon, use a skill, dodge, guard, get clean water, cook, get through the first night, claim the first reward. One card replaces the welcome text, the key list and the pop-ups, and your quests appear when it is done.
+- It shows the keys you have set, in English or Vietnamese. Skip it or start it again with the button in the Journal. Characters you already have do not get it on their own.
+- Quest tips no longer tell new players to use Z and C before those skills are open.
+
 ## Domain Expansion
 - **Much bigger:** 30 blocks in radius (33 at Tier II, 35 at Tier III). Boss domains are 30 too, woven domains go from 6 to 32. A `balance.json` still holding the old default size gets the new one on load; your own values are kept.
 - **No way out until it breaks:** monsters, other players, allies and the owner are all held inside. Pearls, chorus fruit, dashes, knockback, flight and portals do not get out. Anyone can still walk in. Gate dungeons may still move players, and woven domains can be left open.
@@ -35,7 +40,7 @@
 
 ## Screen
 - A new panel shows nearby bosses: distance, direction, coordinates and health.
-- The gate map, quick start guide, allies and boss panels move below boss, event and domain bars instead of being covered by them.
+- The gate map, tutorial card, allies and boss panels move below boss, event and domain bars instead of being covered by them.
 - The gate map shows full names instead of cutting them off.
 
 ## Sound and music

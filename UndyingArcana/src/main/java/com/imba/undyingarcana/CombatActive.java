@@ -212,6 +212,7 @@ public final class CombatActive {
         s.parriedThisPress = false;
         s.parryUntil = now + 7L;
         s.parryCdUntil = now + 20L;
+        Tutorial.did(p, Tutorial.GUARD);
         CombatActive.guardPose(p, 50, 0, 0);
         Fx.sound(p, "minecraft:item.armor.equip_iron", 0.7f, 1.55f);
         Power.sync(p, true);
@@ -327,6 +328,7 @@ public final class CombatActive {
         // everyone sees the roll; the dodger started it on the key press and ignores the echo
         guardPose(p, POSE_DODGE + Math.max(0, Math.min(3, dir)), 9, 0);
         SpellVM.onDodge(p, oldPos);
+        Tutorial.did(p, Tutorial.DODGE);
         Quests.recordAction(p, "parry_or_dodge", 1);
         Power.sync(p, true);
     }

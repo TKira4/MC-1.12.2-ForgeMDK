@@ -268,6 +268,7 @@ public final class Kitchen {
                 int q = dish.getTagCompound().getInteger("q");
                 String name = dish.getDisplayName();
                 give(p, dish);
+                Tutorial.did(p, Tutorial.COOK);
                 this.sound(SoundEvents.ENTITY_ITEM_PICKUP, 0.5f, 0.9f);
                 this.msg(p, Food.QUALITY_COLOR[q] + name + " \u00a78- " + Food.QUALITY_COLOR[q] + Food.QUALITY[q]);
                 this.empty();

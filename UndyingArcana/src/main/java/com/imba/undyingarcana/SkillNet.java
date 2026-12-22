@@ -76,6 +76,7 @@ public final class SkillNet {
         NET.registerMessage(EchoActHandler.class, MsgEchoAct.class, 35, Side.SERVER);
         NET.registerMessage(BossHudHandler.class, MsgBossHud.class, 36, Side.CLIENT);
         NET.registerMessage(SmithHandler.class, MsgSmith.class, 37, Side.SERVER);
+        NET.registerMessage(TutorialHandler.class, MsgTutorial.class, 38, Side.CLIENT);
     }
 
     public static class SmithHandler
@@ -1557,6 +1558,45 @@ public final class SkillNet {
                 buf.writeShort(this.s[i]);
             }
             buf.writeByte(this.build);
+        }
+    }
+
+    public static class TutorialHandler
+    implements IMessageHandler<MsgTutorial, IMessage> {
+        @Override
+        public IMessage onMessage(MsgTutorial msg, MessageContext ctx) {
+            UndyingArcana.proxy.onTutorial(msg);
+            return null;
+        }
+    }
+
+    public static class MsgTutorial
+    implements IMessage {
+        public boolean on;
+        public int steps;
+        public int done;
+
+        public MsgTutorial() {
+        }
+
+        public MsgTutorial(boolean on, int steps, int done) {
+            this.on = on;
+            this.steps = steps;
+            this.done = done;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.on = buf.readBoolean();
+            this.steps = buf.readShort();
+            this.done = buf.readShort();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(this.on);
+            buf.writeShort(this.steps);
+            buf.writeShort(this.done);
         }
     }
 

@@ -168,7 +168,7 @@
       "stage": "I. Awakening",
       "title": "The First Night",
       "story": "The dead walk again. Thin their numbers before night swallows the land.",
-      "tip": "Hold any weapon and press Z / X / C for skills. Tap Left Alt on amber attack glints to parry, or double-tap WASD to dodge.",
+      "tip": "Zombies come out after dark. Hold any weapon, hold X until its Heavy skill is charged, then let go. Tap Left Alt on amber attack glints to parry, or double-tap WASD to dodge.",
       "icon": "minecraft:wooden_sword",
       "requires": [],
       "goals": [
@@ -191,7 +191,7 @@
       "stage": "I. Awakening",
       "title": "Steel & Reflex",
       "story": "Brute force alone will not save you. Master your weapon arts and active defense to claim your starter Armory weapon.",
-      "tip": "Press Z (Quick), hold X (Heavy), or press C (Art). Double-tap WASD to dodge or tap Left Alt on an amber glint. Pick 1 Iron weapon below!",
+      "tip": "X (Heavy) works from the start: hold it, then let go. Z opens at 9 WPN points and C at 47. Double-tap WASD to dodge or tap Left Alt on an amber glint. Pick 1 Iron weapon below!",
       "icon": "undyingarcana:arm_katana_iron",
       "requires": [],
       "goals": [

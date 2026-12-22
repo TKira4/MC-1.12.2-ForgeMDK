@@ -831,6 +831,7 @@ public class ClanSelfTest extends CommandBase {
             this.w.setBlockToAir(pp);
             this.w.setBlockToAir(pp.down());
             CookSelfTest.run(this, p, pp);
+            TutorialSelfTest.run(this);
             this.stamina(now);
             this.economy(now);
         }

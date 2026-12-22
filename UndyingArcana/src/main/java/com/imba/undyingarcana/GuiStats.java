@@ -47,6 +47,10 @@ extends GuiScreen {
     private final UiKit.Anim a = new UiKit.Anim();
     private final List<float[]> pops = new ArrayList<float[]>();
 
+    public static String keyName() {
+        return key == null ? "K" : key.getDisplayName();
+    }
+
     public static int keyCode() {
         return key == null ? -1 : key.getKeyCode();
     }

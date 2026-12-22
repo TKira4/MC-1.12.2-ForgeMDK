@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
@@ -295,6 +296,9 @@ public class GuiJournal extends GuiScreen {
         this.x0 = (this.width - this.W) / 2;
         this.y0 = HubNav.panelY(this.height, this.H);
         this.rebuild();
+        if (Tutorial.Client.on) {
+            SkillNet.NET.sendToServer(new SkillNet.MsgQuestAct(Tutorial.OP_OPENED, ""));
+        }
     }
 
     private List<QuestDefs.Quest> questsInChapter(QuestDefs.Chapter ch) {
@@ -556,11 +560,11 @@ public class GuiJournal extends GuiScreen {
 
         // Top-right action buttons
         int rx = this.x0 + this.W - 9;
-        String tipLbl = Onboarding.Client.dismissedHud ? "Tips:Off" : "Tips:On";
+        String tipLbl = Tutorial.Client.tipsOff ? "Tips:Off" : "Tips:On";
         int tw = this.fontRenderer.getStringWidth(tipLbl) + 8;
         boolean th = UiKit.in(mx, my, rx - tw, this.y0 + 5, tw, 14);
         this.drawBevelBtn(rx - tw, this.y0 + 5, tw, 14, tipLbl, true, this.a.to("tips", th ? 1.0f : 0.0f, 18.0f), 0xFF34302C, 0xFF464038, 0xFF827866, 0xFFDAD2C2);
-        this.addHit(rx - tw, this.y0 + 5, tw, 14, () -> { Onboarding.Client.dismissedHud = !Onboarding.Client.dismissedHud; UiKit.click(); });
+        this.addHit(rx - tw, this.y0 + 5, tw, 14, () -> { Tutorial.Client.tipsOff = !Tutorial.Client.tipsOff; UiKit.click(); });
         rx -= tw + 3;
 
         String gLbl = "Guide Book";
@@ -569,6 +573,13 @@ public class GuiJournal extends GuiScreen {
         this.drawBevelBtn(rx - gw, this.y0 + 5, gw, 14, gLbl, true, this.a.to("guide", gh ? 1.0f : 0.0f, 18.0f), 0xFF26425C, 0xFF345C80, 0xFF66CCFF, 0xFFE8F6FF);
         this.addHit(rx - gw, this.y0 + 5, gw, 14, () -> { UiKit.click(); this.mc.displayGuiScreen(new GuiGuideBook(this)); });
         rx -= gw + 3;
+
+        String uLbl = I18n.format(Tutorial.Client.on ? "tutorial.undyingarcana.btn.skip" : "tutorial.undyingarcana.btn.start");
+        int uw = this.fontRenderer.getStringWidth(uLbl) + 8;
+        boolean uh = UiKit.in(mx, my, rx - uw, this.y0 + 5, uw, 14);
+        this.drawBevelBtn(rx - uw, this.y0 + 5, uw, 14, uLbl, true, this.a.to("tutorial", uh ? 1.0f : 0.0f, 18.0f), 0xFF34302C, 0xFF464038, 0xFF827866, 0xFFDAD2C2);
+        this.addHit(rx - uw, this.y0 + 5, uw, 14, () -> { Tutorial.Client.toggle(); UiKit.click(); });
+        rx -= uw + 3;
 
         int readyAll = this.countReadyClaimAll();
         if (readyAll >= 1) {
@@ -952,7 +963,7 @@ public class GuiJournal extends GuiScreen {
         }
         // What must be seen comes first: goals, rewards and the reward to choose. Tip and story take the room that is left.
         boolean choose = q.choices != null && !q.choices.isEmpty();
-        boolean hasTip = !Onboarding.Client.dismissedHud && q.tip != null && !q.tip.isEmpty();
+        boolean hasTip = !Tutorial.Client.tipsOff && q.tip != null && !q.tip.isEmpty();
         int space = footY - 5 - y - (missing.isEmpty() ? 0 : 30) - 12 - 32 - (choose ? 38 : 0);
         int goalStep = space >= q.goals.size() * 15 ? 15 : 10;
         space -= q.goals.size() * goalStep;
@@ -1306,7 +1317,7 @@ public class GuiJournal extends GuiScreen {
         @SubscribeEvent
         public void onOverlay(RenderGameOverlayEvent.Post e) {
             Minecraft mc = Minecraft.getMinecraft();
-            if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || !on || tracked.isEmpty()
+            if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || !on || tracked.isEmpty() || Tutorial.Client.shown()
                     || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo || mc.currentScreen != null || DebugToggles.noHud) {
                 return;
             }
@@ -1318,7 +1329,7 @@ public class GuiJournal extends GuiScreen {
                 QuestDefs.Quest q = findDef(id);
                 if (q == null || claimed.contains(id)) continue;
                 boolean isDone = complete(q);
-                boolean showTip = !isDone && !Onboarding.Client.dismissedHud && q.tip != null && !q.tip.isEmpty()
+                boolean showTip = !isDone && !Tutorial.Client.tipsOff && q.tip != null && !q.tip.isEmpty()
                         && ("ch_awakening".equals(q.effectiveChapter()) || "ch_survival".equals(q.effectiveChapter()));
                 int boxH = isDone ? 22 : (13 + q.goals.size() * 13 + (showTip ? 10 : 0));
                 Gui.drawRect(x - 3, y - 2, x + w, y + boxH, 0xB80C0E14);
