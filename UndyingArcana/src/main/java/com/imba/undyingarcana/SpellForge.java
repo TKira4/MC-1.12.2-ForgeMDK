@@ -439,7 +439,7 @@ public final class SpellForge {
                     }
                     Fx.at(c.w, 32, c.el, at5.x, at5.y + 0.08, at5.z, r);
                     Fx.shake(c.w, at5.x, at5.y, at5.z, 18.0, 0.85f, 7);
-                    Fx.sound(c.w, at5.x, at5.y, at5.z, "minecraft:entity.generic.explode", 1.1f, 0.75f);
+                    Fx.sound(c.w, at5.x, at5.y, at5.z, ModSounds.id("explode"), 1.1f, 0.75f);
                     SpellForge.impact(s, at5, r, d, 0.9);
                 });
                 break;

@@ -472,7 +472,7 @@ public class EntityFaction extends EntityMob implements Affixes.Holder, MobAnim.
                         this.push(p, 0.8, 0.7);
                     }
                     ((WorldServer) this.world).spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, this.posX, this.posY + 0.2, this.posZ, 4, 1.5, 0.1, 1.5, 0.0);
-                    this.playSound(SoundEvents.ENTITY_GENERIC_EXPLODE, 1.0f, 0.6f);
+                    this.playSound(ModSounds.ev("explode", SoundEvents.ENTITY_GENERIC_EXPLODE), 1.0f, 0.6f);
                 }
                 break;
             case MAGE:

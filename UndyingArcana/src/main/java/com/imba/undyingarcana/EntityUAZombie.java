@@ -400,7 +400,7 @@ extends EntityMob implements Affixes.Holder, MobAnim.Animated {
         this.swingArm(EnumHand.MAIN_HAND);
         Fx.at(this.world, Fx.v(2, 4), 5, this.posX, this.posY + 0.1, this.posZ, 4.0);
         Fx.at(this.world, 17, 5, this.posX, this.posY + 0.1, this.posZ, 2.0);
-        Fx.sound(this.world, this.posX, this.posY, this.posZ, "minecraft:entity.generic.explode", 1.0f, 0.6f);
+        Fx.sound(this.world, this.posX, this.posY, this.posZ, ModSounds.id("explode"), 1.0f, 0.6f);
         Fx.shake(this.world, this.posX, this.posY, this.posZ, 12.0, 0.8f, 8);
         CombatActive.runRawHit(() -> {
             for (EntityLivingBase e : this.world.getEntitiesWithinAABB(EntityLivingBase.class, this.getEntityBoundingBox().grow(4.0, 1.5, 4.0))) {
@@ -604,7 +604,7 @@ extends EntityMob implements Affixes.Holder, MobAnim.Animated {
     }
 
     protected SoundEvent getAmbientSound() {
-        return this.type() == ZType.CRAWLER ? null : SoundEvents.ENTITY_ZOMBIE_AMBIENT;
+        return this.type() == ZType.CRAWLER ? null : ModSounds.ev("zombie_ambient", SoundEvents.ENTITY_ZOMBIE_AMBIENT);
     }
 
     protected SoundEvent getHurtSound(DamageSource source) {

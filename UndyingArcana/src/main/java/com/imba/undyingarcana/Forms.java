@@ -510,7 +510,7 @@ public final class Forms {
     static void burst(EntityPlayerMP p, double r, float dmg, int fx) {
         Fx.at(p.world, fx, 1, p.posX, p.posY + 0.8, p.posZ, r);
         Fx.shake(p.world, p.posX, p.posY, p.posZ, r + 8.0, 0.5f, 6);
-        Fx.sound(p, "minecraft:entity.generic.explode", 0.8f, 1.1f);
+        Fx.sound(p, ModSounds.id("explode"), 0.8f, 1.1f);
         boolean was = busy;
         busy = true;
         try {

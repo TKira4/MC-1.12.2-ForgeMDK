@@ -224,7 +224,7 @@ final class FormMoves {
                 b.onEnd = (bb, at) -> {
                     SkillShapes.area(bb.ctx, at.x, at.y, at.z, r, bb.damage * 0.6f, SkillShapes.hit().push(0.5).from(at).noFx());
                     Fx.at(bb.world, 17, 5, at.x, at.y, at.z, r);
-                    Fx.sound(bb.world, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.7f, 0.7f);
+                    Fx.sound(bb.world, at.x, at.y, at.z, ModSounds.id("explode"), 0.7f, 0.7f);
                 };
                 SkillMoves.snd(c, "minecraft:entity.irongolem.attack", 1.0f, 0.8f);
                 break;

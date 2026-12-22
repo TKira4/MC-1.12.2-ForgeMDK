@@ -215,7 +215,7 @@ extends EntityLSBoss {
             Vec3d f = this.facing();
             Fx.at(this.world, Fx.v(5, 4), 5, this.posX + f.x * 2.0, this.mark.y + 0.3, this.posZ + f.z * 2.0, 2.0);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 16.0, 1.0f, 8);
-            this.snd("minecraft:entity.generic.explode", 1.4f, 0.5f);
+            this.snd(ModSounds.id("explode"), 1.4f, 0.5f);
         }
         if (this.phase >= 2 && this.moveT == 26) {
             this.struck.clear();
@@ -340,7 +340,7 @@ extends EntityLSBoss {
             this.later(30, () -> {
                 Fx.at(this.world, Fx.v(5, 2), 5, at.x, at.y + 0.3, at.z, 1.8);
                 Fx.shake(this.world, at.x, at.y, at.z, 14.0, 0.9f, 8);
-                Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.generic.explode", 1.4f, 0.6f);
+                Fx.sound(this.world, at.x, at.y, at.z, ModSounds.id("explode"), 1.4f, 0.6f);
                 this.strike(p -> EntityBoneColossus.nearPoint(p, at, 3.0), 0.85f, 0.8, 0.5, false);
                 if (this.phase >= 3) {
                     this.fx(16, 4, at, Vec3d.ZERO, 2.5, 0.0, 8);
@@ -436,7 +436,7 @@ extends EntityLSBoss {
             this.fx(16, 4, g, Vec3d.ZERO, 2.5, 0.0, 8);
             Fx.at(this.world, 5, 5, g.x, g.y + 0.3, g.z, 1.8);
             Fx.shake(this.world, g.x, g.y, g.z, 14.0, 1.0f, 8);
-            this.snd("minecraft:entity.generic.explode", 1.3f, 0.6f);
+            this.snd(ModSounds.id("explode"), 1.3f, 0.6f);
             this.struck.clear();
             this.strike(p -> EntityBoneColossus.nearPoint(p, g, 3.8), 0.7f, 1.0, 0.6, true);
         }
@@ -460,7 +460,7 @@ extends EntityLSBoss {
             this.playAnim(4, 16);
             this.mark = this.feet();
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 24.0, 1.1f, 12);
-            this.snd("minecraft:entity.generic.explode", 1.5f, 0.4f);
+            this.snd(ModSounds.id("explode"), 1.5f, 0.4f);
         }
         for (int k = 0; k < rings; ++k) {
             if (this.moveT != 18 + k * 6) continue;
@@ -499,7 +499,7 @@ extends EntityLSBoss {
             this.fx(2, 0, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             this.fx(16, 4, this.getPositionVector(), Vec3d.ZERO, 4.0, 0.0, 8);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 22.0, 1.3f, 12);
-            this.snd("minecraft:entity.generic.explode", 1.8f, 0.4f);
+            this.snd(ModSounds.id("explode"), 1.8f, 0.4f);
             this.strike(p -> p.getDistance(this) < 7.0f, 0.6f, 1.7, 0.6, true);
             this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(this.baseSpeed() * (this.phase >= 3 ? 1.3 : 1.15));
             if (this.phase >= 3) {

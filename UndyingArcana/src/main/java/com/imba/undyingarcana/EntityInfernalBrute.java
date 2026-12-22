@@ -220,7 +220,7 @@ extends EntityLSBoss {
             this.fx(32, 1, this.mark.addVector(0.0, 0.05, 0.0).add(f), f, 9.0, 0.0, 40);
             Fx.at(this.world, Fx.v(5, 1), 1, g.x, g.y + 0.3, g.z, 2.0);
             Fx.shake(this.world, g.x, g.y, g.z, 14.0, 0.9f, 8);
-            this.snd("minecraft:entity.generic.explode", 1.3f, 0.6f);
+            this.snd(ModSounds.id("explode"), 1.3f, 0.6f);
             Vec3d from = this.mark;
             this.strike(p -> EntityInfernalBrute.nearPoint(p, g, 2.6) || EntityInfernalBrute.nearLine(p, from, f, 9.0, 1.1), 1.0f, 0.5, 0.55, true);
             this.burnHit(4);
@@ -263,7 +263,7 @@ extends EntityLSBoss {
             this.fx(2, 1, g.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 4.2, 0.0, 8);
             Fx.at(this.world, 3, 1, g.x, g.y + 0.4, g.z, 1.5);
             Fx.shake(this.world, g.x, g.y, g.z, 10.0, 0.6f, 5);
-            this.snd("minecraft:entity.generic.explode", 0.9f, 1.1f);
+            this.snd(ModSounds.id("explode"), 0.9f, 1.1f);
             this.strike(p -> EntityInfernalBrute.nearPoint(p, g, 4.0), 0.6f, 0.9, 0.45, true);
             this.burnHit(3);
         }
@@ -318,7 +318,7 @@ extends EntityLSBoss {
             Fx.at(this.world, Fx.v(10, 2), 1, this.posX, this.posY + 1.0, this.posZ, 1.6);
             Fx.at(this.world, Fx.v(5, 4), 1, g.x, g.y + 0.3, g.z, 1.6);
             Fx.shake(this.world, g.x, g.y, g.z, 12.0, 0.8f, 6);
-            this.snd("minecraft:entity.generic.explode", 1.2f, 0.8f);
+            this.snd(ModSounds.id("explode"), 1.2f, 0.8f);
             this.strike(p -> EntityInfernalBrute.nearPoint(p, g, 2.8), 0.6f, 0.8, 0.4, true);
             this.burnHit(4);
             Iterator<Vec3d> iterator = this.spots.iterator();
@@ -408,7 +408,7 @@ extends EntityLSBoss {
             this.snd("minecraft:entity.ghast.shoot", 1.0f, 0.6f);
             this.later(30, () -> {
                 Fx.shake(this.world, at.x, at.y, at.z, 10.0, 0.6f, 6);
-                Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.generic.explode", 1.2f, 0.9f);
+                Fx.sound(this.world, at.x, at.y, at.z, ModSounds.id("explode"), 1.2f, 0.9f);
                 this.strike(p -> EntityInfernalBrute.nearPoint(p, at, 2.5), 0.75f, 0.7, 0.45, false);
                 this.burnNear(at, 2.5, 4);
             });
@@ -500,7 +500,7 @@ extends EntityLSBoss {
             this.fx(16, 1, this.mark, Vec3d.ZERO, 3.0, 0.0, 10);
             Fx.at(this.world, Fx.v(3, 1), 1, this.posX, this.posY + 0.5, this.posZ, 2.5);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 22.0, 1.2f, 10);
-            this.snd("minecraft:entity.generic.explode", 1.6f, 0.5f);
+            this.snd(ModSounds.id("explode"), 1.6f, 0.5f);
         }
         if (this.moveT > 24 && this.moveT <= 44) {
             double u = (double)(this.moveT - 24) / 20.0;
@@ -536,7 +536,7 @@ extends EntityLSBoss {
             this.fx(2, 1, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             this.fx(16, 1, this.getPositionVector(), Vec3d.ZERO, 3.5, 0.0, 8);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 20.0, 1.2f, 10);
-            this.snd("minecraft:entity.generic.explode", 1.8f, 0.5f);
+            this.snd(ModSounds.id("explode"), 1.8f, 0.5f);
             this.strike(p -> (double)p.getDistance(this) < 6.5, 0.6f, 1.6, 0.6, true);
             this.burnHit(5);
             if (!this.enraged) {

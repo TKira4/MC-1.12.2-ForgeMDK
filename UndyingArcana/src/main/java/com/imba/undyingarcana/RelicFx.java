@@ -587,7 +587,7 @@ public final class RelicFx {
                 busy = false;
             }
             Fx.at(w, 3, 1, t.posX, t.posY + 0.5, t.posZ, 1.2);
-            Fx.sound(w, t.posX, t.posY, t.posZ, "minecraft:entity.generic.explode", 0.4f, 1.4f);
+            Fx.sound(w, t.posX, t.posY, t.posZ, ModSounds.id("explode"), 0.4f, 1.4f);
         }
     }
 
@@ -1122,7 +1122,7 @@ public final class RelicFx {
                     t.velocityChanged = true;
                 }
                 Fx.at(w, 4, 4, p.posX, p.posY + 0.2, p.posZ, 2.5);
-                Fx.sound(p, "minecraft:entity.generic.explode", 0.8f, 0.7f);
+                Fx.sound(p, ModSounds.id("explode"), 0.8f, 0.7f);
                 return true;
             }
             case SMOKE_BOMB: {

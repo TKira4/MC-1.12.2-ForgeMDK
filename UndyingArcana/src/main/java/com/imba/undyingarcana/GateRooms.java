@@ -779,7 +779,7 @@ final class GateRooms {
                 }
             }
         }
-        Fx.sound(w, c.getX() + 0.5, c.getY(), c.getZ() + 0.5, "minecraft:entity.generic.explode", 0.7f, 1.4f);
+        Fx.sound(w, c.getX() + 0.5, c.getY(), c.getZ() + 0.5, ModSounds.id("explode"), 0.7f, 1.4f);
         rr.armed = null;
         rr.trapAt = now + Math.max(20L, 45L - rank * 4L);
     }

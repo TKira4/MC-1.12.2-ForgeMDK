@@ -195,7 +195,7 @@ public final class WeaponActions {
 
     static void blast(SkillCtx c, Vec3d at, double r, float dmg) {
         Fx.at(c.w, 3, c.el, at.x, at.y, at.z, r);
-        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.4f, 1.6f);
+        Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 0.4f, 1.6f);
         for (EntityLivingBase o : SkillShapes.around(c.w, at.x, at.y, at.z, r)) {
             if (o != c.p) {
                 SkillShapes.damage(c, o, dmg, SkillShapes.hit().noFx());

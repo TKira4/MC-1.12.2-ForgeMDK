@@ -294,7 +294,7 @@ public final class SkillStatus {
         nd.setInteger("za_st_chill", 0);
         Fx.at(c.w, Fx.v(5, 1), 11, t.posX, t.posY + 0.5, t.posZ, 3.0);
         Fx.sound(t, "minecraft:block.fire.extinguish", 1.2f, 0.7f);
-        Fx.sound(t, "minecraft:entity.generic.explode", 0.6f, 1.4f);
+        Fx.sound(t, ModSounds.id("explode"), 0.6f, 1.4f);
         float boom = amount * 0.5f + 4.0f;
         String prev = DamageMeter.current;
         DamageMeter.current = c.name;
@@ -322,7 +322,7 @@ public final class SkillStatus {
         SkillStatus.d(t).setLong("za_st_char", 0L);
         Fx.at(c.w, Fx.v(5, 4), 3, t.posX, t.posY + 0.5, t.posZ, 3.0);
         Fx.sound(t, "minecraft:entity.lightning.impact", 1.0f, 1.0f);
-        Fx.sound(t, "minecraft:entity.generic.explode", 0.8f, 1.1f);
+        Fx.sound(t, ModSounds.id("explode"), 0.8f, 1.1f);
         float boom = amount * 0.6f + 4.0f;
         String prev = DamageMeter.current;
         DamageMeter.current = c.name;
@@ -370,7 +370,7 @@ public final class SkillStatus {
     private static void toxicBurst(SkillCtx c, EntityLivingBase t, float amount) {
         SkillStatus.d(t).setLong("za_st_char", 0L);
         Fx.at(c.w, 5, 13, t.posX, t.posY + 0.5, t.posZ, 3.0);
-        Fx.sound(t, "minecraft:entity.generic.explode", 0.7f, 1.6f);
+        Fx.sound(t, ModSounds.id("explode"), 0.7f, 1.6f);
         SkillStatus.burst(c, t, 3.5, (amount * 0.6f + 4.0f) * ElementPerks.toxicMult(c), o -> o.addPotionEffect(new PotionEffect(MobEffects.POISON, 100, 2, false, false)));
         SkillStatus.banner(c, "\u00a7aToxic Burst!");
     }

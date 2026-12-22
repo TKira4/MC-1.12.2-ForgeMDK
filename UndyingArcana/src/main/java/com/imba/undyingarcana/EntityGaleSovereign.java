@@ -259,7 +259,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
             Fx.at(this.world, Fx.v(Fx.NOVA, 1), Fx.WIND, this.posX, this.posY + 0.5, this.posZ, 4.5);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 14.0, 0.9f, 6);
             this.strike(p -> p.getDistance(this) < 4.8, 1.0f, 1.8, 0.6, true);
-            this.snd("minecraft:entity.generic.explode", 1.2f, 1.4f);
+            this.snd(ModSounds.id("explode"), 1.2f, 1.4f);
         }
         if (this.moveT >= 44) {
             this.end();
@@ -295,7 +295,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
             this.fx(Fx.RING, Fx.WIND, c.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 4.0, 0.0, 10);
             Fx.shake(this.world, c.x, c.y, c.z, 16.0, 1.1f, 8);
             this.strike(p -> nearPoint(p, c, 3.6), 1.2f, 1.4, 0.8, true);
-            this.snd("minecraft:entity.generic.explode", 1.4f, 0.9f);
+            this.snd(ModSounds.id("explode"), 1.4f, 0.9f);
         }
         if (this.moveT >= 44) {
             this.end();

@@ -127,7 +127,7 @@ public final class SpellUltimate {
         }
         Fx.sendFar(c.w, 25, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R, 0.0, 120, -1, 220.0);
         Fx.shake(c.w, at.x, at.y, at.z, 90.0, 3.0f, 30);
-        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 8.0f, 0.5f);
+        Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 8.0f, 0.5f);
         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.lightning.thunder", 6.0f, 0.6f);
         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.enderdragon.growl", 4.0f, 0.5f);
         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.wither.spawn", 3.0f, 0.6f);
@@ -137,7 +137,7 @@ public final class SpellUltimate {
         SpellArts.onImpact(c, at, R);
         SkillServer.schedule(8, () -> {
             SpellUltimate.hurtRing(c, at, R * 1.4, R * 3.0, dmg * 0.35f, 1.4);
-            Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 6.0f, 0.35f);
+            Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 6.0f, 0.35f);
         });
         SkillServer.schedule(18, () -> {
             SpellUltimate.hurtRing(c, at, R * 3.0, R * 4.6, dmg * 0.15f, 0.9);
@@ -198,14 +198,14 @@ public final class SpellUltimate {
                         SpellUltimate.hurt(c, hit, 3.0, dmg * 0.12f, 0.6);
                         ElementalWorld.impact(c, hit, 2.8, dmg * 0.12f, false);
                     }
-                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 3.0f, 0.8f);
+                    Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 3.0f, 0.8f);
                 });
                 SkillServer.schedule(84, () -> {
                     if (!SpellUltimate.alive(c)) {
                         return;
                     }
                     Fx.sendFar(c.w, 25, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R, 0.0, 100, -1, 220.0);
-                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 8.0f, 0.5f);
+                    Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 8.0f, 0.5f);
                     SpellUltimate.hurt(c, at, R * 1.2, dmg * 0.6f, 2.0);
                     ElementalWorld.impact(c, at, R * 1.25, dmg * 0.6f, true);
                     ElementalWorld.sustainExplosion(c, at, R * 1.2, dmg * 0.7f, 12, 88, 12, true);
@@ -288,7 +288,7 @@ public final class SpellUltimate {
                         t.motionY = 1.4;
                         t.velocityChanged = true;
                     }
-                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 5.0f, 0.8f);
+                    Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 5.0f, 0.8f);
                 });
                 break;
             }
@@ -302,7 +302,7 @@ public final class SpellUltimate {
                         double r0 = n == 0 ? 0.0 : R * 0.8 * (double)n;
                         double r1 = R * 0.8 * (double)(n + 1);
                         Fx.sendFar(c.w, 24, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, r1, 0.0, 14, -1, 200.0);
-                        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 5.0f, 0.4f);
+                        Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 5.0f, 0.4f);
                         ElementalWorld.impact(c, at, Math.min(7.5, r1 * 0.6), dmg * 0.35f, true);
                         for (EntityLivingBase t : SpellUltimate.foes(c, at, r1)) {
                             if (t.getDistance(at.x, at.y, at.z) < r0) continue;

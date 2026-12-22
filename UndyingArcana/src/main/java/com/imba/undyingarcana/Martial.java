@@ -590,7 +590,7 @@ public final class Martial {
                     inner = false;
                 }
                 Fx.at(p.world, Fx.v(2, 4), 5, t.posX, t.posY + 0.1, t.posZ, 1.6);
-                Fx.sound(p, "minecraft:entity.generic.explode", 0.5f, 1.4f);
+                Fx.sound(p, ModSounds.id("explode"), 0.5f, 1.4f);
                 break;
             }
             case 2: {

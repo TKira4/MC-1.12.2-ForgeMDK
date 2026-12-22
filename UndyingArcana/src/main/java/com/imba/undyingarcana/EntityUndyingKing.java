@@ -261,7 +261,7 @@ extends EntityLSBoss {
             this.fx(16, 4, g, f, 2.4, 0.0, 10);
             Fx.at(this.world, Fx.v(5, 4), 12, g.x, g.y + 0.3, g.z, 2.2);
             Fx.shake(this.world, g.x, g.y, g.z, 14.0, 0.9f, 8);
-            this.snd("minecraft:entity.generic.explode", 1.4f, 0.6f);
+            this.snd(ModSounds.id("explode"), 1.4f, 0.6f);
             this.strike(p -> p.getDistance(g.x, g.y, g.z) < 3.0 || EntityUndyingKing.nearLine(p, this.getPositionVector(), f, 9.0, 1.0), 1.15f, 0.4, 0.6, true);
         }
         if (this.moveT >= 60) {
@@ -499,7 +499,7 @@ extends EntityLSBoss {
             Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.ghast.shoot", 1.2f, 0.5f);
             this.later(30, () -> {
                 Fx.shake(this.world, g.x, g.y, g.z, 16.0, 0.9f, 8);
-                Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.generic.explode", 1.6f, 0.7f);
+                Fx.sound(this.world, g.x, g.y, g.z, ModSounds.id("explode"), 1.6f, 0.7f);
                 this.strike(p -> p.getDistance(g.x, g.y, g.z) < 3.4, 1.0f, 0.9, 0.5, false);
                 for (EntityPlayer p2 : this.playersNear(32.0)) {
                     if (!(p2.getDistance(g.x, g.y, g.z) < 3.4)) continue;

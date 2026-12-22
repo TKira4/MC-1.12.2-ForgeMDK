@@ -76,7 +76,7 @@ public final class DomainErectionFX {
                 break;
             case DomainCatalog.CALDERA:
                 if (clientAge == 10 || clientAge == 22 || clientAge == 34) {
-                    snd = "minecraft:entity.generic.explode"; pitch = 0.55f + clientAge * 0.008f; vol = 0.68f;
+                    snd = ModSounds.id("explode"); pitch = 0.55f + clientAge * 0.008f; vol = 0.68f;
                 }
                 break;
             case DomainCatalog.THUNDER:

@@ -394,7 +394,7 @@ public final class GateBoons {
         // Volatile mutator: slain monsters burst in a small radius
         if (hasMutator(r, MUT_VOLATILE) && dead instanceof IMob) {
             Fx.at(dead.world, Fx.EXPLOSION, Fx.FIRE, dead.posX, dead.posY + 0.7, dead.posZ, 1.8);
-            Fx.sound(dead.world, dead.posX, dead.posY, dead.posZ, "minecraft:entity.generic.explode", 0.45f, 1.5f);
+            Fx.sound(dead.world, dead.posX, dead.posY, dead.posZ, ModSounds.id("explode"), 0.45f, 1.5f);
             for (EntityPlayerMP p : r.inside()) {
                 if (p.getDistanceSq(dead) <= 4.0) {
                     p.attackEntityFrom(DamageSource.MAGIC, 3.0f + r.gate.rank * 0.8f);

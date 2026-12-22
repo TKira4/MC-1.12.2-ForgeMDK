@@ -28,7 +28,11 @@ public final class ModSounds {
         "gate_door_open", "gate_door_close", "boss_awaken",
         "rift_storm_start", "rift_spire_break", "merchant_bell",
         "meteor_impact", "eclipse_horn", "obelisk_chime", "wayshrine_bless",
-        "ambient_crypt", "ambient_inferno", "ambient_frost", "ambient_void"
+        "ambient_crypt", "ambient_inferno", "ambient_frost", "ambient_void",
+        // layered effects added in 0.31.1 (tools/sfx_build.py): the mod's own explosion and zombie groan, so
+        // TNT, creepers and vanilla zombies keep their vanilla sounds; the four the Astral Calamity, rift skills
+        // and the beam gun already called but that were never registered
+        "explode", "zombie_ambient", "rift_pulse", "meteor_whistle", "eclipse_bell", "turret_beam"
     };
 
     public static final Map<String, SoundEvent> EVENTS = new LinkedHashMap<>();
@@ -38,6 +42,12 @@ public final class ModSounds {
 
     public static String id(String name) {
         return UndyingArcana.MODID + ":" + name;
+    }
+
+    /** The registered event, or the fallback (a vanilla event) if registration has not happened. */
+    public static SoundEvent ev(String name, SoundEvent fallback) {
+        SoundEvent e = EVENTS.get(name);
+        return e != null ? e : fallback;
     }
 
     public static void play(World w, double x, double y, double z, String name, SoundCategory cat, float vol, float pitch) {

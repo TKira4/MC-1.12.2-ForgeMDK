@@ -33,7 +33,7 @@ public final class SpellSounds {
         }
         if (rings >= 3) {
             Fx.sound(p, "minecraft:entity.evocation_illager.prepare_summon", 0.5f, 1.3f);
-            Fx.sound(p, "minecraft:entity.generic.explode", 0.25f + 0.05f * (float)rings, 1.6f);
+            Fx.sound(p, ModSounds.id("explode"), 0.25f + 0.05f * (float)rings, 1.6f);
         }
     }
 
@@ -55,7 +55,7 @@ public final class SpellSounds {
             SpellSounds.play(w, x, y, z, HIT[el], vol * 0.45f, 1.0f);
         }
         if (r >= 2.0) {
-            Fx.sound(w, x, y, z, "minecraft:entity.generic.explode", (float)Math.min(1.5, 0.45 + r * 0.12), 1.15f - (float)Math.min(0.4, r * 0.05));
+            Fx.sound(w, x, y, z, ModSounds.id("explode"), (float)Math.min(1.5, 0.45 + r * 0.12), 1.15f - (float)Math.min(0.4, r * 0.05));
         }
     }
 

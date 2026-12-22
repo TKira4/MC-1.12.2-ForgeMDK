@@ -274,7 +274,7 @@ public final class SkillMoves {
                 SkillMoves.fx(c, 2, c.el, x, y, z, 0.0, 0.0, 0.0, r, 0.0, 6);
                 Fx.at(c.w, 17, c.el, x, y, z, 2.0);
                 SkillMoves.shake(c, 12.0, 0.8f, 6);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.6f, 1.4f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.6f, 1.4f);
                 SkillMoves.snd(c, "minecraft:block.anvil.land", 0.5f, 0.6f);
                 Set<Integer> once = SkillShapes.set();
                 SkillServer.repeat(0, 2, 3, i -> SkillShapes.areaOnce(c, x, y, z, r * (double)(i + 1) / 3.0, dmg, SkillShapes.hit().lift(0.45).push(0.25), once));
@@ -373,7 +373,7 @@ public final class SkillMoves {
                     Vec3d from = new Vec3d(x + lx * a, y + 0.5, z + lz * a);
                     SkillShapes.line(c, from, new Vec3d(lx, 0.0, lz), len / 6.0 + 0.5, 1.2, dmg, SkillShapes.hit().lift(0.55).stagger(), once);
                 });
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.4f, 0.6f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.4f, 0.6f);
                 SkillMoves.snd(c, "minecraft:block.stone.break", 1.0f, 0.6f);
                 break;
             }
@@ -515,7 +515,7 @@ public final class SkillMoves {
                 Fx.send(c.w, Fx.FIELD, c.el, at.x, at.y + 0.06, at.z, 0.0, 0.0, 0.0, b.radius * 0.85, 0.0, 44, -1);
                 ElementalWorld.sustainExplosion(c, at, b.radius * 0.9, b.damage * 0.35f, 10, 36, 12, true);
                 Fx.shake(c.w, at.x, at.y, at.z, 10.0, 0.6f, 5);
-                Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.8f, 1.3f);
+                Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 0.8f, 1.3f);
                 break;
             }
             case "shell": {
@@ -524,7 +524,7 @@ public final class SkillMoves {
                 SkillShapes.area(c, at.x, at.y, at.z, b.radius, b.damage * 0.7f, SkillShapes.hit().push(0.5).lift(0.25).from(at).noFx());
                 c.direct = null;
                 Fx.shake(c.w, at.x, at.y, at.z, 12.0, 0.8f, 5);
-                Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.9f, 1.1f);
+                Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 0.9f, 1.1f);
                 if (!"thunderclap".equals(c.legend)) break;
                 int k = 0;
                 for (EntityLivingBase o : SkillShapes.around(c.w, at.x, at.y, at.z, 7.0)) {
@@ -686,7 +686,7 @@ public final class SkillMoves {
                     SkillMoves.fx(c, 2, c.el, x, y, z, 0.0, 0.0, 0.0, r, 0.0, 6);
                     SkillShapes.area(c, x, y, z, r, dmg, SkillShapes.hit().lift(lift).push(0.3));
                     Fx.shake(c.w, x, y, z, 14.0, 1.4f, 10);
-                    Fx.sound(c.w, x, y, z, "minecraft:entity.generic.explode", 1.0f, 0.8f);
+                    Fx.sound(c.w, x, y, z, ModSounds.id("explode"), 1.0f, 0.8f);
                     Fx.sound(c.w, x, y, z, "minecraft:block.anvil.land", 0.7f, 0.6f);
                 });
                 break;
@@ -701,7 +701,7 @@ public final class SkillMoves {
                     SkillMoves.fx(c, 16, 5, px, py, pz, 0.0, 0.0, 0.0, radii[i], 0.0, 1);
                     SkillShapes.area(c, px, py, pz, radii[i], dmg * mult[i] * 2.2f, SkillShapes.hit().lift(lifts[i]));
                     Fx.shake(c.w, px, py, pz, 16.0, 1.2f - (float)i * 0.3f, 6);
-                    Fx.sound(c.w, px, py, pz, "minecraft:entity.generic.explode", 0.9f - (float)i * 0.2f, 0.7f - (float)i * 0.1f);
+                    Fx.sound(c.w, px, py, pz, ModSounds.id("explode"), 0.9f - (float)i * 0.2f, 0.7f - (float)i * 0.1f);
                 });
                 break;
             }
@@ -958,7 +958,7 @@ public final class SkillMoves {
                     b.radius = 2.2;
                 }
                 Fx.at(c.w, 5, 1, mz.x, mz.y - 0.5, mz.z, 1.0);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.0f, 0.8f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 1.0f, 0.8f);
                 GunLogic.recoil(p, 2.0f, -0.6);
                 break;
             }
@@ -1058,10 +1058,10 @@ public final class SkillMoves {
                     SkillMoves.fx(c, 16, c.el, px, py, pz, 0.0, 0.0, 0.0, r * 0.9, 0.0, 1);
                     SkillMoves.fx(c, 2, c.el, px, py, pz, 0.0, 0.0, 0.0, r * 1.3, 0.0, 6);
                     SkillShapes.area(c, px, py, pz, r * 1.3, dmg * 0.5f, SkillShapes.hit().stagger().noFx());
-                    SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.6f, 0.7f);
+                    SkillMoves.snd(c, ModSounds.id("explode"), 0.6f, 0.7f);
                 });
                 SkillMoves.shake(c, 12.0, 1.0f, 6);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.8f, 0.5f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.8f, 0.5f);
                 break;
             }
             case "wand_sorcery": {
@@ -1287,7 +1287,7 @@ public final class SkillMoves {
     static void artBoom(SkillCtx c, Vec3d at, float power) {
         Fx.send(c.w, 50, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, 0.35 * (double)power, 0.0, 6, -1);
         Fx.shake(c.w, at.x, at.y, at.z, 24.0, 1.6f * power, 12);
-        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 1.2f, 0.6f);
+        Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 1.2f, 0.6f);
         Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.lightning.thunder", 0.4f, 1.6f);
     }
 
@@ -1554,7 +1554,7 @@ public final class SkillMoves {
                     Fx.send(c.w, Fx.v(6, 4), 5, x, py, z, 0.0, 0.0, 0.0, 2.5, 0.9, 8, -1);
                     SkillShapes.areaOnce(c, x, py, z, 2.2, per, SkillShapes.hit().lift(0.9).stagger(), once);
                     Fx.shake(c.w, x, py, z, 14.0, 0.9f, 5);
-                    Fx.sound(c.w, x, py, z, "minecraft:entity.generic.explode", 0.7f, 0.5f + (float)i * 0.05f);
+                    Fx.sound(c.w, x, py, z, ModSounds.id("explode"), 0.7f, 0.5f + (float)i * 0.05f);
                 });
                 center = new Vec3d(c.fx(R), py, c.fz(R));
                 finish = 20;
@@ -1903,7 +1903,7 @@ public final class SkillMoves {
                 SkillMoves.fx(c, 14, 1, mz.x, mz.y - 0.6, mz.z, c.lx, 0.0, c.lz, 5.0, 1.5, 5);
                 SkillShapes.cone(c, R, 0.9, per, SkillShapes.hit().push(2.0).lift(0.5));
                 GunLogic.recoil(p, 3.0f, -1.2);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.2f, 0.9f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 1.2f, 0.9f);
                 SkillMoves.artBoom(c, mz, 1.2f);
                 center = new Vec3d(c.fx(3.0), py, c.fz(3.0));
                 finish = 2;
@@ -1945,7 +1945,7 @@ public final class SkillMoves {
                         Fx.at(c.w, Fx.v(5, 1), c.el == 0 ? 1 : c.el, x, at.y, z, 3.0);
                         SkillShapes.area(c, x, at.y, z, 3.2, per, SkillShapes.hit().lift(0.5).push(0.6).from(new Vec3d(x, at.y, z)));
                         Fx.shake(c.w, x, at.y, z, 20.0, 1.2f, 6);
-                        Fx.sound(c.w, x, at.y, z, "minecraft:entity.generic.explode", 1.2f, 0.8f);
+                        Fx.sound(c.w, x, at.y, z, ModSounds.id("explode"), 1.2f, 0.8f);
                     });
                 });
                 SkillMoves.snd(c, "minecraft:entity.firework.launch", 1.0f, 0.5f);
@@ -1969,7 +1969,7 @@ public final class SkillMoves {
                 SkillServer.schedule(30, () -> {
                     SkillShapes.area(c, aim.x, aim.y, aim.z, R, per, SkillShapes.hit().fire(6).lift(0.5).push(0.6).from(aim));
                     Fx.shake(c.w, aim.x, aim.y, aim.z, 24.0, 2.0f, 12);
-                    Fx.sound(c.w, aim.x, aim.y, aim.z, "minecraft:entity.generic.explode", 1.4f, 0.6f);
+                    Fx.sound(c.w, aim.x, aim.y, aim.z, ModSounds.id("explode"), 1.4f, 0.6f);
                     Fx.send(c.w, 13, c.el, aim.x, aim.y, aim.z, 0.0, 0.0, 0.0, R * 0.7, 0.0, 80, -1);
                 });
                 float burn = c.dmg(2.0, true);
@@ -2055,7 +2055,7 @@ public final class SkillMoves {
                     Fx.send(c.w, Fx.v(2, 4), c.el, x, y, z, 0.0, 0.0, 0.0, r, 0.0, 4, -1);
                     SkillShapes.areaOnce(c, x, y, z, r, per, SkillShapes.hit().lift(0.8).stagger(), once);
                     Fx.shake(c.w, x, y, z, 18.0, 1.4f, 6);
-                    Fx.sound(c.w, x, y, z, "minecraft:entity.generic.explode", 0.9f, 0.5f + (float)i * 0.1f);
+                    Fx.sound(c.w, x, y, z, ModSounds.id("explode"), 0.9f, 0.5f + (float)i * 0.1f);
                 });
                 break;
             }
@@ -2076,7 +2076,7 @@ public final class SkillMoves {
                     SkillShapes.area(c, aim.x, aim.y, aim.z, R * 0.7, per, SkillShapes.hit().push(1.0).lift(0.4).from(aim));
                     Fx.shake(c.w, aim.x, aim.y, aim.z, 18.0, 1.6f, 10);
                     Fx.sound(c.w, aim.x, aim.y, aim.z, "minecraft:entity.endermen.teleport", 1.2f, 0.5f);
-                    Fx.sound(c.w, aim.x, aim.y, aim.z, "minecraft:entity.generic.explode", 1.0f, 0.8f);
+                    Fx.sound(c.w, aim.x, aim.y, aim.z, ModSounds.id("explode"), 1.0f, 0.8f);
                 });
                 break;
             }

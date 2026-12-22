@@ -3,7 +3,96 @@
     "category": "player",
     "subtitle": "Weapon parried",
     "sounds": [
-      "undyingarcana:combat/parry_clang"
+      {
+        "name": "undyingarcana:combat/parry_clang_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/parry_clang_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "parry_perfect": {
@@ -17,7 +106,96 @@
     "category": "player",
     "subtitle": "Attack guarded",
     "sounds": [
-      "undyingarcana:combat/guard_block"
+      {
+        "name": "undyingarcana:combat/guard_block_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/guard_block_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "posture_break": {
@@ -45,7 +223,96 @@
     "category": "player",
     "subtitle": "Dodge roll",
     "sounds": [
-      "undyingarcana:combat/dodge_whoosh"
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:combat/dodge_whoosh_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "execute_leap": {
@@ -66,63 +333,864 @@
     "category": "player",
     "subtitle": "Light weapon slash",
     "sounds": [
-      "undyingarcana:weapon/slash_light"
+      {
+        "name": "undyingarcana:weapon/slash_light_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_light_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "slash_heavy": {
     "category": "player",
     "subtitle": "Heavy weapon cleave",
     "sounds": [
-      "undyingarcana:weapon/slash_heavy"
+      {
+        "name": "undyingarcana:weapon/slash_heavy_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_heavy_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "slash_iai": {
     "category": "player",
     "subtitle": "Iaido draw slash",
     "sounds": [
-      "undyingarcana:weapon/slash_iai"
+      {
+        "name": "undyingarcana:weapon/slash_iai_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/slash_iai_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "thrust_pierce": {
     "category": "player",
     "subtitle": "Piercing thrust",
     "sounds": [
-      "undyingarcana:weapon/thrust_pierce"
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/thrust_pierce_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "blunt_slam": {
     "category": "player",
     "subtitle": "Crushing impact",
     "sounds": [
-      "undyingarcana:weapon/blunt_slam"
+      {
+        "name": "undyingarcana:weapon/blunt_slam_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/blunt_slam_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "whip_crack": {
     "category": "player",
     "subtitle": "Chain whip crack",
     "sounds": [
-      "undyingarcana:weapon/whip_crack"
+      {
+        "name": "undyingarcana:weapon/whip_crack_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/whip_crack_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "bow_release": {
     "category": "player",
     "subtitle": "Bow loosed",
     "sounds": [
-      "undyingarcana:weapon/bow_release"
+      {
+        "name": "undyingarcana:weapon/bow_release_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/bow_release_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "gun_pistol": {
     "category": "player",
     "subtitle": "Firearm shot",
     "sounds": [
-      "undyingarcana:weapon/gun_pistol"
+      {
+        "name": "undyingarcana:weapon/gun_pistol_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_pistol_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "gun_heavy": {
     "category": "player",
     "subtitle": "Heavy cannon blast",
     "sounds": [
-      "undyingarcana:weapon/gun_heavy"
+      {
+        "name": "undyingarcana:weapon/gun_heavy_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/gun_heavy_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "skill_charge": {
@@ -150,35 +1218,480 @@
     "category": "player",
     "subtitle": "Fire spell",
     "sounds": [
-      "undyingarcana:magic/magic_fire"
+      {
+        "name": "undyingarcana:magic/magic_fire_1",
+        "pitch": 0.96,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_1",
+        "pitch": 1.04,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_2",
+        "pitch": 0.96,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_2",
+        "pitch": 1.04,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_3",
+        "pitch": 0.96,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_3",
+        "pitch": 1.04,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_4",
+        "pitch": 0.96,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_4",
+        "pitch": 1.04,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_5",
+        "pitch": 0.96,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_5",
+        "pitch": 1.04,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_6",
+        "pitch": 0.96,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_fire_6",
+        "pitch": 1.04,
+        "volume": 0.9
+      }
     ]
   },
   "magic_ice": {
     "category": "player",
     "subtitle": "Ice spell",
     "sounds": [
-      "undyingarcana:magic/magic_ice"
+      {
+        "name": "undyingarcana:magic/magic_ice_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_ice_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "magic_lightning": {
     "category": "player",
     "subtitle": "Lightning spell",
     "sounds": [
-      "undyingarcana:magic/magic_lightning"
+      {
+        "name": "undyingarcana:magic/magic_lightning_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_lightning_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "magic_wind": {
     "category": "player",
     "subtitle": "Wind spell",
     "sounds": [
-      "undyingarcana:magic/magic_wind"
+      {
+        "name": "undyingarcana:magic/magic_wind_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_wind_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "magic_earth": {
     "category": "player",
     "subtitle": "Earth spell",
     "sounds": [
-      "undyingarcana:magic/magic_earth"
+      {
+        "name": "undyingarcana:magic/magic_earth_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:magic/magic_earth_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "magic_shadow": {
@@ -255,7 +1768,96 @@
     "category": "player",
     "subtitle": "Ultimate finisher",
     "sounds": [
-      "undyingarcana:domain/ult_finisher"
+      {
+        "name": "undyingarcana:domain/ult_finisher_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:domain/ult_finisher_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   },
   "boss_phase": {
@@ -276,7 +1878,66 @@
     "category": "player",
     "subtitle": "Gate rift opens",
     "sounds": [
-      "undyingarcana:world/gate_open"
+      {
+        "name": "undyingarcana:world/gate_open_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_5",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_5",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_6",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/gate_open_6",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
     ]
   },
   "gate_break": {
@@ -311,7 +1972,66 @@
     "category": "player",
     "subtitle": "Boss awakens Phase II",
     "sounds": [
-      "undyingarcana:world/boss_awaken"
+      {
+        "name": "undyingarcana:world/boss_awaken_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_5",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_5",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_6",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/boss_awaken_6",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
     ]
   },
   "rift_storm_start": {
@@ -339,7 +2059,66 @@
     "category": "player",
     "subtitle": "Astral Meteor strikes",
     "sounds": [
-      "undyingarcana:world/meteor_impact"
+      {
+        "name": "undyingarcana:world/meteor_impact_1",
+        "pitch": 0.98,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_2",
+        "pitch": 0.98,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_3",
+        "pitch": 0.98,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_4",
+        "pitch": 0.98,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_5",
+        "pitch": 0.98,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_5",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_6",
+        "pitch": 0.98,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/meteor_impact_6",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
     ]
   },
   "eclipse_horn": {
@@ -389,6 +2168,432 @@
     "subtitle": "Astral void hums",
     "sounds": [
       "undyingarcana:ambient/ambient_void"
+    ]
+  },
+  "explode": {
+    "category": "player",
+    "subtitle": "Explosion",
+    "sounds": [
+      {
+        "name": "undyingarcana:world/explode_1",
+        "pitch": 0.97,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/explode_1",
+        "pitch": 1.03,
+        "volume": 0.92
+      },
+      {
+        "name": "undyingarcana:world/explode_2",
+        "pitch": 0.97,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/explode_2",
+        "pitch": 1.03,
+        "volume": 0.92
+      },
+      {
+        "name": "undyingarcana:world/explode_3",
+        "pitch": 0.97,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/explode_3",
+        "pitch": 1.03,
+        "volume": 0.92
+      },
+      {
+        "name": "undyingarcana:world/explode_4",
+        "pitch": 0.97,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/explode_4",
+        "pitch": 1.03,
+        "volume": 0.92
+      },
+      {
+        "name": "undyingarcana:world/explode_5",
+        "pitch": 0.97,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/explode_5",
+        "pitch": 1.03,
+        "volume": 0.92
+      },
+      {
+        "name": "undyingarcana:world/explode_6",
+        "pitch": 0.97,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/explode_6",
+        "pitch": 1.03,
+        "volume": 0.92
+      }
+    ]
+  },
+  "zombie_ambient": {
+    "category": "player",
+    "subtitle": "Zombie groans",
+    "sounds": [
+      {
+        "name": "undyingarcana:mob/zombie_1",
+        "pitch": 0.96,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:mob/zombie_1",
+        "pitch": 1.04,
+        "volume": 0.85
+      },
+      {
+        "name": "undyingarcana:mob/zombie_2",
+        "pitch": 0.96,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:mob/zombie_2",
+        "pitch": 1.04,
+        "volume": 0.85
+      },
+      {
+        "name": "undyingarcana:mob/zombie_3",
+        "pitch": 0.96,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:mob/zombie_3",
+        "pitch": 1.04,
+        "volume": 0.85
+      },
+      {
+        "name": "undyingarcana:mob/zombie_4",
+        "pitch": 0.96,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:mob/zombie_4",
+        "pitch": 1.04,
+        "volume": 0.85
+      },
+      {
+        "name": "undyingarcana:mob/zombie_5",
+        "pitch": 0.96,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:mob/zombie_5",
+        "pitch": 1.04,
+        "volume": 0.85
+      },
+      {
+        "name": "undyingarcana:mob/zombie_6",
+        "pitch": 0.96,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:mob/zombie_6",
+        "pitch": 1.04,
+        "volume": 0.85
+      }
+    ]
+  },
+  "rift_pulse": {
+    "category": "player",
+    "subtitle": "Rift pulse",
+    "sounds": [
+      {
+        "name": "undyingarcana:world/rift_pulse_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/rift_pulse_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
+    ]
+  },
+  "meteor_whistle": {
+    "category": "player",
+    "subtitle": "Meteor falls",
+    "sounds": [
+      {
+        "name": "undyingarcana:world/meteor_whistle_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_5",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_5",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_6",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/meteor_whistle_6",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "eclipse_bell": {
+    "category": "player",
+    "subtitle": "Eclipse bell tolls",
+    "sounds": [
+      {
+        "name": "undyingarcana:world/eclipse_bell_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/eclipse_bell_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/eclipse_bell_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/eclipse_bell_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/eclipse_bell_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:world/eclipse_bell_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "turret_beam": {
+    "category": "player",
+    "subtitle": "Energy beam fires",
+    "sounds": [
+      {
+        "name": "undyingarcana:weapon/turret_beam_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_5",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_5",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_5",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_6",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_6",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:weapon/turret_beam_6",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
     ]
   }
 }

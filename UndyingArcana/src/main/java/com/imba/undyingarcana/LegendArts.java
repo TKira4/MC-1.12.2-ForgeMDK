@@ -450,7 +450,7 @@ final class LegendArts {
             Fx.send(c.w, 16, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, R * 0.7, 0.0, 1, -1);
             SkillShapes.area(c, at.x, at.y, at.z, R, per, SkillShapes.hit().lift(1.0).from(at));
             SkillMoves.artBoom(c, at, 1.3f);
-            SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.2f, 0.5f);
+            SkillMoves.snd(c, ModSounds.id("explode"), 1.2f, 0.5f);
             SkillServer.schedule(24, () -> {
                 Fx.send(c.w, 33, c.el, at.x, at.y + 0.2, at.z, 0.0, 0.0, 0.0, R * 0.55, 3.0, 22, -1);
                 SkillServer.repeat(0, 2, 8, i -> {
@@ -713,7 +713,7 @@ final class LegendArts {
         Fx.send(c.w, 33, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, 2.6, 6.0, 80, -1);
         Fx.send(c.w, 7, 11, at.x, at.y, at.z, 0.0, 0.0, 0.0, 3.0, 0.0, 80, -1);
         Fx.at(c.w, 5, c.el, at.x, at.y, at.z, 2.5);
-        LegendArts.sound(c, at, "minecraft:entity.generic.explode", 1.0f, 0.8f);
+        LegendArts.sound(c, at, ModSounds.id("explode"), 1.0f, 0.8f);
         SkillServer.repeat(4, 4, 19, i -> {
             for (EntityLivingBase t : LegendArts.near(c, at.x, at.y, at.z, 8.0)) {
                 SkillShapes.pull(t, at.x, at.z, 0.45);
@@ -971,7 +971,7 @@ final class LegendArts {
                 });
             }
             SkillShapes.launch(p, -dir.x * 1.2, 0.3, -dir.z * 1.2);
-            SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.0f, 1.6f);
+            SkillMoves.snd(c, ModSounds.id("explode"), 1.0f, 1.6f);
             SkillMoves.snd(c, "minecraft:entity.lightning.thunder", 0.5f, 2.0f);
             SkillNet.NET.sendTo(new SkillNet.MsgShake(1.6f, 8), p);
             SkillMoves.artBoom(c, end, 1.0f);
@@ -985,7 +985,7 @@ final class LegendArts {
         double R = 8.0f * c.size;
         Vec3d mz = SkillMoves.muzzle(c);
         Fx.send(c.w, 36, c.el, mz.x, mz.y, mz.z, center.x, center.y + 18.0, center.z, 0.8, 0.0, 10, -1);
-        SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.0f, 1.2f);
+        SkillMoves.snd(c, ModSounds.id("explode"), 1.0f, 1.2f);
         SkillNet.NET.sendTo(new SkillNet.MsgShake(1.0f, 6), p);
         SkillServer.schedule(10, () -> {
             Fx.send(c.w, 12, c.el, center.x, center.y + 16.0, center.z, 0.0, 0.0, 0.0, R, 0.0, 50, -1);
@@ -1007,7 +1007,7 @@ final class LegendArts {
                 Fx.send(c.w, 37, c.el, to.x, to.y + 16.0, to.z, to.x, to.y, to.z, 0.25, 0.0, 6, -1);
                 SkillShapes.area(c, to.x, to.y, to.z, 3.5 * (double)c.size, per, SkillShapes.hit().from(to).lift(0.3));
                 Fx.shake(c.w, to.x, to.y, to.z, 14.0, 0.6f, 5);
-                Fx.sound(c.w, to.x, to.y, to.z, "minecraft:entity.generic.explode", 0.9f, 1.1f);
+                Fx.sound(c.w, to.x, to.y, to.z, ModSounds.id("explode"), 0.9f, 1.1f);
                 Fx.sound(c.w, to.x, to.y, to.z, "minecraft:entity.lightning.impact", 0.8f, 1.0f);
             });
         });
@@ -1172,7 +1172,7 @@ final class LegendArts {
                 Fx.send(c.w, Fx.v(6, 4), 5, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, 3.0, 1.0, 10, -1);
                 SkillShapes.damage(c, t, per * 2.0f, SkillShapes.hit().lift(1.0).stagger());
             }
-            SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.0f, 0.6f);
+            SkillMoves.snd(c, ModSounds.id("explode"), 1.0f, 0.6f);
             SkillMoves.artBoom(c, new Vec3d(p.posX, p.posY, p.posZ), 1.0f);
         });
     }
@@ -1203,7 +1203,7 @@ final class LegendArts {
             Fx.at(c.w, Fx.v(5, 3), c.el, at.x, at.y, at.z, 6.0);
             Fx.send(c.w, 34, c.el, g.x, g.y, g.z, 0.0, 0.0, 0.0, 7.0, 0.0, 10, -1);
             SkillShapes.area(c, at.x, at.y, at.z, 7.0f * c.size, per * 3.0f, SkillShapes.hit().lift(0.8).push(1.2).from(at));
-            LegendArts.sound(c, at, "minecraft:entity.generic.explode", 1.4f, 0.5f);
+            LegendArts.sound(c, at, ModSounds.id("explode"), 1.4f, 0.5f);
             SkillMoves.artBoom(c, at, 1.4f);
         });
     }

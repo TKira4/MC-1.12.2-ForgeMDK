@@ -1741,7 +1741,7 @@ public final class Clans {
             c.addLog(w, bandits ? "Base Core broken by bandit raiders" : "Base Core broken in a Blood Moon", 0);
             tell(w, c, "\u00a74\u00a7lThe Base Core is broken! \u00a7cUntil dawn " + (bandits ? "raiders and " : "") + "zombies spawn inside and break blocks at normal speed.");
             ws.spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, x, y + 0.5, z, 3, 0.5, 0.5, 0.5, 0.0);
-            Fx.sound(w, x, y, z, "minecraft:entity.generic.explode", 1.2f, 0.7f);
+            Fx.sound(w, x, y, z, ModSounds.id("explode"), 1.2f, 0.7f);
             return;
         }
         long now = w.getTotalWorldTime();

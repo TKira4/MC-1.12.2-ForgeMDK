@@ -291,7 +291,7 @@ public final class SpellConstructs {
                 int fx = SpellConstructs.elFx(m.el);
                 Fx.at(w, 3, fx, m.at.x, m.at.y, m.at.z, 4.0);
                 Fx.at(w, Fx.v(23, 2), fx, m.at.x, m.at.y, m.at.z, 1.6);
-                Fx.sound(w, m.at.x, m.at.y, m.at.z, "minecraft:entity.generic.explode", 0.75f, 1.35f);
+                Fx.sound(w, m.at.x, m.at.y, m.at.z, ModSounds.id("explode"), 0.75f, 1.35f);
                 if (owner == null) continue;
                 ElementalWorld.impactFromOwner(w, owner, m.at, 3.2, m.dmg, m.el, false);
                 for (EntityLivingBase t : SkillShapes.around(w, m.at.x, m.at.y, m.at.z, 4.2)) {

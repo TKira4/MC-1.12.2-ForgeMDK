@@ -453,7 +453,7 @@ public final class ElementPerks {
                 if (on(c, FIRE, 0, 3)) {
                     SkillServer.schedule(20, () -> {
                         Fx.at(k.w, 24, k.el, at.x, at.y, at.z, rr * 0.8);
-                        Fx.sound(k.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.6f, 1.4f);
+                        Fx.sound(k.w, at.x, at.y, at.z, ModSounds.id("explode"), 0.6f, 1.4f);
                         ElementPerks.area(k, at, rr * 0.8, d * 0.35f, false);
                     });
                 }
@@ -941,7 +941,7 @@ public final class ElementPerks {
             float boom = Math.min(30.0f * c.dmgMult, dead.getMaxHealth() * 0.2f);
             SkillServer.schedule(1, () -> {
                 Fx.at(k.w, 24, k.el, at.x, at.y, at.z, 3.0);
-                Fx.sound(k.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.7f, 1.2f);
+                Fx.sound(k.w, at.x, at.y, at.z, ModSounds.id("explode"), 0.7f, 1.2f);
                 ElementPerks.area(k, at, 3.0, boom, false);
             });
         }

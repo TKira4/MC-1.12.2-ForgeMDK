@@ -345,7 +345,7 @@ extends EntityLSBoss {
             this.fx(16, 4, this.mark, Vec3d.ZERO, 3.0, 0.0, 8);
             Fx.at(this.world, Fx.v(3, 2), 13, this.posX, this.posY + 0.5, this.posZ, 2.5);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 14.0, 1.0f, 8);
-            this.snd("minecraft:entity.generic.explode", 1.2f, 0.6f);
+            this.snd(ModSounds.id("explode"), 1.2f, 0.6f);
             this.strike(p -> EntityPlagueMother.nearPoint(p, this.mark, 3.5), 1.0f, 1.2, 0.5, true);
             this.poisonStruck(80, 1);
         }
@@ -380,7 +380,7 @@ extends EntityLSBoss {
             Vec3d c = this.getPositionVector();
             Fx.at(this.world, Fx.v(5, 4), 13, this.posX, this.posY + 0.8, this.posZ, 3.0);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 12.0, 0.9f, 7);
-            this.snd("minecraft:entity.generic.explode", 1.3f, 0.8f);
+            this.snd(ModSounds.id("explode"), 1.3f, 0.8f);
             this.strike(p -> EntityPlagueMother.nearPoint(p, c, 4.5), 0.9f, 1.6, 0.6, true);
             this.poisonStruck(80, 1);
             for (EntityPlayer p2 : this.playersNear(32.0)) {
@@ -481,7 +481,7 @@ extends EntityLSBoss {
             Fx.at(this.world, Fx.v(3, 3), 13, this.posX, this.posY + 1.0, this.posZ, 6.0);
             this.fx(2, 4, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 20.0, 1.2f, 10);
-            this.snd("minecraft:entity.generic.explode", 1.4f, 0.5f);
+            this.snd(ModSounds.id("explode"), 1.4f, 0.5f);
             this.strike(p -> p.getDistance(this) < 6.0f, 0.5f, 1.6, 0.5, true);
             this.poisonStruck(100, 1);
             if (this.phase == 2) {

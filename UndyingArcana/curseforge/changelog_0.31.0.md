@@ -26,6 +26,9 @@
 - The gate map, quick start guide, allies and boss panels move below boss, event and domain bars instead of being covered by them.
 - The gate map shows full names instead of cutting them off.
 
+## Sound
+- New sounds for 27 weapons, spells and events, with six versions each. The mod's explosions and zombies have their own sounds; TNT, creepers and normal zombies keep theirs.
+
 ## Fixes
 - Fixed a crash in world events.
 - The Hollow Amulet keeps hunger away again.

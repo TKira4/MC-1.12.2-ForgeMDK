@@ -223,7 +223,7 @@ final class MirrorCast {
         l.telegraphAt(f, g, r, delay);
         MirrorCast.after(l, delay, () -> {
             Fx.at(l.world, 10, f, g.x, g.y + 0.4, g.z, r * 0.8);
-            Fx.sound(l.world, g.x, g.y, g.z, "minecraft:entity.generic.explode", 0.6f, 1.5f);
+            Fx.sound(l.world, g.x, g.y, g.z, ModSounds.id("explode"), 0.6f, 1.5f);
             MirrorCast.hit(l, s, p -> EntityLSBoss.nearPoint(p, g, r), mult, 0.3, 0.15, g);
         });
     }
@@ -365,7 +365,7 @@ final class MirrorCast {
                 MirrorCast.after(l, tel, () -> {
                     Fx.at(l.world, 24, f, g.x, g.y + 0.3, g.z, rr);
                     Fx.shake(l.world, g.x, g.y, g.z, 14.0, s.shape == METEOR ? 1.0f : 0.6f, 8);
-                    Fx.sound(l.world, g.x, g.y, g.z, "minecraft:entity.generic.explode", 1.4f, 0.8f);
+                    Fx.sound(l.world, g.x, g.y, g.z, ModSounds.id("explode"), 1.4f, 0.8f);
                     MirrorCast.hit(l, s, p -> EntityLSBoss.nearPoint(p, g, rr), s.shape == METEOR ? m * 1.3f : m, 0.6, 0.3, g);
                 });
                 return tel + 10;
@@ -411,7 +411,7 @@ final class MirrorCast {
                 MirrorCast.after(l, tel, () -> {
                     l.fx(2, f, at.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, rr, 0.0, 10);
                     Fx.at(l.world, 3, f, at.x, at.y + 1.0, at.z, rr * 0.4);
-                    l.snd("minecraft:entity.generic.explode", 1.2f, 1.2f);
+                    l.snd(ModSounds.id("explode"), 1.2f, 1.2f);
                     MirrorCast.hit(l, s, p -> EntityLSBoss.nearPoint(p, at, rr), m, 1.1, 0.4, at);
                 });
                 return tel + 10;
@@ -519,7 +519,7 @@ final class MirrorCast {
         MirrorCast.after(l, tel, () -> {
             Fx.sendFar(l.world, 25, f, g.x, g.y, g.z, 0.0, 0.0, 0.0, r, 0.0, 30, -1, 200.0);
             Fx.shake(l.world, g.x, g.y, g.z, 40.0, 1.6f, 16);
-            Fx.sound(l.world, g.x, g.y, g.z, "minecraft:entity.generic.explode", 3.0f, 0.5f);
+            Fx.sound(l.world, g.x, g.y, g.z, ModSounds.id("explode"), 3.0f, 0.5f);
             MirrorCast.hit(l, s, p -> EntityLSBoss.nearPoint(p, g, r), m, 1.4, 0.6, g);
         });
         return tel + 14;

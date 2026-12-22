@@ -323,7 +323,7 @@ public final class WeaponKit {
                 Fx.at(p.world, 3, 5, t.posX, t.posY + 0.1, t.posZ, 3.6 * area);
                 Fx.at(p.world, 17, 5, t.posX, t.posY + 0.1, t.posZ, 2.6 * area);
                 Fx.shake(p.world, p.posX, p.posY, p.posZ, 8.0, 0.7f, 4);
-                Fx.sound(p, "minecraft:entity.generic.explode", 0.55f, 1.3f);
+                Fx.sound(p, ModSounds.id("explode"), 0.55f, 1.3f);
                 MeleeCombat.runProc(() -> {
                     for (EntityLivingBase o : SkillShapes.around(p.world, t.posX, t.posY, t.posZ, 4.0 * area)) {
                         if (o == t || o == p || !SkillShapes.isTarget(o)) {

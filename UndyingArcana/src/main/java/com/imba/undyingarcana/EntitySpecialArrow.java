@@ -115,7 +115,7 @@ extends EntityArrow {
         }
         this.particles(EnumParticleTypes.EXPLOSION_LARGE, this.posX, this.posY, this.posZ, 3, 0.6);
         this.particles(EnumParticleTypes.SMOKE_LARGE, this.posX, this.posY, this.posZ, 20, 0.8);
-        this.world.playSound(null, this.posX, this.posY, this.posZ, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 0.8f, 1.3f);
+        this.world.playSound(null, this.posX, this.posY, this.posZ, ModSounds.ev("explode", SoundEvents.ENTITY_GENERIC_EXPLODE), SoundCategory.PLAYERS, 0.8f, 1.3f);
     }
 
     private DamageSource source() {

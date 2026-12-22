@@ -419,7 +419,7 @@ extends EntityLSBoss {
             Fx.at(this.world, Fx.v(5, 3), 10, this.mark.x, this.mark.y + 0.3, this.mark.z, 2.4);
             Fx.at(this.world, 3, 8, this.mark.x, this.mark.y + 0.8, this.mark.z, 2.0);
             Fx.shake(this.world, this.mark.x, this.mark.y, this.mark.z, 12.0, 0.8f, 7);
-            Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, "minecraft:entity.generic.explode", 1.3f, 0.7f);
+            Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, ModSounds.id("explode"), 1.3f, 0.7f);
             this.strike(p -> EntityVoidStalker.nearPoint(p, this.mark, 3.5), 1.0f, 1.0, 0.5, true);
             this.afflict(MobEffects.BLINDNESS, 30, 0);
         }

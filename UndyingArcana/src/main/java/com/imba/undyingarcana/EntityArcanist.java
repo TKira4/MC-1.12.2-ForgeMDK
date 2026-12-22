@@ -475,7 +475,7 @@ extends EntityMob implements Affixes.Holder {
                 Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.ghast.shoot", 1.2f, 0.5f);
                 this.later(30, () -> {
                     Fx.shake(this.world, g.x, g.y, g.z, 14.0, 0.8f, 8);
-                    Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.generic.explode", 1.4f, 0.7f);
+                    Fx.sound(this.world, g.x, g.y, g.z, ModSounds.id("explode"), 1.4f, 0.7f);
                     this.blast(g, 3.2, 1.8f, 0.6);
                 });
                 break;

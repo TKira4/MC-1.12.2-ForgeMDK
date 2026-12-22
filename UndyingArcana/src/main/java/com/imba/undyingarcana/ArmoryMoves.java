@@ -235,7 +235,7 @@ public final class ArmoryMoves {
         Fx.at(c.w, 5, c.el, at.x, at.y, at.z, r);
         SkillShapes.area(c, at.x, at.y, at.z, r, dmg, SkillShapes.hit().push(0.4).lift(lift).from(at).noFx());
         Fx.shake(c.w, at.x, at.y, at.z, 10.0, 0.6f, 5);
-        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.generic.explode", 0.8f, 1.3f);
+        Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 0.8f, 1.3f);
     }
 
     private static void slashFx(SkillCtx c, double x, double y, double z, Vec3d d, double size) {
@@ -335,7 +335,7 @@ public final class ArmoryMoves {
                 Fx.send(c.w, 32, c.el, px + c.lx, py, pz + c.lz, c.lx, 0.0, c.lz, r, 0.0, 30, -1);
                 SkillMoves.fx(c, 17, c.el, px + c.lx * 2.0, py, pz + c.lz * 2.0, 0.0, 0.0, 0.0, 1.2, 0.0, 6);
                 SkillMoves.shake(c, 8.0, 0.6f, 5);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.6f, 1.4f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.6f, 1.4f);
                 break;
             }
             case "handaxe": {
@@ -562,7 +562,7 @@ public final class ArmoryMoves {
                     ArmoryMoves.bleed(t4, 100);
                 }
                 SkillMoves.shake(c, 10.0, 0.8f, 6);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.7f, 1.2f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.7f, 1.2f);
                 break;
             }
             case "greataxe": {
@@ -634,7 +634,7 @@ public final class ArmoryMoves {
                     SkillMoves.effect(t6, MobEffects.SLOWNESS, 40, 4);
                 }
                 SkillMoves.shake(c, 10.0, 1.0f, 6);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.8f, 0.7f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.8f, 0.7f);
                 break;
             }
             case "fist_palm": {
@@ -647,7 +647,7 @@ public final class ArmoryMoves {
             case "fist_arcane": {
                 Fx.at(c.w, Fx.v(5, 3), c.el, px + c.lx, py + 1.0, pz + c.lz, 1.4);
                 SkillShapes.area(c, px + c.lx, py, pz + c.lz, r, dmg, SkillShapes.hit().push(st[4]));
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.6f, 1.4f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.6f, 1.4f);
                 break;
             }
             case "gauntlets": {
@@ -912,7 +912,7 @@ public final class ArmoryMoves {
                 Fx.at(c.w, Fx.v(5, 2), 9, t5.posX, t5.posY + (double)t5.height * 0.5, t5.posZ, 1.5);
                 SkillMoves.fx(c, 30, 9, t5.posX, t5.posY, t5.posZ, c.lx, 0.0, c.lz, 4.0, 6.0, 20);
                 SkillMoves.shake(c, 10.0, 1.0f, 6);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.8f, 0.8f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 0.8f, 0.8f);
                 break;
             }
             case "greataxe": {
@@ -927,7 +927,7 @@ public final class ArmoryMoves {
                     SkillShapes.line(c, from.add(f.scale(a)), f, b - a, 1.6, per, SkillShapes.hit().lift(0.6), once);
                 });
                 SkillMoves.shake(c, 14.0, 1.2f, 8);
-                SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.0f, 0.6f);
+                SkillMoves.snd(c, ModSounds.id("explode"), 1.0f, 0.6f);
                 break;
             }
             case "handaxe": {
@@ -991,7 +991,7 @@ public final class ArmoryMoves {
                     SkillMoves.fx(c, 17, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, R * 0.4, 0.0, 8);
                     SkillShapes.area(c, p.posX, p.posY, p.posZ, R, per, SkillShapes.hit().lift(0.5).push(0.6));
                     SkillMoves.shake(c, 14.0, 1.2f, 6);
-                    SkillMoves.snd(c, "minecraft:entity.generic.explode", 1.0f, 0.8f);
+                    SkillMoves.snd(c, ModSounds.id("explode"), 1.0f, 0.8f);
                 });
                 break;
             }
@@ -1048,7 +1048,7 @@ public final class ArmoryMoves {
                     SkillMoves.fx(c, 17, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, rr * 0.4, 0.0, 6);
                     SkillShapes.area(c, p.posX, p.posY, p.posZ, rr * (double)c.size, per, SkillShapes.hit().lift(0.5).push(0.4).noFx());
                     SkillMoves.shake(c, 12.0, 1.0f, 5);
-                    SkillMoves.snd(c, "minecraft:entity.generic.explode", 0.8f, 1.0f - (float)k * 0.1f);
+                    SkillMoves.snd(c, ModSounds.id("explode"), 0.8f, 1.0f - (float)k * 0.1f);
                 });
                 break;
             }
@@ -1109,7 +1109,7 @@ public final class ArmoryMoves {
                         if (!t10.isDead) {
                             Fx.at(c.w, Fx.v(5, 3), 10, t10.posX, t10.posY + (double)t10.height * 0.5, t10.posZ, 1.6);
                             SkillShapes.damage(c, t10, per, SkillShapes.hit().push(0.3).noFx());
-                            Fx.sound(c.w, t10.posX, t10.posY, t10.posZ, "minecraft:entity.generic.explode", 0.6f, 1.6f);
+                            Fx.sound(c.w, t10.posX, t10.posY, t10.posZ, ModSounds.id("explode"), 0.6f, 1.6f);
                         }
                     });
                 }
