@@ -19,14 +19,15 @@ import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.init.Items;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 
 /**
  * Optional JEI soft-dependency plugin for Undying Arcana.
  * Never imported by any core class — Forge/JEI discovers @JEIPlugin dynamically when JEI is installed.
- * Registers 5 custom categories:
- *   1. Cooking Pot (Stews & Water Boiling)
+ * Registers 7 custom categories:
+ *   1. Cooking Pot, Frying Pan and Cutting Board
  *   2. Jeweler's Bench (Gem Cutting, Socketing & Fusion)
  *   3. Relic Altar (Relic Forging, Combining & Weapon Reforging)
  *   4. Soul Exchange (All Soul Coin shop offers)
@@ -35,6 +36,8 @@ import net.minecraft.nbt.NBTTagCompound;
 @JEIPlugin
 public final class JEIPluginUA implements IModPlugin {
     public static final String CAT_POT = UndyingArcana.MODID + ".cooking_pot";
+    public static final String CAT_PAN = UndyingArcana.MODID + ".frying_pan";
+    public static final String CAT_BOARD = UndyingArcana.MODID + ".cutting_board";
     public static final String CAT_JEWELER = UndyingArcana.MODID + ".jeweler_bench";
     public static final String CAT_ALTAR = UndyingArcana.MODID + ".relic_altar";
     public static final String CAT_SHOP = UndyingArcana.MODID + ".soul_exchange";
@@ -45,6 +48,8 @@ public final class JEIPluginUA implements IModPlugin {
         IGuiHelper gui = reg.getJeiHelpers().getGuiHelper();
         reg.addRecipeCategories(
                 new InfoCategory(gui, CAT_POT, "Cooking Pot", new ItemStack(FoodBlocks.POT), 160, 62),
+                new InfoCategory(gui, CAT_PAN, "Frying Pan", new ItemStack(Kitchen.PAN), 160, 62),
+                new InfoCategory(gui, CAT_BOARD, "Cutting Board", new ItemStack(Kitchen.BOARD), 160, 62),
                 new InfoCategory(gui, CAT_JEWELER, "Jeweler's Bench", new ItemStack(ModItems.JEWELER), 160, 62),
                 new InfoCategory(gui, CAT_ALTAR, "Relic Altar", new ItemStack(ModItems.RELIC_ALTAR), 160, 62),
                 new InfoCategory(gui, CAT_SHOP, "Soul Exchange", new ItemStack(ModItems.EXCHANGE), 160, 52),
@@ -56,6 +61,9 @@ public final class JEIPluginUA implements IModPlugin {
     public void register(IModRegistry reg) {
         // Catalysts (pressing U on these blocks opens the corresponding JEI category)
         reg.addRecipeCatalyst(new ItemStack(FoodBlocks.POT), CAT_POT);
+        reg.addRecipeCatalyst(new ItemStack(Kitchen.PAN), CAT_PAN);
+        reg.addRecipeCatalyst(new ItemStack(Kitchen.BOARD), CAT_BOARD);
+        reg.addRecipeCatalyst(new ItemStack(Kitchen.KNIFE), CAT_BOARD);
         reg.addRecipeCatalyst(new ItemStack(ModItems.JEWELER), CAT_JEWELER);
         reg.addRecipeCatalyst(new ItemStack(ModItems.RELIC_ALTAR), CAT_ALTAR);
         reg.addRecipeCatalyst(new ItemStack(ModItems.EXCHANGE), CAT_SHOP);
@@ -83,10 +91,36 @@ public final class JEIPluginUA implements IModPlugin {
             if (dish == null) continue;
             List<ItemStack> in = new ArrayList<ItemStack>(Arrays.asList(potIn[i]));
             in.add(bowl);
-            potRecipes.add(new InfoRecipe(in, Collections.singletonList(makeStew(FoodBlocks.RECIPE_NAME[dish[0]], mask)),
+            potRecipes.add(new InfoRecipe(in, Collections.singletonList(makeDish(Food.STEW, FoodBlocks.RECIPE_NAME[dish[0]], mask)),
                     FoodBlocks.RECIPE_NAME[dish[0]] + " (" + Food.MEAL[dish[1]] + ")", FoodBlocks.RECIPE_HINT[dish[0]]));
         }
         reg.addRecipes(potRecipes, CAT_POT);
+
+        List<InfoRecipe> panRecipes = new ArrayList<InfoRecipe>(), boardRecipes = new ArrayList<InfoRecipe>();
+        ItemStack[][] panIn = {
+                {new ItemStack(Items.PORKCHOP), new ItemStack(Items.EGG)},
+                {new ItemStack(Items.EGG), new ItemStack(net.minecraft.init.Blocks.BROWN_MUSHROOM)},
+                {new ItemStack(Items.WHEAT), new ItemStack(Items.EGG)},
+                {new ItemStack(Items.FISH), new ItemStack(Items.POTATO)},
+                {new ItemStack(Items.APPLE), new ItemStack(Items.SUGAR)},
+                {chopped(Items.BEEF), chopped(Items.CARROT), chopped(Items.POTATO)}
+        };
+        for (ItemStack[] in : panIn) {
+            int mask = 0, dish = Kitchen.recipe(Arrays.asList(in));
+            for (ItemStack s : in) {
+                mask |= Food.groups(s);
+            }
+            if (dish < 0) continue;
+            panRecipes.add(new InfoRecipe(Arrays.asList(in), Collections.singletonList(makeDish(Food.DISH, Kitchen.FRY_NAME[dish], mask)),
+                    Kitchen.FRY_NAME[dish] + " (" + Food.MEAL[Kitchen.FRY_MEAL[dish]] + ")", Kitchen.FRY_HINT[dish]));
+        }
+        reg.addRecipes(panRecipes, CAT_PAN);
+        for (Item it : new Item[]{Items.BEEF, Items.PORKCHOP, Items.CHICKEN, Items.FISH, Items.POTATO, Items.CARROT, Items.BEETROOT, Items.APPLE}) {
+            ItemStack out = chopped(it);
+            boardRecipes.add(new InfoRecipe(Arrays.asList(new ItemStack(it), new ItemStack(Kitchen.KNIFE)), Collections.singletonList(out),
+                    "Chopped " + out.getDisplayName(), "4 cuts, up to 8 at once"));
+        }
+        reg.addRecipes(boardRecipes, CAT_BOARD);
 
         // 2. Jeweler's Bench recipes
         List<InfoRecipe> jewRecipes = new ArrayList<InfoRecipe>();
@@ -182,8 +216,14 @@ public final class JEIPluginUA implements IModPlugin {
         reg.addRecipes(bossRecipes, CAT_BOSSES);
     }
 
-    private static ItemStack makeStew(String name, int groupMask) {
-        ItemStack s = new ItemStack(Food.STEW != null ? Food.STEW : Items.MUSHROOM_STEW);
+    private static ItemStack chopped(Item it) {
+        ItemStack s = new ItemStack(it);
+        s.setTagInfo(Food.CUT, new net.minecraft.nbt.NBTTagByte((byte) 1));
+        return s;
+    }
+
+    private static ItemStack makeDish(Item item, String name, int groupMask) {
+        ItemStack s = new ItemStack(item);
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("g", groupMask);
         s.setTagCompound(t);

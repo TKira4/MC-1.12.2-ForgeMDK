@@ -161,6 +161,7 @@ public final class ModItems {
         event.getRegistry().register(BOSS_TROPHY);
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(BossTrophy.Tile.class, new ResourceLocation("undyingarcana", "boss_trophy"));
         FoodBlocks.registerBlocks(event);
+        Kitchen.registerBlocks(event);
         WaterBlocks.registerBlocks(event);
         SmithStation.registerBlocks(event);
         GateBlocks.registerBlocks(event);
@@ -347,6 +348,7 @@ public final class ModItems {
         Econ.register(ALL);
         Food.register(ALL);
         FoodBlocks.registerItems(ALL);
+        Kitchen.registerItems(ALL);
         WaterBlocks.registerItems(ALL);
         SmithStation.registerItems(ALL);
         GateBlocks.registerItems(ALL);

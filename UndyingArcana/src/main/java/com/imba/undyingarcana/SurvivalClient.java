@@ -358,6 +358,9 @@ public class SurvivalClient {
                 } else if (Food.life(s) > 0L) {
                     e.getToolTip().add(1, "\u00a78Keeps " + Food.life(s) / 24000L + " days" + (salted ? " (x3 salted)" : ""));
                 }
+                if (Food.cut(s)) {
+                    e.getToolTip().add(1, "\u00a7fChopped \u00a78(cooks faster, makes a better dish)");
+                }
                 int ml = Food.mealOf(s);
                 if (ml > 0) {
                     e.getToolTip().add(1, "\u00a7aWell Fed: " + Food.MEAL_COLOR[ml / 10] + Food.MEAL[ml / 10] + " \u00a78(" + Food.TIER_TICKS[ml % 10] / 1200 + " min, "

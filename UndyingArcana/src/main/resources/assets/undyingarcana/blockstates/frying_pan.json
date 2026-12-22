@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "undyingarcana:frying_pan"
+    },
+    "facing=east": {
+      "model": "undyingarcana:frying_pan",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "undyingarcana:frying_pan",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "undyingarcana:frying_pan",
+      "y": 270
+    }
+  }
+}

@@ -100,7 +100,16 @@ public final class FoodBlocks {
         event.getRegistry().register(pot);
     }
 
-    private static void named(Block b, String name) {
+    static void spill(World w, BlockPos pos) {
+        TileEntity te = w.getTileEntity(pos);
+        if (te instanceof TileCook) {
+            for (ItemStack s : ((TileCook)te).drops()) {
+                InventoryHelper.spawnItemStack(w, pos.getX(), pos.getY(), pos.getZ(), s);
+            }
+        }
+    }
+
+    static void named(Block b, String name) {
         b.setRegistryName("undyingarcana", name);
         b.setUnlocalizedName("undyingarcana." + name);
     }
@@ -122,11 +131,11 @@ public final class FoodBlocks {
         if (FoodBlocks.extra(s)) {
             return true;
         }
-        return it instanceof ItemFood && it != Food.STEW && it != Food.SPOILED && it != Items.ROTTEN_FLESH && it != Items.SPIDER_EYE && it != Items.POISONOUS_POTATO;
+        return it instanceof ItemFood && !(it instanceof ItemStew) && it != Food.SPOILED && it != Items.ROTTEN_FLESH && it != Items.SPIDER_EYE && it != Items.POISONOUS_POTATO;
     }
 
     /** The food as it is once cooked: the pot cooks raw meat and potatoes just as a furnace does. */
-    private static ItemStack done(ItemStack s) {
+    static ItemStack done(ItemStack s) {
         ItemStack r = FurnaceRecipes.instance().getSmeltingResult(s);
         return s.getItem() instanceof ItemFood && r.getItem() instanceof ItemFood && ((ItemFood)r.getItem()).getHealAmount(r) > ((ItemFood)s.getItem()).getHealAmount(s) ? r : s;
     }
@@ -136,8 +145,12 @@ public final class FoodBlocks {
         return s.getItem() instanceof ItemFood ? ((ItemFood)s.getItem()).getHealAmount(s) : 1;
     }
 
-    /** How long one ingredient takes, in ticks over a gentle fire: raw meat longest, then hard roots, cooked food least. */
+    /** How long one ingredient takes, in ticks over a gentle fire: raw meat longest, then hard roots, cooked food least. Chopped it takes three fifths of that. */
     static int toughness(ItemStack s) {
+        return Food.cut(s) ? FoodBlocks.whole(s) * 3 / 5 : FoodBlocks.whole(s);
+    }
+
+    private static int whole(ItemStack s) {
         if (Food.cooked(s)) {
             return 20;
         }
@@ -167,7 +180,7 @@ public final class FoodBlocks {
     public static final String[] RECIPE_NAME = {"Steak & Potatoes", "Chicken Soup", "Fisherman's Stew", "Fruit Compote", "Sweet Porridge", "Hunter's Feast", "Hearty Stew"};
     public static final String[] RECIPE_HINT = {"red meat + potato", "chicken + carrot", "fish + a vegetable", "2 fruits + sugar", "wheat or bread + sugar", "4 food groups", "3 food groups"};
 
-    private static boolean any(List<ItemStack> in, Item... items) {
+    static boolean any(List<ItemStack> in, Item... items) {
         for (ItemStack s : in) {
             for (Item it : items) {
                 if (s.getItem() == it) {
@@ -178,7 +191,7 @@ public final class FoodBlocks {
         return false;
     }
 
-    private static boolean fish(ItemStack s) {
+    static boolean fish(ItemStack s) {
         if (s.getItem() == Items.FISH || s.getItem() == Items.COOKED_FISH) {
             return true;
         }
@@ -227,10 +240,14 @@ public final class FoodBlocks {
         return null;
     }
 
+    /** A dish of the Cooking Pot, in a bowl, or of the Frying Pan, without one. */
     public static class ItemStew
     extends ItemFood {
-        public ItemStew() {
+        private final boolean bowl;
+
+        public ItemStew(boolean bowl) {
             super(6, 0.6f, false);
+            this.bowl = bowl;
         }
 
         public int getHealAmount(ItemStack s) {
@@ -260,12 +277,14 @@ public final class FoodBlocks {
             if (buff >= 2) {
                 p.addPotionEffect(new PotionEffect(MobEffects.REGENERATION, 300, 0));
             }
-            Survival.drink(p, 2.0f, 1.0f, 0);
+            if (this.bowl) {
+                Survival.drink(p, 2.0f, 1.0f, 0);
+            }
         }
 
         public ItemStack onItemUseFinish(ItemStack s, World w, EntityLivingBase e) {
             super.onItemUseFinish(s, w, e);
-            if (e instanceof EntityPlayer && ((EntityPlayer)e).capabilities.isCreativeMode) {
+            if (!this.bowl || e instanceof EntityPlayer && ((EntityPlayer)e).capabilities.isCreativeMode) {
                 return s;
             }
             return new ItemStack(Items.BOWL);
@@ -284,7 +303,7 @@ public final class FoodBlocks {
             if (q > 0) {
                 tip.add("\u00a77Quality: " + Food.QUALITY_COLOR[q] + Food.QUALITY[q]);
             }
-            tip.add("\u00a77Food " + this.getHealAmount(s) + ", +2 thirst, nutrition x1.5");
+            tip.add("\u00a77Food " + this.getHealAmount(s) + (this.bowl ? ", +2 thirst" : "") + ", nutrition x1.5");
             int meal = s.getTagCompound().getInteger("meal"), tier = Math.max(0, Math.min(3, s.getTagCompound().getInteger("tier")));
             if (meal > 0 && meal < Food.MEAL.length && tier > 0) {
                 tip.add("\u00a7aWell Fed: " + Food.MEAL_COLOR[meal] + Food.MEAL[meal] + " \u00a78(" + Math.round(Food.TIER_TICKS[tier] * Food.QUALITY_TIME[q]) / 1200 + " min)");
@@ -298,43 +317,20 @@ public final class FoodBlocks {
         }
     }
 
-    /**
-     * The Cooking Pot. Two or more ingredients in water over a fire cook for as long as they need. It wants stirring twice on
-     * the way, may be salted, and is at its best for a while after it is done. The first bowl settles how well it was made.
-     * Over a gentle fire (magma, a lit furnace) it can be left alone: it stays warm and comes out plain. A strong fire (fire,
-     * lava) is twice as fast, but burns a dish nobody takes off.
-     */
-    public static class TilePot
-    extends TileEntity
-    implements ITickable {
-        static final int MAX = 4, STIRS = 2;
-        /** All in ticks over a gentle fire: the shortest a dish takes, how long it is at its best, and from there until it burns. */
-        static final int BASE = 200, BEST = 160, BURN = 800;
+    /** Something food is prepared on: what lies on it, how it reaches the client, and what the Cooking Pot, the Frying Pan and the Cutting Board share. */
+    abstract static class TileCook
+    extends TileEntity {
         final List<ItemStack> ingredients = new ArrayList<ItemStack>();
-        boolean water, salt;
-        int cook;
-        int servings;
-        NBTTagCompound result;
-        /** Which of the stirs were made in time (a bit each), how often it was stirred for nothing, and how often at all. */
-        int stirred, fuss, stirs;
-        /** The main food group of the finished dish, for its colour; -1 for none. */
-        int dish = -1;
-        /** Server: world time of the last stirring click. A held button is one stir, not one every four ticks. */
+        boolean salt;
+        /** How often it was stirred, flipped or chopped: one more tells the client to show it. */
+        int stirs;
+        /** Server: world time of the last click. A held button is one stir, not one every four ticks. */
         long clicked = -100L;
-        /** Client: when it was last stirred, on this machine's own clock. */
+        /** Client: when that last happened, on this machine's own clock. */
         long swirl;
 
-        private void msg(EntityPlayer p, String s) {
+        void msg(EntityPlayer p, String s) {
             p.sendStatusMessage(new TextComponentString(s), true);
-        }
-
-        private void setWater(boolean on) {
-            this.water = on;
-            IBlockState s = this.world.getBlockState(this.pos);
-            if (s.getBlock() == POT && (Boolean)s.getValue(FILLED) != on) {
-                this.world.setBlockState(this.pos, s.withProperty(FILLED, Boolean.valueOf(on)), 3);
-            }
-            this.sync();
         }
 
         void sync() {
@@ -345,14 +341,148 @@ public final class FoodBlocks {
             }
         }
 
-        private void sound(net.minecraft.util.SoundEvent e, float volume, float pitch) {
+        void sound(net.minecraft.util.SoundEvent e, float volume, float pitch) {
             this.world.playSound(null, this.pos, e, SoundCategory.BLOCKS, volume, pitch);
+        }
+
+        /** To be asked once per click: is this the button still held down from the last one? */
+        boolean held() {
+            long now = this.world.getTotalWorldTime();
+            boolean held = now - this.clicked < 6L;
+            this.clicked = now;
+            return held;
+        }
+
+        static void give(EntityPlayer p, ItemStack s) {
+            if (!p.inventory.addItemStackToInventory(s)) {
+                p.dropItem(s, false);
+            }
         }
 
         /** The fire under it: 0 none, 1 gentle, 2 strong. */
         int heat() {
             Block k = this.world.getBlockState(this.pos.down()).getBlock();
             return k == Blocks.FIRE || k == Blocks.LAVA || k == Blocks.FLOWING_LAVA ? 2 : k == Blocks.MAGMA || k == Blocks.LIT_FURNACE ? 1 : 0;
+        }
+
+        boolean seasoned() {
+            for (ItemStack s : this.ingredients) {
+                if (s.hasTagCompound() && s.getTagCompound().getBoolean(Food.SALT)) {
+                    return true;
+                }
+            }
+            return this.salt;
+        }
+
+        /** What salt, chopping and freshness do to the score of a dish. */
+        float prepared() {
+            float stale = 0.0f, cut = 0.0f;
+            for (ItemStack s : this.ingredients) {
+                float f = Food.freshness(s, this.world.getTotalWorldTime());
+                stale += f < 0.0f ? 0.0f : Math.max(0.0f, 1.0f - 2.0f * f);
+                cut += Food.cut(s) ? 1.0f : 0.0f;
+            }
+            return (this.seasoned() ? 10.0f : 0.0f) + (10.0f * cut - 40.0f * stale) / Math.max(1, this.ingredients.size());
+        }
+
+        void addSalt(EntityPlayer p, ItemStack h) {
+            if (this.ingredients.isEmpty()) {
+                this.msg(p, "\u00a77Put some food in before the salt.");
+            } else if (this.seasoned()) {
+                this.msg(p, "\u00a77It is salty enough.");
+            } else {
+                this.salt = true;
+                if (!p.capabilities.isCreativeMode) {
+                    h.shrink(1);
+                }
+                this.sound(SoundEvents.BLOCK_SAND_PLACE, 0.5f, 1.6f);
+                this.sync();
+                this.msg(p, "\u00a7aSalted.");
+            }
+        }
+
+        abstract void use(EntityPlayer p);
+
+        /** The block is broken: what falls out. */
+        List<ItemStack> drops() {
+            return this.ingredients;
+        }
+
+        public void readFromNBT(NBTTagCompound t) {
+            super.readFromNBT(t);
+            this.ingredients.clear();
+            NBTTagList l = t.getTagList("in", 10);
+            for (int i = 0; i < l.tagCount(); ++i) {
+                this.ingredients.add(new ItemStack(l.getCompoundTagAt(i)));
+            }
+            this.salt = t.getBoolean("salt");
+            this.stirs = t.getInteger("stirs");
+        }
+
+        public NBTTagCompound writeToNBT(NBTTagCompound t) {
+            super.writeToNBT(t);
+            NBTTagList l = new NBTTagList();
+            for (ItemStack s : this.ingredients) {
+                l.appendTag(s.writeToNBT(new NBTTagCompound()));
+            }
+            t.setTag("in", l);
+            t.setBoolean("salt", this.salt);
+            t.setInteger("stirs", this.stirs);
+            return t;
+        }
+
+        @Override
+        public NBTTagCompound getUpdateTag() {
+            return this.writeToNBT(new NBTTagCompound());
+        }
+
+        @Override
+        public SPacketUpdateTileEntity getUpdatePacket() {
+            return new SPacketUpdateTileEntity(this.pos, 0, this.getUpdateTag());
+        }
+
+        @Override
+        public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity pkt) {
+            int was = this.stirs;
+            this.readFromNBT(pkt.getNbtCompound());
+            if (this.stirs > was) {
+                this.swirl = System.nanoTime();
+            }
+        }
+
+        @Override
+        public boolean shouldRefresh(World w, BlockPos pos, IBlockState oldState, IBlockState newState) {
+            return oldState.getBlock() != newState.getBlock();
+        }
+    }
+
+    /**
+     * The Cooking Pot. Two or more ingredients in water over a fire cook for as long as they need. It wants stirring twice on
+     * the way, may be salted, and is at its best for a while after it is done. The first bowl settles how well it was made.
+     * Over a gentle fire (magma, a lit furnace) it can be left alone: it stays warm and comes out plain. A strong fire (fire,
+     * lava) is twice as fast, but burns a dish nobody takes off.
+     */
+    public static class TilePot
+    extends TileCook
+    implements ITickable {
+        static final int MAX = 4, STIRS = 2;
+        /** All in ticks over a gentle fire: the shortest a dish takes, how long it is at its best, and from there until it burns. */
+        static final int BASE = 200, BEST = 160, BURN = 800;
+        boolean water;
+        int cook;
+        int servings;
+        NBTTagCompound result;
+        /** Which of the stirs were made in time (a bit each), and how often it was stirred for nothing. */
+        int stirred, fuss;
+        /** The main food group of the finished dish, for its colour; -1 for none. */
+        int dish = -1;
+        private void setWater(boolean on) {
+            this.water = on;
+            IBlockState s = this.world.getBlockState(this.pos);
+            if (s.getBlock() == POT && (Boolean)s.getValue(FILLED) != on) {
+                this.world.setBlockState(this.pos, s.withProperty(FILLED, Boolean.valueOf(on)), 3);
+            }
+            this.sync();
         }
 
         boolean cooking() {
@@ -391,32 +521,20 @@ public final class FoodBlocks {
             return -1;
         }
 
-        boolean seasoned() {
-            for (ItemStack s : this.ingredients) {
-                if (s.hasTagCompound() && s.getTagCompound().getBoolean(Food.SALT)) {
-                    return true;
-                }
-            }
-            return this.salt;
-        }
-
         /** 0..100. Left alone over a gentle fire, with food that is still fresh: 50. */
         int score() {
             int need = this.need(), over = this.cook - need - BEST;
-            float stale = 0.0f;
-            for (ItemStack s : this.ingredients) {
-                float f = Food.freshness(s, this.world.getTotalWorldTime());
-                stale += f < 0.0f ? 0.0f : Math.max(0.0f, 1.0f - 2.0f * f);
-            }
-            return Math.round(50.0f + 10.0f * Integer.bitCount(this.stirred) + (over <= 0 ? 20.0f : -30.0f * Math.min(1.0f, (float)over / BURN)) + (this.seasoned() ? 10.0f : 0.0f)
-                    - 5.0f * Math.min(3, this.fuss) - 40.0f * stale / Math.max(1, this.ingredients.size()));
+            return Math.min(100, Math.round(50.0f + 10.0f * Integer.bitCount(this.stirred) + (over <= 0 ? 20.0f : -30.0f * Math.min(1.0f, (float)over / BURN)) + this.prepared()
+                    - 5.0f * Math.min(3, this.fuss)));
         }
 
         static int quality(int score) {
             return score >= 95 ? Food.Q_PERFECT : score >= 70 ? Food.Q_GOOD : score >= 40 ? Food.Q_PLAIN : Food.Q_POOR;
         }
 
+        @Override
         void use(EntityPlayer p) {
+            boolean held = this.held();
             ItemStack h = p.getHeldItemMainhand();
             boolean creative = p.capabilities.isCreativeMode;
             if (h.getItem() == Items.BOWL && this.ready()) {
@@ -500,19 +618,7 @@ public final class FoodBlocks {
                 return;
             }
             if (h.getItem() == Food.SALT_ITEM) {
-                if (this.ingredients.isEmpty()) {
-                    this.msg(p, "\u00a77Put some food in before the salt.");
-                } else if (this.seasoned()) {
-                    this.msg(p, "\u00a77It is salty enough.");
-                } else {
-                    this.salt = true;
-                    if (!creative) {
-                        h.shrink(1);
-                    }
-                    this.sound(SoundEvents.BLOCK_SAND_PLACE, 0.5f, 1.6f);
-                    this.sync();
-                    this.msg(p, "\u00a7aSalted.");
-                }
+                this.addSalt(p, h);
                 return;
             }
             if (h.isEmpty() && p.isSneaking() && !this.ingredients.isEmpty()) {
@@ -529,19 +635,15 @@ public final class FoodBlocks {
                 return;
             }
             if (h.isEmpty() && this.cooking() && this.heat() > 0) {
-                this.stir(p);
+                if (!held) {
+                    this.stir(p);
+                }
                 return;
             }
             this.msg(p, "\u00a77Water + " + this.ingredients.size() + "/4 ingredients. " + (this.ingredients.size() < 2 ? "Add at least 2 foods (sugar, eggs, wheat, mushrooms and cocoa work too)." : (this.heat() > 0 ? "\u00a76Cooking " + this.cook * 100 / this.need() + "%" : "Needs fire, lava, magma or a lit furnace under it.")));
         }
 
         private void stir(EntityPlayer p) {
-            long now = this.world.getTotalWorldTime();
-            boolean held = now - this.clicked < 6L;
-            this.clicked = now;
-            if (held) {
-                return;
-            }
             int i = this.wants();
             if (i >= 0) {
                 this.stirred |= 1 << i;
@@ -666,19 +768,26 @@ public final class FoodBlocks {
             this.sync();
         }
 
+        @Override
+        List<ItemStack> drops() {
+            if (this.ready()) {
+                this.finish();
+            }
+            List<ItemStack> l = new ArrayList<ItemStack>(this.ingredients);
+            for (int i = 0; this.result != null && i < this.servings; ++i) {
+                ItemStack stew = new ItemStack(Food.STEW);
+                stew.setTagCompound(this.result.copy());
+                l.add(stew);
+            }
+            return l;
+        }
+
         public void readFromNBT(NBTTagCompound t) {
             super.readFromNBT(t);
-            this.ingredients.clear();
-            NBTTagList l = t.getTagList("in", 10);
-            for (int i = 0; i < l.tagCount(); ++i) {
-                this.ingredients.add(new ItemStack(l.getCompoundTagAt(i)));
-            }
             this.water = t.getBoolean("water");
-            this.salt = t.getBoolean("salt");
             this.cook = t.getInteger("cook");
             this.stirred = t.getInteger("stirred");
             this.fuss = t.getInteger("fuss");
-            this.stirs = t.getInteger("stirs");
             this.dish = t.hasKey("dish") ? t.getInteger("dish") : -1;
             this.servings = t.getInteger("servings");
             this.result = t.hasKey("result") ? t.getCompoundTag("result") : null;
@@ -686,17 +795,10 @@ public final class FoodBlocks {
 
         public NBTTagCompound writeToNBT(NBTTagCompound t) {
             super.writeToNBT(t);
-            NBTTagList l = new NBTTagList();
-            for (ItemStack s : this.ingredients) {
-                l.appendTag(s.writeToNBT(new NBTTagCompound()));
-            }
-            t.setTag("in", l);
             t.setBoolean("water", this.water);
-            t.setBoolean("salt", this.salt);
             t.setInteger("cook", this.cook);
             t.setInteger("stirred", this.stirred);
             t.setInteger("fuss", this.fuss);
-            t.setInteger("stirs", this.stirs);
             t.setInteger("dish", this.dish);
             t.setInteger("servings", this.servings);
             if (this.result != null) {
@@ -705,29 +807,6 @@ public final class FoodBlocks {
             return t;
         }
 
-        @Override
-        public NBTTagCompound getUpdateTag() {
-            return this.writeToNBT(new NBTTagCompound());
-        }
-
-        @Override
-        public SPacketUpdateTileEntity getUpdatePacket() {
-            return new SPacketUpdateTileEntity(this.pos, 0, this.getUpdateTag());
-        }
-
-        @Override
-        public void onDataPacket(NetworkManager net, SPacketUpdateTileEntity pkt) {
-            int was = this.stirs;
-            this.readFromNBT(pkt.getNbtCompound());
-            if (this.stirs > was) {
-                this.swirl = System.nanoTime();
-            }
-        }
-
-        @Override
-        public boolean shouldRefresh(World w, BlockPos pos, IBlockState oldState, IBlockState newState) {
-            return oldState.getBlock() != newState.getBlock();
-        }
     }
 
     public static class BlockPot
@@ -786,23 +865,7 @@ public final class FoodBlocks {
         }
 
         public void breakBlock(World w, BlockPos pos, IBlockState state) {
-            TileEntity te = w.getTileEntity(pos);
-            if (te instanceof TilePot) {
-                TilePot pot = (TilePot)te;
-                if (pot.ready()) {
-                    pot.finish();
-                }
-                for (ItemStack s : pot.ingredients) {
-                    InventoryHelper.spawnItemStack((World)w, (double)pos.getX(), (double)pos.getY(), (double)pos.getZ(), (ItemStack)s);
-                }
-                if (pot.result != null && pot.servings > 0) {
-                    for (int i = 0; i < pot.servings; ++i) {
-                        ItemStack stew = new ItemStack(Food.STEW);
-                        stew.setTagCompound(pot.result.copy());
-                        InventoryHelper.spawnItemStack((World)w, (double)pos.getX(), (double)pos.getY(), (double)pos.getZ(), (ItemStack)stew);
-                    }
-                }
-            }
+            FoodBlocks.spill(w, pos);
             super.breakBlock(w, pos, state);
         }
     }

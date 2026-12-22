@@ -18,6 +18,12 @@
 - **Quality:** stir with an empty hand when it bubbles up, add salt, use fresh food and take it at the right moment. A Perfect dish has a 20% stronger meal that lasts 50% longer. Left alone over a gentle fire it comes out as before.
 - Raw meat and potatoes now count as cooked, but take longer. Cooking takes 12 to 26 seconds instead of 10. Food about to spoil makes a poor dish.
 
+## Frying Pan and Cutting Board
+- **Frying Pan:** fry 1 to 3 foods over a fire, flip them at the right moment, then take them out. No water or bowl needed, and fried dishes stack to 8. The two fires work as for the pot.
+- **Six pan recipes:** Bacon & Eggs, Mushroom Omelette, Pancakes, Fish & Chips, Caramel Apple, and Stir-Fry (from chopped food only).
+- **Cutting Board and Kitchen Knife:** chop up to 8 meat, fish, vegetables or fruit at once. Chopped food cooks faster and makes a better dish, in the pot and the pan.
+- The recipe viewer has a page for each.
+
 ## Water Dispenser
 - A water tank block for your base. Put in a Cloth, Charcoal or Relic filter, pour in dirty water and drink it clean.
 

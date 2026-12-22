@@ -60,6 +60,8 @@ public final class Food {
     public static final String BB = "ua_bb";
     public static final String LIFE = "ua_lf";
     public static final String SALT = "ua_salt";
+    /** Chopped on a Cutting Board. */
+    public static final String CUT = "ua_cut";
     public static final long DAY = 24000L;
     public static final long BUCKET = 6000L;
     static final UUID HP_ID = UUID.fromString("0b7c2f4e-1d3a-4c5b-9e8f-7a6b5c4d3e21");
@@ -68,6 +70,8 @@ public final class Food {
     public static Item SALT_ITEM;
     public static Item SPOILED;
     public static Item STEW;
+    /** A dish out of the Frying Pan. */
+    public static Item DISH;
     private static final String[][] WORDS;
 
     private Food() {
@@ -77,7 +81,7 @@ public final class Food {
         if (s.isEmpty()) {
             return 0;
         }
-        if (s.getItem() == STEW && s.hasTagCompound()) {
+        if (s.getItem() instanceof FoodBlocks.ItemStew && s.hasTagCompound()) {
             return s.getTagCompound().getInteger("g");
         }
         Item it = s.getItem();
@@ -141,7 +145,7 @@ public final class Food {
             if (!n.contains(w)) continue;
             return 0L;
         }
-        if (it == STEW) {
+        if (it instanceof FoodBlocks.ItemStew) {
             return 96000L;
         }
         if (it == Items.CARROT || it == Items.POTATO || it == Items.BEETROOT || it == Items.BAKED_POTATO) {
@@ -362,6 +366,10 @@ public final class Food {
         return true;
     }
 
+    static boolean cut(ItemStack s) {
+        return s.hasTagCompound() && s.getTagCompound().getBoolean(CUT);
+    }
+
     /** Cooked already, by its name. */
     static boolean cooked(ItemStack s) {
         ResourceLocation rl = s.getItem().getRegistryName();
@@ -377,7 +385,7 @@ public final class Food {
     /** Meal a food gives when eaten, as meal * 10 + tier, or 0 (raw food, odd food, stews from the pot carry their own). */
     public static int mealOf(ItemStack s) {
         Item it = s.getItem();
-        if (!(it instanceof ItemFood) || it == STEW || it == SPOILED || it == Items.ROTTEN_FLESH || it == Items.SPIDER_EYE || it == Items.POISONOUS_POTATO
+        if (!(it instanceof ItemFood) || it instanceof FoodBlocks.ItemStew || it == SPOILED || it == Items.ROTTEN_FLESH || it == Items.SPIDER_EYE || it == Items.POISONOUS_POTATO
                 || it == Items.GOLDEN_APPLE || it == Items.GOLDEN_CARROT || it == Items.CHORUS_FRUIT) {
             return 0;
         }
@@ -426,8 +434,8 @@ public final class Food {
             return;
         }
         int pts = ((ItemFood)s.getItem()).getHealAmount(s);
-        Food.eat(p, Food.groups(s), pts, s.getItem() == STEW ? 1.5f : 1.0f);
-        if (s.getItem() == STEW && s.hasTagCompound()) {
+        Food.eat(p, Food.groups(s), pts, s.getItem() instanceof FoodBlocks.ItemStew ? 1.5f : 1.0f);
+        if (s.getItem() instanceof FoodBlocks.ItemStew && s.hasTagCompound()) {
             Food.applyMeal(p, s.getTagCompound().getInteger("meal"), s.getTagCompound().getInteger("tier"), s.getTagCompound().getInteger("q"));
         } else {
             int m = Food.mealOf(s);
@@ -664,8 +672,10 @@ public final class Food {
     public static void register(List<Item> all) {
         SALT_ITEM = Food.named(new Item(), "salt", all);
         SPOILED = Food.named(new ItemSpoiled(), "spoiled_food", all);
-        STEW = Food.named(new FoodBlocks.ItemStew(), "stew", all);
+        STEW = Food.named(new FoodBlocks.ItemStew(true), "stew", all);
         STEW.setMaxStackSize(1);
+        DISH = Food.named(new FoodBlocks.ItemStew(false), "fried_dish", all);
+        DISH.setMaxStackSize(8);
     }
 
     private static Item named(Item item, String name, List<Item> all) {
