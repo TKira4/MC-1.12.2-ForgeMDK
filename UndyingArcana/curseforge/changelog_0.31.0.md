@@ -1,0 +1,32 @@
+# Undying Arcana v0.31.0
+
+**Server and every player need this version: an older jar cannot join.**
+
+## Domain Expansion
+- **Much bigger:** 30 blocks in radius (33 at Tier II, 35 at Tier III). Boss domains are 30 too, woven domains go from 6 to 32. A `balance.json` still holding the old default size gets the new one on load; your own values are kept.
+- **No way out until it breaks:** monsters, other players, allies and the owner are all held inside. Pearls, chorus fruit, dashes, knockback, flight and portals do not get out. Anyone can still walk in. Gate dungeons may still move players, and woven domains can be left open.
+
+## Smithing in the world
+- Make weapons, guns and armor by hand: heat the piece in the **Smithing Forge**, strike it six times on the **Smithing Anvil**, quench it in the **Quenching Barrel**. Better timing gives better quality, up to Legendary; the same gear from a crafting table is Uncommon at best.
+- What is in the barrel (water, oil, brine or lapis) picks a weapon's first affix or a piece of armor's enchantment.
+- **Reforge** can raise quality by one, up to Exotic, and takes relics too.
+- **Mythic** is the new highest quality: combine three Legendary weapons or relics at the Relic Altar for 1500 coins and a Mythic Core.
+
+## Water Dispenser
+- A water tank block for your base. Put in a Cloth, Charcoal or Relic filter, pour in dirty water and drink it clean.
+
+## Gate dungeons
+- Clanmates and allies can enter a gate at any time, even after it has sealed.
+- When one player steps into a room that seals, the whole party is drawn in.
+- Monsters that pass through a wall no longer leave the run stuck.
+- Wild gates appear less often and fewer stand at once.
+
+## Screen
+- A new panel shows nearby bosses: distance, direction, coordinates and health.
+- The gate map, quick start guide, allies and boss panels move below boss, event and domain bars instead of being covered by them.
+- The gate map shows full names instead of cutting them off.
+
+## Fixes
+- Fixed a crash in world events.
+- The Hollow Amulet keeps hunger away again.
+- The guide book lists all 166 relics and where the newest legendaries drop.
