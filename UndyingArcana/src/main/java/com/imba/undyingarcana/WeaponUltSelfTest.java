@@ -275,6 +275,7 @@ final class WeaponUltSelfTest {
 
         if (arch == 0) {
             bossTarget = new EntityUndyingKing(r.w);
+            bossTarget.enablePersistence(); // the only real player is far off: in some worlds the game would remove it at once
             bossTarget.setPosition(P.getX() + 29.0, P.getY(), P.getZ() + 0.5);
             r.w.spawnEntity(bossTarget);
             bossHpBefore = bossTarget.getHealth();
