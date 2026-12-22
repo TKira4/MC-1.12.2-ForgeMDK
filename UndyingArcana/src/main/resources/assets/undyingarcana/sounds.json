@@ -2595,5 +2595,140 @@
         "volume": 0.9
       }
     ]
+  },
+  "music_bloodmoon_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_bloodmoon_1",
+        "stream": true
+      }
+    ]
+  },
+  "music_bloodmoon_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_bloodmoon_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_bloodmoon_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_bloodmoon_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_boss_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_boss_1",
+        "stream": true
+      }
+    ]
+  },
+  "music_boss_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_boss_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_boss_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_boss_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_final_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_final_1",
+        "stream": true
+      }
+    ]
+  },
+  "music_final_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_final_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_final_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_final_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_gate_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_gate_1",
+        "stream": true
+      }
+    ]
+  },
+  "music_gate_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_gate_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_gate_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_gate_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_victory_1": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_victory_1",
+        "stream": true
+      }
+    ]
+  },
+  "music_victory_2": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_victory_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_victory_3": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "undyingarcana:music/music_victory_3",
+        "stream": true
+      }
+    ]
   }
 }

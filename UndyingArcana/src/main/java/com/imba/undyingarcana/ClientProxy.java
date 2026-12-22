@@ -56,6 +56,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new FxPerf());
         MinecraftForge.EVENT_BUS.register(new ArcaneShaders());
         MinecraftForge.EVENT_BUS.register(new WeaponUltCine());
+        MinecraftForge.EVENT_BUS.register(new MusicDirector());
         MinecraftForge.EVENT_BUS.register(new DomainClient());
         MinecraftForge.EVENT_BUS.register(new WeaponTrail());
         MinecraftForge.EVENT_BUS.register(new SkillTooltips());

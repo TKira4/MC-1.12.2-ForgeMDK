@@ -122,7 +122,7 @@ public class GuiClientSettings extends GuiScreen {
         this.fontRenderer.drawStringWithShadow(vi ? "\u0110\u1ed2 H\u1eccA & HI\u1ec6U \u1ee8NG (VFX)" : "GRAPHICS & VISUAL FX", leftX + 2, headY, UiKit.GOLD);
         this.fontRenderer.drawStringWithShadow(vi ? "GIAO DI\u1ec6N HUD & HI\u1ec6U N\u0102NG" : "HUD & DIAGNOSTICS", rightX + 2, headY, UiKit.GOLD);
 
-        // Left column (6 rows)
+        // Left column (7 rows)
         int startY = this.y0 + 68;
         drawRow(leftX, startY + 0 * ROW, colW, vi ? "M\u1eadt \u0111\u1ed9 VFX" : "VFX Density", vfxLabel(vi), true, mx, my);
         drawRow(leftX, startY + 1 * ROW, colW, vi ? "Rung Camera" : "Camera Shake", shakeLabel(vi), ClientSettings.shakeScale > 0.05f, mx, my);
@@ -130,6 +130,7 @@ public class GuiClientSettings extends GuiScreen {
         drawRow(leftX, startY + 3 * ROW, colW, vi ? "S\u1ed1 s\u00e1t th\u01b0\u01a1ng 3D" : "Damage Numbers", onOff(ClientSettings.damageNumbers, vi), ClientSettings.damageNumbers, mx, my);
         drawRow(leftX, startY + 4 * ROW, colW, vi ? "H\u1ea1t m\u00f4i tr\u01b0\u1eddng Gate" : "Dungeon Particles", onOff(ClientSettings.dungeonParticles, vi), ClientSettings.dungeonParticles, mx, my);
         drawRow(leftX, startY + 5 * ROW, colW, vi ? "\u00c2m thanh n\u1ec1n Gate" : "Dungeon Ambient SFX", onOff(ClientSettings.dungeonAmbientSfx, vi), ClientSettings.dungeonAmbientSfx, mx, my);
+        drawRow(leftX, startY + 6 * ROW, colW, vi ? "Nh\u1ea1c chi\u1ebfn \u0111\u1ea5u" : "Battle Music", onOff(ClientSettings.modMusic, vi), ClientSettings.modMusic, mx, my);
 
         // Right column (7 rows)
         String gm = (vi ? GATE_MODES_VI : GATE_MODES_EN)[Math.max(0, Math.min(3, ClientSettings.gateHudMode))];
@@ -214,7 +215,7 @@ public class GuiClientSettings extends GuiScreen {
         int startY = this.y0 + 68;
         for (int r = 0; r < 7; ++r) {
             int ry = startY + r * ROW;
-            if (r < 6 && UiKit.in(mx, my, leftX, ry, colW, 18)) {
+            if (UiKit.in(mx, my, leftX, ry, colW, 18)) {
                 UiKit.click();
                 toggleLeft(r);
                 ClientSettings.save();
@@ -274,6 +275,9 @@ public class GuiClientSettings extends GuiScreen {
                 break;
             case 5:
                 ClientSettings.dungeonAmbientSfx = !ClientSettings.dungeonAmbientSfx;
+                break;
+            case 6:
+                ClientSettings.modMusic = !ClientSettings.modMusic;
                 break;
             default:
                 break;

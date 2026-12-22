@@ -43,6 +43,7 @@ public final class ClientSettings {
     public static volatile boolean showQuickGuide = true;
     public static volatile int gateHudMode = 0;           // 0 Top-Left, 1 Bottom-Left, 2 Compact, 3 Hidden
     public static volatile boolean showFxStats = false;
+    public static volatile boolean modMusic = true;       // MusicDirector: boss / Blood Moon / gate music
 
     private static final class Data {
         int preset = PRESET_AUTO;
@@ -59,6 +60,7 @@ public final class ClientSettings {
         boolean showQuickGuide = true;
         int gateHudMode = 0;
         boolean showFxStats = false;
+        boolean modMusic = true;
     }
 
     private ClientSettings() {
@@ -100,6 +102,7 @@ public final class ClientSettings {
                     showQuickGuide = d.showQuickGuide;
                     gateHudMode = Math.max(0, Math.min(3, d.gateHudMode));
                     showFxStats = d.showFxStats;
+                    modMusic = d.modMusic;
                 }
             } catch (Exception ex) {
                 LOG.warn("Could not read client.json, using defaults: " + ex.getMessage());
@@ -130,6 +133,7 @@ public final class ClientSettings {
             d.showQuickGuide = showQuickGuide;
             d.gateHudMode = gateHudMode;
             d.showFxStats = showFxStats;
+            d.modMusic = modMusic;
             try (BufferedWriter w = Files.newBufferedWriter(f.toPath(), StandardCharsets.UTF_8)) {
                 GSON.toJson(d, w);
             }
@@ -190,6 +194,7 @@ public final class ClientSettings {
         showQuickGuide = true;
         gateHudMode = 0;
         showFxStats = false;
+        modMusic = true;
         save();
     }
 

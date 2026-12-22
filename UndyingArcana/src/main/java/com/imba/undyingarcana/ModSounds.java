@@ -32,7 +32,11 @@ public final class ModSounds {
         // layered effects added in 0.31.1 (tools/sfx_build.py): the mod's own explosion and zombie groan, so
         // TNT, creepers and vanilla zombies keep their vanilla sounds; the four the Astral Calamity, rift skills
         // and the beam gun already called but that were never registered
-        "explode", "zombie_ambient", "rift_pulse", "meteor_whistle", "eclipse_bell", "turret_beam"
+        "explode", "zombie_ambient", "rift_pulse", "meteor_whistle", "eclipse_bell", "turret_beam",
+        // music (CC0, see CREDITS_AUDIO.md), played by MusicDirector
+        "music_boss_1", "music_boss_2", "music_boss_3", "music_final_1", "music_final_2", "music_final_3",
+        "music_bloodmoon_1", "music_bloodmoon_2", "music_bloodmoon_3", "music_gate_1", "music_gate_2", "music_gate_3",
+        "music_victory_1", "music_victory_2", "music_victory_3"
     };
 
     public static final Map<String, SoundEvent> EVENTS = new LinkedHashMap<>();

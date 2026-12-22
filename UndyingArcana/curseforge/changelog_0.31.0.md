@@ -26,8 +26,9 @@
 - The gate map, quick start guide, allies and boss panels move below boss, event and domain bars instead of being covered by them.
 - The gate map shows full names instead of cutting them off.
 
-## Sound
+## Sound and music
 - New sounds for 27 weapons, spells and events, with six versions each. The mod's explosions and zombies have their own sounds; TNT, creepers and normal zombies keep theirs.
+- Music for bosses, the Undying King, Blood Moons, gates and victories. It follows the Music slider; turn it off with **Battle Music** in the client settings.
 
 ## Fixes
 - Fixed a crash in world events.
