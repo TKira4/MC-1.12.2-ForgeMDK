@@ -275,6 +275,17 @@ public final class Food {
     /** Strength and length by tier: 1 a cooked food, 2 a pot dish, 3 a named recipe. */
     public static final float[] TIER_POW = {0.0f, 0.6f, 1.0f, 1.5f};
     public static final int[] TIER_TICKS = {0, 6000, 9600, 12000};
+    /** How well a pot dish was made. 0 is a food that has no quality: it counts as Plain. */
+    public static final int Q_POOR = 1, Q_PLAIN = 2, Q_GOOD = 3, Q_PERFECT = 4;
+    public static final String[] QUALITY = {"Plain", "Poor", "Plain", "Good", "Perfect"};
+    public static final String[] QUALITY_COLOR = {"\u00a7f", "\u00a78", "\u00a7f", "\u00a7a", "\u00a76"};
+    /** What the quality of a dish does to its meal: how strong, and how long. */
+    public static final float[] QUALITY_POW = {1.0f, 0.75f, 1.0f, 1.1f, 1.2f}, QUALITY_TIME = {1.0f, 0.75f, 1.0f, 1.25f, 1.5f};
+
+    static int quality(int q) {
+        return Math.max(0, Math.min(Q_PERFECT, q));
+    }
+
     /** Meal a single food group gives: Protein, Grain, Vegetable, Fruit, Sweet. */
     public static final int[] GROUP_MEAL = {M_MIGHT, M_ENDURANCE, M_FRESH, M_SWIFT, M_FOCUS};
     private static final String[] COOKED = {"cooked", "baked", "bread", "pie", "cookie", "cake", "fried", "roast", "steak", "toast", "stew", "soup",
@@ -313,7 +324,7 @@ public final class Food {
         if (Food.meal(p) != meal) {
             return 0.0f;
         }
-        return TIER_POW[Math.max(0, Math.min(3, Food.data(p).getInteger("mealTier")))];
+        return TIER_POW[Math.max(0, Math.min(3, Food.data(p).getInteger("mealTier")))] * QUALITY_POW[Food.quality(Food.data(p).getInteger("mealQ"))];
     }
 
     public static int mealLeft(EntityPlayer p) {
@@ -322,10 +333,16 @@ public final class Food {
 
     /** Gives a meal buff. A weaker dish does not replace a stronger one that still has over a minute left. Returns true if applied. */
     public static boolean applyMeal(EntityPlayer p, int meal, int tier) {
+        return Food.applyMeal(p, meal, tier, 0);
+    }
+
+    public static boolean applyMeal(EntityPlayer p, int meal, int tier, int quality) {
         if (meal <= 0 || meal >= MEAL.length || tier <= 0 || !Survival.on(p.world)) {
             return false;
         }
         tier = Math.min(3, tier);
+        quality = Food.quality(quality);
+        int ticks = Math.round(TIER_TICKS[tier] * QUALITY_TIME[quality]);
         NBTTagCompound d = Food.data(p);
         int cur = Food.meal(p);
         if (cur != 0 && d.getInteger("mealTier") > tier && Food.mealLeft(p) > 1200) {
@@ -334,14 +351,27 @@ public final class Food {
         }
         d.setInteger("meal", meal);
         d.setInteger("mealTier", tier);
-        d.setLong("mealUntil", p.world.getTotalWorldTime() + Math.round(TIER_TICKS[tier] * (Relics.has(p, RelicFx.GOURMAND) ? 1.5f : 1.0f)));
+        d.setInteger("mealQ", quality);
+        d.setLong("mealUntil", p.world.getTotalWorldTime() + Math.round(ticks * (Relics.has(p, RelicFx.GOURMAND) ? 1.5f : 1.0f)));
         if (meal == M_FRESH) {
             p.removePotionEffect(MobEffects.HUNGER);
             p.removePotionEffect(MobEffects.NAUSEA);
             p.removePotionEffect(MobEffects.POISON);
         }
-        p.sendStatusMessage(new TextComponentString("\u00a7aWell Fed: " + MEAL_COLOR[meal] + MEAL[meal] + " \u00a77(" + Food.mealText(meal, TIER_POW[tier]) + ", " + TIER_TICKS[tier] / 1200 + " min)"), true);
+        p.sendStatusMessage(new TextComponentString("\u00a7aWell Fed: " + MEAL_COLOR[meal] + MEAL[meal] + " \u00a77(" + Food.mealText(meal, TIER_POW[tier] * QUALITY_POW[quality]) + ", " + ticks / 1200 + " min)"), true);
         return true;
+    }
+
+    /** Cooked already, by its name. */
+    static boolean cooked(ItemStack s) {
+        ResourceLocation rl = s.getItem().getRegistryName();
+        String n = rl == null ? "" : rl.getResourcePath().toLowerCase();
+        for (String w : COOKED) {
+            if (n.contains(w)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Meal a food gives when eaten, as meal * 10 + tier, or 0 (raw food, odd food, stews from the pot carry their own). */
@@ -357,17 +387,8 @@ public final class Food {
         if (it == Items.RABBIT_STEW) {
             return M_MIGHT * 10 + 2;
         }
-        ResourceLocation rl = it.getRegistryName();
-        String n = rl == null ? "" : rl.getResourcePath().toLowerCase();
-        boolean cooked = false;
-        for (String w : COOKED) {
-            if (n.contains(w)) {
-                cooked = true;
-                break;
-            }
-        }
         int g = Food.groups(s);
-        if (!cooked || g == 0) {
+        if (!Food.cooked(s) || g == 0) {
             return 0;
         }
         // protein first, then sweet, fruit, vegetable, grain
@@ -407,7 +428,7 @@ public final class Food {
         int pts = ((ItemFood)s.getItem()).getHealAmount(s);
         Food.eat(p, Food.groups(s), pts, s.getItem() == STEW ? 1.5f : 1.0f);
         if (s.getItem() == STEW && s.hasTagCompound()) {
-            Food.applyMeal(p, s.getTagCompound().getInteger("meal"), s.getTagCompound().getInteger("tier"));
+            Food.applyMeal(p, s.getTagCompound().getInteger("meal"), s.getTagCompound().getInteger("tier"), s.getTagCompound().getInteger("q"));
         } else {
             int m = Food.mealOf(s);
             if (m > 0) {

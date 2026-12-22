@@ -12,6 +12,12 @@
 - **Reforge** can raise quality by one, up to Exotic, and takes relics too.
 - **Mythic** is the new highest quality: combine three Legendary weapons or relics at the Relic Altar for 1500 coins and a Mythic Core.
 
+## Cooking Pot
+- You see the food in the pot, the broth takes its colour, and a gauge shows how far it is.
+- **Two fires:** magma or a lit furnace is gentle: the dish never burns and is kept warm. Fire or lava cooks twice as fast, but a dish left on it burns.
+- **Quality:** stir with an empty hand when it bubbles up, add salt, use fresh food and take it at the right moment. A Perfect dish has a 20% stronger meal that lasts 50% longer. Left alone over a gentle fire it comes out as before.
+- Raw meat and potatoes now count as cooked, but take longer. Cooking takes 12 to 26 seconds instead of 10. Food about to spoil makes a poor dish.
+
 ## Water Dispenser
 - A water tank block for your base. Put in a Cloth, Charcoal or Relic filter, pour in dirty water and drink it clean.
 
@@ -34,3 +40,4 @@
 - Fixed a crash in world events.
 - The Hollow Amulet keeps hunger away again.
 - The guide book lists all 166 relics and where the newest legendaries drop.
+- The recipe viewer shows the real Cooking Pot dishes.

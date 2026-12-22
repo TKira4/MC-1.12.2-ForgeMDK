@@ -64,34 +64,27 @@ public final class JEIPluginUA implements IModPlugin {
 
         // 1. Cooking Pot recipes
         List<InfoRecipe> potRecipes = new ArrayList<InfoRecipe>();
-        ItemStack stew1 = makeStew("Simple Stew", 1);
-        ItemStack stew2 = makeStew("Hearty Stew (Well Fed I)", 3);
-        ItemStack stew3 = makeStew("Feast Stew (Well Fed II)", 7);
-        potRecipes.add(new InfoRecipe(
-                Arrays.asList(new ItemStack(Items.COOKED_BEEF), new ItemStack(Items.BOWL)),
-                Collections.singletonList(stew1),
-                "Simple Stew (1 Food Group)",
-                "Heat Pot over fire + Water Bucket"
-        ));
-        potRecipes.add(new InfoRecipe(
-                Arrays.asList(new ItemStack(Items.COOKED_BEEF), new ItemStack(Items.CARROT), new ItemStack(Items.BOWL)),
-                Collections.singletonList(stew2),
-                "Hearty Stew (2 Food Groups)",
-                "Grants Well Fed I (+HP & regen)"
-        ));
-        potRecipes.add(new InfoRecipe(
-                Arrays.asList(new ItemStack(Items.COOKED_BEEF), new ItemStack(Items.BREAD), new ItemStack(Items.CARROT), new ItemStack(Items.BOWL)),
-                Collections.singletonList(stew3),
-                "Feast Stew (3+ Food Groups)",
-                "Grants Well Fed II (+Max HP & haste)"
-        ));
-        if (SurvivalItems.DRINKS != null && SurvivalItems.DRINKS.length > 0 && SurvivalItems.DRINKS[0] != null) {
-            potRecipes.add(new InfoRecipe(
-                    Arrays.asList(new ItemStack(Items.WATER_BUCKET), new ItemStack(Items.GLASS_BOTTLE)),
-                    Collections.singletonList(new ItemStack(SurvivalItems.DRINKS[0], 3)),
-                    "Boil Purified Water",
-                    "Right-click boiling pot with bottle/waterskin"
-            ));
+        ItemStack bowl = new ItemStack(Items.BOWL);
+        ItemStack[][] potIn = {
+                {new ItemStack(Items.BEEF), new ItemStack(Items.POTATO)},
+                {new ItemStack(Items.CHICKEN), new ItemStack(Items.CARROT)},
+                {new ItemStack(Items.FISH), new ItemStack(Items.POTATO)},
+                {new ItemStack(Items.APPLE), new ItemStack(Items.MELON), new ItemStack(Items.SUGAR)},
+                {new ItemStack(Items.WHEAT), new ItemStack(Items.SUGAR)},
+                {new ItemStack(Items.COOKED_RABBIT), new ItemStack(Items.CARROT), new ItemStack(Items.APPLE), new ItemStack(Items.BREAD)},
+                {new ItemStack(Items.COOKED_RABBIT), new ItemStack(Items.CARROT), new ItemStack(Items.BREAD)}
+        };
+        for (int i = 0; i < potIn.length; ++i) {
+            int mask = 0;
+            for (ItemStack in : potIn[i]) {
+                mask |= Food.groups(in);
+            }
+            int[] dish = FoodBlocks.recipe(Arrays.asList(potIn[i]), mask);
+            if (dish == null) continue;
+            List<ItemStack> in = new ArrayList<ItemStack>(Arrays.asList(potIn[i]));
+            in.add(bowl);
+            potRecipes.add(new InfoRecipe(in, Collections.singletonList(makeStew(FoodBlocks.RECIPE_NAME[dish[0]], mask)),
+                    FoodBlocks.RECIPE_NAME[dish[0]] + " (" + Food.MEAL[dish[1]] + ")", FoodBlocks.RECIPE_HINT[dish[0]]));
         }
         reg.addRecipes(potRecipes, CAT_POT);
 

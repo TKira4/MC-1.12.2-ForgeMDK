@@ -84,6 +84,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new BossBarClient());
         GateBlocks.initClient();
         SmithClient.init();
+        CookClient.init();
         net.minecraftforge.fml.client.registry.ClientRegistry.bindTileEntitySpecialRenderer(BossTrophy.Tile.class, new RenderBossTrophy());
         GuiMartial.registerKey();
         MinecraftForge.EVENT_BUS.register(new GuiMartial.Keys());

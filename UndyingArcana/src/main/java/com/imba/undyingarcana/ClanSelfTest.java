@@ -811,8 +811,11 @@ public class ClanSelfTest extends CommandBase {
                 p.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, new ItemStack(it));
                 pot.use(p);
             }
-            for (int i = 0; i < 200; ++i) {
+            for (int i = 0; i < 400; ++i) {
                 pot.update();
+            }
+            if (pot.ready()) {
+                pot.finish(); // the first bowl does this
             }
             this.check(pot.result != null && "Hunter's Feast".equals(pot.result.getString("name")) && pot.servings == 2 && pot.result.getInteger("buff") == 2
                     && pot.result.getInteger("food") == 13 && pot.result.getInteger("meal") == Food.M_FEAST && pot.result.getInteger("tier") == 3, "Cooking Pot: 4 groups make 2 Hunter's Feasts (" + (pot.result == null ? "-" : pot.result.getString("name") + ", food " + pot.result.getInteger("food")) + ")");
@@ -827,6 +830,7 @@ public class ClanSelfTest extends CommandBase {
             this.check(stews == 2 && pot.result == null, "both servings taken with bowls, the pot is empty again (" + stews + ")");
             this.w.setBlockToAir(pp);
             this.w.setBlockToAir(pp.down());
+            CookSelfTest.run(this, p, pp);
             this.stamina(now);
             this.economy(now);
         }

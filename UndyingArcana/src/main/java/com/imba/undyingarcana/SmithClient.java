@@ -284,7 +284,7 @@ public final class SmithClient {
         Tessellator.getInstance().draw();
     }
 
-    private static final class Render extends TileEntitySpecialRenderer<SmithStation.Tile> {
+    static final class Render extends TileEntitySpecialRenderer<SmithStation.Tile> {
         @Override
         public void render(SmithStation.Tile t, double x, double y, double z, float pt, int stage, float alpha) {
             IBlockState st = t.getWorld().getBlockState(t.getPos());
@@ -380,7 +380,7 @@ public final class SmithClient {
         }
 
         /** Plain colours over everything, in full light; and back. */
-        private static void flat(boolean on) {
+        static void flat(boolean on) {
             if (on) {
                 RenderHelper.disableStandardItemLighting();
                 OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240.0f, 240.0f);
