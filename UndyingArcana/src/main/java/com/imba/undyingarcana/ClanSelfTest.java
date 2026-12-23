@@ -833,6 +833,7 @@ public class ClanSelfTest extends CommandBase {
             CookSelfTest.run(this, p, pp);
             TutorialSelfTest.run(this);
             TrainingSelfTest.run(this);
+            StorySelfTest.run(this);
             this.stamina(now);
             this.economy(now);
         }

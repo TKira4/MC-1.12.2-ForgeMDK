@@ -481,6 +481,57 @@ def register(G):
         g.box('body', (2, 9, -3.2), (2, 3, 2), cloth(('5a4028', '7a5a38'), seed=136))  # coin purse
         return g
 
+    def nell():
+        """The girl with the lantern: a pale face, a long dark blue cloak worn thin, the only warm light is what she carries."""
+        cloak = cloth(('141a2c', '1e2740', '2a3654', '384868'), seed=161, hem=('5a4a2a', '8a7440'), dirt=0.25)
+        dress = cloth(('4a463e', '6a6458', '8a8272', 'a49c88'), seed=162, hem=('2a2620', '3a342c'), hem_rows=2, dirt=0.35)
+        iron = cloth(('1a1816', '2c2824', '443e36', '5e564a'), seed=163)
+        g = human('npc/nell', sk=skin('pale', 21), fc=face(eye='6a86a8', brow=('3a2212',), mouth='8a5a58'),
+                  top=dress, sleeve=cloak, pants=dress, hair=hair_shell('brown', 'long', 21), slim=True)
+        skirt(g, dress, y0=2, inflate=0.4)
+        g.box('body', (-4, 17, -2), (8, 7, 4), cloak, inflate=0.55)  # the shoulders of the cloak
+        g.box('body', (-4.5, 3, 2.8), (9, 20, 0), cloak)
+        g.box('head', (-4, 24, -4), (8, 8, 8), hood_shell(cloak, 1), inflate=0.7)
+        g.box('body', (-1, 21, -2.9), (2, 2, 1), cloth(GOLD, seed=164))  # clasp
+        # the lantern: a bone of its own, so that it hangs straight down whatever the arm does
+        g.bone('lantern', (-5.5, 13, 0), 'rightForearm')
+        g.box('lantern', (-6, 11, -1), (1, 2, 2), iron, inflate=-0.1)
+        g.box('lantern', (-7, 10, -1.5), (3, 1, 3), iron)
+        g.box('lantern', (-6.5, 7, -1), (2, 3, 2), glowing(('ff9a28', 'ffc850', 'fff4c0')))
+        for x in (-7, -5):
+            for z in (-1.5, 0.5):
+                g.box('lantern', (x, 7, z), (1, 3, 1), iron, inflate=-0.2)
+        g.box('lantern', (-7, 6, -1.5), (3, 1, 3), iron)
+        # her eyelids: shown for the moment she blinks
+        g.bone('lids', (0, 24, 0), 'head')
+        for x in (-3, 1):
+            g.box('lids', (x, 27, -4.08), (2, 1, 0), cloth(('9c7868', 'a88474'), seed=165))
+        return g
+
+    def osric():
+        """The king before the ritual, seen only in memories: a tired father under a plain gold crown."""
+        robe = cloth(('3a0c10', '5a141a', '7c2026', '9a3034'), seed=171, hem=GOLD[1:4], hem_rows=2, dirt=0.05)
+        cloak = cloth(('2a080c', '440e14', '5e181e'), seed=172, hem=('8a8478', 'c8c2b4', 'e8e4da'), hem_rows=3, dirt=0.05)
+        gold = cloth(GOLD, seed=173)
+        g = human('npc/osric', sk=skin('fair', 22), fc=face(eye='5a6a7a', beard='grey' if 'grey' in HAIR else 'white', brow=('6a6458',), wrinkles=True),
+                  top=robe, sleeve=robe, pants=robe, hair=hair_shell('grey' if 'grey' in HAIR else 'white', 'long', 22))
+        skirt(g, robe, y0=1, inflate=0.4)
+        g.box('body', (-4.5, 2, 2.8), (9, 21, 0), cloak)
+        g.box('body', (-4.5, 20.5, -2.5), (9, 3, 5), cloth(('8a8478', 'b8b2a4', 'd8d2c4', 'ece8de'), seed=174), inflate=0.2)  # ermine
+        g.box('body', (-1, 14, -2.6), (2, 6, 0), gold)
+        g.box('head', (-4, 30, -4), (8, 1, 8), gold, inflate=0.55)
+        for k, (x, z) in enumerate(((-4, -4.6), (-0.5, -4.6), (3, -4.6), (-4.6, 0), (3.6, 0), (-0.5, 3.6))):
+            g.box('head', (x, 31.4, z), (1, 2, 1), gold)
+        return g
+
+    def child():
+        """A village child in a nightshirt, drawn small: the ones who never got well."""
+        shirt = cloth(('6a665a', '8e8a7c', 'aca898', 'c6c2b2'), seed=181, dirt=0.3)
+        g = human('npc/child', sk=skin('fair', 23), fc=face(eye='4a5a4a', brow=('52321c',)), top=shirt, sleeve=shirt, fore=skin('fair', 24),
+                  pants=shirt, shin=skin('fair', 25), boot=skin('fair', 26), hair=hair_shell('brown', 'short', 23), slim=True)
+        skirt(g, shirt, y0=5, inflate=0.35)
+        return g
+
     def farmer():
         shirt = cloth(('5a1a14', '7a261c', '963226'), seed=141, pattern=plaid(('2a0c0a', '3a120e')))
         over = cloth(('1e2c4a', '2a3c60', '384e78'), seed=142, dirt=0.2)
@@ -737,7 +788,7 @@ def register(G):
         return reg(DEC, d, 'bf')
 
     BUILDERS = (cultist, priest, rogue_mage, bandit, bandit_archer, bandit_brute, bandit_chief, mercenary,
-                guard, npc_archer, healer, smith, merchant, farmer, miner, pyro, cryo, storm, hexer, arcanist,
+                guard, npc_archer, healer, smith, merchant, nell, osric, child, farmer, miner, pyro, cryo, storm, hexer, arcanist,
                 legionary, bone_archer, bearer, boar, spider, burrower)
     for f in BUILDERS:
         G.MODELS[f().id] = f

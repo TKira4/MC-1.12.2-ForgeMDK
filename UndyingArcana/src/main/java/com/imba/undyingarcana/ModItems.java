@@ -306,6 +306,7 @@ public final class ModItems {
         event.getRegistry().register(EntityEntryBuilder.create().entity(ArcaneCompanions.EntityArcaneWisp.class).id(new ResourceLocation("undyingarcana", "arcane_wisp"), 27).name("undyingarcana.arcane_wisp").tracker(64, 2, true).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(ArcaneCompanions.EntityShadowHound.class).id(new ResourceLocation("undyingarcana", "shadow_hound"), 28).name("undyingarcana.shadow_hound").tracker(80, 3, true).build());
         event.getRegistry().register(EntityEntryBuilder.create().entity(TrainingDummy.EntityDummy.class).id(new ResourceLocation("undyingarcana", "training_dummy"), 29).name("undyingarcana.training_dummy").tracker(64, 2, true).build());
+        event.getRegistry().register(EntityEntryBuilder.create().entity(EntityNell.class).id(new ResourceLocation("undyingarcana", "nell"), 30).name("undyingarcana.nell").tracker(64, 3, true).build());
     }
 
     @SubscribeEvent

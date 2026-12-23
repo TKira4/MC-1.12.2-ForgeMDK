@@ -78,6 +78,7 @@ public final class ClientModels {
         RenderingRegistry.registerEntityRenderingHandler(EntityMercenary.class, RenderBandit<EntityMercenary>::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityBossEcho.class, RenderBossEcho::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityArcaneMerchant.class, RenderArcaneMerchant::new);
+        RenderingRegistry.registerEntityRenderingHandler(EntityNell.class, StoryClient.RenderNell::new);
         RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntitySpectralSteed.class, RenderCompanions.SteedRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntityArcaneWisp.class, RenderCompanions.WispRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntityShadowHound.class, RenderCompanions.HoundRenderer::new);

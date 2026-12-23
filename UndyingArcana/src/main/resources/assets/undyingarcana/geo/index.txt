@@ -30,11 +30,14 @@ mage/hexer
 mage/pyromancer
 mage/stormcaller
 npc/archer
+npc/child
 npc/farmer
 npc/guard
 npc/healer
 npc/merchant
 npc/miner
+npc/nell
+npc/osric
 npc/smith
 zombie/armored
 zombie/bloater

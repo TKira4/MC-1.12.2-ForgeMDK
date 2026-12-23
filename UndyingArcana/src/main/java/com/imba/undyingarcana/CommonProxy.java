@@ -30,6 +30,9 @@ public class CommonProxy {
     public void onMoon(boolean on) {
     }
 
+    public void onStory(SkillNet.MsgStory msg) {
+    }
+
     public void onDrill(SkillNet.MsgDrill msg) {
     }
 

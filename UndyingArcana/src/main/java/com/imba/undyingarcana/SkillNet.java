@@ -78,6 +78,7 @@ public final class SkillNet {
         NET.registerMessage(SmithHandler.class, MsgSmith.class, 37, Side.SERVER);
         NET.registerMessage(TutorialHandler.class, MsgTutorial.class, 38, Side.CLIENT);
         NET.registerMessage(DrillHandler.class, MsgDrill.class, 39, Side.CLIENT);
+        NET.registerMessage(StoryHandler.class, MsgStory.class, 40, Side.CLIENT);
     }
 
     public static class SmithHandler
@@ -1559,6 +1560,98 @@ public final class SkillNet {
                 buf.writeShort(this.s[i]);
             }
             buf.writeByte(this.build);
+        }
+    }
+
+    public static class StoryHandler
+    implements IMessageHandler<MsgStory, IMessage> {
+        @Override
+        public IMessage onMessage(MsgStory msg, MessageContext ctx) {
+            UndyingArcana.proxy.onStory(msg);
+            return null;
+        }
+    }
+
+    /** The story: how far this player is, or something that is said right now. */
+    public static class MsgStory
+    implements IMessage {
+        public static final int STATE = 0, OPEN = 1, CLOSE = 2, LINE = 3;
+        public int kind;
+        public boolean on;
+        public boolean waiting;
+        public int seen;
+        /** For each scene, what its lines take up from what the player did, and how often they had died. */
+        public int[] facts = new int[Story.COUNT];
+        public int[] deaths = new int[Story.COUNT];
+        public int breaths;
+        public int mode;
+        public int scene;
+        public String line = "";
+
+        public static MsgStory state(boolean on, int seen, int[] facts, int[] deaths, int breaths, boolean waiting, int mode) {
+            MsgStory m = new MsgStory();
+            m.on = on;
+            m.seen = seen;
+            m.facts = facts;
+            m.deaths = deaths;
+            m.breaths = breaths;
+            m.waiting = waiting;
+            m.mode = mode;
+            return m;
+        }
+
+        public static MsgStory open(int scene, int facts, int deaths) {
+            MsgStory m = new MsgStory();
+            m.kind = OPEN;
+            m.scene = scene;
+            m.facts[scene] = facts;
+            m.deaths[scene] = deaths;
+            return m;
+        }
+
+        public static MsgStory close() {
+            MsgStory m = new MsgStory();
+            m.kind = CLOSE;
+            return m;
+        }
+
+        public static MsgStory line(String key) {
+            MsgStory m = new MsgStory();
+            m.kind = LINE;
+            m.line = key;
+            return m;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.kind = buf.readByte();
+            this.on = buf.readBoolean();
+            this.waiting = buf.readBoolean();
+            this.seen = buf.readShort();
+            for (int i = 0; i < Story.COUNT; ++i) {
+                this.facts[i] = buf.readShort();
+                this.deaths[i] = buf.readInt();
+            }
+            this.breaths = buf.readShort();
+            this.mode = buf.readByte();
+            this.scene = buf.readByte();
+            this.line = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.kind);
+            buf.writeBoolean(this.on);
+            buf.writeBoolean(this.waiting);
+            buf.writeShort(this.seen);
+            for (int i = 0; i < Story.COUNT; ++i) {
+                buf.writeShort(this.facts[i]);
+                buf.writeInt(this.deaths[i]);
+            }
+            buf.writeShort(this.breaths);
+            buf.writeByte(this.mode);
+            buf.writeByte(this.scene);
+            ByteBufUtils.writeUTF8String(buf, this.line);
         }
     }
 

@@ -389,7 +389,7 @@ public final class WorldEvents {
         }
 
         // Dusk/Evening window (11500..15500, skipping Blood Moon nights): Rift Storm or Abyssal Eclipse
-        if (day >= 2L && tod >= 11500L && tod < 15500L && day > d.lastEveningRoll && !ZombieDirector.isBloodMoonDay(w)) {
+        if (day >= 2L && tod >= 11500L && tod < 15500L && day > d.lastEveningRoll && !ZombieDirector.isBloodMoonDay(w) && !Story.holdsEvening(w)) {
             d.lastEveningRoll = day;
             d.markDirty();
             if (w.rand.nextFloat() < 0.60f) {

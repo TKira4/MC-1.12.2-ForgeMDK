@@ -42,6 +42,9 @@ public final class GuideBook {
             "6. Late-mid game: raise a {ua:relic_altar} \u00a76Relic Altar\u00a7r to fuse Relics, Reforge weapon affixes, forge Boss Legendaries, craft Mythic Armor, and unlock \u00a7dWeapon Breakthrough (Tier II / III)\u00a7r.",
             "7. Level any weapon to \u00a76Lv 10\u00a7r (pick talents with \u00a7bJ\u00a7r at Lv 3/6/9) to unlock \u00a7dDomain Expansion\u00a7r (\u00a7bY\u00a7r) and your \u00a76Weapon Ultimate\u00a7r (\u00a7bY\u00a7r again inside your Domain)!",
             "8. Explore the \u00a76Living Overworld\u00a7r: discover \u00a7bAncient Wayshrines\u00a7r, \u00a7eSunken Ruins\u00a7r, \u00a75Astral Monoliths\u00a7r, and answer dynamic \u00a7dWorld Events\u00a7r (Rift Storms, Meteor Falls, Traveling Merchants, Arcane Obelisks & Abyssal Eclipses)!",
+            "\u00a76\u00a7lTHE GIRL WITH THE LANTERN",
+            "After your first night someone may look for you at dusk. Go to the light and right-click her to talk. If you miss her or a monster breaks it off, she comes back another evening.",
+            "The \u00a7bStory\u00a7r button in the Journal shows how far you are, lets you read scenes again, and turns the story down or off. It never holds back items or progress.",
             "\u00a76\u00a7lIF YOU DIE",
             "Death costs \u00a7c10% of your Soul Coins\u00a7r. A \u00a7aSoul Ward\u00a7r from the Soul Exchange keeps your hotbar, relics and coins for one death.",
             "TIP: Each ribbon tab on the sides of this book jumps to a chapter. Turn pages with the corners, mouse wheel or arrow keys."

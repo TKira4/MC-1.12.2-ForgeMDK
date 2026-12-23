@@ -555,8 +555,6 @@ public class GuiJournal extends GuiScreen {
         int coreDone = this.countCoreClaimed();
         int coreTotal = Math.max(1, defs.size());
         int progX = this.x0 + 17 + this.fontRenderer.getStringWidth("\u00a7lQUEST JOURNAL");
-        UiKit.bar(progX, this.y0 + 9, 54, 6, (float) coreDone / (float) coreTotal, 0xFFC4902A, 0xFFFFE070);
-        this.fontRenderer.drawString(coreDone + "/" + defs.size(), progX + 58, this.y0 + 8, 0xD8CEB8);
 
         // Top-right action buttons
         int rx = this.x0 + this.W - 9;
@@ -567,7 +565,16 @@ public class GuiJournal extends GuiScreen {
         this.addHit(rx - tw, this.y0 + 5, tw, 14, () -> { Tutorial.Client.tipsOff = !Tutorial.Client.tipsOff; UiKit.click(); });
         rx -= tw + 3;
 
-        String gLbl = "Guide Book";
+        if (StoryClient.state.on) {
+            String sLbl = I18n.format(StoryClient.K + "title") + (StoryClient.state.waiting && StoryClient.state.mode == Story.FULL ? " \u00a7a!" : "");
+            int sw = this.fontRenderer.getStringWidth(sLbl) + 8;
+            boolean sh = UiKit.in(mx, my, rx - sw, this.y0 + 5, sw, 14);
+            this.drawBevelBtn(rx - sw, this.y0 + 5, sw, 14, sLbl, true, this.a.to("story", sh ? 1.0f : 0.0f, 18.0f), 0xFF4A3214, 0xFF6A481C, 0xFFE8A84A, 0xFFFFEAC0);
+            this.addHit(rx - sw, this.y0 + 5, sw, 14, () -> { UiKit.click(); this.mc.displayGuiScreen(new GuiStoryLog()); });
+            rx -= sw + 3;
+        }
+
+        String gLbl = "Guide";
         int gw = this.fontRenderer.getStringWidth(gLbl) + 8;
         boolean gh = UiKit.in(mx, my, rx - gw, this.y0 + 5, gw, 14);
         this.drawBevelBtn(rx - gw, this.y0 + 5, gw, 14, gLbl, true, this.a.to("guide", gh ? 1.0f : 0.0f, 18.0f), 0xFF26425C, 0xFF345C80, 0xFF66CCFF, 0xFFE8F6FF);
@@ -602,6 +609,16 @@ public class GuiJournal extends GuiScreen {
                 SkillNet.NET.sendToServer(new SkillNet.MsgQuestAct(3, "", 0));
                 UiKit.click();
             });
+            rx -= pw + 3;
+        }
+        // the progress takes what the buttons leave
+        String prog = coreDone + "/" + defs.size();
+        int pgw = this.fontRenderer.getStringWidth(prog);
+        if (progX + 58 + pgw < rx) {
+            UiKit.bar(progX, this.y0 + 9, 54, 6, (float) coreDone / (float) coreTotal, 0xFFC4902A, 0xFFFFE070);
+            this.fontRenderer.drawString(prog, progX + 58, this.y0 + 8, 0xD8CEB8);
+        } else if (progX + pgw < rx) {
+            this.fontRenderer.drawString(prog, progX, this.y0 + 8, 0xD8CEB8);
         }
 
         // TOP HORIZONTAL 8-CHAPTER RIBBON

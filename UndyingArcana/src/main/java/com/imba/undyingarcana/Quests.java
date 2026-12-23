@@ -634,6 +634,7 @@ public final class Quests {
     }
 
     public static void bloodMoonSurvived(EntityPlayer p) {
+        Story.moonSurvived(p);
         if (!Quests.on(p.world)) {
             return;
         }
@@ -836,6 +837,10 @@ public final class Quests {
     }
 
     public static void act(EntityPlayerMP p, int op, String id, int arg) {
+        if (op >= Story.OP_FINISH) {
+            Story.act(p, op, id, arg);
+            return;
+        }
         if (op >= Tutorial.OP_OPENED) {
             Tutorial.act(p, op);
             return;

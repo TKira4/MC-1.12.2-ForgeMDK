@@ -254,7 +254,7 @@ public final class BossBestiary {
         SkillNet.NET.sendTo(new SkillNet.MsgBestiary(o.toString()), p);
     }
 
-    private static void credit(EntityPlayerMP p, String bossId) {
+    static void credit(EntityPlayerMP p, String bossId) {
         Entry entry = byId(bossId);
         if (entry == null) return;
         NBTTagCompound b = data(p);
@@ -262,6 +262,7 @@ public final class BossBestiary {
         b.setInteger(bossId, prev + 1);
         sync(p);
         if (prev == 0) {
+            Story.fell(p, bossId);
             int count = uniqueDefeated(p);
             p.sendMessage(new TextComponentString("\u00a76\u2726 Bestiary Unlocked: \u00a7e" + entry.name
                     + " \u00a77(" + count + "/" + ALL.size() + " Bosses Slain)"));

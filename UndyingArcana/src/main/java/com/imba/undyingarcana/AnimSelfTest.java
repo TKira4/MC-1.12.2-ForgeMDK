@@ -299,10 +299,10 @@ public class AnimSelfTest {
     }
 
     /** 0.18 models: every shipped geo model reads, has the biped bones, keeps its UVs on its texture, and is used. */
-    /** Geo models the renderers ask for by name (RenderFaction, RenderBandit, RenderClanNPC, RenderArcanist). */
+    /** Geo models the renderers ask for by name (RenderFaction, RenderBandit, RenderClanNPC, RenderArcanist, RenderNell). */
     static final List<String> WAVE3 = java.util.Arrays.asList("human/cultist", "human/priest", "human/rogue_mage", "human/bandit",
             "human/bandit_archer", "human/bandit_brute", "human/bandit_chief", "human/mercenary", "npc/guard", "npc/archer",
-            "npc/healer", "npc/smith", "npc/merchant", "npc/farmer", "npc/miner", "mage/pyromancer", "mage/cryomancer",
+            "npc/healer", "npc/smith", "npc/merchant", "npc/nell", "npc/osric", "npc/child", "npc/farmer", "npc/miner", "mage/pyromancer", "mage/cryomancer",
             "mage/stormcaller", "mage/hexer", "mage/arcanist", "bone/legionary", "bone/bone_archer", "bone/bearer", "beast/boar",
             "beast/spider", "beast/burrower");
 

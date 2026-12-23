@@ -48,6 +48,9 @@ public class GeoHuman extends ModelBiped {
         } else {
             MobAnimClient.applyBiped(this, e, age);
         }
+        if (e instanceof EntityNell) {
+            StoryStage.pose(this, (EntityNell) e, age);
+        }
     }
 
     @Override

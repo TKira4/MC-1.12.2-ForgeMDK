@@ -105,6 +105,8 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new WeaponAnim());
         MinecraftForge.EVENT_BUS.register(new PlayerMotion());
         MinecraftForge.EVENT_BUS.register(new PackSystems.ClientTooltips());
+        MinecraftForge.EVENT_BUS.register(new StoryClient());
+        MinecraftForge.EVENT_BUS.register(new StoryStage());
         DebugToggles.init();
         ClientSettings.load();
     }
@@ -132,6 +134,11 @@ extends CommonProxy {
     @Override
     public void onShake(SkillNet.MsgShake msg) {
         Minecraft.getMinecraft().addScheduledTask(() -> FxClient.shake(msg.power, msg.ticks));
+    }
+
+    @Override
+    public void onStory(SkillNet.MsgStory msg) {
+        Minecraft.getMinecraft().addScheduledTask(() -> StoryClient.receive(msg));
     }
 
     @Override

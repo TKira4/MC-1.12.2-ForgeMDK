@@ -27,6 +27,15 @@
 - **Quality:** stir with an empty hand when it bubbles up, add salt, use fresh food and take it at the right moment. A Perfect dish has a 20% stronger meal that lasts 50% longer. Left alone over a gentle fire it comes out as before.
 - Raw meat and potatoes now count as cooked, but take longer. Cooking takes 12 to 26 seconds instead of 10. Food about to spoil makes a poor dish.
 
+## The story begins
+- Why do the dead get up, and why do you? After your first night, a girl with a lantern may look for you at dusk.
+- The first three scenes, and what the Plague Mother has to say. A missed or broken-off talk comes back another evening.
+- Talks are played out as scenes: the camera moves, and she remembers what you said, when you missed her and how often you fell. Hold Space to skip. Being hurt ends a scene at once.
+- Every scene has a place of its own: the graves Nell digs by the road, the vault of the ten candles, the midwife's house in its first winter. They are only shown and change nothing in your world.
+- After the Plague Mother falls, a light stays behind for ten minutes. Walk up to it.
+- Beaten bosses open a memory in the Bestiary. Bosses you beat before this update count.
+- The **Story** button in the Journal shows what to do next and lets you read scenes again, or turn the story down or off. It gives no power and holds nothing back.
+
 ## Frying Pan and Cutting Board
 - **Frying Pan:** fry 1 to 3 foods over a fire, flip them at the right moment, then take them out. No water or bowl needed, and fried dishes stack to 8. The two fires work as for the pot.
 - **Six pan recipes:** Bacon & Eggs, Mushroom Omelette, Pancakes, Fish & Chips, Caramel Apple, and Stir-Fry (from chopped food only).

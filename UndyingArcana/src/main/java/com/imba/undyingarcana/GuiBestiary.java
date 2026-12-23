@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -32,6 +33,8 @@ public class GuiBestiary extends GuiScreen {
     private int x0;
     private int y0;
     private int sel = 0;
+    /** The box in the middle tells what the boss once was instead of where to find it. */
+    private boolean memory;
 
     public static void receive(String json) {
         KILLS.clear();
@@ -137,6 +140,12 @@ public class GuiBestiary extends GuiScreen {
                 return;
             }
         }
+        BossBestiary.Entry m = BossBestiary.ALL.get(Math.max(0, Math.min(this.sel, BossBestiary.ALL.size() - 1)));
+        if (this.hasMemory(m.id) && UiKit.in(mx, my, this.x0 + W - 88, this.y0 + 88, 74, 13)) {
+            UiKit.click();
+            this.memory = !this.memory;
+            return;
+        }
         // [BIND ECHO] button in Hero Banner
         BossBestiary.Entry b = BossBestiary.ALL.get(Math.max(0, Math.min(this.sel, BossBestiary.ALL.size() - 1)));
         int rx = this.x0 + LEFT_W + 10;
@@ -148,6 +157,11 @@ public class GuiBestiary extends GuiScreen {
             boundEchoId = b.id;
             SkillNet.NET.sendToServer(new SkillNet.MsgEchoAct(b.id));
         }
+    }
+
+    /** What the boss was once; open to those who beat it. */
+    private boolean hasMemory(String id) {
+        return kills(id) > 0 && StoryClient.state.on && StoryClient.state.mode != Story.OFF && Story.VOICED.contains(id);
     }
 
     private static int elHex(int fxEl) {
@@ -264,15 +278,22 @@ public class GuiBestiary extends GuiScreen {
         // Summoning Box
         int sy = ry + 59;
         UiKit.inset(rx, sy, rw, 56, 0xFF161310);
-        this.fontRenderer.drawStringWithShadow("\u00a76SUMMONING & LOCATION", rx + 6, sy + 5, 0xFFFFFF);
-        List<String> whereLines = this.fontRenderer.listFormattedStringToWidth(b.summonWhere, rw - 12);
+        boolean mem = this.hasMemory(b.id), past = mem && this.memory;
+        this.fontRenderer.drawStringWithShadow(past ? "\u00a76" + I18n.format(StoryClient.K + "memory") : "\u00a76SUMMONING & LOCATION", rx + 6, sy + 5, 0xFFFFFF);
+        if (mem) {
+            boolean mh = UiKit.in(mx, my, rx + rw - 78, sy + 2, 74, 13);
+            UiKit.button(this.fontRenderer, rx + rw - 78, sy + 2, 74, 13, I18n.format(StoryClient.K + (past ? "back" : "memory")), true, this.a.to("memory", mh ? 1.0f : 0.0f, 18.0f), 0xE8B85C);
+        }
+        List<String> whereLines = past ? this.fontRenderer.listFormattedStringToWidth(I18n.format(StoryClient.K + b.id + ".memory"), rw - 12) : this.fontRenderer.listFormattedStringToWidth(b.summonWhere, rw - 12);
         int ty = sy + 16;
-        for (int i = 0; i < Math.min(2, whereLines.size()); ++i) {
+        for (int i = 0; i < Math.min(past ? 4 : 2, whereLines.size()); ++i) {
             this.fontRenderer.drawStringWithShadow(whereLines.get(i), rx + 6, ty, 0xD8D0C0);
             ty += 10;
         }
         String recFit = UiKit.fit(this.fontRenderer, "\u00a7eSigil: \u00a77", b.summonRecipe, rw - 12);
-        this.fontRenderer.drawStringWithShadow(recFit, rx + 6, sy + 42, 0xFFFFFF);
+        if (!past) {
+            this.fontRenderer.drawStringWithShadow(recFit, rx + 6, sy + 42, 0xFFFFFF);
+        }
 
         // Combat Intel Box
         int cy = sy + 61;

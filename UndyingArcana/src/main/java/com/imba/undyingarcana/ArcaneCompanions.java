@@ -90,7 +90,7 @@ public final class ArcaneCompanions {
     static boolean isValidFoe(EntityLivingBase t) {
         if (t == null || !t.isEntityAlive()) return false;
         if (t instanceof EntityPlayer || t instanceof EntityBossEcho || t instanceof EntityMercenary
-                || t instanceof EntityClanNPC || t instanceof EntityArcaneMerchant
+                || t instanceof EntityClanNPC || t instanceof EntityArcaneMerchant || t instanceof EntityNell
                 || t instanceof EntitySpectralSteed || t instanceof EntityArcaneWisp || t instanceof EntityShadowHound) {
             return false;
         }
