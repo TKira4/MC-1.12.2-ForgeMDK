@@ -43,29 +43,32 @@ public final class GateDimension {
     private GateDimension() {
     }
 
-    /** Registers the dimension. The id comes from balance.json "gateDimension" (read early, before the server). */
-    public static void register() {
-        int want = 77;
+    /** The id a dimension of the mod gets: from balance.json (read early, before the server), or a free one if that is taken. */
+    static int freeId(String key, int want, String what) {
         try {
             File f = new File(Loader.instance().getConfigDir(), "undyingarcana/balance.json");
             if (f.isFile()) {
                 try (Reader r = Files.newBufferedReader(f.toPath(), StandardCharsets.UTF_8)) {
                     JsonObject o = new JsonParser().parse(r).getAsJsonObject();
-                    if (o.has("gateDimension")) {
-                        want = o.get("gateDimension").getAsInt();
+                    if (o.has(key)) {
+                        want = o.get(key).getAsInt();
                     }
                 }
             }
         }
         catch (Exception ex) {
-            LogManager.getLogger("UndyingArcana").warn("Could not read gateDimension from balance.json, using 77: " + ex.getMessage());
+            LogManager.getLogger("UndyingArcana").warn("Could not read " + key + " from balance.json, using " + want + ": " + ex.getMessage());
         }
         if (DimensionManager.isDimensionRegistered(want)) {
             int free = DimensionManager.getNextFreeDimId();
-            LogManager.getLogger("UndyingArcana").warn("Dimension " + want + " is taken, the gate dimension uses " + free + " (set gateDimension in balance.json)");
+            LogManager.getLogger("UndyingArcana").warn("Dimension " + want + " is taken, " + what + " uses " + free + " (set " + key + " in balance.json)");
             want = free;
         }
-        ID = want;
+        return want;
+    }
+
+    public static void register() {
+        ID = freeId("gateDimension", 77, "the gate dimension");
         TYPE = DimensionType.register("ua_gate", "_ua_gate", ID, Provider.class, false);
         DimensionManager.registerDimension(ID, TYPE);
     }
