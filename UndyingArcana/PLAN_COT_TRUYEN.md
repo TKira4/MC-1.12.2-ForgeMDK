@@ -1,6 +1,6 @@
 # Plan: Cốt truyện
 
-Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Đợt 1 đã làm xong, đang chờ chơi thử. Phòng Mười Ngọn Nến (mục 6b) là đợt 3.
+Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Đợt 1 và đợt 2 đã làm xong, đang chờ chơi thử. Phòng Mười Ngọn Nến (mục 6b) là đợt 3.
 
 **File này tiết lộ toàn bộ truyện, kể cả kết thúc.** Repo đang công khai, nên cân nhắc trước khi push.
 
@@ -53,7 +53,7 @@ Một cô gái cầm đèn tên **Nell** nhờ người chơi lấy lại mườ
 
 ## 3. Các cảnh của Nell
 
-Có 8 cảnh. Mỗi cảnh dưới 12 câu và chỉ hiện một lần. Nếu nhiều cảnh cùng đủ điều kiện, mỗi đêm chỉ diễn một cảnh.
+Có 8 cảnh. Mỗi cảnh dưới 12 câu và chỉ hiện một lần. Nếu nhiều cảnh cùng đủ điều kiện, mỗi đêm chỉ diễn một cảnh. Cảnh 1–3 luôn theo thứ tự. Từ cảnh 4, cảnh nào đủ điều kiện trước thì diễn trước, nên cảnh 5 có thể tới trước cảnh 4 hoặc sau cảnh 6.
 
 | Cảnh | Khi nào | Nội dung |
 |---|---|---|
@@ -120,6 +120,7 @@ Bản tiếng Anh, để so giọng:
 >
 > **Nell:** Bắt đầu từ đầm lầy đi. Bà ấy từng là bà đỡ. Nhẹ tay với bà ấy nhé. *(Bà đỡ đứng một mình, chỉ nến của bà còn sáng)*  
 > ↳ *đã hạ Plague Mother:* Cậu gặp người ở đầm lầy rồi đấy. Bà ấy từng là bà đỡ.  
+> ↳ *đã hạ boss khác:* Cậu đã gặp một trong mười kẻ giữ rồi, chỉ là chưa biết thôi. Bà ở đầm lầy từng là bà đỡ. Nhẹ tay với bà ấy nhé.  
 > **Nell:** À không. Đừng nhẹ tay. Bà ấy sẽ không nhẹ tay với cậu đâu. *(Trở lại nghĩa địa)*  
 > ↳ *đã hạ Plague Mother:* Mấy người kia cũng từng là ai đó. Nhưng đừng nhẹ tay. Họ sẽ không nhẹ tay với cậu đâu.  
 
@@ -146,7 +147,85 @@ Bản tiếng Anh, để so giọng:
 >
 > **Nell:** Kiếm thêm vài cái nữa đi rồi tôi lại ghé. Tôi mang chuyện để kể. Cậu mang củi. *(Nhìn từ trên xuống, bài hát dừng trước nốt cuối)*  
 
-Hạ boss khác trước thì chưa có cảnh riêng cho boss đó. Đợt 2 viết câu và dựng cảnh riêng cho từng boss.
+Cảnh 3 kể đúng chuyện của boss bị hạ đầu tiên, mỗi boss một nơi:
+
+| Boss hạ đầu tiên | Nơi | Câu của Nell |
+|---|---|---|
+| Bone Colossus | Ngọn đồi phía bắc, cỏ đã mọc | Phía bắc có một ngọn đồi. Cả một đội quân giữ nó từ hồi đó. Vừa nãy họ hạ giáo, rồi nằm xuống cạnh nhau. |
+| Infernal Brute | Lò rèn đã nguội | Cuối phố có một lò rèn cháy mãi không tắt. Vừa nãy nó tắt rồi. Người ở trong đó được ngủ. |
+| Crimson Matriarch | Ngọn đồi phía bắc, có người ngồi cạnh | Có anh lính chảy máu suốt từ hồi đó tới giờ. Vừa nãy anh ấy hết đau. Có người nắm tay anh ấy tới phút cuối. |
+| Thunder Warden | Phố, buổi sáng, bên giếng | Có ông lính gác đứng từ đêm đó tới giờ. Vừa nãy ông ấy ngồi xuống nghỉ một lát, rồi đi luôn. Nhanh như ngủ gật. |
+| Gale Sovereign | Mỏm đá dưới Đèo Gió | Dưới đèo có người ngã từ hồi đó. Ông ấy nằm đấy, vẫn tỉnh, nhìn trời suốt. Vừa nãy ông ấy được nhắm mắt. |
+| Mirror Lich | Phòng viết sách phủ bụi | Có một thư phòng chẳng ai còn nhớ. Sách trong đó vừa mục hết, chỉ trong một đêm. Chúng chờ được quên lâu lắm rồi. |
+| Void Stalker | Phố, buổi sáng | Có một con phố đêm nào cũng then cửa. Sáng nay họ mở cửa sổ ra. Không còn thứ gì đi tìm họ nữa. |
+
+Plague Mother dùng nhà bà đỡ, Frost Lich và Fallen Seraph dùng ngôi nhà có ông cụ.
+
+### Cảnh 4: Người quen (đã làm ở đợt 2)
+
+> **Nell:** Cậu quên củi rồi. Không sao. Tôi cũng đoán thế. *(Nghĩa địa. Có củi thì bếp cháy, và cháy luôn ở các cảnh sau)*  
+> ↳ *trong túi có gỗ:* Cậu mang củi thật à? Tôi nói chơi thôi mà.  
+> ↳ *tối trước lỡ hẹn:* Tối trước tôi mang chuyện tới mà không có ai nghe. Kể bù nhé.  
+> **Nell:** Đi với tôi một đoạn. Chuyện này phải nhìn mới kể được.  
+> **Nell:** Cổng đấy. Lúc cái chết bị lôi ra, thế giới rách mấy chỗ. Bên kia vẫn là đêm hôm đó. *(Vết rách trong rừng sau nghĩa địa)*  
+>
+> *▸ Trong đó có gì?* → **Nell:** Quái. Nhưng trước khi là quái, họ bán bánh với đóng giày.
+> *▸ Trông nguy hiểm đấy.* → **Nell:** Ừ. Nên lát nữa cậu đừng buông tay áo tôi ra.
+>
+> **Nell:** Phố Chợ. Nhà bên phải là lò bánh. Cái nào cháy cạnh thì bác ấy để dành cho bọn trẻ. *(Phố Chợ, đèn giăng, trời đỏ. Người dân đứng yên như đêm đó)*  
+> **Nell:** Chơi trốn tìm thì đừng trốn sau giếng. Đứa nào cao một chút là thò đầu ra ngay. *(Có cái đầu thò ra sau giếng)*  
+>
+> *▸ Cô từng sống ở đây à?* → **Nell:** ...Đi ngang qua thôi.
+> *▸ Sao cô biết rõ thế?* → **Nell:** Cầm đèn thì phải thuộc đường chứ.
+>
+> **Nell:** À. Họ... chào cậu đấy. Chắc vậy. *(Từng người quay lại nhìn Nell rồi quỳ xuống)*  
+> **Nell:** Về thôi. Ở lại lâu là họ hỏi chuyện.  
+> **Nell:** Bên đó chưa bao giờ có buổi sáng. Cậu lấy đủ mười cái thì sẽ có. *(Trở lại nghĩa địa)*  
+
+### Cảnh 5: Bài hát (đã làm ở đợt 2)
+
+> **Nell:** Người đàn bà áo đỏ. Cậu gặp bà ấy rồi.  
+> ↳ *tối trước lỡ hẹn:* Tối trước tôi ghé mà không gặp. May đấy. Tôi vẫn chưa biết phải hỏi thế nào.  
+> **Nell:** Bà ấy có hát không?  
+>
+> *▸ Có. Hát suốt.* → **Nell:** Vậy à. ...Tôi cứ nghĩ bà ấy quên rồi.
+> *▸ Tôi không để ý.* → **Nell:** Ừ. Lúc đánh nhau thì ai mà nghe.
+>
+> **Nell:** Bài hôm trước ấy. Tôi chỉ thuộc tới đây. *(Nell hát 12 nốt cô thuộc)*  
+> **Nell:** Bà ấy thuộc dài hơn. Nghe này. *(Phòng trẻ trong cung. Hoàng hậu ngồi bên giường, hát tiếp đoạn Nell không thuộc)*  
+> **Nell:** Đêm đó bà ấy hát tới sáng. Trong phòng chẳng còn ai, mà bà ấy không biết. *(Máy đi vòng qua vai bà: giường trống)*  
+>
+> *▸ Bà ấy hát cho ai?* → **Nell:** Cho một đứa hay ngủ quên trước khi hết bài.
+> *▸ Sao bà ấy không dừng lại?* → **Nell:** Không ai bảo bà ấy dừng cả. Đáng ra phải có người bảo.
+>
+> **Nell:** Vẫn thiếu một nốt. Bà ấy cũng không nhớ nốt cuối. *(Vài nốt cuối, rồi im)*  
+> **Nell:** Cậu làm đúng rồi. Bà ấy mệt lắm rồi.  
+> **Nell:** Tối nay yên thật. Tôi chưa quen.  
+
+### Cảnh 6: Câu hỏi (đã làm ở đợt 2)
+
+> **Nell:** Hơn nửa rồi đấy. Đêm nào tôi cũng nghe chúng đi ngang qua.  
+> ↳ *tối trước lỡ hẹn:* Tối trước tôi đợi. Không sao, dạo này ban đêm có tiếng thở đi ngang qua. Cũng đỡ buồn.  
+> **Nell:** Hôm nay ngồi chỗ khác nhé. Tôi thích cái cây này. *(Cây sồi khổng lồ trên đồi, xa xa là lâu đài)*  
+>
+> *▸ Nell này, cô bao nhiêu tuổi?* → **Nell:** Mười sáu.
+> *▸ Cô già hơn vẻ ngoài phải không?* → **Nell:** Hỏi con gái thế à? ...Mười sáu.
+>
+> **Nell:** Cây này tôi trồng đấy. Hồi đó nó mới tới đầu gối tôi. *(Cùng ngọn đồi, buổi trưa. Bé Nell và cha trồng một cái cây nhỏ)*  
+> **Nell:** Nó thì vẫn lớn. *(Máy đi từ gốc lên tới tán cây)*  
+>
+> *▸ Cô mười sáu tuổi bao lâu rồi?* → **Nell:** Tôi thôi đếm rồi. Cái cây đếm giùm.
+> *▸ Cô cũng giữ một hơi thở à?* → **Nell:** Không. Tôi chỉ... tới trễ thôi.
+>
+> **Nell:** Hồi nhỏ tôi hỏi cha tôi, người ta chết rồi thì đi đâu. Ông ấy bảo: con đừng lo, cha không để con đi đâu hết.  
+> **Nell:** Ông ấy giữ lời lắm. *(Nell quay mặt đi)*  
+>
+> *▸ Tôi không sợ cô đâu.* → **Nell:** Tôi biết. Người sợ thì đâu có ngồi sát thế này.
+> *▸ Cô có sợ không?* → **Nell:** ...Hồi nhỏ tôi sợ tối. Giờ thì hết rồi.
+>
+> **Nell:** Mấy cái còn lại khó hơn đấy. Đừng vội. Tôi đợi giỏi lắm.  
+> ↳ *đã đủ mười hơi thở:* Cậu lấy đủ cả rồi, tôi biết. Cho tôi thêm vài tối nữa thôi nhé.  
+> ↳ *từng hỏi "Đám tang của ai?" ở cảnh 2:* Đêm trăng đỏ cậu hỏi đám tang đó của ai. Tôi chưa quên đâu. Đủ mười thì tôi nói.  
 
 ### Ký ức của Plague Mother (đã làm ở đợt 1)
 
@@ -159,6 +238,82 @@ Nơi diễn là nhà bà đỡ giữa mùa đông: lò sưởi, tuyết ngoài c
 > **Nhà vua:** Nếu bà cất được nó đi thì sao? Để không nhà nào phải mất thêm đứa nào nữa.  
 > **Bà đỡ:** ...Đưa đây cho ta.  
 > Bọn trẻ không chết nữa. Chúng chỉ không bao giờ khỏi.  
+
+### Ký ức của chín boss còn lại (đã làm ở đợt 2)
+
+Cách mở giống Plague Mother: lại gần đốm sáng chỗ boss ngã. Đốm sáng mang màu của từng boss.
+
+**Bone Colossus.** Ngọn đồi phía bắc sau trận cuối. Câu cuối: cùng ngọn đồi rất lâu sau, tuyết phủ, năm bộ xương vẫn đứng gác.
+
+> **Chỉ huy:** Đội bảy giữ ngọn đồi này. Sáng mai ta quay lại.  
+> **Người lính:** Sáng rồi. Mà là sáng thứ mấy rồi nhỉ?  
+> **Nhà vua:** Các ngươi giữ giùm ta thêm một thứ nữa được không?  
+> **Người lính:** Rõ. Đằng nào chúng tôi cũng ở đây mà.  
+> Họ giữ ngọn đồi tới khi chỉ còn xương. Người ra lệnh không bao giờ quay lại.  
+
+**Frost Lich.** Phòng trẻ trong cung giữa mùa đông, cửa sổ mở toang.
+
+> **Ngự y:** Mở hết cửa sổ ra. Bệnh cũng biết rét. Rét thì nó đứng yên.  
+> **Nhà vua:** Thế con bé có lạnh không?  
+> **Ngự y:** ...Có. Nhưng nó vẫn còn thở.  
+> **Nhà vua:** Vậy giữ lấy cái này. Rồi sẽ không ai tệ hơn nữa.  
+> Không ai tệ hơn nữa. Cũng không ai khá lên. Ông vẫn giữ cho căn phòng đủ lạnh.  
+
+**Infernal Brute.** Lò rèn cuối phố. Cô bé nhận chiếc đèn chính là Nell. Câu cuối: lò cháy rực.
+
+> **Thợ rèn:** Đèn này không tắt được đâu. Gió cũng chịu.  
+> **Cô bé:** Cháu không sợ tối đâu nhé. Cháu chỉ hỏi thế thôi.  
+> **Nhà vua:** Lửa nghe lời ông. Giữ nó lại cho ta.  
+> **Thợ rèn:** Giữ lửa lâu quá thì nó giữ lại mình đấy, bệ hạ.  
+> Không ai chết cháy nữa. Nhưng lửa vẫn cháy, và ông vẫn ở trong đó.  
+
+**Crimson Matriarch.** Vẫn phòng trẻ đó, đêm nghi lễ. Tới câu cuối máy mới cho thấy giường trống.
+
+> **Hoàng hậu:** Ngủ đi con. Mẹ hát hết bài này thôi.  
+> **Hoàng hậu:** Chuông đổ rồi à? Đừng nghe con ạ. Nghe mẹ này.  
+> **Nhà vua:** Đưa tay cho ta. Một giọt máu thôi, rồi con sẽ không phải đi nữa.  
+> **Hoàng hậu:** Khẽ thôi. Con bé vừa chợp mắt.  
+> Bà hát tới sáng, rồi hát tiếp. Chưa ai bảo bà dừng lại.  
+
+**Thunder Warden.** Hành lang trước phòng công chúa. Câu cuối: cửa đã mở, bên trong không có ai.
+
+> **Đội trưởng cận vệ:** Thần đứng đây. Không ai qua được cửa này đâu.  
+> **Nhà vua:** Kể cả cái chết?  
+> **Đội trưởng cận vệ:** ...Nhất là nó.  
+> **Nhà vua:** Vậy cầm lấy. Để nó không bao giờ đến bất ngờ được nữa.  
+> Ông vẫn gác. Căn phòng sau cánh cửa đã trống từ lâu.  
+
+**Gale Sovereign.** Đèo Gió, ban ngày rồi đêm nghi lễ. Ông rơi, và dừng lại giữa không trung.
+
+> **Em trai nhà vua:** Thầy thuốc giỏi nhất ở tận bên kia núi. Bảo anh ta chờ. Ta về kịp.  
+> **Em trai nhà vua:** Nhanh nữa lên. Qua khúc cua này là thấy nhà rồi.  
+> Ông trượt chân ở khúc cua đó. Đúng lúc ấy, ở nhà, nghi lễ bắt đầu.  
+> **Em trai nhà vua:** ...Sao ta chưa chạm đất?  
+> Hơi thở của những người ngã tìm thấy ông giữa chừng. Gió giữ ông lại, và ông vẫn đang trên đường về.  
+
+**Mirror Lich.** Phòng viết sách. Câu cuối: trong mỗi tấm gương có một bà đang chép lại.
+
+> **Người viết nghi lễ:** Hai chữ này khác nhau, bệ hạ. “Không chết”, và “được sống”.  
+> **Nhà vua:** Sáng mai là muộn rồi. Viết đi.  
+> **Người viết nghi lễ:** Thần viết chữ nào đây? ...Bệ hạ?  
+> **Người viết nghi lễ:** Mực sắp khô rồi. Thôi. Chắc cũng như nhau.  
+> Bà viết sai một chữ. Từ đó bà cứ chép lại, tìm xem mình sai ở đâu.  
+
+**Fallen Seraph.** Mái tháp ngay trên phòng công chúa. Dưới sàn kính là căn phòng đó.
+
+> **Kẻ đến đón:** Ta đến đón một đứa trẻ. Đừng sợ. Không đau đâu.  
+> **Nhà vua:** Ngươi không được đón ai hết.  
+> **Kẻ đến đón:** Không ai giữ ai lại được đâu. Chỉ tiễn thôi.  
+> **Nhà vua:** Bẻ cánh nó trước.  
+> Họ lấy hơi thở ngay trên tay nó. Đứa trẻ vẫn chưa được đón.  
+
+**Void Stalker.** Hầm Mười Ngọn Nến sau nghi lễ. Nến tắt dần, còn một đốm đỏ dưới sàn.
+
+> **Nhà vua:** Còn một phần nữa. Ai nhận?  
+> Không ai trả lời.  
+> **Nhà vua:** Vậy thì để nó lại. Đóng cửa hầm.  
+> Nó nằm dưới đất ba đêm. Đêm thứ tư, nó đứng dậy.  
+> **???:** Chín phần kia. Trả lại.  
 
 ### Cảnh 7 (nháp đầy đủ)
 
@@ -215,9 +370,9 @@ Mỗi boss có một câu khi gặp lần đầu, một câu khi chết, và m�
 - **Bone Colossus:** Họ nhận cái chết nơi chiến trường. Lệnh cuối cùng là giữ vị trí. Người ra lệnh không bao giờ quay lại.
 - **Frost Lich:** Ông nhận cái chết êm ái của người già. Ông thức nhiều đêm bên một giường bệnh, và tin rằng nếu đủ lạnh thì bệnh sẽ đứng yên.
 - **Infernal Brute:** Ông nhận cái chết trong lửa. Món cuối cùng ông rèn khi còn là người là một chiếc đèn, cho một cô bé sợ tối.
-- **Crimson Matriarch:** Bà nhận cái chết vì mất máu. Bà hát suốt đêm nghi lễ, và chưa ai bảo bà dừng lại.
+- **Crimson Matriarch:** Bà nhận cái chết vì mất máu. Bà hát suốt đêm nghi lễ, và chưa ai bảo bà dừng lại. Bà không xuống hầm đêm đó, nên chỗ của bà ở cảnh 2 để trống.
 - **Thunder Warden:** Ông nhận cái chết bất ngờ. Ông vẫn gác trước một cánh cửa. Căn phòng sau cửa đã trống từ lâu.
-- **Gale Sovereign:** Ông nhận cái chết khi ngã. Ông cưỡi gió đi tìm thầy thuốc ở xứ khác. Khi ông về, nghi lễ đã xong.
+- **Gale Sovereign:** Ông nhận cái chết khi ngã. Ông đi tìm thầy thuốc ở bên kia núi. Trên đường về, ông trượt chân đúng lúc nghi lễ bắt đầu. Chỗ của ông ở cảnh 2 cũng để trống.
 - **Mirror Lich:** Bà nhận cái chết của những thứ bị lãng quên. Nghi lễ chỉ sai một chỗ: bà viết "không chết", trong khi nhà vua xin "được sống".
 - **Fallen Seraph:** Nó không theo nhà vua. Đêm đó nó đến đón một linh hồn. Họ bẻ cánh nó và lấy hơi thở ngay trên tay nó.
 - **Void Stalker:** Phần thứ mười không ai dám nhận, nên nó tự mọc chân. Nó săn bất cứ ai đến gần chín phần kia.
@@ -264,17 +419,22 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 
 | Nơi | Dùng ở | Ý nghĩa |
 |---|---|---|
-| Nghĩa địa bên đường | Cảnh 1–3 | Nell đào mộ cho những người không chịu nằm lại. Có nhà nguyện đổ, cổng gãy, bếp nguội vì cô không bao giờ có củi. Tới cảnh 3, mộ đầu tiên đã lấp |
+| Nghĩa địa bên đường | Cảnh 1–6 | Nell đào mộ cho những người không chịu nằm lại. Có nhà nguyện đổ, cổng gãy, bếp nguội vì cô không bao giờ có củi. Tới cảnh 3, mộ đầu tiên đã lấp |
 | Hầm Mười Ngọn Nến | Cảnh 2 | Đêm nghi lễ. Ngọn thứ mười không ai thắp |
 | Nhà bà đỡ, mùa đông | Ký ức Plague Mother | Giường trẻ con đầy dần |
 | Nhà bà đỡ, buổi sáng | Cảnh 3 | Cùng căn nhà đó, giường đã trống, đứa bé cuối cùng khỏi bệnh |
-| Một căn nhà, buổi chiều | Cảnh 3, khi hạ boss khác trước | Ông cụ ra đi giữa cả nhà |
+| Một căn nhà, buổi chiều | Cảnh 3, khi hạ Frost Lich hoặc Fallen Seraph trước | Ông cụ ra đi giữa cả nhà |
+| Vết rách, Phố Chợ | Cảnh 4 | Bên kia cổng vẫn là đêm nghi lễ. Dân phố quỳ trước Nell |
+| Phòng trẻ trong cung | Cảnh 5, ký ức Frost Lich và Crimson Matriarch | Phòng của Nell. Mùa đông còn người, đêm nghi lễ thì giường trống |
+| Cây sồi trên đồi | Cảnh 6 | Cái cây lớn lên, còn Nell thì không |
+| Hành lang, mái tháp | Ký ức Thunder Warden, Fallen Seraph | Đều ở ngay cạnh phòng đó |
+| Lò rèn, ngọn đồi, Đèo Gió, phòng viết sách | Ký ức bốn boss còn lại, và cảnh 3 | Mỗi nơi có lúc trước, lúc sau và buổi sáng khi được yên |
 
-- Các nơi này chỉ được vẽ ra, không đặt khối nào vào thế giới. Chúng nằm trong `StoryPlaces.java`, dựng bằng `StorySet.java`.
+- Các nơi này chỉ được vẽ ra, không đặt khối nào vào thế giới. Chúng nằm trong `StoryPlaces.java` (đợt 1) và `StoryHalls.java` (đợt 2), dựng bằng `StorySet.java`.
 - **Cho thấy thay vì nói.** Mỗi cảnh có ít nhất một thứ người chơi tự nhìn ra trước khi Nell nói.
 - **Nell nhớ người chơi:** câu từng đáp, lần lỡ hẹn, số lần ngã.
 - **Khúc hát ru** đi suốt truyện và luôn dừng trước nốt cuối. Không ai nhớ nốt đó. Crimson Matriarch (cảnh 5) hát được dài hơn, và nốt cuối chỉ vang lên ở cảnh 8.
-- Cảnh của đợt sau viết theo cùng cách: bảng `CUES` trong `StoryStage.java` ghi góc máy, dáng và việc xảy ra cho từng câu; dáng nằm trong `StoryPose.java`.
+- Cảnh của đợt sau viết theo cùng cách: bảng `CUES` trong `StoryStage.java` ghi góc máy, dáng và việc xảy ra cho từng câu; dáng nằm trong `StoryPose.java`. Ký ức của chín boss nằm trong `StoryVision.java`.
 
 ## 6b. Căn cứ và Phòng Mười Ngọn Nến
 
@@ -314,7 +474,7 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 - **Gói tin:** đã dùng mã 40, mã trống kế tiếp là **41**. Hai plan cũ ghi sẵn mã 38 (cutscene) và 39–40 (Mùa), nhưng 38 và 39 đã dùng cho hướng dẫn và hình nộm, nên hai plan đó phải đổi số khi làm.
 - **Móc lời boss:** `EntityLSBoss.addTrackingPlayer` khi người chơi tới gần (gặp), `onDeath` (chết), và chỗ báo "rises again" trong `EntityUndyingKing` (sống lại). Không dùng chỗ phát `boss_awaken`: đó là lúc đổi pha.
 - **Chữ nằm trong file ngôn ngữ**, đủ tiếng Anh và tiếng Việt. Trường `story` của nhiệm vụ không dùng được cho việc này: nó chỉ có tiếng Anh và màn Quests hiện tối đa 2 dòng.
-- **Tổng số chữ** khoảng 130 câu mỗi ngôn ngữ.
+- **Tổng số chữ:** 298 dòng mỗi ngôn ngữ sau đợt 2.
 - **Trận Astral Calamity** cần Abyssal Key. Công thức chế chìa này đang lỗi, nhưng vẫn mua được ở Soul Exchange (350 coin) hoặc tìm trong cổng hạng S, nên truyện không bị chặn. Vẫn nên sửa công thức trước đợt 5.
 
 ## 9. Thứ tự làm
@@ -322,8 +482,8 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 | Đợt | Nội dung | Xong khi |
 |---|---|---|
 | 0 | Duyệt file này | Bạn chốt giọng văn và cái kết |
-| 1 | Khung thoại, Nell, cảnh 1–3, Plague Mother đầy đủ, mục "Chuyện" bản đơn giản | Nhân vật mới đi từ cảnh 1 tới cảnh 3; lỡ cảnh, bị đánh giữa cảnh, chết, thoát game đều quay lại đúng chỗ |
-| 2 | 9 boss còn lại, cảnh 4–6 | Hạ 10 boss theo nhiều thứ tự khác nhau, không cảnh nào nói sai hoặc bị mất |
+| 1 (xong) | Khung thoại, Nell, cảnh 1–3, Plague Mother đầy đủ, mục "Chuyện" bản đơn giản | Nhân vật mới đi từ cảnh 1 tới cảnh 3; lỡ cảnh, bị đánh giữa cảnh, chết, thoát game đều quay lại đúng chỗ |
+| 2 (xong) | 9 boss còn lại, cảnh 4–6 | Hạ 10 boss theo nhiều thứ tự khác nhau, không cảnh nào nói sai hoặc bị mất |
 | 3 | Phòng Mười Ngọn Nến | Hai người cùng vào thấy nến khác nhau; chết, thoát game và mất kết nối trong phòng đều về đúng chỗ; không vào được khi đang đánh |
 | 4 | Cảnh 7–8, Undying King, chiếc đèn, nhân vật cũ | Hạ vua khi thiếu và khi đủ hơi thở đều đúng; hai người cùng hạ thì mỗi người có cảnh riêng |
 | 5 | Thương nhân, Astral Calamity, nối với Mùa | Đánh xong Calamity thì đèn đổi màu, đúng một lần |

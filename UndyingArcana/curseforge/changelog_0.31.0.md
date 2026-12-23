@@ -29,10 +29,11 @@
 
 ## The story begins
 - Why do the dead get up, and why do you? After your first night, a girl with a lantern may look for you at dusk.
-- The first three scenes, and what the Plague Mother has to say. A missed or broken-off talk comes back another evening.
+- Six scenes, and ten bosses that speak: the keepers of the last breaths have something to say when you meet them and when they fall. A missed or broken-off talk comes back another evening.
 - Talks are played out as scenes: the camera moves, and she remembers what you said, when you missed her and how often you fell. Hold Space to skip. Being hurt ends a scene at once.
-- Every scene has a place of its own: the graves Nell digs by the road, the vault of the ten candles, the midwife's house in its first winter. They are only shown and change nothing in your world.
-- After the Plague Mother falls, a light stays behind for ten minutes. Walk up to it.
+- What you hear depends on you: beat the ten in any order. The third scene shows what the first breath you took back has set right, the song comes once you have met the one who sings it, and firewood in your pack is noticed.
+- Every scene has a place of its own: the graves Nell digs by the road, the vault of the ten candles, a market street on the far side of a gate, an oak on a hill, a pass in a storm. They are only shown and change nothing in your world.
+- When one of the ten falls, a light stays behind for ten minutes. Walk up to it to see who they were.
 - Beaten bosses open a memory in the Bestiary. Bosses you beat before this update count.
 - The **Story** button in the Journal shows what to do next and lets you read scenes again, or turn the story down or off. It gives no power and holds nothing back.
 
