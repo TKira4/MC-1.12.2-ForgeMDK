@@ -652,6 +652,7 @@ public final class GuideBook {
             "\u00a76\u00a7lTHE SOUL SHRINE",
             "GRID: QDQ/GEG/OOO Q={quartz} D={diamond} G={gold_ingot} E={emerald} O={obsidian} > {ua:soul_shrine}",
             "Everyone donates coins. A full bar turns a blessing on for \u00a7athe whole server for one hour\u00a7r: Wisdom (+25% XP), Fortune (+10% coins), Vigor (+20% mana & stamina regen).",
+            "Once Nell has told you of the red moon, the button below the Shrine's window leads to the \u00a76Room of Ten Candles\u00a7r.",
             "\u00a76\u00a7lYOUR CLAN BASE",
             "Right-click an unclaimed Shrine and press \u00a76Found Base\u00a7r (300 coins, name your clan). The Shrine becomes your \u00a76Base Core\u00a7r. Playing alone is a clan of one.",
             "- Outsiders can't build, break, or open chests, doors and machines inside",

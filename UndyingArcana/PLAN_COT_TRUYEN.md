@@ -1,6 +1,6 @@
 # Plan: Cốt truyện
 
-Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Đợt 1 và đợt 2 đã làm xong, đang chờ chơi thử. Phòng Mười Ngọn Nến (mục 6b) là đợt 3.
+Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Đợt 1, 2 và 3 đã làm xong, đang chờ chơi thử. Tiếp theo là đợt 4 (cảnh 7–8 và Undying King).
 
 **File này tiết lộ toàn bộ truyện, kể cả kết thúc.** Repo đang công khai, nên cân nhắc trước khi push.
 
@@ -453,7 +453,18 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 - **Sau cái kết:** phòng vẫn vào được, nến cháy đủ, ghế của Nell trống.
 - **Không thành chỗ trốn:** không vào được khi đang đánh nhau, khi có Blood Moon, hoặc khi căn cứ đang bị raid. Không để đồ lại được, không ngủ, không đặt điểm hồi sinh.
 - **Hình dáng** đã có ở cảnh 2 (`StoryPlaces.vault`). Phòng thật làm theo đúng mẫu đó để người chơi nhận ra.
-- **Kỹ thuật:** một chiều không gian riêng theo mẫu `GateDimension`, dựng phòng bằng code một lần khi có người vào.
+- **Kỹ thuật:** chiều không gian riêng, số 78 (`roomDimension` trong `balance.json`), luật nằm trong `StoryRoom.java`. Thế giới chỉ chứa hình khối của phòng bằng barrier. Phần nhìn thấy do máy của từng người vẽ (`StoryRoomClient.java`), dùng lại đúng căn hầm của cảnh 2, nên cả ánh nến trên sàn và tường cũng là của riêng mỗi người.
+
+**Chốt thêm khi làm (đợt 3):**
+
+- Mỗi cờ treo sau nến mang dấu của một boss. Nến cháy thì dấu phát sáng theo màu hơi thở đó. Ngọn thứ mười không có cờ, dấu của nó khắc trên tường phía trên cửa.
+- Bấm chuột phải khi đứng trước nến đang cháy để xem ký ức, trước Nell để chọn cảnh muốn nghe lại, trước cửa để ra.
+- Đang ở trong mà Blood Moon lên hoặc căn cứ của mình bị đột kích thì bị đưa ra ngay, về đúng chỗ đã vào. Nếu không thì vào từ lúc chiều là trốn được cả đêm.
+- Trong phòng không ai bị thương và không dùng được phép. Lệnh `/kill` chỉ đưa ra ngoài, không mất đồ.
+- Thoát game, mất kết nối hay server sập trong phòng thì lần vào sau đứng ở chỗ đã vào.
+- Vứt đồ xuống thì đồ quay lại túi. Túi đầy thì đồ nằm ở chỗ đã vào.
+- Chỗ cũ bị người khác xây lấp thì đứng lên trên. Thế giới cũ không còn thì về điểm hồi sinh chung.
+- Nell ngồi cạnh bệ đá trống, thỉnh thoảng ngân khúc hát ru và dừng ở chỗ cô không nhớ nữa.
 
 ## 7. Luật an toàn
 
@@ -474,7 +485,8 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 - **Gói tin:** đã dùng mã 40, mã trống kế tiếp là **41**. Hai plan cũ ghi sẵn mã 38 (cutscene) và 39–40 (Mùa), nhưng 38 và 39 đã dùng cho hướng dẫn và hình nộm, nên hai plan đó phải đổi số khi làm.
 - **Móc lời boss:** `EntityLSBoss.addTrackingPlayer` khi người chơi tới gần (gặp), `onDeath` (chết), và chỗ báo "rises again" trong `EntityUndyingKing` (sống lại). Không dùng chỗ phát `boss_awaken`: đó là lúc đổi pha.
 - **Chữ nằm trong file ngôn ngữ**, đủ tiếng Anh và tiếng Việt. Trường `story` của nhiệm vụ không dùng được cho việc này: nó chỉ có tiếng Anh và màn Quests hiện tối đa 2 dòng.
-- **Tổng số chữ:** 298 dòng mỗi ngôn ngữ sau đợt 2.
+- **Phòng Mười Ngọn Nến:** chiều không gian 78. `StoryRoom` (luật, đường vào ra), `StoryRoomClient` (hình, nến, bấm chuột), `GuiStoryTell` (chọn cảnh nghe lại), `StoryRoomSelfTest` (39 mục kiểm tra). Không thêm entity hay gói tin mới. Chỗ đã vào lưu trong `ua_story.room`.
+- **Tổng số chữ:** 321 dòng mỗi ngôn ngữ sau đợt 3.
 - **Trận Astral Calamity** cần Abyssal Key. Công thức chế chìa này đang lỗi, nhưng vẫn mua được ở Soul Exchange (350 coin) hoặc tìm trong cổng hạng S, nên truyện không bị chặn. Vẫn nên sửa công thức trước đợt 5.
 
 ## 9. Thứ tự làm
@@ -484,7 +496,7 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 | 0 | Duyệt file này | Bạn chốt giọng văn và cái kết |
 | 1 (xong) | Khung thoại, Nell, cảnh 1–3, Plague Mother đầy đủ, mục "Chuyện" bản đơn giản | Nhân vật mới đi từ cảnh 1 tới cảnh 3; lỡ cảnh, bị đánh giữa cảnh, chết, thoát game đều quay lại đúng chỗ |
 | 2 (xong) | 9 boss còn lại, cảnh 4–6 | Hạ 10 boss theo nhiều thứ tự khác nhau, không cảnh nào nói sai hoặc bị mất |
-| 3 | Phòng Mười Ngọn Nến | Hai người cùng vào thấy nến khác nhau; chết, thoát game và mất kết nối trong phòng đều về đúng chỗ; không vào được khi đang đánh |
+| 3 (xong) | Phòng Mười Ngọn Nến | Hai người cùng vào thấy nến khác nhau; chết, thoát game và mất kết nối trong phòng đều về đúng chỗ; không vào được khi đang đánh |
 | 4 | Cảnh 7–8, Undying King, chiếc đèn, nhân vật cũ | Hạ vua khi thiếu và khi đủ hơi thở đều đúng; hai người cùng hạ thì mỗi người có cảnh riêng |
 | 5 | Thương nhân, Astral Calamity, nối với Mùa | Đánh xong Calamity thì đèn đổi màu, đúng một lần |
 

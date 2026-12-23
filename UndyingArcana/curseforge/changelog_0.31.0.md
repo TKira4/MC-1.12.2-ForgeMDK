@@ -34,6 +34,8 @@
 - What you hear depends on you: beat the ten in any order. The third scene shows what the first breath you took back has set right, the song comes once you have met the one who sings it, and firewood in your pack is noticed.
 - Every scene has a place of its own: the graves Nell digs by the road, the vault of the ten candles, a market street on the far side of a gate, an oak on a hill, a pass in a storm. They are only shown and change nothing in your world.
 - When one of the ten falls, a light stays behind for ten minutes. Walk up to it to see who they were.
+- **The Room of Ten Candles:** once she has told you of the red moon, every Soul Shrine has a way in, with or without a clan. One candle burns for each breath you took back, and everybody sees their own. Look into a flame to see that memory again, or ask Nell for an old story.
+- The room is no hiding place: it stays shut in a fight, in a Blood Moon and while bandits raid your base. Nothing can be built, broken, hurt or left there, and you always come back to where you went in. Server owners: it uses dimension 78 (`roomDimension` in balance.json, same on server and clients).
 - Beaten bosses open a memory in the Bestiary. Bosses you beat before this update count.
 - The **Story** button in the Journal shows what to do next and lets you read scenes again, or turn the story down or off. It gives no power and holds nothing back.
 
