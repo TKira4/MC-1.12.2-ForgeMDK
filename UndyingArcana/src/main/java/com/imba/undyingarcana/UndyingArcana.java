@@ -62,6 +62,7 @@ public class UndyingArcana {
     @Mod.EventHandler
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         Gates.reset();
+        StoryRoom.reset();
         WorldEvents.reset();
         BossPantheon.reset();
         ArcaneCompanions.reset();
@@ -71,6 +72,7 @@ public class UndyingArcana {
     public void init(FMLInitializationEvent event) {
         SkillNet.init();
         GateDimension.register();
+        StoryRoom.register();
         proxy.init();
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new BanditCamps(), 50);
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new FactionLairs(), 51);

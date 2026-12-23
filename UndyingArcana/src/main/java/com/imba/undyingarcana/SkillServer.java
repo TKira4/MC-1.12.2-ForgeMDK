@@ -498,7 +498,7 @@ public final class SkillServer {
     }
 
     public static void onKey(EntityPlayerMP p, int slot, boolean down) {
-        if (slot < 0 || slot > 2 || p.isDead || p.isSpectator()) {
+        if (slot < 0 || slot > 2 || p.isDead || p.isSpectator() || down && StoryRoom.is(p.world)) {
             return;
         }
         if (slot == 1) {

@@ -31,7 +31,7 @@ public final class SpellTerrain {
         if (!r.hasRule(RULE)) {
             r.addGameRule(RULE, "true", GameRules.ValueType.BOOLEAN_VALUE);
         }
-        return r.getBoolean(RULE) && Stats.on(w);
+        return r.getBoolean(RULE) && Stats.on(w) && !StoryRoom.is(w);
     }
 
     public static void blast(SkillCtx c, Vec3d at, double r) {

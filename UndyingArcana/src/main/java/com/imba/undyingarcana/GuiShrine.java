@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -44,6 +45,9 @@ public class GuiShrine extends GuiScreen {
     private GuiTextField field;
     private final List<Hit> hits = new ArrayList<>();
     private List<String> tip;
+    /** Why the door to the Room of Ten Candles stayed shut, and until when that is shown. */
+    private String refused = "";
+    private long refusedUntil;
 
     private static final class Hit {
         final int x, y, w, h;
@@ -107,9 +111,45 @@ public class GuiShrine extends GuiScreen {
     public void initGui() {
         Keyboard.enableRepeatEvents(true);
         this.x0 = (this.width - W) / 2;
-        this.y0 = (this.height - H) / 2;
+        this.y0 = (this.height - H - this.below()) / 2;
         this.field = new GuiTextField(0, this.fontRenderer, 0, 0, 150, 12);
         this.field.setMaxStringLength(20);
+    }
+
+    /** Room under the panel for the way to the ten candles, once Nell told of them. */
+    private int below() {
+        return StoryClient.state.on && StoryClient.seen(Story.MOON) ? 24 : 0;
+    }
+
+    void refused(String why) {
+        this.refused = I18n.format(StoryClient.K + "room.no." + why);
+        this.refusedUntil = System.currentTimeMillis() + 5000L;
+    }
+
+    private void drawCandles(int mx, int my) {
+        int w = 236, x = this.x0 + (W - w) / 2, y = this.y0 + H + 5;
+        boolean no = System.currentTimeMillis() < this.refusedUntil, hv = UiKit.in(mx, my, x, y, w, 19);
+        String s = no ? this.refused : I18n.format(StoryClient.K + "room.name");
+        int tw = StoryClient.width(s), half = no ? Math.max(w, tw + 20) / 2 : w / 2, mid = this.x0 + W / 2;
+        UiKit.rect(mid - half, y, mid + half, y + 19, 0xFF000000);
+        UiKit.rect(mid - half + 1, y + 1, mid + half - 1, y + 18, no ? 0xFF2C1512 : hv ? 0xFF3A2A16 : 0xFF1E1712);
+        UiKit.rect(mid - half + 1, y + 1, mid + half - 1, y + 2, no ? 0xFF8C3A2C : hv ? 0xFFFFD070 : 0xFF8A6A34);
+        if (!no) {
+            // the ten, as this player has them
+            for (int i = 0; i < 10; ++i) {
+                int cx = mid + (i < 5 ? -half + 10 + i * 7 : half - 10 - (9 - i) * 7);
+                boolean lit = (StoryClient.state.breaths & 1 << i) != 0;
+                UiKit.rect(cx - 1, y + 9, cx + 1, y + 15, lit ? 0xFFE6DCC4 : 0xFF5C564C);
+                if (lit) {
+                    UiKit.rect(cx - 1, y + 5, cx + 1, y + 8, 0xFFFFB040);
+                }
+            }
+            this.hits.add(new Hit(x, y, w, 19, () -> {
+                UiKit.click();
+                SkillNet.NET.sendToServer(new SkillNet.MsgQuestAct(Story.OP_ROOM, "", 0));
+            }));
+        }
+        StoryClient.write(s, mid - tw / 2, y + 6, no ? 0xFF9C88 : hv ? 0xFFF4D4 : 0xE8D8B0);
     }
 
     @Override
@@ -278,7 +318,7 @@ public class GuiShrine extends GuiScreen {
     }
 
     private float fitScale() {
-        return UiKit.fit(this, W, H);
+        return UiKit.fit(this, W, H + this.below());
     }
 
     private void drawFitted(int mx, int my, float pt) {
@@ -342,6 +382,9 @@ public class GuiShrine extends GuiScreen {
             this.drawTreasury(mx, my, cx, cy, cwid, ch);
         } else {
             this.drawBlessings(mx, my, cx, cy, cwid, ch);
+        }
+        if (this.below() > 0) {
+            this.drawCandles(mx, my);
         }
         if (this.prompt != 0) {
             this.drawPrompt(mx, my, cx, cy + ch - 24, cwid);

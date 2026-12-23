@@ -86,9 +86,14 @@ public class EntityNell extends EntityCreature {
     protected void initEntityAI() {
     }
 
+    /** In the Room of Ten Candles she has a chair, and is there for everybody. */
+    boolean atHome() {
+        return StoryRoom.is(this.world);
+    }
+
     @Override
     public boolean isSpectatedByPlayer(EntityPlayerMP p) {
-        return p.getUniqueID().equals(this.forPlayer);
+        return this.atHome() || p.getUniqueID().equals(this.forPlayer);
     }
 
     @Override
@@ -101,6 +106,9 @@ public class EntityNell extends EntityCreature {
             if (this.going > 0 && this.going % 3 == 0) {
                 this.world.spawnParticle(EnumParticleTypes.END_ROD, this.posX + this.rand.nextGaussian() * 0.25, this.posY + this.rand.nextDouble() * 1.7, this.posZ + this.rand.nextGaussian() * 0.25, 0.0, 0.03, 0.0);
             }
+            return;
+        }
+        if (this.atHome()) {
             return;
         }
         EntityPlayer p = this.forPlayer == null ? null : this.world.getPlayerEntityByUUID(this.forPlayer);
@@ -130,7 +138,7 @@ public class EntityNell extends EntityCreature {
 
     @Override
     protected boolean processInteract(EntityPlayer p, EnumHand hand) {
-        if (hand == EnumHand.MAIN_HAND && p instanceof EntityPlayerMP && this.going == 0 && this.isSpectatedByPlayer((EntityPlayerMP) p)) {
+        if (!this.atHome() && hand == EnumHand.MAIN_HAND && p instanceof EntityPlayerMP && this.going == 0 && this.isSpectatedByPlayer((EntityPlayerMP) p)) {
             if (hunted(p)) {
                 p.sendStatusMessage(new TextComponentTranslation("story.undyingarcana.danger"), true);
                 return true;
@@ -153,7 +161,7 @@ public class EntityNell extends EntityCreature {
     /** Clickable for the player she came for; on the server arrows and blades go through her. */
     @Override
     public boolean canBeCollidedWith() {
-        return this.world.isRemote && this.going == 0;
+        return this.world.isRemote && this.going == 0 && !this.atHome();
     }
 
     @Override

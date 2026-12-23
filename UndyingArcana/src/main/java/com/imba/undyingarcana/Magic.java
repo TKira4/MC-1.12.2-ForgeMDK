@@ -732,7 +732,7 @@ public final class Magic {
 
         private static void castOwn(EntityPlayerMP p, int slot, int charge) {
         long ultLeft;
-        if (!Stats.on(p.world) || slot < 0 || slot >= 6 || p.isDead || p.isSpectator() || !Magic.hasGrimoire(p)) {
+        if (!Stats.on(p.world) || slot < 0 || slot >= 6 || p.isDead || p.isSpectator() || !Magic.hasGrimoire(p) || StoryRoom.is(p.world)) {
             return;
         }
         long silUntil = p.getEntityData().getLong("ua_silence_until");

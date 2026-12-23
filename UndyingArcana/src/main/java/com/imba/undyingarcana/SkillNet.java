@@ -1575,7 +1575,7 @@ public final class SkillNet {
     /** The story: how far this player is, or something that is said right now. */
     public static class MsgStory
     implements IMessage {
-        public static final int STATE = 0, OPEN = 1, CLOSE = 2, LINE = 3;
+        public static final int STATE = 0, OPEN = 1, CLOSE = 2, LINE = 3, NO = 4;
         public int kind;
         public boolean on;
         public boolean waiting;
@@ -1614,6 +1614,14 @@ public final class SkillNet {
         public static MsgStory close() {
             MsgStory m = new MsgStory();
             m.kind = CLOSE;
+            return m;
+        }
+
+        /** Why the door to the Room of Ten Candles stays shut. */
+        public static MsgStory no(String why) {
+            MsgStory m = new MsgStory();
+            m.kind = NO;
+            m.line = why;
             return m;
         }
 

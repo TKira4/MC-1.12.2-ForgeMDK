@@ -33,6 +33,24 @@ final class StoryPlaces {
 
     /** After: the candles have gone out, and nobody lies there any more. */
     static StorySet vault(boolean after) {
+        return vault(after, -1);
+    }
+
+    /** As it stands today: the mark of a keeper above each candle, and those burn whose breath this player took. */
+    static StorySet room(int breaths) {
+        StorySet s = vault(true, breaths);
+        chair(s, StoryRoom.CHAIR[0], StoryRoom.CHAIR[1], StoryRoom.CHAIR_YAW);
+        // somebody left a light at the door
+        s.from(1.7, 0.0, 8.1, 0.0, 0.0, 0.0);
+        lantern(s, 0.0, 0.0, 0.0, 0.0);
+        s.lamp(1.6, 0.6, 7.8, 5.0f, FIRE, 0.75f, 0.0f);
+        // her lantern
+        s.lamp(StoryRoom.CHAIR[0] + 0.3, 0.8, StoryRoom.CHAIR[1] + 0.4, 4.5f, FIRE, 0.62f, 0.0f);
+        return s;
+    }
+
+    /** Burning is one bit for each candle, or -1 for the night of the ritual. */
+    private static StorySet vault(boolean after, int burning) {
         StorySet s = new StorySet();
         Random rnd = new Random(10L);
         s.ambient = new float[]{0.36f, 0.22f, 0.24f};
@@ -75,7 +93,7 @@ final class StoryPlaces {
             s.box("wool_colored_white", 0xFFF2D0, -0.09, 0.98, -0.09, 0.09, 1.34, 0.09);
             s.box("wool_colored_white", 0xFFE8B8, -0.13, 0.98, -0.12, -0.02, 1.08, 0.05);
             s.box("wool_colored_black", 0x808080, -0.012, 1.34, -0.012, 0.012, 1.39, 0.012);
-            s.lamp(r, 1.45, f, 5.2f, CANDLE, 0.62f, 0.8f).lit = i != 9;
+            s.lamp(r, 1.45, f, 5.2f, CANDLE, 0.62f, 0.8f).lit = burning < 0 ? i != 9 : (burning & 1 << i) != 0;
             // pillars between them, joined by a ring of stone
             double b = a + Math.PI / 10.0, pr = Math.sin(b) * 7.1, pf = Math.cos(b) * 7.1;
             s.from(pr, 0.0, pf, Math.toDegrees(b), 0.0, 0.0);
@@ -90,8 +108,16 @@ final class StoryPlaces {
                 s.box("log_spruce", 0xFFFFFF, -0.75, 4.3, -0.06, 0.75, 4.42, 0.06);
                 s.box("wool_colored_red", 0xD8C8C8, -0.6, 1.5, -0.03, 0.6, 4.3, 0.03);
                 s.box("gold_block", 0xC8B080, -0.6, 1.4, -0.04, 0.6, 1.5, 0.04);
-                s.box("gold_block", 0xE8D090, -0.2, 2.75, -0.045, 0.2, 3.15, 0.045);
-                s.box("gold_block", 0xE8D090, -0.07, 2.45, -0.045, 0.07, 3.45, 0.045);
+                if (burning < 0) {
+                    s.box("gold_block", 0xE8D090, -0.2, 2.75, -0.045, 0.2, 3.15, 0.045);
+                    s.box("gold_block", 0xE8D090, -0.07, 2.45, -0.045, 0.07, 3.45, 0.045);
+                }
+            }
+            if (burning >= 0) {
+                // nobody ever hung a banner for the tenth: its mark is scratched into the wall above the door
+                double wall = i == 9 ? 8.49 : 7.51;
+                s.from(Math.sin(a) * wall, i == 9 ? 4.42 : 2.95, Math.cos(a) * wall, deg, 0.0, 0.0);
+                mark(s, i, (burning & 1 << i) != 0);
             }
             // each has a place marked on the floor
             s.from(Math.sin(a) * 3.6, 0.0, Math.cos(a) * 3.6, deg, 0.0, 0.0);
@@ -111,6 +137,43 @@ final class StoryPlaces {
         }
         s.lamp(0.0, 6.0, 0.0, 9.0f, 0xFF5040, 0.45f, 0.0f);
         return s;
+    }
+
+    /** The marks of the keepers, in their order: a drop, a skull, a snowflake, a flame, a crown, lightning, wind, a mirror, wings, an eye. */
+    private static final String[] MARKS = {
+        "....#....|...###...|...###...|..#####..|.###.###.|.##...##.|.###.###.|..#####..|...###...",
+        "..#####..|.#######.|.#######.|.#..#..#.|.#..#..#.|.###.###.|..#####..|..#.#.#..|..#.#.#..",
+        "....#....|.#..#..#.|..#.#.#..|...###...|#########|...###...|..#.#.#..|.#..#..#.|....#....",
+        "....#....|...##....|...###...|..####.#.|.#######.|.###.###.|.##...##.|.##...##.|..##.##..",
+        ".........|#...#...#|##.###.##|#########|#########|#########|.........|#########|.........",
+        ".....###.|....###..|...###...|..######.|.....##..|....##...|...##....|..##.....|..#......",
+        "...###...|..#...#..|......#..|#######..|.........|########.|........#|.....#..#|......##.",
+        "....#....|...#.#...|..#.#.#..|.#.###.#.|#.#####.#|.#.###.#.|..#.#.#..|...#.#...|....#....",
+        "...###...|..#...#..|...###...|#.......#|##..#..##|###.#.###|.#######.|..##.##..|....#....",
+        "...###...|.##...##.|.#.....#.|#...#...#|#..###..#|#...#...#|.#.....#.|.##...##.|...###..."};
+
+    /** Dull gold, or shining in the color of the breath that was in it. */
+    private static void mark(StorySet s, int keeper, boolean lit) {
+        String[] rows = MARKS[keeper].split("\\|");
+        double px = 0.1;
+        for (int y = 0; y < 9; ++y) {
+            for (int x = 0; x < 9; ++x) {
+                int end = x;
+                while (end < 9 && rows[y].charAt(end) == '#') {
+                    ++end;
+                }
+                if (end == x) {
+                    continue;
+                }
+                double r0 = (x - 4.5) * px, r1 = (end - 4.5) * px, u = (4 - y) * px - px / 2.0;
+                if (lit) {
+                    s.bright("wool_colored_white", StoryVision.GLOW[keeper], r0, u, -0.03, r1, u + px, 0.0);
+                } else {
+                    s.box(keeper == 9 ? "coal_block" : "gold_block", keeper == 9 ? 0x909090 : 0xA08850, r0, u, -0.03, r1, u + px, 0.0);
+                }
+                x = end;
+            }
+        }
     }
 
     /** No face, only the shape of someone not very tall under a sheet, and a lantern beside. */

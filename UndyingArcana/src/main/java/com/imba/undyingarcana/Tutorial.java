@@ -335,7 +335,7 @@ public final class Tutorial {
         public void onOverlay(RenderGameOverlayEvent.Post e) {
             Minecraft mc = Minecraft.getMinecraft();
             if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo
-                    || mc.currentScreen != null || DebugToggles.noHud || !shown()) {
+                    || mc.currentScreen != null || DebugToggles.noHud || !shown() || StoryRoomClient.here()) {
                 return;
             }
             long now = System.currentTimeMillis();

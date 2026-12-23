@@ -107,6 +107,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new PackSystems.ClientTooltips());
         MinecraftForge.EVENT_BUS.register(new StoryClient());
         MinecraftForge.EVENT_BUS.register(new StoryStage());
+        MinecraftForge.EVENT_BUS.register(new StoryRoomClient());
         DebugToggles.init();
         ClientSettings.load();
     }

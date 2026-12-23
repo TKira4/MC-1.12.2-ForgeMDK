@@ -171,6 +171,11 @@ public final class StoryClient {
                     mc.player.sendStatusMessage(new TextComponentTranslation(K + "broken"), true);
                 }
                 break;
+            case SkillNet.MsgStory.NO:
+                if (mc.currentScreen instanceof GuiShrine) {
+                    ((GuiShrine) mc.currentScreen).refused(m.line);
+                }
+                break;
             default:
                 BossBestiary.Entry b = BossBestiary.byId(m.line.substring(0, Math.max(0, m.line.indexOf('.'))));
                 who = b == null ? "" : b.name;

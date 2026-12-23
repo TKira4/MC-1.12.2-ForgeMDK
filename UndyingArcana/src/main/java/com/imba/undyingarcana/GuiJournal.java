@@ -1334,7 +1334,7 @@ public class GuiJournal extends GuiScreen {
         @SubscribeEvent
         public void onOverlay(RenderGameOverlayEvent.Post e) {
             Minecraft mc = Minecraft.getMinecraft();
-            if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || !on || tracked.isEmpty() || Tutorial.Client.shown()
+            if (e.getType() != RenderGameOverlayEvent.ElementType.ALL || !on || tracked.isEmpty() || Tutorial.Client.shown() || StoryRoomClient.here()
                     || mc.gameSettings.hideGUI || mc.gameSettings.showDebugInfo || mc.currentScreen != null || DebugToggles.noHud) {
                 return;
             }

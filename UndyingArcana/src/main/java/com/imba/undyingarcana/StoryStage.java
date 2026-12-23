@@ -87,12 +87,13 @@ public final class StoryStage {
      * The lullaby in 3/4, as steps above F sharp and lengths in beats, with the chord under each bar. Nell knows the first
      * KNOWN notes. The queen knows more, up to one note before the end: nobody remembers that one until the very last scene.
      */
-    private static final int KNOWN = 12, REFRAIN = 6;
-    private static final int[][] TUNE = {{12, 2}, {15, 1}, {17, 3}, {15, 2}, {12, 1}, {10, 3}, {8, 2}, {10, 1}, {12, 2}, {15, 1}, {10, 2}, {7, 1},
+    static final int KNOWN = 12;
+    private static final int REFRAIN = 6;
+    static final int[][] TUNE = {{12, 2}, {15, 1}, {17, 3}, {15, 2}, {12, 1}, {10, 3}, {8, 2}, {10, 1}, {12, 2}, {15, 1}, {10, 2}, {7, 1},
         {12, 2}, {15, 1}, {17, 3}, {15, 2}, {12, 1}, {10, 3}};
     private static final int[][] CHORDS = {{5, 12, 17}, {1, 8, 13}, {8, 12, 15}, {3, 10, 15}, {1, 8, 13}, {8, 12, 15}, {0, 7, 12},
         {5, 12, 17}, {1, 8, 13}, {8, 12, 15}, {3, 10, 15}};
-    private static final float BEAT = 0.52f;
+    static final float BEAT = 0.52f;
 
     /** Someone on stage. */
     static final class Actor {
@@ -364,7 +365,7 @@ public final class StoryStage {
         return MathHelper.wrapDegrees(yaw(stage.subtract(home)) - yaw(homeF));
     }
 
-    private static float[] nellPose() {
+    static float[] nellPose() {
         return StoryPose.mix(poseA, poseB, (now - poseFrom) / 0.9f);
     }
 
@@ -1029,7 +1030,7 @@ public final class StoryStage {
     static void pose(ModelBiped m, EntityNell e, float age) {
         float t = age / 20.0f;
         boolean mine = on && e == nell;
-        StoryPose.apply(m, mine ? nellPose() : StoryPose.get(t % 23.0f > 17.0f ? "sky" : "stand"), t, StoryPose.blinks(t), 0.0f, 0.0f);
+        StoryPose.apply(m, mine ? nellPose() : StoryPose.get(e.atHome() ? "sitting" : t % 23.0f > 17.0f ? "sky" : "stand"), t, StoryPose.blinks(t), 0.0f, 0.0f);
     }
 
     /** Degrees she is turned away from the player. */
@@ -1038,7 +1039,12 @@ public final class StoryStage {
     }
 
     static float sunk(EntityNell e) {
-        return on && e == nell ? StoryPose.down(nellPose()) : 0.0f;
+        return on && e == nell ? StoryPose.down(nellPose()) : e.atHome() ? StoryPose.down(StoryPose.get("sitting")) : 0.0f;
+    }
+
+    /** Whether she is the one on stage. */
+    static boolean with(EntityNell e) {
+        return on && e == nell;
     }
 
     /** Remembers where the lantern is drawn; the matrix is that of the lantern. */
@@ -1049,6 +1055,11 @@ public final class StoryStage {
         LAMP[1] = m[13];
         LAMP[2] = m[14];
         lampSeen = true;
+    }
+
+    /** Takes the view of this frame, for {@link #spot}. */
+    static void view() {
+        read(VIEW);
     }
 
     private static void read(float[] into) {
@@ -1310,7 +1321,7 @@ public final class StoryStage {
     }
 
     /** A glow at a point given from the player's feet. */
-    private static void spot(Vec3d v, float size, int color, float a) {
+    static void spot(Vec3d v, float size, int color, float a) {
         float x = (float) v.x, y = (float) v.y, z = (float) v.z;
         glow(VIEW[0] * x + VIEW[4] * y + VIEW[8] * z + VIEW[12], VIEW[1] * x + VIEW[5] * y + VIEW[9] * z + VIEW[13], VIEW[2] * x + VIEW[6] * y + VIEW[10] * z + VIEW[14], size, color, a);
     }

@@ -125,6 +125,8 @@ public final class Balance {
         public String _gate = "Gate dungeons: gates on/off; gateDimension = id of the gate dimension (read at startup, server and clients must match; a taken id falls back to a free one); a wild gate roll every wildGateMinutes per Overworld player with wildGateChance %, at most wildGateMax wild gates; days before a wild gate breaks, run minutes, party size, monster health multiplier and Soul Coins per member for ranks E, D, C, B, A, S; Gate Key Shop prices for E, D, C; chance % a clear leaves the next rank's key.";
         public boolean gates = true;
         public int gateDimension = 77;
+        public String _story = "The story: roomDimension = id of the Room of Ten Candles (read at startup, server and clients must match; a taken id falls back to a free one).";
+        public int roomDimension = 78;
         public int wildGateMinutes = 40;
         public int wildGateChance = 30;
         public int wildGateMax = 3;

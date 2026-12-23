@@ -31,7 +31,7 @@ public final class Story {
     static final int LANTERN = 0, MOON = 1, BREATH = 2, GATE = 3, SONG = 4, QUESTION = 5, COUNT = 6;
     static final int FULL = 0, JOURNAL = 1, OFF = 2;
     /** Client requests, sent as quest actions. */
-    static final int OP_FINISH = 11, OP_MODE = 12;
+    static final int OP_FINISH = 11, OP_MODE = 12, OP_ROOM = 13, OP_LEAVE = 14;
     /** Dusk: before most of the dead are up. */
     static final int FROM = 11500, UNTIL = 13500;
     static final int STAY = 3600, SAFE = 24;
@@ -54,7 +54,7 @@ public final class Story {
     private Story() {
     }
 
-    private static NBTTagCompound data(EntityPlayer p) {
+    static NBTTagCompound data(EntityPlayer p) {
         NBTTagCompound root = p.getEntityData();
         if (!root.hasKey(EntityPlayer.PERSISTED_NBT_TAG)) {
             root.setTag(EntityPlayer.PERSISTED_NBT_TAG, new NBTTagCompound());
@@ -189,6 +189,9 @@ public final class Story {
         d.setInteger("deaths_" + scene, deaths(p, scene));
         d.removeTag("visits");
         d.setInteger("seen", d.getInteger("seen") | 1 << scene);
+        if (scene == MOON) {
+            p.sendMessage(new net.minecraft.util.text.TextComponentTranslation("story.undyingarcana.room.open"));
+        }
     }
 
     private static long day(World w) {
@@ -308,10 +311,19 @@ public final class Story {
     }
 
     static void act(EntityPlayerMP p, int op, String said, int arg) {
+        if (op == OP_LEAVE) {
+            // whatever the rules say by now, the way out stays open
+            if (StoryRoom.is(p.world)) {
+                StoryRoom.leave(p);
+            }
+            return;
+        }
         if (!on(p.world)) {
             return;
         }
-        if (op == OP_MODE) {
+        if (op == OP_ROOM) {
+            StoryRoom.enter(p);
+        } else if (op == OP_MODE) {
             data(p).setInteger("mode", MathHelper.clamp(arg, FULL, OFF));
             EntityNell n = EntityNell.of(p);
             if (n != null && arg != FULL) {

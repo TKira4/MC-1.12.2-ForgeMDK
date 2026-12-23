@@ -597,8 +597,8 @@ public final class MythicItems {
         public ActionResult<ItemStack> onItemRightClick(World w, EntityPlayer p, EnumHand hand) {
             ItemStack st = p.getHeldItem(hand);
             if (!w.isRemote) {
-                if (p.dimension == GateDimension.ID) {
-                    p.sendStatusMessage(new TextComponentString("\u00a7cCannot anchor or warp inside a Gate dungeon."), true);
+                if (p.dimension == GateDimension.ID || StoryRoom.is(w)) {
+                    p.sendStatusMessage(new TextComponentString("\u00a7cCannot anchor or warp here."), true);
                     return new ActionResult<ItemStack>(EnumActionResult.FAIL, st);
                 }
                 NBTTagCompound tag = st.hasTagCompound() ? st.getTagCompound() : new NBTTagCompound();
