@@ -50,7 +50,18 @@ final class TutorialSelfTest {
         r.check(Tutorial.current(t) == Tutorial.GUARD, "a weapon skill used: the dodge is already done, so the guard is next");
         CombatActive.setParryHeld(t, true);
         CombatActive.setParryHeld(t, false);
-        r.check(Tutorial.current(t) == Tutorial.WATER, "the guard needs no enemy");
+        r.check(Tutorial.current(t) == Tutorial.PRACTICE, "the guard needs no enemy");
+        Tutorial.look(t, 6000L);
+        Tutorial.look(t, 6000L);
+        int dummies = 0;
+        for (ItemStack s : t.inventory.mainInventory) {
+            dummies += s.getItem() == TrainingDummy.ITEM ? s.getCount() : 0;
+        }
+        r.check(dummies == 1, "one training dummy is handed out for the practice (" + dummies + ")");
+        for (int i = 0; i < Tutorial.GOOD; ++i) {
+            Tutorial.practised(t, true);
+        }
+        r.check(Tutorial.current(t) == Tutorial.WATER, "after the practice comes the water");
 
         ItemStack flask = new ItemStack(SurvivalItems.WATERSKIN);
         SurvivalItems.ItemFlask.set(flask, 4, 1);
@@ -86,6 +97,7 @@ final class TutorialSelfTest {
         for (int i = 0; i < Tutorial.COUNT; ++i) {
             Tutorial.did(t, i);
         }
+        Tutorial.did(t, Tutorial.JOURNAL); // always the last one, whatever its number
         r.check(again && !Tutorial.active(t) && Coins.balance(t) == coins, "it can be started again, but pays once");
         Tutorial.act(t, Tutorial.OP_START);
         Tutorial.act(t, Tutorial.OP_SKIP);

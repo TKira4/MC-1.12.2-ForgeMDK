@@ -27,7 +27,11 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  */
 @Mod.EventBusSubscriber(modid = "undyingarcana")
 public final class Tutorial {
-    static final int STATS = 0, WEAPON = 1, SKILL = 2, DODGE = 3, GUARD = 4, WATER = 5, COOK = 6, NIGHT = 7, JOURNAL = 8, COUNT = 9;
+    static final int STATS = 0, WEAPON = 1, SKILL = 2, DODGE = 3, GUARD = 4, WATER = 5, COOK = 6, NIGHT = 7, JOURNAL = 8, PRACTICE = 9, COUNT = 10;
+    /** Saved by number, shown in this order. */
+    private static final int[] ORDER = {STATS, WEAPON, SKILL, DODGE, GUARD, PRACTICE, WATER, COOK, NIGHT, JOURNAL};
+    /** Good answers to the dummy that finish the practice, and blows after which it is done anyway. */
+    static final int GOOD = 3, TRIES = 12;
     static final int REWARD_XP = 60, REWARD_COINS = 20;
     /** Client requests, sent as quest actions. */
     static final int OP_OPENED = 8, OP_SKIP = 9, OP_START = 10;
@@ -69,8 +73,12 @@ public final class Tutorial {
 
     /** The first open step, or -1. */
     static int current(int steps, int done) {
-        int open = steps & ~done;
-        return open == 0 ? -1 : Integer.numberOfTrailingZeros(open);
+        for (int s : ORDER) {
+            if ((steps & ~done & 1 << s) != 0) {
+                return s;
+            }
+        }
+        return -1;
     }
 
     static int current(EntityPlayer p) {
@@ -95,6 +103,8 @@ public final class Tutorial {
         d.setBoolean("on", true);
         d.setInteger("done", 0);
         d.setBoolean("night", false);
+        d.setInteger("good", 0);
+        d.setInteger("tries", 0);
         sync(p);
     }
 
@@ -128,6 +138,23 @@ public final class Tutorial {
         }
     }
 
+    /** A blow of the dummy came, or a real one was parried or dodged in time. */
+    static void practised(EntityPlayer p, boolean good) {
+        if (p.world.isRemote || !active(p) || done(p, PRACTICE)) {
+            return;
+        }
+        NBTTagCompound d = data(p);
+        d.setInteger("tries", d.getInteger("tries") + 1);
+        if (good) {
+            d.setInteger("good", d.getInteger("good") + 1);
+        }
+        if (d.getInteger("good") >= GOOD || d.getInteger("tries") >= TRIES) {
+            did(p, PRACTICE);
+        } else if (p instanceof EntityPlayerMP) {
+            sync((EntityPlayerMP) p);
+        }
+    }
+
     /** What the quests already hear about. */
     static void onAction(EntityPlayer p, String action) {
         if ("spend_stat".equals(action)) {
@@ -155,6 +182,13 @@ public final class Tutorial {
         if (!done(p, STATS) && Stats.unspent(p) <= 0) {
             did(p, STATS);
         }
+        if (current(p) == PRACTICE && !data(p).getBoolean("dummy")) {
+            data(p).setBoolean("dummy", true);
+            ItemStack s = new ItemStack(TrainingDummy.ITEM);
+            if (!p.inventory.addItemStackToInventory(s)) {
+                p.dropItem(s, false);
+            }
+        }
         if (!done(p, WEAPON) || !done(p, WATER)) {
             for (int i = 0; i < p.inventory.getSizeInventory(); ++i) {
                 ItemStack s = p.inventory.getStackInSlot(i);
@@ -180,7 +214,7 @@ public final class Tutorial {
     }
 
     static void sync(EntityPlayerMP p) {
-        SkillNet.NET.sendTo(new SkillNet.MsgTutorial(active(p), steps(p.world), data(p).getInteger("done")), p);
+        SkillNet.NET.sendTo(new SkillNet.MsgTutorial(active(p), steps(p.world), data(p).getInteger("done"), Math.min(GOOD, data(p).getInteger("good"))), p);
     }
 
     @SubscribeEvent
@@ -203,14 +237,14 @@ public final class Tutorial {
         /** Quest tips under the tracked quests and in the Journal (the button there). */
         public static boolean tipsOff = false;
         static boolean on;
-        private static int steps, done;
+        private static int steps, done, good;
         /** The step just finished, shown with a tick before the next one. */
         private static int praise = -1;
         private static long praiseAt;
         private static String cached = "";
         private static List<String> lines = new ArrayList<String>();
 
-        static void receive(boolean nowOn, int nowSteps, int nowDone) {
+        static void receive(boolean nowOn, int nowSteps, int nowDone, int nowGood) {
             int was = on ? current(steps, done) : -1;
             if (was >= 0 && (nowDone & 1 << was) != 0) {
                 praise = was;
@@ -221,6 +255,7 @@ public final class Tutorial {
             on = nowOn;
             steps = nowSteps;
             done = nowDone;
+            good = nowGood;
         }
 
         /** True while the card is up: the tracked quests wait until it is gone. */
@@ -258,6 +293,8 @@ public final class Tutorial {
                             mc.gameSettings.keyBindBack.getDisplayName(), mc.gameSettings.keyBindRight.getDisplayName());
                 case GUARD:
                     return I18n.format(k, CombatClient.parryLabel());
+                case PRACTICE:
+                    return I18n.format(k, CombatClient.parryLabel(), good, GOOD);
                 case JOURNAL:
                     return I18n.format(k, GuiJournal.keyName());
                 default:

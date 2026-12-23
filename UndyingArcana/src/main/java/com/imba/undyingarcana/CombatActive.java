@@ -193,6 +193,7 @@ public final class CombatActive {
             Power.sync(p, true);
             return;
         }
+        s.parryPressed = now;
         if (s.guarding) {
             return;
         }
@@ -281,6 +282,7 @@ public final class CombatActive {
         }
         State s = CombatActive.st(p);
         long now = p.world.getTotalWorldTime();
+        s.dodgePressed = now;
         if (now < s.dodgeCdUntil && !p.capabilities.isCreativeMode) {
             return;
         }
@@ -597,6 +599,28 @@ public final class CombatActive {
         }
     }
 
+    /** World time the parry or the dodge key was last pressed, also when nothing came of it. */
+    static long pressed(EntityPlayer p, boolean dodge) {
+        State s = STATES.get(p.getUniqueID());
+        return s == null ? -1L : dodge ? s.dodgePressed : s.parryPressed;
+    }
+
+    /** A dummy's blow: it never hurts, but is parried and dodged like a real one. Returns TrainingDummy.PARRIED or DODGED, or -1. */
+    static int trainingBlow(EntityLivingBase dummy, EntityPlayerMP p, boolean red) {
+        boolean was = redHit;
+        redHit = red;
+        try {
+            p.attackEntityFrom(DamageSource.causeMobDamage(dummy), 2.0f);
+        } finally {
+            redHit = was;
+        }
+        State s = STATES.get(p.getUniqueID());
+        if (s == null || s.answeredAt != p.world.getTotalWorldTime()) {
+            return -1;
+        }
+        return s.answeredByDodge ? TrainingDummy.DODGED : TrainingDummy.PARRIED;
+    }
+
     /** The strike a mob is winding up or recovering from, or null. */
     static PendingStrike pending(Entity mob) {
         return PENDING.get(mob.getEntityId());
@@ -622,8 +646,13 @@ public final class CombatActive {
         long now = p.world.getTotalWorldTime();
         if (now <= s.dodgeUntil) {
             e.setCanceled(true);
+            s.answeredAt = now;
+            s.answeredByDodge = true;
             if (!s.dodgedThisDash) {
                 s.dodgedThisDash = true;
+                if (!(ds.getTrueSource() instanceof TrainingDummy.EntityDummy)) {
+                    Tutorial.practised(p, true);
+                }
                 Power.addFocus(p, 12.0f);
                 p.addPotionEffect(new PotionEffect(MobEffects.SPEED, 40, 1, true, false));
                 Fx.at(p.world, 2, 11, p.posX, p.posY + 0.2, p.posZ, 1.8);
@@ -642,15 +671,24 @@ public final class CombatActive {
             int catEl;
             e.setCanceled(true);
             s.parriedThisPress = true;
+            s.answeredAt = now;
+            s.answeredByDodge = false;
+            // the dummy looks and feels like a real parry but gives nothing to use elsewhere: no mana, cooldowns, riposte, spells or quests
+            boolean drill = ds.getTrueSource() instanceof TrainingDummy.EntityDummy;
             s.parryCdUntil = 0L;
-            s.riposteUntil = now + 50L;
+            if (!drill) {
+                Tutorial.practised(p, true);
+                s.riposteUntil = now + 50L;
+            }
             ItemStack cat = Catalyst.held(p);
             boolean arcane = !cat.isEmpty();
             int n = catEl = arcane ? Catalyst.attuned(cat, p) : -1;
             int wardFx = arcane ? (catEl >= 0 && catEl < Magic.ELEMENT_FX.length ? Magic.ELEMENT_FX[catEl] : 8) : 12;
             Power.addFocus(p, s.shieldParry ? 20.0f : 30.0f);
-            Power.addMana(p, arcane ? 25.0f : 15.0f);
-            if (arcane) {
+            if (!drill) {
+                Power.addMana(p, arcane ? 25.0f : 15.0f);
+            }
+            if (arcane && !drill) {
                 Magic.reduceCooldowns(p, 30);
                 s.bonusRingUntil = now + 80L;
             }
@@ -701,9 +739,13 @@ public final class CombatActive {
                     CombatActive.playMobAnim(att, 5, 30);
                 }
             }
+            DamageNumbers.callout(p, DamageNumbers.FLAG_PARRY);
+            if (drill) {
+                Power.sync(p, true);
+                return;
+            }
             boolean spellCounter = SpellVM.onParry(p, src);
             Quests.recordAction(p, "parry_or_dodge", 1);
-            DamageNumbers.callout(p, DamageNumbers.FLAG_PARRY);
             String msg = deflected ? "\u00a7e\u2726 DEFLECTED!" : (arcane ? "\u00a7d\u2726 ARCANE PARRY! \u00a77(+25 Mana, +1 Ring)" : "\u00a7e\u2726 PERFECT PARRY! \u00a77(Riposte ready)");
             if (spellCounter) {
                 msg = msg + " \u00a7b[Ward Spell!]";
@@ -867,6 +909,11 @@ public final class CombatActive {
         boolean dodgedThisDash;
         long riposteUntil;
         long bonusRingUntil;
+        /** The last press of either key, whatever came of it, and the last blow answered in time. */
+        long parryPressed;
+        long dodgePressed;
+        long answeredAt = -1L;
+        boolean answeredByDodge;
 
         private State() {
         }

@@ -81,6 +81,7 @@ public final class ClientModels {
         RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntitySpectralSteed.class, RenderCompanions.SteedRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntityArcaneWisp.class, RenderCompanions.WispRenderer::new);
         RenderingRegistry.registerEntityRenderingHandler(ArcaneCompanions.EntityShadowHound.class, RenderCompanions.HoundRenderer::new);
+        RenderingRegistry.registerEntityRenderingHandler(TrainingDummy.EntityDummy.class, DummyClient.RenderDummy::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityFaction.class, RenderFaction::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityWraith.class, RenderFaction.Wraith::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityAcidSpit.class, m -> new RenderSnowball<EntityAcidSpit>(m, Items.SLIME_BALL, Minecraft.getMinecraft().getRenderItem()){

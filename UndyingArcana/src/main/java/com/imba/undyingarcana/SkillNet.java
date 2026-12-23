@@ -77,6 +77,7 @@ public final class SkillNet {
         NET.registerMessage(BossHudHandler.class, MsgBossHud.class, 36, Side.CLIENT);
         NET.registerMessage(SmithHandler.class, MsgSmith.class, 37, Side.SERVER);
         NET.registerMessage(TutorialHandler.class, MsgTutorial.class, 38, Side.CLIENT);
+        NET.registerMessage(DrillHandler.class, MsgDrill.class, 39, Side.CLIENT);
     }
 
     public static class SmithHandler
@@ -1561,6 +1562,50 @@ public final class SkillNet {
         }
     }
 
+    public static class DrillHandler
+    implements IMessageHandler<MsgDrill, IMessage> {
+        @Override
+        public IMessage onMessage(MsgDrill msg, MessageContext ctx) {
+            UndyingArcana.proxy.onDrill(msg);
+            return null;
+        }
+    }
+
+    /** What came of a training dummy's blow; delta = ticks from the blow to the key press, negative before it. */
+    public static class MsgDrill
+    implements IMessage {
+        public int what;
+        public boolean red;
+        public int delta;
+        public int streak;
+
+        public MsgDrill() {
+        }
+
+        public MsgDrill(int what, boolean red, int delta, int streak) {
+            this.what = what;
+            this.red = red;
+            this.delta = delta;
+            this.streak = streak;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.what = buf.readByte();
+            this.red = buf.readBoolean();
+            this.delta = buf.readByte();
+            this.streak = buf.readInt();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeByte(this.what);
+            buf.writeBoolean(this.red);
+            buf.writeByte(this.delta);
+            buf.writeInt(this.streak);
+        }
+    }
+
     public static class TutorialHandler
     implements IMessageHandler<MsgTutorial, IMessage> {
         @Override
@@ -1575,14 +1620,17 @@ public final class SkillNet {
         public boolean on;
         public int steps;
         public int done;
+        /** Blows answered on the dummy so far. */
+        public int good;
 
         public MsgTutorial() {
         }
 
-        public MsgTutorial(boolean on, int steps, int done) {
+        public MsgTutorial(boolean on, int steps, int done, int good) {
             this.on = on;
             this.steps = steps;
             this.done = done;
+            this.good = good;
         }
 
         @Override
@@ -1590,6 +1638,7 @@ public final class SkillNet {
             this.on = buf.readBoolean();
             this.steps = buf.readShort();
             this.done = buf.readShort();
+            this.good = buf.readByte();
         }
 
         @Override
@@ -1597,6 +1646,7 @@ public final class SkillNet {
             buf.writeBoolean(this.on);
             buf.writeShort(this.steps);
             buf.writeShort(this.done);
+            buf.writeByte(this.good);
         }
     }
 

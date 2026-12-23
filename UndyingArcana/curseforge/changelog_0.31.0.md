@@ -3,9 +3,13 @@
 **Server and every player need this version: an older jar cannot join.**
 
 ## Tutorial
-- A new character is guided one step at a time: spend stat points, make a weapon, use a skill, dodge, guard, get clean water, cook, get through the first night, claim the first reward. One card replaces the welcome text, the key list and the pop-ups, and your quests appear when it is done.
+- A new character is guided one step at a time: spend stat points, make a weapon, use a skill, dodge, guard, practise on a dummy, get clean water, cook, get through the first night, claim the first reward. One card replaces the welcome text, the key list and the pop-ups, and your quests appear when it is done.
 - It shows the keys you have set, in English or Vietnamese. Skip it or start it again with the button in the Journal. Characters you already have do not get it on their own.
 - Quest tips no longer tell new players to use Z and C before those skills are open.
+
+## Training Dummy
+- Practise parries and dodges on a dummy that swings slowly and never hurts. After each blow a strip shows how early or late you pressed. Right-click it to switch between gold blows, red blows and both.
+- The tutorial hands one out. More are made from 1 wool, 2 sticks and 1 wooden slab.
 
 ## Domain Expansion
 - **Much bigger:** 30 blocks in radius (33 at Tier II, 35 at Tier III). Boss domains are 30 too, woven domains go from 6 to 32. A `balance.json` still holding the old default size gets the new one on load; your own values are kept.
