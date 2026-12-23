@@ -56,25 +56,46 @@ public final class StoryStage {
             "close listen quiet,breath", "over stand -", "closel stand -|profile listen breath", "wisp sky wisp", "home low@ home", "sitclose hum tune",
             "sitclose sit homeless|profile sit -", "wide sit -", "sitclose sitlook -|closel stand -", "high stand hum"
         }, {
+            "wide sit hush,kindle", "close stand -", "=1.6,1.2,6.9>1.1,1.5,6.0/0.2,1.5,2>0,2.2,-1/58>62/8 raise@ gate", "over stand -|closel stand -",
+            "=-0.7,1.7,6.6>-1.15,1.65,5.0/-2.2,1.3,-1>-3.8,1.15,-1/56>48/8 raise@ street", "=-0.8,1.35,1.8>0,1.25,0.8/1.6,0.9,-2.6>1.7,0.9,-2.8/46>38/8 stand@ -",
+            "closel stand -|profile away -", "=0.9,1.9,6.7>0.6,2.3,7.5/0,1.1,-1>0,1,-2/54>58/8 stand@ bow", "close low -", "high stand normal,hum"
+        }, {
+            "wide sit hush", "sitclose sitlook -", "sitclose sit -|profile sitlook -", "sitclose hum tune",
+            "=2.1,1.2,0.9>1.4,1.1,0/0.1,1,-2.5>0.2,1.05,-2.4/46>40/10 stand singing", "=0.9,1.35,-1.1>-0.3,2.5,-0.3/0,1,-2.5>-1.7,0.6,-3/44>50/7 stand -",
+            "sitclose sitlook normal|profile sit -", "sitclose hum lastnote", "profile sit -", "high sit hush"
+        }, {
+            "wide sit hush", "=2.6,1.0,8.6>2.2,1.3,7.6/0,1.6,3>-0.3,3.4,0/60>66/9 sit oak", "sitclose sit -|profile sit -",
+            "=1.6,0.8,3.2>0.9,0.75,2.5/-0.1,0.6,0.1>-0.1,0.55,0.1/44>40/9 stand sapling", "=2.0,0.7,3.6>4.6,2.4,11.5/0,0.7,0.5>0.6,3.4,1.5/48>72/7 sit@ grown",
+            "sitclose sitlook -|sitclose sit -", "sitclose sit -", "profile sitlook -", "sitclose sit -|a:sitclose sitlook -", "high sit hum"
+        }, {
             "va stand child", "vb stand ninth", "vc stand lord", "vd stand hand", "ve stand sick"
         }};
-    static final int VISION = 3;
-    private static final int BLUE = 0x9FD0FF, PALE = 0xE8F0FF, SICK = 0xB8E89A, WARM = 0xFFB454, RED = 0xFF5038;
+    /** From here on the scenes are memories, one for each of the keepers. */
+    static final int VISION = Story.COUNT;
+    static final int BLUE = 0x9FD0FF, PALE = 0xE8F0FF, SICK = 0xB8E89A, WARM = 0xFFB454, RED = 0xFF5038;
     /** Who stood around the king: as they were, and what they became. The last place stayed empty. */
-    private static final String[][] TEN = {{"npc/healer", "boss/plague_mother"}, {"npc/guard", "boss/bone_colossus"}, {"mage/cryomancer", "boss/frost_lich"},
-        {"npc/smith", "boss/infernal_brute"}, {"mage/hexer", "boss/crimson_matriarch"}, {"npc/guard", "boss/thunder_warden"}, {"npc/archer", "boss/gale_sovereign"},
-        {"mage/arcanist", "boss/mirror_lich"}, {"boss/fallen_seraph", "boss/fallen_seraph"}};
+    private static final String[][] TEN = {{"npc/healer", "boss/plague_mother"}, {"npc/guard", "boss/bone_colossus"}, {"npc/physician", "boss/frost_lich"},
+        {"npc/smith", "boss/infernal_brute"}, {"npc/queen", "boss/crimson_matriarch"}, {"npc/captain", "boss/thunder_warden"}, {"npc/rider", "boss/gale_sovereign"},
+        {"npc/scribe", "boss/mirror_lich"}, {"npc/herald", "boss/fallen_seraph"}};
+    /** The queen would not leave her song that night, and the king's brother was still on his way home: their places stayed empty too. */
+    private static boolean away(int keeper) {
+        return keeper == 4 || keeper == 6;
+    }
+
 
     /**
-     * The lullaby in 3/4, as steps above F sharp and lengths in beats, with the chord under each bar. It breaks off one note
-     * before the end: nobody in the story remembers that note until the very last scene.
+     * The lullaby in 3/4, as steps above F sharp and lengths in beats, with the chord under each bar. Nell knows the first
+     * KNOWN notes. The queen knows more, up to one note before the end: nobody remembers that one until the very last scene.
      */
-    private static final int[][] TUNE = {{12, 2}, {15, 1}, {17, 3}, {15, 2}, {12, 1}, {10, 3}, {8, 2}, {10, 1}, {12, 2}, {15, 1}, {10, 2}, {7, 1}};
-    private static final int[][] CHORDS = {{5, 12, 17}, {1, 8, 13}, {8, 12, 15}, {3, 10, 15}, {1, 8, 13}, {8, 12, 15}, {0, 7, 12}};
+    private static final int KNOWN = 12, REFRAIN = 6;
+    private static final int[][] TUNE = {{12, 2}, {15, 1}, {17, 3}, {15, 2}, {12, 1}, {10, 3}, {8, 2}, {10, 1}, {12, 2}, {15, 1}, {10, 2}, {7, 1},
+        {12, 2}, {15, 1}, {17, 3}, {15, 2}, {12, 1}, {10, 3}};
+    private static final int[][] CHORDS = {{5, 12, 17}, {1, 8, 13}, {8, 12, 15}, {3, 10, 15}, {1, 8, 13}, {8, 12, 15}, {0, 7, 12},
+        {5, 12, 17}, {1, 8, 13}, {8, 12, 15}, {3, 10, 15}};
     private static final float BEAT = 0.52f;
 
     /** Someone on stage. */
-    private static final class Actor {
+    static final class Actor {
         final String was;
         String is;
         double x, y, z;
@@ -84,6 +105,10 @@ public final class StoryStage {
         private float from, over = 0.01f;
         private float dim, shown, since, fade = 0.01f;
         float walk, walkFrom, morph = Float.MAX_VALUE;
+        /** A bone that is not shown, and a straight way it moves while its time runs. */
+        String hide;
+        private Vec3d drift = Vec3d.ZERO;
+        private float driftFrom, driftTo;
 
         Actor(String geo, Vec3d at, float yaw, String pose) {
             this.was = this.is = geo;
@@ -113,6 +138,20 @@ public final class StoryStage {
             return this;
         }
 
+        /** Moves by this much within so many seconds. */
+        Actor move(Vec3d by, float delay, float seconds) {
+            this.drift = by.scale(1.0 / seconds);
+            this.driftFrom = now + delay;
+            this.driftTo = now + delay + seconds;
+            return this;
+        }
+
+        /** Turns into somebody else. */
+        void become(String geo, float delay) {
+            this.is = geo;
+            this.morph = now + delay;
+        }
+
         float alpha() {
             return this.dim + (this.shown - this.dim) * StoryPose.smooth((now - this.since) / this.fade);
         }
@@ -123,7 +162,7 @@ public final class StoryStage {
     }
 
     /** A light that travels through its points, then rests on the last until it goes out. */
-    private static final class Light {
+    static final class Light {
         final Vec3d[] path;
         final float from, over, rest, size;
         final int color;
@@ -154,15 +193,17 @@ public final class StoryStage {
     private static int scene;
     private static EntityNell nell;
     private static long begun;
-    private static float now, last;
+    static float now;
+    private static float last;
     /** Nell's place and the stage beyond her, each with the direction that is "forward" there. */
-    private static Vec3d home, stage, homeF, stageF;
+    private static Vec3d home, homeF;
+    static Vec3d stage, stageF;
     private static double apart;
-    private static final List<Actor> CAST = new ArrayList<Actor>();
-    private static final List<Light> LIGHTS = new ArrayList<Light>();
+    static final List<Actor> CAST = new ArrayList<Actor>();
+    static final List<Light> LIGHTS = new ArrayList<Light>();
     private static Actor dead, king, midwife, child;
     /** The place drawn instead of the world, the key of its name, and since when it comes out of the dark. */
-    private static StorySet place;
+    static StorySet place;
     static String placeName = "";
     private static String placeKey = "";
     private static float cut;
@@ -203,18 +244,23 @@ public final class StoryStage {
         nell = who;
         home = who.getPositionVector();
         homeF = flat(p.getPositionVector().subtract(home));
-        enter(StoryPlaces.graves(false, which >= Story.BREATH), "graves", BY_GRAVE);
+        enter(graves(), "graves", BY_GRAVE);
         poseA = poseB = StoryPose.get("stand");
     }
 
     /** Sets up for a memory at the place where a boss fell. */
-    static void begin(Vec3d at) {
+    static void begin(int which, Vec3d at) {
         EntityPlayer p = Minecraft.getMinecraft().player;
-        reset(VISION);
+        reset(which);
         stage = home = at;
         stageF = homeF = flat(p.getPositionVector().subtract(at));
         apart = 2.0;
         poseA = poseB = StoryPose.get("stand");
+    }
+
+    /** Where she waits, as it is by now: the first grave filled, and a fire once there was wood for one. */
+    private static StorySet graves() {
+        return StoryPlaces.graves(false, scene >= Story.BREATH, GuiStory.fact(Story.WOOD));
     }
 
     private static void reset(int which) {
@@ -234,6 +280,7 @@ public final class StoryStage {
         NOTES.clear();
         LATER.clear();
         dead = king = midwife = child = null;
+        StoryVision.home = null;
         followed = null;
         if (place != null) {
             place.free();
@@ -250,7 +297,7 @@ public final class StoryStage {
     private static final double BY_GRAVE = 4.4, NEAR_HER = 3.0;
 
     /** Goes to a place through the dark; Nell stands so far in front of its middle, or is not there. */
-    private static void enter(StorySet s, String name, double nellAt) {
+    static void enter(StorySet s, String name, double nellAt) {
         if (place != null) {
             place.free();
         }
@@ -272,6 +319,12 @@ public final class StoryStage {
         turn = turnTo = 0.0f;
     }
 
+    /** The same place in another state: whoever is there stays. */
+    static void swap(StorySet s) {
+        place.free();
+        place = s;
+    }
+
     /** Seconds since the last change of place. */
     static float since() {
         return now - cut;
@@ -279,6 +332,10 @@ public final class StoryStage {
 
     /** Plays the cue of a step; with an answer given, the part of the cue that belongs to it. */
     static void cue(int step, String picked) {
+        if (on && scene > VISION) {
+            StoryVision.play(scene - VISION, step);
+            return;
+        }
         if (!on || step >= CUES[scene].length) {
             return;
         }
@@ -311,7 +368,7 @@ public final class StoryStage {
         return StoryPose.mix(poseA, poseB, (now - poseFrom) / 0.9f);
     }
 
-    private static Actor add(String geo, Vec3d at, float yaw, String pose) {
+    static Actor add(String geo, Vec3d at, float yaw, String pose) {
         Actor a = new Actor(geo, at, yaw, pose);
         CAST.add(a);
         return a;
@@ -356,7 +413,7 @@ public final class StoryStage {
                 }
                 break;
             case "red":
-                enter(StoryPlaces.graves(true, false), "graves", BY_GRAVE);
+                enter(StoryPlaces.graves(true, false, false), "graves", BY_GRAVE);
                 cut = now - 0.8f;
                 sound(ModSounds.EVENTS.get("eclipse_horn"), 0.5f, 0.7f);
                 break;
@@ -365,7 +422,7 @@ public final class StoryStage {
                 for (int i = 0; i < TEN.length; ++i) {
                     double r = Math.PI * 2.0 * (i + 1) / 10.0;
                     Vec3d at = s(Math.sin(r) * 3.6, 0.0, Math.cos(r) * 3.6);
-                    Actor a = add(TEN[i][0], at, yaw(stage.subtract(at)), "mourn").show(1.0f, 0.0f, 0.01f);
+                    Actor a = add(TEN[i][0], at, yaw(stage.subtract(at)), "mourn").show(away(i) ? 0.0f : 1.0f, 0.0f, 0.01f);
                     a.tint = PALE;
                     if (i == 0) {
                         midwife = a;
@@ -383,8 +440,8 @@ public final class StoryStage {
                 LIGHTS.add(new Light(PALE, 1.1f, 0.6f, 1.6f, 0.2f, stage.addVector(0.0, 0.8, 0.0), stage.addVector(0.0, 2.6, 0.0), king.at(3.0)));
                 for (int i = 0; i < 10; ++i) {
                     double r = Math.PI * 2.0 * (i + 1) / 10.0;
-                    // the tenth finds nobody: it drops to the ground and stays there
-                    Vec3d to = i < TEN.length ? CAST.get(CAST.indexOf(midwife) + i).at(1.15) : s(0.0, 0.0, 3.6).addVector(0.0, 0.2, 0.0);
+                    // the tenth finds nobody: it drops to the ground and stays there; others fly off to whom they are meant for
+                    Vec3d to = away(i) ? king.at(3.0).add(s(Math.sin(r) * 16.0, 11.0, Math.cos(r) * 16.0).subtract(stage)) : i < TEN.length ? CAST.get(CAST.indexOf(midwife) + i).at(1.15) : s(0.0, 0.0, 3.6).addVector(0.0, 0.2, 0.0);
                     Vec3d top = king.at(3.0);
                     LIGHTS.add(new Light(i < TEN.length ? PALE : RED, 0.42f, 2.4f + i * 0.09f, 1.7f, i < TEN.length ? 0.8f : 60.0f, top,
                             top.add(s(Math.sin(r) * 2.0, 1.1, Math.cos(r) * 2.0).subtract(stage)), to));
@@ -396,6 +453,9 @@ public final class StoryStage {
                 king.show(0.0f, 0.0f, 0.01f);
                 for (int i = 0; i < TEN.length; ++i) {
                     Actor a = CAST.get(CAST.indexOf(midwife) + i);
+                    if (away(i)) {
+                        continue;
+                    }
                     a.is = TEN[i][1];
                     a.morph = now + 0.7f + i * 0.5f;
                     a.to("still", 0.7f + i * 0.5f, 0.8f);
@@ -424,7 +484,7 @@ public final class StoryStage {
                 midwife.to("still", 0.0f, 1.0f);
                 break;
             case "normal":
-                enter(StoryPlaces.graves(false, false), "graves", BY_GRAVE);
+                enter(graves(), "graves", BY_GRAVE);
                 break;
             case "quiet":
                 quiet = true;
@@ -446,6 +506,9 @@ public final class StoryStage {
             case "home":
                 skip();
                 boolean sick = GuiStory.fact(Story.ALT);
+                if (!sick && StoryVision.healed((GuiStory.facts() >> Story.FIRST & 15) - 1)) {
+                    break;
+                }
                 enter(StoryPlaces.house(sick ? StoryPlaces.MORNING : StoryPlaces.FAMILY), sick ? "morning" : "family", 0.0);
                 LIGHTS.add(new Light(BLUE, 0.55f, 0.6f, 3.4f, 0.4f, s(-4.6, 2.2, 1.5), s(-2.2, 2.3, 1.4), s(0.6, 2.0, 0.6), s(0.0, 0.85, -0.2)));
                 Actor lies = add(sick ? "npc/child" : "npc/smith", s(0.0, 0.42, sick ? 0.1 : 0.85), yaw(stageF), "asleep").show(1.0f, 0.0f, 0.01f);
@@ -462,11 +525,15 @@ public final class StoryStage {
             case "homeless":
                 break;
             case "tune":
-                enter(StoryPlaces.graves(false, true), "graves", BY_GRAVE);
-                lullaby(TUNE.length, 1.0f, true);
+                enter(graves(), "graves", BY_GRAVE);
+                lullaby(0, KNOWN, 1.0f, true);
                 break;
             case "hum":
-                lullaby(4, 0.6f, false);
+                lullaby(0, 4, 0.6f, false);
+                break;
+            case "lastnote":
+                // the queen's end once more, and then nothing where the last note should be
+                lullaby(TUNE.length - 3, TUNE.length, 0.7f, false);
                 break;
             case "child":
                 enter(StoryPlaces.house(StoryPlaces.WINTER), "winter", 0.0);
@@ -489,7 +556,9 @@ public final class StoryStage {
                 later(1.8f, () -> sound(SoundEvents.BLOCK_NOTE_HARP, 0.35f, pitch(0)));
                 break;
             default:
-                vision(e);
+                if (!StoryVision.walk(e)) {
+                    vision(e);
+                }
         }
     }
 
@@ -536,7 +605,7 @@ public final class StoryStage {
                     }
                     later(1.8f + i * 0.45f, () -> sound(SoundEvents.ENTITY_PLAYER_BREATH, 0.3f, 1.5f));
                 }
-                lullaby(4, 0.5f, true);
+                lullaby(0, 4, 0.5f, true);
                 break;
             default:
         }
@@ -546,16 +615,16 @@ public final class StoryStage {
 
     private static final List<Object[]> LATER = new ArrayList<Object[]>();
 
-    private static void later(float seconds, Runnable r) {
+    static void later(float seconds, Runnable r) {
         LATER.add(new Object[]{now + seconds, r});
     }
 
     /** Things still to come belong to the line before: the next one starts from a clean table. */
-    private static void skip() {
+    static void skip() {
         LATER.clear();
     }
 
-    private static float pitch(int steps) {
+    static float pitch(int steps) {
         return (float) Math.pow(2.0, (steps - 12) / 12.0);
     }
 
@@ -565,10 +634,19 @@ public final class StoryStage {
         }
     }
 
-    private static void lullaby(int notes, float vol, boolean chords) {
+    /** What the queen sings: she goes on where Nell no longer knows the tune. */
+    static void refrain(float vol) {
+        lullaby(REFRAIN, TUNE.length, vol, true);
+    }
+
+    private static void lullaby(int first, int end, float vol, boolean chords) {
         NOTES.clear();
         float t = now + 0.6f;
-        for (int i = 0; i < notes; ++i) {
+        int beats = 0;
+        for (int i = 0; i < first; ++i) {
+            beats += TUNE[i][1];
+        }
+        for (int i = first; i < end; ++i) {
             NOTES.add(new float[]{t, 0, TUNE[i][0], 0.42f * vol});
             NOTES.add(new float[]{t, 1, TUNE[i][0], 0.16f * vol});
             t += TUNE[i][1] * BEAT;
@@ -576,7 +654,7 @@ public final class StoryStage {
         int bars = Math.round((t - now - 0.6f) / BEAT / 3.0f);
         for (int b = 0; chords && b < bars; ++b) {
             for (int k = 0; k < 3; ++k) {
-                NOTES.add(new float[]{now + 0.6f + (b * 3 + k) * BEAT, 2, CHORDS[b][k], 0.26f * vol});
+                NOTES.add(new float[]{now + 0.6f + (b * 3 + k) * BEAT, 2, CHORDS[beats / 3 + b][k], 0.26f * vol});
             }
         }
     }
@@ -603,7 +681,7 @@ public final class StoryStage {
         return f.lengthSquared() < 1.0e-4 ? new Vec3d(0.0, 0.0, 1.0) : f.normalize();
     }
 
-    private static float yaw(Vec3d v) {
+    static float yaw(Vec3d v) {
         return (float) Math.toDegrees(Math.atan2(-v.x, v.z));
     }
 
@@ -617,13 +695,34 @@ public final class StoryStage {
     }
 
     /** From the middle of the stage: right, up, toward Nell. */
-    private static Vec3d s(double right, double up, double fwd) {
+    static Vec3d s(double right, double up, double fwd) {
         return in(stage, stageF, right, up, fwd);
     }
 
     // ------------------------------------------------------------------------------------------ the camera
 
+    /**
+     * A shot given in numbers, all from the middle of the stage: "=camera>camera/looked at>looked at/angle>angle/seconds",
+     * each point as right, up, forward.
+     */
+    static void view(String v) {
+        String[] p = v.substring(1).split("[>/]");
+        followed = null;
+        side = 1;
+        set(point(p[0]), point(p[1]), point(p[2]), point(p[3]), Float.parseFloat(p[4]), Float.parseFloat(p[5]), Float.parseFloat(p[6]));
+        shotFrom = now;
+    }
+
+    private static Vec3d point(String p) {
+        String[] c = p.split(",");
+        return s(Double.parseDouble(c[0]), Double.parseDouble(c[1]), Double.parseDouble(c[2]));
+    }
+
     private static void shot(String name) {
+        if (name.startsWith("=")) {
+            view(name);
+            return;
+        }
         followed = "wisp".equals(name) ? followed : null;
         // from the side only the half of her face she turns to can be seen
         side = "profile".equals(name) ? -1 : 1;
@@ -748,6 +847,10 @@ public final class StoryStage {
                 set(n(1.9 * m, 1.35, 2.6), n(2.3 * m, 1.2, 3.0), n(0.0, 1.5, 0.5), n(0.0, 1.5, 0.5), 52, 58, 6);
                 break;
             case "home":
+                if (StoryVision.home != null) {
+                    view(StoryVision.home);
+                    break;
+                }
                 set(s(2.7 * m, 2.3, 3.2), s(1.5 * m, 1.55, 2.3), s(-0.2 * m, 0.9, -0.2), s(-0.1 * m, 0.65, -0.3), 54, 46, 8);
                 break;
             case "va":
@@ -813,6 +916,12 @@ public final class StoryStage {
         float dt = Math.min(0.1f, now - last);
         play();
         for (Actor a : CAST) {
+            float gone = Math.min(now, a.driftTo) - Math.max(last, a.driftFrom);
+            if (gone > 0.0f) {
+                a.x += a.drift.x * gone;
+                a.y += a.drift.y * gone;
+                a.z += a.drift.z * gone;
+            }
             if (a.walk > 0.0f && now > a.walkFrom) {
                 double r = Math.toRadians(a.yaw);
                 a.x -= Math.sin(r) * a.walk * dt;
@@ -1022,7 +1131,7 @@ public final class StoryStage {
             Vec3d r = StoryClient.rest;
             float t = (System.nanoTime() / 1000000L % 1000000L) / 1000.0f, b = 0.75f + 0.25f * (float) Math.sin(t * 1.5f);
             Vec3d at = r.addVector(Math.sin(t * 0.5) * 0.12, 1.0 + Math.sin(t * 0.9) * 0.12, Math.cos(t * 0.6) * 0.12).subtract(eye);
-            spot(at, 0.9f * b, SICK, 0.5f);
+            spot(at, 0.9f * b, StoryVision.GLOW[MathHelper.clamp(StoryClient.restScene - VISION, 0, StoryVision.GLOW.length - 1)], 0.5f);
             spot(at, 0.25f, PALE, 0.9f);
         }
         GlStateManager.shadeModel(GL11.GL_FLAT);
@@ -1121,6 +1230,10 @@ public final class StoryStage {
         float t = now + (a.hashCode() & 63);
         m.setRotationAngles(0.0f, 0.0f, t * 20.0f, 0.0f, 0.0f, 0.0625f, null);
         StoryPose.apply(m, p, t, false, now * 6.0f, a.walk > 0.0f && now > a.walkFrom ? 1.0f : 0.0f);
+        net.minecraft.client.model.ModelRenderer hidden = a.hide == null ? null : GeoModel.rigOf(m).bones.get(a.hide);
+        if (hidden != null) {
+            hidden.showModel = false;
+        }
         GlStateManager.pushMatrix();
         GlStateManager.translate(a.x - eye.x, a.y - eye.y, a.z - eye.z);
         GlStateManager.rotate(180.0f - a.yaw, 0.0f, 1.0f, 0.0f);
@@ -1159,6 +1272,9 @@ public final class StoryStage {
         if (clear) {
             GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
             GlStateManager.disableBlend();
+        }
+        if (hidden != null) {
+            hidden.showModel = true;
         }
         RenderHelper.disableStandardItemLighting();
         GlStateManager.disableRescaleNormal();

@@ -54,6 +54,11 @@ public class GuiStory extends GuiScreen {
         return s instanceof GuiStory && (((GuiStory) s).facts & f) != 0;
     }
 
+    static int facts() {
+        GuiScreen s = net.minecraft.client.Minecraft.getMinecraft().currentScreen;
+        return s instanceof GuiStory ? ((GuiStory) s).facts : 0;
+    }
+
     boolean live() {
         return this.parent == null;
     }
@@ -64,12 +69,12 @@ public class GuiStory extends GuiScreen {
             // her arrival is still announced where the box goes
             this.mc.ingameGUI.setOverlayMessage("", false);
             this.openedAt = System.currentTimeMillis();
-            if (this.live() && (this.nell != null || this.scene == StoryStage.VISION)) {
+            if (this.live() && (this.nell != null || this.scene >= Story.COUNT)) {
                 this.staged = true;
                 if (this.nell != null) {
                     StoryStage.begin(this.scene, this.nell);
                 } else {
-                    StoryStage.begin(StoryClient.rest);
+                    StoryStage.begin(this.scene, StoryClient.rest);
                 }
             }
             this.say();
@@ -91,7 +96,7 @@ public class GuiStory extends GuiScreen {
     }
 
     private String script() {
-        return StoryClient.SCRIPT[this.scene];
+        return StoryClient.script(this.scene);
     }
 
     /** True while the two answers are up. */

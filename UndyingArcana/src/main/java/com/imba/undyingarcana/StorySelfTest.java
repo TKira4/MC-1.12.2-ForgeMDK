@@ -106,6 +106,86 @@ final class StorySelfTest {
         }
     }
 
+    /** The ten keepers beaten in many orders and at any pace: every scene comes once, in its time, and says whose breath was first. */
+    private static void orders(ClanSelfTest.Run r) {
+        java.util.Random rnd = new java.util.Random(31L);
+        String wrong = "";
+        int early = 0, late = 0;
+        for (int k = 0; k < 24 && wrong.isEmpty(); ++k) {
+            ClanSelfTest.TP p = player("StoryOrder" + k);
+            List<String> todo = new ArrayList<String>(Story.KEEPERS);
+            if (k < 10) {
+                // each of them is the first one once
+                java.util.Collections.swap(todo, 0, k);
+                java.util.Collections.shuffle(todo.subList(1, 10), rnd);
+            } else {
+                java.util.Collections.shuffle(todo, rnd);
+            }
+            List<String> order = new ArrayList<String>(todo);
+            boolean hurry = k % 4 == 3;
+            if (!hurry) {
+                Stats.addXp(p, 1000000);
+            }
+            int told = 0;
+            for (int i = 0; i < order.size(); ++i) {
+                BossBestiary.credit(p, order.get(i));
+                if (hurry && i < 9) {
+                    continue; // all ten before the first talk
+                }
+                Stats.addXp(p, 1000000);
+                for (int e = 0; e < Story.COUNT + 1; ++e) {
+                    evening();
+                    Story.look(p);
+                    EntityNell n = EntityNell.of(p);
+                    if (n == null) {
+                        break;
+                    }
+                    int s = n.scene, f = Story.facts(p, s), got = i + 1;
+                    boolean song = order.subList(0, got).contains("crimson_matriarch");
+                    if ((told & 1 << s) != 0 || s <= Story.BREATH && told != (1 << s) - 1 || s > Story.BREATH && (told & 7) != 7 || s == Story.GATE && got < 3 || s == Story.SONG && !song || s == Story.QUESTION && got < 6
+                            || s == Story.BREATH && (f >> Story.FIRST & 15) != Story.KEEPERS.indexOf(order.get(0)) + 1 || s >= Story.SONG && (f & Story.ALL) != 0 != (got == 10) || s == Story.BREATH && (f & Story.MANY) != 0 != got >= 3) {
+                        wrong = "scene " + s + " after " + order.subList(0, got) + " facts " + f;
+                    }
+                    early += s == Story.SONG && (told & 1 << Story.GATE) == 0 ? 1 : 0;
+                    late += s == Story.SONG && (told & 1 << Story.QUESTION) != 0 ? 1 : 0;
+                    n.setDead();
+                    if (e == 0 && k % 3 == 0) {
+                        // missed once: it is still there the next evening
+                        evening();
+                        Story.look(p);
+                        n = EntityNell.of(p);
+                        if (n == null || n.scene != s) {
+                            wrong = "scene " + s + " lost after it was missed";
+                            break;
+                        }
+                    } else {
+                        evening();
+                        Story.look(p);
+                        n = EntityNell.of(p);
+                    }
+                    if (n != null) {
+                        Quests.act(p, Story.OP_FINISH, "a", s);
+                        n.setDead();
+                    }
+                    if (!Story.seen(p, s)) {
+                        wrong = "scene " + s + " could not be finished";
+                        break;
+                    }
+                    told |= 1 << s;
+                }
+                int due = 7 | (i >= 2 ? 1 << Story.GATE : 0) | (order.subList(0, i + 1).contains("crimson_matriarch") ? 1 << Story.SONG : 0) | (i >= 5 ? 1 << Story.QUESTION : 0);
+                if (wrong.isEmpty() && told != due) {
+                    wrong = "told " + told + " instead of " + due + " after " + order.subList(0, i + 1);
+                }
+            }
+            if (wrong.isEmpty() && (told != (1 << Story.COUNT) - 1 || Story.next(p) != Story.COUNT || comes(p) != -1)) {
+                wrong = "at the end " + told + " next " + Story.next(p);
+            }
+        }
+        r.check(wrong.isEmpty(), "story: ten bosses in 24 orders, every scene comes once and in its time " + wrong);
+        r.check(early > 0 && late > 0, "story: among them the song before the gate and after the question (" + early + ", " + late + ")");
+    }
+
     private static void checks(ClanSelfTest.Run r) {
         ClanSelfTest.TP p = player("StoryNew");
         evening();
@@ -234,9 +314,17 @@ final class StorySelfTest {
         r.check(Integer.bitCount(Story.breaths(p)) == 2 && Story.first(p).equals("plague_mother") && Story.alt(p, Story.BREATH), "story: two breaths, the first one from the swamp");
         r.check(comes(p) == Story.BREATH, "story: a breath opens scene 3");
         evening();
-        r.check(talk(p) && Story.next(p) == Story.COUNT && !Story.alt(p, Story.MOON) && Story.alt(p, Story.BREATH), "story: all three scenes done, each keeps the words that were said");
+        r.check(talk(p) && Story.next(p) == Story.GATE && !Story.alt(p, Story.MOON) && Story.alt(p, Story.BREATH), "story: the first three scenes done, each keeps the words that were said");
         evening();
-        r.check(comes(p) == -1, "story: after the last scene nobody comes");
+        r.check(comes(p) == -1, "story: scene 4 waits for a third breath");
+        BossBestiary.credit(p, "gale_sovereign");
+        p.inventory.addItemStackToInventory(new net.minecraft.item.ItemStack(Blocks.LOG));
+        r.check(comes(p) == Story.GATE && (Story.facts(p, Story.GATE) & Story.WOOD) != 0, "story: the third breath opens it, and she sees the firewood");
+        evening();
+        r.check(talk(p) && Story.next(p) == Story.SONG, "story: scene 4 done");
+        p.inventory.clear();
+        r.check((Story.facts(p, Story.GATE) & Story.WOOD) != 0 && (Story.facts(p, Story.SONG) & Story.WOOD) != 0, "story: the fire stays lit when the wood is gone from the pack");
+        orders(r);
 
         // a character from before the story
         ClanSelfTest.TP v = player("StoryOld");

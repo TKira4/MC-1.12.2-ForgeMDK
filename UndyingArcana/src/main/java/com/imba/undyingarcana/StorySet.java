@@ -85,6 +85,8 @@ final class StorySet implements IBlockAccess {
     boolean snow, stars;
     /** The color of the full moon, 0 = none. */
     int moon;
+    /** Where it stands: degrees above the horizon and to the right of straight behind. */
+    float moonUp = 38.0f, moonSide;
     Biome biome = Biomes.PLAINS;
     private static final ResourceLocation MOON = new ResourceLocation("textures/environment/moon_phases.png");
     private double[] move = turn(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
@@ -267,7 +269,8 @@ final class StorySet implements IBlockAccess {
             // behind the middle
             GlStateManager.enableTexture2D();
             Minecraft.getMinecraft().getTextureManager().bindTexture(MOON);
-            GlStateManager.rotate(38.0f, 1.0f, 0.0f, 0.0f);
+            GlStateManager.rotate(-this.moonSide, 0.0f, 1.0f, 0.0f);
+            GlStateManager.rotate(this.moonUp, 1.0f, 0.0f, 0.0f);
             GlStateManager.color((this.moon >> 16 & 255) / 255.0f, (this.moon >> 8 & 255) / 255.0f, (this.moon & 255) / 255.0f, 1.0f);
             b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
             b.pos(-6.5, -6.5, -19.0).tex(0.0, 0.5).endVertex();

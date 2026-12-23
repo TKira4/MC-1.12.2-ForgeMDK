@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  */
 @Mod.EventBusSubscriber(modid = "undyingarcana")
 public final class Story {
-    static final int LANTERN = 0, MOON = 1, BREATH = 2, COUNT = 3;
+    static final int LANTERN = 0, MOON = 1, BREATH = 2, GATE = 3, SONG = 4, QUESTION = 5, COUNT = 6;
     static final int FULL = 0, JOURNAL = 1, OFF = 2;
     /** Client requests, sent as quest actions. */
     static final int OP_FINISH = 11, OP_MODE = 12;
@@ -37,13 +37,19 @@ public final class Story {
     static final int STAY = 3600, SAFE = 24;
     /** What her lines take up: the swamp came first, she waited in vain before, the player fell often or never, "are you one of them?". */
     static final int ALT = 1, LATE = 2, DEATHS = 4, NEVER = 8, BITES = 16;
+    /** More of them: other breaths came first, three or more, all ten, firewood was brought, "whose funeral?" was asked. */
+    static final int SOME = 32, MANY = 64, WOOD = 128, ASKED = 4096, ALL = 8192;
+    /** Above this bit stands whose breath came first, as its place in KEEPERS plus one. */
+    static final int FIRST = 8;
+    /** How many breaths open the scene at the gate and the one with the question. */
+    static final int FOR_GATE = 3, FOR_QUESTION = 6;
     private static final int OFTEN = 3;
     private static final String TAG = "ua_story";
     /** Who keeps a breath. */
     static final List<String> KEEPERS = Arrays.asList("plague_mother", "bone_colossus", "frost_lich", "infernal_brute", "crimson_matriarch",
             "thunder_warden", "gale_sovereign", "mirror_lich", "fallen_seraph", "void_stalker");
-    /** Bosses whose lines are written so far. */
-    static final Set<String> VOICED = new HashSet<String>(Arrays.asList("plague_mother"));
+    /** Bosses that speak and leave a memory. */
+    static final Set<String> VOICED = new HashSet<String>(KEEPERS);
 
     private Story() {
     }
@@ -92,9 +98,36 @@ public final class Story {
         if (seen(p, scene)) {
             return d.getInteger("facts_" + scene);
         }
-        int n = deaths(p, scene);
-        return (scene == MOON && BossBestiary.kills(p, "plague_mother") > 0 || scene == BREATH && first(p).equals("plague_mother") ? ALT : 0)
+        int n = deaths(p, scene), got = Integer.bitCount(breaths(p));
+        return more(p, scene, got) | (scene == MOON && BossBestiary.kills(p, "plague_mother") > 0 || scene == BREATH && first(p).equals("plague_mother") ? ALT : 0)
                 | (d.getInteger("visits") > 1 ? LATE : 0) | (n >= OFTEN ? DEATHS : n == 0 ? NEVER : 0) | (d.getString("said_" + LANTERN).startsWith("b") ? BITES : 0);
+    }
+
+    private static int more(EntityPlayer p, int scene, int got) {
+        String said = data(p).getString("said_" + MOON);
+        switch (scene) {
+            case MOON:
+                return got > 0 ? SOME : 0;
+            case BREATH:
+                return (got > 1 ? SOME : 0) | (got >= FOR_GATE ? MANY : 0) | KEEPERS.indexOf(first(p)) + 1 << FIRST;
+            case GATE:
+                return hasWood(p) ? WOOD : 0;
+            case SONG:
+            case QUESTION:
+                // the fire stays lit once the wood was there
+                return (seen(p, GATE) ? data(p).getInteger("facts_" + GATE) & WOOD : 0) | (said.startsWith("a") ? ASKED : 0) | (got == KEEPERS.size() ? ALL : 0);
+            default:
+                return 0;
+        }
+    }
+
+    private static boolean hasWood(EntityPlayer p) {
+        for (net.minecraft.item.ItemStack s : p.inventory.mainInventory) {
+            if (!s.isEmpty() && net.minecraft.block.Block.getBlockFromItem(s.getItem()) instanceof net.minecraft.block.BlockLog) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean alt(EntityPlayer p, int scene) {
@@ -114,13 +147,21 @@ public final class Story {
         return (data(p).getInteger("seen") & 1 << scene) != 0;
     }
 
-    /** The first scene not seen yet, or COUNT when there is none left. */
+    /**
+     * The scene that comes next, or COUNT when there is none left. The first three tell one thing after the other; what
+     * follows depends on which bosses fell, so of those the first that may be told goes ahead of one that still waits.
+     */
     static int next(EntityPlayer p) {
-        int s = 0;
-        while (s < COUNT && seen(p, s)) {
-            ++s;
+        int waits = COUNT;
+        for (int s = 0; s < COUNT; ++s) {
+            if (!seen(p, s)) {
+                if (s <= BREATH || ready(p, s)) {
+                    return s;
+                }
+                waits = Math.min(waits, s);
+            }
         }
-        return s;
+        return waits;
     }
 
     static boolean ready(EntityPlayer p, int scene) {
@@ -131,6 +172,12 @@ public final class Story {
                 return data(p).getBoolean("moon") || Stats.level(p) >= 12;
             case BREATH:
                 return breaths(p) != 0;
+            case GATE:
+                return Integer.bitCount(breaths(p)) >= FOR_GATE;
+            case SONG:
+                return BossBestiary.kills(p, "crimson_matriarch") > 0;
+            case QUESTION:
+                return Integer.bitCount(breaths(p)) >= FOR_QUESTION;
             default:
                 return false;
         }
@@ -273,7 +320,7 @@ public final class Story {
             sync(p);
         } else if (op == OP_FINISH) {
             EntityNell n = EntityNell.of(p);
-            if (n != null && n.scene == arg && arg == next(p) && n.getDistanceSq(p) < 144.0) {
+            if (n != null && n.scene == arg && !seen(p, arg) && n.getDistanceSq(p) < 144.0) {
                 data(p).setString("said_" + arg, said.matches("[ab]{1,4}") ? said : "");
                 mark(p, arg);
                 n.leave();
@@ -327,11 +374,11 @@ public final class Story {
     static void sync(EntityPlayerMP p) {
         int s = next(p);
         int[] facts = new int[COUNT], deaths = new int[COUNT];
-        for (int i = 0; i < s; ++i) {
-            facts[i] = facts(p, i);
-            deaths[i] = deaths(p, i);
+        for (int i = 0; i < COUNT; ++i) {
+            facts[i] = seen(p, i) ? facts(p, i) : 0;
+            deaths[i] = seen(p, i) ? deaths(p, i) : 0;
         }
-        SkillNet.NET.sendTo(SkillNet.MsgStory.state(on(p.world), data(p).getInteger("seen"), facts, deaths, breaths(p), s < COUNT && ready(p, s), mode(p)), p);
+        SkillNet.NET.sendTo(SkillNet.MsgStory.state(on(p.world), data(p).getInteger("seen"), facts, deaths, breaths(p), s, s < COUNT && ready(p, s), mode(p)), p);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)

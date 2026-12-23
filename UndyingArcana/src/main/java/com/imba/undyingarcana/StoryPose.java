@@ -49,6 +49,26 @@ final class StoryPose {
         put("take", "rArm -1.3 -0.25 0; lArm -1.3 0.25 0; rFore -0.3; lFore -0.3; head 0.1");
         put("asleep", "tip -1.5708; rArm 0 -0.4 0.05; lArm 0 0.4 -0.05; rFore -0.9; lFore -0.9; lids 1");
         put("wake", "down 10; rLeg -1.5 0.08 0; lLeg -1.5 -0.08 0; rArm -0.4; lArm -0.4; rFore -0.3; lFore -0.3; head 0.35");
+        // the keepers, before
+        put("sing", "down 4.6; rLeg -1.5 0.1 0; lLeg -1.5 -0.1 0; rShin 1.5; lShin 1.5; rArm -1.0 -0.2 0; lArm -0.75 0.35 0; rFore -0.35; lFore -0.6; head 0.3 0 0.08");
+        put("hushed", "down 4.6; rLeg -1.5 0.1 0; lLeg -1.5 -0.1 0; rShin 1.5; lShin 1.5; rArm -1.55 -0.45 0; lArm -0.75 0.35 0; rFore -1.35; lFore -0.6; head 0.05 0.75 0");
+        put("sitting", "down 4.6; rLeg -1.5 0.1 0; lLeg -1.5 -0.1 0; rShin 1.5; lShin 1.5; rArm -0.6 -0.2 0; lArm -0.6 0.2 0; rFore -0.5; lFore -0.5; head 0.25; body 0.06");
+        put("write", "down 4.6; rLeg -1.5 0.1 0; lLeg -1.5 -0.1 0; rShin 1.5; lShin 1.5; rArm -1.05 -0.35 0; lArm -0.95 0.45 0; rFore -0.55; lFore -0.6; head 0.5; body 0.12");
+        put("asks", "down 4.6; rLeg -1.5 0.1 0; lLeg -1.5 -0.1 0; rShin 1.5; lShin 1.5; rArm -1.05 -0.35 0; lArm -0.95 0.45 0; rFore -0.75; lFore -0.6; head -0.12 0.2 0");
+        put("show", "rArm -1.15 -0.35 0; lArm -1.0 0.35 0; rFore -0.55; lFore -0.6; head 0.3; body 0.08");
+        put("guard", "rArm -0.75 -0.42 0; lArm -0.75 0.42 0; rFore -0.55; lFore -0.55; rLeg 0 0 0.08; lLeg 0 0 -0.08");
+        put("stiff", "rArm -0.04 0 0.02; lArm -0.04 0 -0.02; rFore -0.05; lFore -0.05; head -0.08");
+        put("salute", "rArm -1.25 -0.75 0; rFore -1.3; lArm -0.04 0 -0.02; lFore -0.05; head -0.06");
+        put("tired", "body 0.12; tip 0.06; rArm -0.5 -0.1 0; lArm -0.2 0 -0.08; rFore -0.7; lFore -0.3; head 0.35 0.25 0.12");
+        put("point", "rArm -1.5 0 0.05; rFore -0.05; lArm -0.05 0 -0.1; lFore -0.2; head 0.05");
+        put("run", "tip 0.24; rArm -0.6 0 0.12; lArm -0.6 0 -0.12; rFore -1.3; lFore -1.3; head -0.12; rShin 0.35; lShin 0.35");
+        put("fall", "tip -1.15; rArm -0.5 0 1.3; lArm -0.7 0 -1.4; rFore -0.35; lFore -0.3; rLeg -0.55 0 0.2; lLeg -0.15 0 -0.25; rShin 0.7; lShin 0.35; head -0.25");
+        put("held", "tip -0.55; rArm -0.25 0 1.1; lArm -0.25 0 -1.1; rFore -0.35; lFore -0.35; rLeg -0.25 0 0.1; lLeg 0.05 0 -0.1; rShin 0.45; lShin 0.25; head 0.3 0.25 0");
+        put("welcome", "rArm -0.6 0 0.5; lArm -0.6 0 -0.5; rFore -0.5; lFore -0.5; head 0.12; rLeg 0.05; lLeg 0.12; lShin 0.12");
+        put("broken", "down 5.7; rLeg 0.05; lLeg 0.05; rShin 1.5; lShin 1.5; rArm -0.35 0 0.75; lArm -0.35 0 -0.75; rFore -0.35; lFore -0.35; head 0.75; body 0.18");
+        put("seize", "rArm -1.35 -0.5 0; lArm -1.25 0.3 0; rFore -0.3; lFore -0.4; body 0.12; tip 0.1; rLeg -0.3; lLeg 0.25; lShin 0.3");
+        put("doze", "down 9.5; tip -0.2; rLeg -1.35 0.15 0; lLeg -1.45 -0.1 0; rShin 0.5; lShin 0.35; rArm -0.35 -0.2 0; lArm -0.35 0.2 0; rFore -0.6; lFore -0.6; head 0.75 0 0.25; lids 1");
+        put("bow", "down 5.7; rLeg 0.05; lLeg 0.05; rShin 1.5; lShin 1.5; rArm -0.7 -0.35 0; lArm -0.7 0.35 0; rFore -0.7; lFore -0.7; head 0.8; body 0.3");
         put("ill", "body 0.06; tip 0.14; rArm -1.0 -0.6 0; lArm -0.2 0 -0.05; rFore -1.4; lFore -0.3; head 0.5 0 0.1");
     }
 

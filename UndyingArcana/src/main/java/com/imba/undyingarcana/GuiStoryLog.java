@@ -10,7 +10,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 /** The Story page of the Journal: the ten breaths as candles, what to do next, the scenes to read again, how much to show. */
 @SideOnly(Side.CLIENT)
 public class GuiStoryLog extends GuiScreen {
-    private static final int W = 420, H = 222, ROW = 22;
+    private static final int W = 420, H = 222, ROW = 22, COL = 198, DEEP = 3;
     private final UiKit.Anim a = new UiKit.Anim();
     private int x0, y0;
 
@@ -33,21 +33,17 @@ public class GuiStoryLog extends GuiScreen {
         return UiKit.fit(this, W, H + HubNav.HEIGHT + HubNav.GAP);
     }
 
-    private static int next() {
-        int s = 0;
-        while (s < Story.COUNT && StoryClient.seen(s)) {
-            ++s;
-        }
-        return s;
-    }
-
     private static String task() {
         SkillNet.MsgStory st = StoryClient.state;
         if (st.mode == Story.OFF) {
             return t("next.off");
         }
-        int s = next();
-        return s >= Story.COUNT ? t("next.end") : st.waiting ? t("next.wait") : t("next." + s);
+        int s = st.scene;
+        if (s >= Story.COUNT) {
+            return t(Integer.bitCount(st.breaths) < Story.KEEPERS.size() ? "next.end.ten" : "next.end");
+        }
+        // the question is out of the way: only the song is left to wait for
+        return st.waiting ? t("next.wait") : t(s == Story.SONG && StoryClient.seen(Story.QUESTION) ? "next.4.only" : "next." + s);
     }
 
     private int candleX(int i) {
@@ -99,12 +95,12 @@ public class GuiStoryLog extends GuiScreen {
         }
 
         for (int s = 0; s < Story.COUNT; ++s) {
-            int ry = this.sceneY(s);
+            int rx = this.sceneX(s), ry = this.sceneY(s);
             boolean seen = StoryClient.seen(s);
-            UiKit.inset(this.x0 + 10, ry, W - 20, ROW - 3, 0xFF171411);
-            this.fontRenderer.drawStringWithShadow((s + 1) + ". " + (seen ? t(s + ".title") : t("unknown")), this.x0 + 16, ry + 6, seen ? 0xFFF0E4C4 : 0xFF6E675A);
+            UiKit.inset(rx, ry, COL, ROW - 3, 0xFF171411);
+            this.fontRenderer.drawStringWithShadow((s + 1) + ". " + (seen ? t(s + ".title") : t("unknown")), rx + 6, ry + 6, seen ? 0xFFF0E4C4 : 0xFF6E675A);
             if (seen) {
-                this.button("read" + s, this.x0 + W - 80, ry + 2, 66, t("read"), mx, my);
+                this.button("read" + s, rx + COL - 58, ry + 2, 54, t("read"), mx, my);
             }
         }
 
@@ -118,8 +114,13 @@ public class GuiStoryLog extends GuiScreen {
         UiKit.endOpen();
     }
 
+    /** Two columns, read downward. */
+    private int sceneX(int s) {
+        return this.x0 + 10 + s / DEEP * (COL + 4);
+    }
+
     private int sceneY(int s) {
-        return this.y0 + 116 + s * ROW;
+        return this.y0 + 116 + s % DEEP * ROW;
     }
 
     private void button(String id, int x, int y, int w, String label, int mx, int my) {
@@ -139,7 +140,7 @@ public class GuiStoryLog extends GuiScreen {
             return;
         }
         for (int s = 0; s < Story.COUNT; ++s) {
-            if (StoryClient.seen(s) && UiKit.in(mx, my, this.x0 + W - 80, this.sceneY(s) + 2, 66, 15)) {
+            if (StoryClient.seen(s) && UiKit.in(mx, my, this.sceneX(s) + COL - 58, this.sceneY(s) + 2, 54, 15)) {
                 UiKit.click();
                 this.mc.displayGuiScreen(new GuiStory(s, StoryClient.state.facts[s], StoryClient.state.deaths[s], this));
                 return;

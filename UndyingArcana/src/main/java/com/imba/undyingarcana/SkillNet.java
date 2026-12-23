@@ -1585,16 +1585,18 @@ public final class SkillNet {
         public int[] deaths = new int[Story.COUNT];
         public int breaths;
         public int mode;
+        /** The scene that opens, or the next one to come. */
         public int scene;
         public String line = "";
 
-        public static MsgStory state(boolean on, int seen, int[] facts, int[] deaths, int breaths, boolean waiting, int mode) {
+        public static MsgStory state(boolean on, int seen, int[] facts, int[] deaths, int breaths, int next, boolean waiting, int mode) {
             MsgStory m = new MsgStory();
             m.on = on;
             m.seen = seen;
             m.facts = facts;
             m.deaths = deaths;
             m.breaths = breaths;
+            m.scene = next;
             m.waiting = waiting;
             m.mode = mode;
             return m;

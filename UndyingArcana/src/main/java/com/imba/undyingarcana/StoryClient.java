@@ -34,13 +34,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class StoryClient {
     static final String K = "story.undyingarcana.";
     /** Each scene in order: L a line of Nell's, ? a choice of two answers with her reply to each. */
-    static final String[] SCRIPT = {"LL?LLLLLLLL", "LLLLL?LL", "LL?LLL?L?L", "LLLLL"};
-    /** Where each scene keeps its lines; the last is no talk but what the Plague Mother remembers. */
-    private static final String[] LINES = {"0.", "1.", "2.", "plague_mother.v"};
+    private static final String[] SCRIPT = {"LL?LLLLLLLL", "LLLLL?LL", "LL?LLL?L?L", "LLL?LL?LLL", "LL?LLL?LLL", "LL?LL?LL?L"};
     /** Endings of the lines written for something the player did, the most telling first, and the facts they stand for. */
-    private static final String[] TOLD = {".late", ".b", ".alt", ".deaths", ".never"};
-    private static final int[] FACT = {Story.LATE, Story.BITES, Story.ALT, Story.DEATHS, Story.NEVER};
-    /** Where a boss went down for the first time: its memory waits there until the player comes near. */
+    private static final String[] TOLD = {".wood", ".all", ".late", ".b", ".alt", ".many", ".some", ".asked", ".deaths", ".never"};
+    private static final int[] FACT = {Story.WOOD, Story.ALL, Story.LATE, Story.BITES, Story.ALT, Story.MANY, Story.SOME, Story.ASKED, Story.DEATHS, Story.NEVER};
+    /** Whose memory it is, as a scene, and where a boss went down for the first time: its memory waits there until the player comes near. */
+    static int restScene;
     static Vec3d rest;
     private static int looting;
     private static long restUntil, pained;
@@ -50,13 +49,34 @@ public final class StoryClient {
     private static String who = "", said = "";
     private static long from;
 
+    /** Scenes from {@link Story#COUNT} on are no talks but what the bosses remember, in the order of {@link Story#KEEPERS}. */
+    static int memory(String boss) {
+        return Story.COUNT + Story.KEEPERS.indexOf(boss);
+    }
+
+    static String script(int scene) {
+        return scene < Story.COUNT ? SCRIPT[scene] : "LLLLL";
+    }
+
+    static int scenes() {
+        return Story.COUNT + Story.KEEPERS.size();
+    }
+
+    private static String lines(int scene) {
+        return K + (scene < Story.COUNT ? scene + "." : Story.KEEPERS.get(scene - Story.COUNT) + ".v");
+    }
+
     static boolean seen(int scene) {
         return (state.seen & 1 << scene) != 0;
     }
 
     /** The key of a line, in the version that fits what the player did. */
     static String line(int scene, String part, int facts) {
-        String k = K + LINES[scene] + part;
+        String k = lines(scene) + part;
+        int first = (facts >> Story.FIRST & 15) - 1;
+        if (first >= 0 && I18n.hasKey(k + "." + Story.KEEPERS.get(first))) {
+            return k + "." + Story.KEEPERS.get(first);
+        }
         for (int i = 0; i < TOLD.length; ++i) {
             if ((facts & FACT[i]) != 0 && I18n.hasKey(k + TOLD[i])) {
                 return k + TOLD[i];
@@ -67,7 +87,7 @@ public final class StoryClient {
 
     /** Who says it: Nell, or in a memory whoever is named there. */
     static String speaker(int scene, String part) {
-        String k = K + LINES[scene] + part + ".who";
+        String k = lines(scene) + part + ".who";
         return scene < Story.COUNT ? "Nell" : I18n.hasKey(k) ? I18n.format(k) : "";
     }
 
@@ -137,7 +157,7 @@ public final class StoryClient {
                 state = m;
                 break;
             case SkillNet.MsgStory.OPEN:
-                if (mc.currentScreen == null && m.scene >= 0 && m.scene < SCRIPT.length) {
+                if (mc.currentScreen == null && m.scene >= 0 && m.scene < Story.COUNT) {
                     EntityNell n = null;
                     for (EntityNell e : mc.world.getEntities(EntityNell.class, x -> x.going == 0)) {
                         n = e;
@@ -157,8 +177,9 @@ public final class StoryClient {
                 said = I18n.format(K + m.line);
                 // the last words wait for the fall
                 from = System.currentTimeMillis() + (m.line.endsWith(".fall") ? 900L : 0L);
-                if (b != null && m.line.endsWith(".fall") && I18n.hasKey(K + b.id + ".v1")) {
+                if (b != null && m.line.endsWith(".fall") && Story.VOICED.contains(b.id)) {
                     for (EntityLSBoss e : mc.world.getEntities(EntityLSBoss.class, x -> b.id.equals(x.bossId()))) {
+                        restScene = memory(b.id);
                         rest = e.getPositionVector();
                         // one that fell in the air leaves its light on the ground
                         for (int i = 0; i < 16 && !mc.world.getBlockState(new BlockPos(rest).down()).getMaterial().blocksMovement(); ++i) {
@@ -224,7 +245,7 @@ public final class StoryClient {
         }
         if (d < NEAR && told && mc.currentScreen == null && System.currentTimeMillis() > pained + 5000L && !mc.player.isDead && mc.world.getEntitiesWithinAABB(EntityLivingBase.class, mc.player.getEntityBoundingBox().grow(12.0),
                 x -> x instanceof IMob && x.isEntityAlive() && mc.player.canEntityBeSeen(x)).isEmpty()) {
-            mc.displayGuiScreen(new GuiStory(StoryStage.VISION, 0, 0, null));
+            mc.displayGuiScreen(new GuiStory(restScene, 0, 0, null));
         }
     }
 

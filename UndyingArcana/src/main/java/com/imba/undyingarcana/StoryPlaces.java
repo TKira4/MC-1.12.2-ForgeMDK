@@ -28,6 +28,11 @@ final class StoryPlaces {
 
     /** A round vault open to the sky, with ten places and a candle behind each. Lamps 0 to 9 are the candles; the tenth never burned. */
     static StorySet vault() {
+        return vault(false);
+    }
+
+    /** After: the candles have gone out, and nobody lies there any more. */
+    static StorySet vault(boolean after) {
         StorySet s = new StorySet();
         Random rnd = new Random(10L);
         s.ambient = new float[]{0.36f, 0.22f, 0.24f};
@@ -92,8 +97,18 @@ final class StoryPlaces {
             s.from(Math.sin(a) * 3.6, 0.0, Math.cos(a) * 3.6, deg, 0.0, 0.0);
             s.box("red_nether_brick", 0xFFFFFF, -0.55, 0.0, -0.55, 0.55, 0.02, 0.55);
         }
-        bier(s);
-        s.lamp(-0.72, 0.62, 0.74, 4.5f, FIRE, 0.7f, 0.75f);
+        if (after) {
+            s.from(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+            s.box("stonebrick_carved", 0xFFFFFF, -0.4, 0.0, -0.9, 0.4, 0.34, 0.9);
+            s.box("quartz_block_side", 0xE8E0E0, -0.5, 0.34, -1.02, 0.5, 0.42, 1.02);
+            // the sheet slid off when they carried her up again
+            s.box("wool_colored_white", 0xE4E4EC, 0.3, 0.42, -0.6, 0.5, 0.44, 0.5);
+            s.box("wool_colored_white", 0xE4E4EC, 0.5, 0.0, -0.55, 0.53, 0.44, 0.45);
+            s.box("wool_colored_white", 0xE4E4EC, 0.5, 0.0, -0.5, 1.0, 0.03, 0.4);
+        } else {
+            bier(s);
+            s.lamp(-0.72, 0.62, 0.74, 4.5f, FIRE, 0.7f, 0.75f);
+        }
         s.lamp(0.0, 6.0, 0.0, 9.0f, 0xFF5040, 0.45f, 0.0f);
         return s;
     }
@@ -116,7 +131,7 @@ final class StoryPlaces {
         lantern(s, -0.72, 0.0, 0.74, 0.44);
     }
 
-    private static void lantern(StorySet s, double r, double u, double f, double stand) {
+    static void lantern(StorySet s, double r, double u, double f, double stand) {
         if (stand > 0.0) {
             s.box("stonebrick", 0xE0E0E0, r - 0.14, u, f - 0.14, r + 0.14, u + stand, f + 0.14);
         }
@@ -126,11 +141,11 @@ final class StoryPlaces {
         s.box("log_spruce", 0xC0B0A0, r - 0.1, u + 0.24, f - 0.1, r + 0.1, u + 0.29, f + 0.1);
     }
 
-    private static IBlockState brick(BlockStoneBrick.EnumType t) {
+    static IBlockState brick(BlockStoneBrick.EnumType t) {
         return Blocks.STONEBRICK.getDefaultState().withProperty(BlockStoneBrick.VARIANT, t);
     }
 
-    private static IBlockState old(Random rnd) {
+    static IBlockState old(Random rnd) {
         int k = rnd.nextInt(9);
         return brick(k == 0 ? BlockStoneBrick.EnumType.CRACKED : k < 3 ? BlockStoneBrick.EnumType.MOSSY : BlockStoneBrick.EnumType.DEFAULT);
     }
@@ -333,7 +348,7 @@ final class StoryPlaces {
         }
     }
 
-    private static void chair(StorySet s, double right, double fwd, double turn) {
+    static void chair(StorySet s, double right, double fwd, double turn) {
         s.from(right, 0.0, fwd, turn, 0.0, 0.0);
         s.box("planks_spruce", 0xFFFFFF, -0.24, 0.42, -0.24, 0.24, 0.48, 0.24);
         s.box("planks_spruce", 0xFFFFFF, -0.24, 0.48, -0.24, 0.24, 1.0, -0.18);
@@ -343,7 +358,7 @@ final class StoryPlaces {
         }
     }
 
-    private static void chest(StorySet s, double right, double fwd) {
+    static void chest(StorySet s, double right, double fwd) {
         s.from(right, 0.0, fwd, right < 0.0 ? 90.0 : -90.0, 0.0, 0.0);
         s.box("planks_big_oak", 0xFFFFFF, -0.6, 0.0, -0.3, 0.6, 0.6, 0.3);
         s.box("iron_block", 0x808080, -0.62, 0.36, -0.32, 0.62, 0.42, 0.32);
@@ -361,7 +376,7 @@ final class StoryPlaces {
      * Where Nell waits: an old graveyard by the road, with graves she dug for people who will not stay in them. The middle
      * is where one of them lies; she is forward of it, on the path. Later the first grave is filled at last.
      */
-    static StorySet graves(boolean red, boolean filled) {
+    static StorySet graves(boolean red, boolean filled, boolean fire) {
         StorySet s = new StorySet();
         Random rnd = new Random(31L);
         s.biome = net.minecraft.init.Biomes.ROOFED_FOREST;
@@ -436,6 +451,18 @@ final class StoryPlaces {
             s.from(pr + Math.sin(a) * 0.42, 0.0, pf + Math.cos(a) * 0.42, i * 45.0 + rnd.nextInt(20), 0.0, 0.0);
             s.box("cobblestone", 0xD8D8D8, -0.13, 0.0, -0.1, 0.13, 0.12 + rnd.nextInt(3) * 0.03, 0.1);
         }
+        if (fire) {
+            // somebody brought wood
+            s.from(pr, 0.05, pf, 20.0, 0.0, 0.0);
+            s.box("log_oak", 0xC0A890, -0.36, 0.0, -0.08, 0.36, 0.15, 0.08);
+            s.from(pr, 0.12, pf, -45.0, 0.0, 0.0);
+            s.box("log_oak", 0xB09880, -0.34, 0.0, -0.07, 0.34, 0.14, 0.07);
+            s.from(pr, 0.1, pf, 0.0, 0.0, 0.0);
+            s.bright("fire_layer_0", 0xFFFFFF, -0.34, 0.0, 0.04, 0.34, 0.72, 0.04);
+            s.bright("fire_layer_1", 0xFFFFFF, -0.28, 0.0, -0.12, 0.28, 0.62, -0.12);
+            s.bright("fire_layer_1", 0xFFFFFF, 0.0, 0.0, -0.28, 0.0, 0.62, 0.28);
+            s.lamp(pr, 0.6, pf, 7.5f, FIRE, 0.95f, 0.8f);
+        }
         s.from(-1.5, 0.0, 3.7, 12.0, 0.0, 0.0);
         s.box("log_oak", 0xD0C8C0, -0.7, 0.0, -0.18, 0.7, 0.34, 0.18);
         s.lamp(0.35, 0.9, 4.7, 8.0f, FIRE, 0.75f, 0.0f);
@@ -474,7 +501,7 @@ final class StoryPlaces {
         s.box("stone", 0xE0E0E0, -0.45, 0.85, -0.1, 0.45, 1.05, 0.1);
     }
 
-    private static void fir(StorySet s, int r, int u, int f, int tall) {
+    static void fir(StorySet s, int r, int u, int f, int tall) {
         IBlockState log = Blocks.LOG.getDefaultState().withProperty(net.minecraft.block.BlockOldLog.VARIANT, BlockPlanks.EnumType.SPRUCE);
         IBlockState leaf = Blocks.LEAVES.getDefaultState().withProperty(net.minecraft.block.BlockOldLeaf.VARIANT, BlockPlanks.EnumType.SPRUCE)
                 .withProperty(net.minecraft.block.BlockLeaves.CHECK_DECAY, false).withProperty(net.minecraft.block.BlockLeaves.DECAYABLE, false);
