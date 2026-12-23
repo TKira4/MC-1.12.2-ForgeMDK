@@ -532,6 +532,95 @@ def register(G):
         skirt(g, shirt, y0=5, inflate=0.35)
         return g
 
+    # who kept a breath, as they were before the ritual; seen only in memories
+    def queen():
+        gown = cloth(('4a0c14', '6e141e', '921e2a', 'b03440'), seed=301, hem=GOLD[1:4], hem_rows=2)
+        white = cloth(('9a948a', 'c0baae', 'dedad0', 'f4f0e8'), seed=302)
+        crown = cloth(GOLD, seed=303, edge=0.2)
+        g = human('npc/queen', sk=skin('fair', 31), fc=face(eye='5a7a9a', brow=('3a2212',), mouth='a04848'), top=gown, sleeve=gown, fore=white,
+                  pants=gown, hair=hair_shell('brown', 'long', 31), slim=True)
+        skirt(g, gown, y0=0, inflate=0.6)
+        g.box('body', (-4.5, 9, 2.4), (9, 15, 0), hairmat('brown', 32))
+        g.box('body', (-1.5, 12, -2.4), (3, 10, 0), white)
+        g.box('body', (-4, 21, -2), (8, 3, 4), white, inflate=0.35)
+        g.box('head', (-4, 29, -4), (8, 1, 8), shell(crown, lambda t: t.face == 'top'), inflate=0.45)
+        for x in (-3, -0.5, 2):
+            g.box('head', (x, 30, -4.6), (1, 2 if x == -0.5 else 1, 1), crown)
+        return g
+
+    def physician():
+        robe = cloth(('5a6a7c', '7c8c9e', '9eaebe', 'c0ced8'), seed=311, hem=('1e3a5a', '2e5480'), hem_rows=2, dirt=0.1)
+        sash = cloth(('16283e', '20405e', '2e5a82'), seed=312)
+        g = human('npc/physician', sk=skin('fair', 33), fc=face(eye='4a6a8a', beard='white', brow=('b0b0b8',), wrinkles=True), top=robe, sleeve=robe,
+                  pants=robe, hair=hair_shell('white', 'short', 33))
+        skirt(g, robe, y0=0)
+        g.box('head', (-4, 30, -4), (8, 3, 8), sash, inflate=0.4)
+        g.box('body', (-1.5, 2, -2.7), (3, 21, 0), sash)
+        for side, sx in sides():
+            g.box(side + 'Forearm', (ax(sx, -8.5, 5), 13, -2.5), (5, 3, 5), robe)
+        g.box('body', (3, 11, -3), (3, 4, 3), leather)  # his bag
+        return g
+
+    def captain():
+        coat = cloth(('0e1a38', '162850', '223a6c', '304e8a'), seed=321, hem=GOLD[1:4])
+        g = human('npc/captain', sk=skin('tan', 34), fc=face(eye='3a4a5a', beard='black', brow=('1a1614',), scar=True), top=steel, sleeve=steel,
+                  pants=cloth(('1a1a20', '2a2a32'), seed=322), hair=hair_shell('black', 'short', 34))
+        skirt(g, coat, y0=5)
+        pauldron(g, steel)
+        g.box('body', (-4, 12, -2), (8, 9, 4), coat, inflate=0.35, decal=emblem(GOLD, 'cross'))
+        cape(g, coat, y0=2, w=10)
+        belt(g)
+        g.box('head', (-4, 29, -4), (8, 3, 8), steel, inflate=0.5)
+        g.box('head', (-0.5, 32, -4), (1, 3, 8), cloth(('6a1014', '9a1c20', 'c03034'), seed=323))  # crest
+        return g
+
+    def rider():
+        cloak = cloth(('1a4a4c', '246468', '348488', '58a8a8'), seed=331, hem=('8a8a84', 'c8c8c0'), dirt=0.2)
+        shirt = cloth(('5a5648', '7c7664', 'a09a84'), seed=332)
+        g = human('npc/rider', sk=skin('fair', 35), fc=face(eye='4a8a8a', beard='brown', brow=('3a2212',)), top=shirt, sleeve=shirt, fore=leather,
+                  pants=cloth(('2a2420', '3e342a', '54483a'), seed=333), shin=leather, hair=hair_shell('brown', 'short', 35))
+        g.box('body', (-4, 17, -2), (8, 7, 4), cloak, inflate=0.6)
+        cape(g, cloak, y0=1, w=10)
+        belt(g)
+        g.box('body', (-1, 20, -3.1), (2, 2, 1), gold)
+        g.box('body', (-6, 11, -1.5), (2, 5, 4), leather)
+        return g
+
+    def scribe():
+        robe = cloth(('241232', '361e4a', '4a2c62', '60407c'), seed=341, hem=('8a7a5a', 'b0a078'), dirt=0.1)
+        paper = cloth(('b0a484', 'd0c6a6', 'e8e0c6'), seed=342)
+        g = human('npc/scribe', sk=skin('fair', 36), fc=face(eye='6a4a8a', brow=('6e6e6e',), mouth='8a5048', wrinkles=True), top=robe, sleeve=robe,
+                  pants=robe, hair=hair_shell('grey', 'short', 36), slim=True)
+        skirt(g, robe, y0=0)
+        g.box('head', (-2, 31, 1), (4, 3, 4), hairmat('grey', 37))  # a bun, with a quill in it
+        g.box('head', (1.5, 32, 2.5), (1, 5, 1), FEATHER, inflate=-0.2)
+        g.box('body', (-4, 21, -2), (8, 3, 4), cloth(('8a7a5a', 'b0a078', 'd0c49a'), seed=343), inflate=0.3)
+        g.box('body', (2.2, 11, -3), (2, 5, 2), paper)
+        belt(g)
+        return g
+
+    def herald():
+        # whoever comes for the dead, before they broke its wings
+        robe = cloth(('a8a49a', 'cac6bc', 'e6e2da', 'fcfaf4'), seed=351, hem=GOLD[2:5], hem_rows=2)
+        wing = cloth(('b8b8b8', 'd6d6d4', 'eeeeea', 'ffffff'), seed=352, rough=0.2)
+        halo = glowing(('e0b040', 'ffe060', 'fff8c0', 'ffffff'))
+        g = human('npc/herald', sk=skin('pale', 38), fc=face(eye='e8c040', brow=('c8a860',), mouth='a07a70'), top=robe, sleeve=robe, pants=robe,
+                  boot=skin('pale', 39), hair=hair_shell('blond', 'long', 38), slim=True)
+        skirt(g, robe, y0=2, inflate=0.5)
+        belt(g, gold)
+        g.box('body', (-4, 21, -2), (8, 3, 4), gold, inflate=0.3)
+        for z in (-3, 2):
+            g.box('head', (-3, 35, z), (6, 1, 1), halo)
+        for x in (-3, 2):
+            g.box('head', (x, 35, -2), (1, 1, 4), halo)
+        for name, sx in (('wingL', 1), ('wingR', -1)):
+            g.bone(name, (sx * 2, 22.5, 2), 'body', (-10, sx * -48, sx * -12))
+            x = 2 if sx > 0 else -3
+            g.box(name, (x, 14, 2), (1, 13, 7), wing)
+            g.box(name, (x, 6, 8), (1, 20, 7), wing)
+            g.box(name, (x + 0.2 * sx, 2, 11), (1, 9, 4), wing)
+        return g
+
     def farmer():
         shirt = cloth(('5a1a14', '7a261c', '963226'), seed=141, pattern=plaid(('2a0c0a', '3a120e')))
         over = cloth(('1e2c4a', '2a3c60', '384e78'), seed=142, dirt=0.2)
@@ -788,7 +877,7 @@ def register(G):
         return reg(DEC, d, 'bf')
 
     BUILDERS = (cultist, priest, rogue_mage, bandit, bandit_archer, bandit_brute, bandit_chief, mercenary,
-                guard, npc_archer, healer, smith, merchant, nell, osric, child, farmer, miner, pyro, cryo, storm, hexer, arcanist,
+                guard, npc_archer, healer, smith, merchant, nell, osric, child, queen, physician, captain, rider, scribe, herald, farmer, miner, pyro, cryo, storm, hexer, arcanist,
                 legionary, bone_archer, bearer, boar, spider, burrower)
     for f in BUILDERS:
         G.MODELS[f().id] = f

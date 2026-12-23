@@ -302,7 +302,7 @@ public class AnimSelfTest {
     /** Geo models the renderers ask for by name (RenderFaction, RenderBandit, RenderClanNPC, RenderArcanist, RenderNell). */
     static final List<String> WAVE3 = java.util.Arrays.asList("human/cultist", "human/priest", "human/rogue_mage", "human/bandit",
             "human/bandit_archer", "human/bandit_brute", "human/bandit_chief", "human/mercenary", "npc/guard", "npc/archer",
-            "npc/healer", "npc/smith", "npc/merchant", "npc/nell", "npc/osric", "npc/child", "npc/farmer", "npc/miner", "mage/pyromancer", "mage/cryomancer",
+            "npc/healer", "npc/smith", "npc/merchant", "npc/nell", "npc/osric", "npc/child", "npc/queen", "npc/physician", "npc/captain", "npc/rider", "npc/scribe", "npc/herald", "npc/farmer", "npc/miner", "mage/pyromancer", "mage/cryomancer",
             "mage/stormcaller", "mage/hexer", "mage/arcanist", "bone/legionary", "bone/bone_archer", "bone/bearer", "beast/boar",
             "beast/spider", "beast/burrower");
 
