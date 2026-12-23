@@ -93,6 +93,8 @@ final class StorySelfTest {
         String rule = w.getGameRules().getString(Quests.RULE);
         try {
             checks(r);
+            evening();
+            StoryRoomSelfTest.run(r, w, o);
         } finally {
             w.getGameRules().setOrCreateGameRule(Quests.RULE, rule);
             w.setWorldTime(clock);

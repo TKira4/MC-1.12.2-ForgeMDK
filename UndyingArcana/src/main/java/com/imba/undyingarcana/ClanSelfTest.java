@@ -84,7 +84,7 @@ public class ClanSelfTest extends CommandBase {
         });
     }
 
-    static final class TP extends FakePlayer {
+    static class TP extends FakePlayer {
         TP(WorldServer w, String name) {
             super(w, new GameProfile(UUID.nameUUIDFromBytes(("ua-selftest-" + name).getBytes()), name));
             NetworkManager nm = new NetworkManager(EnumPacketDirection.SERVERBOUND);
