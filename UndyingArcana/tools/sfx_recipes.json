@@ -2846,5 +2846,8172 @@
     "gain_jitter": 1.0
    }
   ]
+ },
+ "boss_king_warn": {
+  "note": "king: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 101,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "blade",
+    "src": [
+     {
+      "ai": "lay_sheath",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 900,
+    "gain": -13,
+    "pitch": [
+     0.7,
+     0.72
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_king",
+      "take": 1
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.7696000000000001,
+     0.7844
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_king",
+      "take": 1
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.939,
+     0.957
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 39.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -14
+   }
+  ]
+ },
+ "boss_king_voice": {
+  "note": "king: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 102,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_king"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.74,
+     0.82
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_king"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.903,
+     1.0
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "crypt",
+    "src": [
+     {
+      "ai": "lay_chain"
+     },
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -15,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       36,
+       42
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_king_roar": {
+  "note": "king: entrance and phase change",
+  "variants": 3,
+  "seed": 103,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_king"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.6364,
+     0.6956
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_king"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.776,
+     0.849
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_king"
+     },
+     {
+      "ai": "voc_king_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.40700000000000003,
+     0.4736
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "toll",
+    "src": [
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 3000,
+    "at": 0,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -8,
+    "pitch": [
+     0.45,
+     0.5
+    ],
+    "decay": 1900
+   },
+   {
+    "name": "crypt",
+    "src": [
+     {
+      "ai": "lay_chain"
+     },
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       28.8,
+       33.6
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_king_die": {
+  "note": "king: its last voice, giving out",
+  "variants": 2,
+  "seed": 104,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_king_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.74,
+     0.82
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.72
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_king_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.903,
+     1.0
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.72
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_king"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.40700000000000003,
+     0.4588
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.0,
+     0.72
+    ]
+   },
+   {
+    "name": "crypt",
+    "src": [
+     {
+      "ai": "lay_chain"
+     },
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -14,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       36,
+       42
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_brute_warn": {
+  "note": "brute: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 101,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_animal",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": -1,
+    "pitch": [
+     0.7,
+     0.714
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 240
+   },
+   {
+    "name": "spark",
+    "src": [
+     {
+      "ai": "lay_ignite",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 500,
+    "gain": -10,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_brute",
+      "take": 2
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.6448,
+     0.6572
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_brute",
+      "take": 2
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.787,
+     0.802
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 33.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -14
+   }
+  ]
+ },
+ "boss_brute_voice": {
+  "note": "brute: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 102,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_brute"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.62,
+     0.72
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_brute"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.756,
+     0.878
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "furnace",
+    "src": [
+     {
+      "ai": "lay_torch"
+     },
+     {
+      "ai": "lay_flamethrower"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       30,
+       36
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_brute_roar": {
+  "note": "brute: entrance and phase change",
+  "variants": 3,
+  "seed": 103,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_brute"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.5332,
+     0.5828
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_brute"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.651,
+     0.711
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_brute"
+     },
+     {
+      "ai": "voc_brute_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.341,
+     0.3968
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "blast",
+    "src": [
+     {
+      "ai": "lay_blast"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "furnace",
+    "src": [
+     {
+      "ai": "lay_torch"
+     },
+     {
+      "ai": "lay_flamethrower"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       24.0,
+       28.8
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_brute_die": {
+  "note": "brute: its last voice, giving out",
+  "variants": 2,
+  "seed": 104,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_brute_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.62,
+     0.72
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.6
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_brute_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.756,
+     0.878
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.6
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_brute"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.341,
+     0.3844
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.05,
+     0.6
+    ]
+   },
+   {
+    "name": "furnace",
+    "src": [
+     {
+      "ai": "lay_torch"
+     },
+     {
+      "ai": "lay_flamethrower"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       30,
+       36
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_frost_warn": {
+  "note": "frost: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 101,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "wail",
+    "src": [
+     {
+      "ai": "voc_frost_die",
+      "take": 1
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": 0,
+    "pitch": [
+     0.8,
+     0.81
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420,
+    "ring": {
+     "hz": [
+      24,
+      31
+     ],
+     "mix": 0.35
+    }
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_icecrack",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": 3,
+    "pitch": [
+     0.62,
+     0.6324
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 240
+   },
+   {
+    "name": "frost",
+    "src": [
+     {
+      "ai": "lay_icecrack",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 1400,
+    "gain": 0,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 300,
+    "onset": 0.4
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_frost",
+      "take": 3
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -6,
+    "pitch": [
+     0.8736,
+     0.8904
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_frost",
+      "take": 3
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": -3,
+    "pitch": [
+     1.066,
+     1.086
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 52.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -14
+   }
+  ]
+ },
+ "boss_frost_voice": {
+  "note": "frost: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 102,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_frost"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -6,
+    "pitch": [
+     0.84,
+     0.94
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "wail",
+    "src": [
+     {
+      "ai": "voc_frost_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.62,
+     0.85
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900,
+    "ring": {
+     "hz": [
+      24,
+      31
+     ],
+     "mix": 0.35
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_frost"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": -3,
+    "pitch": [
+     1.025,
+     1.147
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "ice",
+    "src": [
+     {
+      "ai": "lay_ice"
+     },
+     {
+      "ai": "lay_icecrack"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 20,
+    "hp": 1400,
+    "gain": -4,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 10,
+    "decay": 800
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       48,
+       56
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_frost_roar": {
+  "note": "frost: entrance and phase change",
+  "variants": 3,
+  "seed": 103,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_frost"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -6,
+    "pitch": [
+     0.7223999999999999,
+     0.7896
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "wail",
+    "src": [
+     {
+      "ai": "voc_frost_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 90,
+    "lp": 10000,
+    "gain": 1,
+    "pitch": [
+     0.5,
+     0.62
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700,
+    "ring": {
+     "hz": [
+      24,
+      31
+     ],
+     "mix": 0.35
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_frost"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": -3,
+    "pitch": [
+     0.881,
+     0.963
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_frost"
+     },
+     {
+      "ai": "voc_frost_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.462,
+     0.5376
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "wind",
+    "src": [
+     {
+      "ai": "lay_wind"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 300,
+    "lp": 5000,
+    "gain": -8,
+    "pitch": [
+     0.55,
+     0.65
+    ],
+    "attack": 200,
+    "decay": 1500
+   },
+   {
+    "name": "ice",
+    "src": [
+     {
+      "ai": "lay_ice"
+     },
+     {
+      "ai": "lay_icecrack"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 20,
+    "hp": 1400,
+    "gain": -1,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 10,
+    "decay": 800
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       38.400000000000006,
+       44.800000000000004
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_frost_die": {
+  "note": "frost: its last voice, giving out",
+  "variants": 2,
+  "seed": 104,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_frost_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.84,
+     0.94
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.08,
+     0.8
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_frost_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     1.025,
+     1.147
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.08,
+     0.8
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_frost"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.462,
+     0.5207999999999999
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.08,
+     0.8
+    ]
+   },
+   {
+    "name": "ice",
+    "src": [
+     {
+      "ai": "lay_ice"
+     },
+     {
+      "ai": "lay_icecrack"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 20,
+    "hp": 700,
+    "gain": -9,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 10,
+    "decay": 800
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       48,
+       56
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_void_warn": {
+  "note": "void: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 101,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_animal",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": 0,
+    "pitch": [
+     1.05,
+     1.0710000000000002
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 240,
+    "ring": {
+     "hz": [
+      70,
+      72
+     ],
+     "mix": 0.6
+    }
+   },
+   {
+    "name": "draw",
+    "src": [
+     {
+      "ai": "lay_whoosh",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 420,
+    "at": 0,
+    "hp": 300,
+    "lp": 4000,
+    "gain": -9,
+    "pitch": [
+     0.5,
+     0.52
+    ]
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_void",
+      "take": 1
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.6864,
+     0.6996000000000001
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420,
+    "ring": {
+     "hz": [
+      34,
+      46
+     ],
+     "mix": 0.4
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_void",
+      "take": 1
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.837,
+     0.854
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 46.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -14
+   }
+  ]
+ },
+ "boss_void_voice": {
+  "note": "void: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 102,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_void"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.66,
+     0.78
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900,
+    "ring": {
+     "hz": [
+      34,
+      46
+     ],
+     "mix": 0.4
+    }
+   },
+   {
+    "name": "snarl",
+    "src": [
+     {
+      "ai": "lay_animal"
+     },
+     {
+      "ai": "zombie_v2"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 60,
+    "hp": 200,
+    "lp": 5000,
+    "gain": 1,
+    "pitch": [
+     0.9,
+     1.15
+    ],
+    "onset": 0.3,
+    "attack": 20,
+    "decay": 600,
+    "ring": {
+     "hz": [
+      55,
+      85
+     ],
+     "mix": 0.65
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_void"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.805,
+     0.952
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "rift",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     },
+     {
+      "ai": "lay_hum"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 0,
+    "hp": 120,
+    "lp": 3000,
+    "gain": -17,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 40,
+    "decay": 800,
+    "ring": {
+     "hz": [
+      60,
+      95
+     ],
+     "mix": 0.6
+    }
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       40,
+       52
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -20
+   }
+  ]
+ },
+ "boss_void_roar": {
+  "note": "void: entrance and phase change",
+  "variants": 3,
+  "seed": 103,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_void"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.5676,
+     0.6204
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700,
+    "ring": {
+     "hz": [
+      34,
+      46
+     ],
+     "mix": 0.4
+    }
+   },
+   {
+    "name": "snarl",
+    "src": [
+     {
+      "ai": "lay_animal"
+     },
+     {
+      "ai": "zombie_v2"
+     }
+    ],
+    "cut": "hit",
+    "len": 2200,
+    "at": 60,
+    "hp": 200,
+    "lp": 5000,
+    "gain": 3,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "onset": 0.3,
+    "attack": 20,
+    "decay": 1400,
+    "ring": {
+     "hz": [
+      55,
+      85
+     ],
+     "mix": 0.65
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_void"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.692,
+     0.757
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_void"
+     },
+     {
+      "ai": "voc_void_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.36300000000000004,
+     0.42240000000000005
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "tear",
+    "src": [
+     {
+      "ai": "lay_riser"
+     }
+    ],
+    "cut": "hit",
+    "len": 1200,
+    "at": 0,
+    "hp": 300,
+    "lp": 6000,
+    "gain": -10,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 600,
+    "reverse": true
+   },
+   {
+    "name": "rift",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     },
+     {
+      "ai": "lay_hum"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 0,
+    "hp": 120,
+    "lp": 3000,
+    "gain": -9,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 40,
+    "decay": 800,
+    "ring": {
+     "hz": [
+      60,
+      95
+     ],
+     "mix": 0.6
+    }
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       32.0,
+       41.6
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -11
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_void_die": {
+  "note": "void: its last voice, giving out",
+  "variants": 2,
+  "seed": 104,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_void_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.66,
+     0.78
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.1,
+     0.62
+    ],
+    "ring": {
+     "hz": [
+      34,
+      46
+     ],
+     "mix": 0.4
+    }
+   },
+   {
+    "name": "snarl",
+    "src": [
+     {
+      "ai": "lay_animal"
+     },
+     {
+      "ai": "zombie_v2"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 60,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -3,
+    "pitch": [
+     0.7,
+     0.85
+    ],
+    "onset": 0.3,
+    "attack": 20,
+    "decay": 1600,
+    "ring": {
+     "hz": [
+      55,
+      85
+     ],
+     "mix": 0.65
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_void_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.805,
+     0.952
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.1,
+     0.62
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_void"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.36300000000000004,
+     0.4092
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.1,
+     0.62
+    ]
+   },
+   {
+    "name": "rift",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     },
+     {
+      "ai": "lay_hum"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 0,
+    "hp": 120,
+    "lp": 3000,
+    "gain": -11,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 40,
+    "decay": 800,
+    "ring": {
+     "hz": [
+      60,
+      95
+     ],
+     "mix": 0.6
+    }
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       40,
+       52
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -18,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "blink_rift": {
+  "note": "A boss steps through space: air closing in behind it",
+  "variants": 4,
+  "seed": 211,
+  "drive": 3.0,
+  "loud_db": -11.0,
+  "peak_db": -1.0,
+  "max_len": 0.9,
+  "fade_out": 200,
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2400,
+       3000
+      ],
+      "ms": 14
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": -3
+   },
+   {
+    "name": "suck",
+    "src": [
+     {
+      "ai": "lay_whoosh"
+     }
+    ],
+    "cut": "hit",
+    "len": 420,
+    "at": 0,
+    "hp": 500,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.85,
+     1.05
+    ],
+    "decay": 260,
+    "ring": {
+     "hz": [
+      60,
+      90
+     ],
+     "mix": 0.4
+    }
+   },
+   {
+    "name": "pop",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     }
+    ],
+    "cut": "hit",
+    "len": 400,
+    "at": 0,
+    "hp": 90,
+    "lp": 5000,
+    "gain": -6,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 1,
+    "decay": 260
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       80,
+       100
+      ],
+      "f1": [
+       36,
+       44
+      ],
+      "ms": [
+       160,
+       220
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 160,
+    "gain": -13
+   }
+  ]
+ },
+ "flesh_squelch": {
+  "note": "Plague and blood: something wet moves",
+  "variants": 4,
+  "seed": 212,
+  "drive": 3.0,
+  "loud_db": -11.0,
+  "peak_db": -1.0,
+  "max_len": 0.95,
+  "fade_out": 200,
+  "layers": [
+   {
+    "name": "wet",
+    "src": [
+     {
+      "ai": "lay_gurgle"
+     }
+    ],
+    "cut": "hit",
+    "len": 700,
+    "at": 0,
+    "hp": 150,
+    "lp": 7000,
+    "gain": -1,
+    "pitch": [
+     0.7,
+     0.95
+    ],
+    "attack": 2,
+    "decay": 450,
+    "onset": 0.4
+   },
+   {
+    "name": "tear",
+    "src": [
+     {
+      "ai": "lay_flesh"
+     }
+    ],
+    "cut": "hit",
+    "len": 320,
+    "at": 0,
+    "hp": 300,
+    "gain": -3,
+    "pitch": [
+     0.7,
+     0.9
+    ],
+    "attack": 1,
+    "decay": 200
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       80,
+       100
+      ],
+      "f1": [
+       36,
+       44
+      ],
+      "ms": [
+       160,
+       220
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 160,
+    "gain": -9
+   }
+  ]
+ },
+ "venom_splash": {
+  "note": "A glob of venom or blood bursts on the ground",
+  "variants": 4,
+  "seed": 213,
+  "drive": 3.0,
+  "loud_db": -11.0,
+  "peak_db": -1.0,
+  "max_len": 0.95,
+  "fade_out": 200,
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       1800,
+       2400
+      ],
+      "ms": 14
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": -3
+   },
+   {
+    "name": "burst",
+    "src": [
+     {
+      "ai": "lay_burst"
+     }
+    ],
+    "cut": "hit",
+    "len": 350,
+    "at": 0,
+    "hp": 200,
+    "lp": 7000,
+    "gain": 0,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 1,
+    "decay": 200,
+    "onset": 0.5
+   },
+   {
+    "name": "wet",
+    "src": [
+     {
+      "ai": "lay_flesh"
+     }
+    ],
+    "cut": "hit",
+    "len": 350,
+    "at": 0,
+    "hp": 250,
+    "gain": -1,
+    "pitch": [
+     0.75,
+     1.0
+    ],
+    "attack": 1,
+    "decay": 240,
+    "onset": 0.5
+   },
+   {
+    "name": "drip",
+    "src": [
+     {
+      "ai": "lay_gurgle"
+     }
+    ],
+    "cut": "hit",
+    "len": 700,
+    "at": 60,
+    "jitter_ms": 25,
+    "hp": 500,
+    "gain": -9,
+    "pitch": [
+     1.1,
+     1.4
+    ],
+    "attack": 20,
+    "decay": 400
+   }
+  ]
+ },
+ "frost_gather": {
+  "note": "Ice grows before it strikes",
+  "variants": 4,
+  "seed": 214,
+  "drive": 3.0,
+  "loud_db": -11.0,
+  "peak_db": -1.0,
+  "max_len": 1.1,
+  "fade_out": 200,
+  "verb": {
+   "ms": 700,
+   "gain": -16,
+   "lp": 6000
+  },
+  "layers": [
+   {
+    "name": "crack",
+    "src": [
+     {
+      "ai": "lay_icecrack"
+     }
+    ],
+    "cut": "hit",
+    "len": 700,
+    "at": 0,
+    "hp": 600,
+    "gain": -1,
+    "pitch": [
+     0.8,
+     1.05
+    ],
+    "attack": 1,
+    "decay": 480,
+    "onset": 0.3
+   },
+   {
+    "name": "ice",
+    "src": [
+     {
+      "ai": "lay_ice"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 30,
+    "hp": 900,
+    "gain": -6,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 20,
+    "decay": 550
+   },
+   {
+    "name": "cold",
+    "src": [
+     {
+      "ai": "lay_wind"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 300,
+    "lp": 3000,
+    "gain": -12,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 80,
+    "decay": 500
+   }
+  ]
+ },
+ "light_gather": {
+  "note": "The seraph's light gathers",
+  "variants": 4,
+  "seed": 215,
+  "drive": 3.0,
+  "loud_db": -11.0,
+  "peak_db": -1.0,
+  "max_len": 1.4,
+  "fade_out": 200,
+  "verb": {
+   "ms": 1300,
+   "gain": -13,
+   "lp": 6000
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       3200,
+       4200
+      ],
+      "ms": 14
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": -9
+   },
+   {
+    "name": "bell",
+    "src": [
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 400,
+    "gain": -2,
+    "pitch": [
+     1.5,
+     1.9
+    ],
+    "attack": 1,
+    "decay": 800
+   },
+   {
+    "name": "ring",
+    "src": [
+     {
+      "ai": "lay_ring"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 900,
+    "gain": -8,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 4,
+    "decay": 600
+   },
+   {
+    "name": "rise",
+    "src": [
+     {
+      "ai": "lay_riser"
+     }
+    ],
+    "cut": "hit",
+    "len": 700,
+    "at": 0,
+    "hp": 500,
+    "lp": 8000,
+    "gain": -11,
+    "pitch": [
+     0.9,
+     1.1
+    ],
+    "attack": 60,
+    "decay": 450
+   }
+  ]
+ },
+ "rift_open": {
+  "note": "A tear in the air opens",
+  "variants": 4,
+  "seed": 216,
+  "drive": 3.0,
+  "loud_db": -11.0,
+  "peak_db": -1.0,
+  "max_len": 1.2,
+  "fade_out": 200,
+  "verb": {
+   "ms": 900,
+   "gain": -14,
+   "lp": 4000
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2400,
+       3000
+      ],
+      "ms": 14
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": -2
+   },
+   {
+    "name": "tear",
+    "src": [
+     {
+      "ai": "lay_riser"
+     }
+    ],
+    "cut": "hit",
+    "len": 800,
+    "at": 0,
+    "hp": 500,
+    "lp": 9000,
+    "gain": 1,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 1,
+    "decay": 500,
+    "ring": {
+     "hz": [
+      50,
+      80
+     ],
+     "mix": 0.5
+    }
+   },
+   {
+    "name": "pulse",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     }
+    ],
+    "cut": "hit",
+    "len": 700,
+    "at": 0,
+    "hp": 70,
+    "lp": 4000,
+    "gain": -5,
+    "pitch": [
+     0.55,
+     0.7
+    ],
+    "attack": 1,
+    "decay": 450
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       80,
+       100
+      ],
+      "f1": [
+       36,
+       44
+      ],
+      "ms": [
+       300,
+       400
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 160,
+    "gain": -12
+   }
+  ]
+ },
+ "boss_colossus_warn": {
+  "note": "colossus: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 300,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_blunt",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": -1,
+    "pitch": [
+     0.62,
+     0.6324
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 240
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_rock",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 500,
+    "gain": -10,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_colossus",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.624,
+     0.636
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_colossus",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.762,
+     0.776
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 28.5,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -14
+   }
+  ]
+ },
+ "boss_colossus_voice": {
+  "note": "colossus: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 301,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_colossus"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.6,
+     0.697
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_colossus"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.732,
+     0.85
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_rock"
+     },
+     {
+      "ai": "lay_debris"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       26,
+       31
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_colossus_roar": {
+  "note": "colossus: entrance and phase change",
+  "variants": 3,
+  "seed": 302,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_colossus"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.516,
+     0.564
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_colossus"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.63,
+     0.688
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_colossus"
+     },
+     {
+      "ai": "voc_colossus_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.33,
+     0.384
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_blunt"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_rock"
+     },
+     {
+      "ai": "lay_debris"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       20.8,
+       24.8
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_colossus_die": {
+  "note": "colossus: its last voice, giving out",
+  "variants": 2,
+  "seed": 303,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_colossus_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 130,
+    "lp": 9000,
+    "gain": -6,
+    "pitch": [
+     1.0,
+     1.15
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.6
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_colossus"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 300,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.7,
+     0.8
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.6
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_colossus"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 120,
+    "lp": 2600,
+    "gain": -3,
+    "pitch": [
+     0.33,
+     0.372
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.0,
+     0.6
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_rock"
+     },
+     {
+      "ai": "lay_debris"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       26,
+       31
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -19,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_plague_warn": {
+  "note": "plague: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 310,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_gurgle",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": 3,
+    "pitch": [
+     0.85,
+     0.867
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 170
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_flesh",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 500,
+    "gain": -10,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_plague",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -3,
+    "pitch": [
+     0.811,
+     0.827
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_plague",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 1,
+    "pitch": [
+     0.99,
+     1.009
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 48.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_plague_voice": {
+  "note": "plague: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 311,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_plague"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.78,
+     0.906
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_plague"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.951,
+     1.105
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_gurgle"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.6,
+     0.8
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       44,
+       52
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_plague_roar": {
+  "note": "plague: entrance and phase change",
+  "variants": 3,
+  "seed": 312,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_plague"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.671,
+     0.733
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_plague"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.819,
+     0.894
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_plague"
+     },
+     {
+      "ai": "voc_plague_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.429,
+     0.499
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_flesh"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_gurgle"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.6,
+     0.8
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       35.2,
+       41.6
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_plague_die": {
+  "note": "plague: its last voice, giving out",
+  "variants": 2,
+  "seed": 313,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_plague_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.78,
+     0.906
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.68
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_plague_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.951,
+     1.105
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.68
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_plague"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.429,
+     0.484
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.05,
+     0.68
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_gurgle"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.6,
+     0.8
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       44,
+       52
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_thunder_warn": {
+  "note": "thunder: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 320,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_clang",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": -1,
+    "pitch": [
+     0.6,
+     0.612
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 240
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_zap",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 500,
+    "gain": -10,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_thunder",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.728,
+     0.742
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_thunder",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.889,
+     0.905
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 37.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -14
+   }
+  ]
+ },
+ "boss_thunder_voice": {
+  "note": "thunder: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 321,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.7,
+     0.813
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.854,
+     0.991
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_zap"
+     },
+     {
+      "ai": "lay_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       34,
+       40
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_thunder_roar": {
+  "note": "thunder: entrance and phase change",
+  "variants": 3,
+  "seed": 322,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.602,
+     0.658
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.735,
+     0.803
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_thunder"
+     },
+     {
+      "ai": "voc_thunder_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.385,
+     0.448
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_zap"
+     },
+     {
+      "ai": "lay_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       27.200000000000003,
+       32.0
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_thunder_die": {
+  "note": "thunder: its last voice, giving out",
+  "variants": 2,
+  "seed": 323,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_thunder_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.7,
+     0.813
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.66
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_thunder_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.854,
+     0.991
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.66
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.385,
+     0.434
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.0,
+     0.66
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_zap"
+     },
+     {
+      "ai": "lay_thunder"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       34,
+       40
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_crimson_warn": {
+  "note": "crimson: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 330,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "body",
+    "src": [
+     {
+      "ai": "lay_animal",
+      "take": 1
+     }
+    ],
+    "cut": "hit",
+    "len": 600,
+    "at": 0,
+    "hp": 110,
+    "lp": 3000,
+    "gain": 1,
+    "pitch": [
+     0.88,
+     0.9
+    ],
+    "onset": 0.35,
+    "attack": 3,
+    "decay": 380
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_animal",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": 3,
+    "pitch": [
+     1.15,
+     1.1729999999999998
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 170
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_whip",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 500,
+    "gain": -10,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 260,
+    "lp": 8000
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_crimson",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 7500,
+    "gain": -3,
+    "pitch": [
+     0.732,
+     0.746
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_crimson",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 7500,
+    "gain": 1,
+    "pitch": [
+     0.894,
+     0.91
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 54.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_crimson_voice": {
+  "note": "crimson: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 331,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_crimson"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 7500,
+    "gain": -1,
+    "pitch": [
+     0.704,
+     0.818
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "body",
+    "src": [
+     {
+      "ai": "lay_animal"
+     }
+    ],
+    "cut": "hit",
+    "len": 1100,
+    "at": 0,
+    "hp": 110,
+    "lp": 3000,
+    "gain": 1,
+    "pitch": [
+     0.8,
+     0.95
+    ],
+    "onset": 0.35,
+    "attack": 3,
+    "decay": 700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_crimson"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 7500,
+    "gain": 2,
+    "pitch": [
+     0.858,
+     0.997
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_flesh"
+     },
+     {
+      "ai": "lay_whip"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       50,
+       58
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_crimson_roar": {
+  "note": "crimson: entrance and phase change",
+  "variants": 3,
+  "seed": 332,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_crimson"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 7500,
+    "gain": -1,
+    "pitch": [
+     0.606,
+     0.662
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "body",
+    "src": [
+     {
+      "ai": "lay_animal"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 0,
+    "hp": 110,
+    "lp": 3000,
+    "gain": 1,
+    "pitch": [
+     0.8,
+     0.95
+    ],
+    "onset": 0.35,
+    "attack": 3,
+    "decay": 1500
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_crimson"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 7500,
+    "gain": 2,
+    "pitch": [
+     0.739,
+     0.807
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_crimson"
+     },
+     {
+      "ai": "voc_crimson_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.484,
+     0.563
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_burst"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_flesh"
+     },
+     {
+      "ai": "lay_whip"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       40.0,
+       46.400000000000006
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_crimson_die": {
+  "note": "crimson: its last voice, giving out",
+  "variants": 2,
+  "seed": 333,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_crimson_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 7500,
+    "gain": -1,
+    "pitch": [
+     0.704,
+     0.818
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.08,
+     0.72
+    ]
+   },
+   {
+    "name": "body",
+    "src": [
+     {
+      "ai": "lay_animal"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 110,
+    "lp": 3000,
+    "gain": 1,
+    "pitch": [
+     0.8,
+     0.95
+    ],
+    "onset": 0.35,
+    "attack": 3,
+    "decay": 1700,
+    "glide": [
+     1.0,
+     0.7
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_crimson_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 7500,
+    "gain": 2,
+    "pitch": [
+     0.858,
+     0.997
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.08,
+     0.72
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_crimson"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.484,
+     0.546
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.08,
+     0.72
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_flesh"
+     },
+     {
+      "ai": "lay_whip"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       50,
+       58
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_gale_warn": {
+  "note": "gale: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 340,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "beast",
+    "src": [
+     {
+      "ai": "lay_roar",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 100,
+    "lp": 3500,
+    "gain": 0,
+    "pitch": [
+     0.95,
+     0.97
+    ],
+    "onset": 0.4,
+    "attack": 4,
+    "decay": 420
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_cloth",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": -1,
+    "pitch": [
+     0.7,
+     0.714
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 240
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_whoosh",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 500,
+    "gain": -10,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_gale",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 6000,
+    "gain": -1,
+    "pitch": [
+     0.426,
+     0.434
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_gale",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": -5,
+    "pitch": [
+     0.519,
+     0.529
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 44.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -10
+   }
+  ]
+ },
+ "boss_gale_voice": {
+  "note": "gale: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 341,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_gale"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 6000,
+    "gain": -1,
+    "pitch": [
+     0.409,
+     0.475
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "beast",
+    "src": [
+     {
+      "ai": "lay_roar"
+     }
+    ],
+    "cut": "hit",
+    "len": 1200,
+    "at": 0,
+    "hp": 100,
+    "lp": 3500,
+    "gain": 0,
+    "pitch": [
+     0.85,
+     1.05
+    ],
+    "onset": 0.4,
+    "attack": 4,
+    "decay": 800
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_gale"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": -5,
+    "pitch": [
+     0.499,
+     0.579
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_wind"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.7,
+     0.9
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       40,
+       48
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -13
+   }
+  ]
+ },
+ "boss_gale_roar": {
+  "note": "gale: entrance and phase change",
+  "variants": 3,
+  "seed": 342,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_gale"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 6000,
+    "gain": -1,
+    "pitch": [
+     0.352,
+     0.385
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "beast",
+    "src": [
+     {
+      "ai": "lay_roar"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 100,
+    "lp": 3500,
+    "gain": 0,
+    "pitch": [
+     0.85,
+     1.05
+    ],
+    "onset": 0.4,
+    "attack": 4,
+    "decay": 1600
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_gale"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": -5,
+    "pitch": [
+     0.43,
+     0.469
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_gale"
+     },
+     {
+      "ai": "voc_gale_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.341,
+     0.397
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_wind"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_wind"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.7,
+     0.9
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       32.0,
+       38.400000000000006
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -8
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_gale_die": {
+  "note": "gale: its last voice, giving out",
+  "variants": 2,
+  "seed": 343,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_gale_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 6000,
+    "gain": -1,
+    "pitch": [
+     0.409,
+     0.475
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.62
+    ]
+   },
+   {
+    "name": "beast",
+    "src": [
+     {
+      "ai": "lay_roar"
+     }
+    ],
+    "cut": "hit",
+    "len": 2800,
+    "at": 0,
+    "hp": 100,
+    "lp": 3500,
+    "gain": -4,
+    "pitch": [
+     0.85,
+     1.05
+    ],
+    "onset": 0.4,
+    "attack": 4,
+    "decay": 1900,
+    "glide": [
+     1.0,
+     0.65
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_gale_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": -5,
+    "pitch": [
+     0.499,
+     0.579
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.62
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_gale"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.341,
+     0.384
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.05,
+     0.62
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_wind"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.7,
+     0.9
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       40,
+       48
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -11,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_seraph_warn": {
+  "note": "seraph: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 350,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 4
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_ring",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 200,
+    "lp": 8000,
+    "gain": 7,
+    "pitch": [
+     0.8,
+     0.8160000000000001
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 170
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_bell",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 900,
+    "gain": -13,
+    "pitch": [
+     0.7,
+     0.72
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_seraph",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -3,
+    "pitch": [
+     0.832,
+     0.848
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_seraph",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 1,
+    "pitch": [
+     1.015,
+     1.035
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 47.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_seraph_voice": {
+  "note": "seraph: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 351,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_seraph"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.8,
+     0.886
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_seraph"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.976,
+     1.081
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_ring"
+     },
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -15,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       44,
+       50
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_seraph_roar": {
+  "note": "seraph: entrance and phase change",
+  "variants": 3,
+  "seed": 352,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_seraph"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.688,
+     0.752
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_seraph"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.839,
+     0.918
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_seraph"
+     },
+     {
+      "ai": "voc_seraph_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.44,
+     0.512
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 3000,
+    "at": 0,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -8,
+    "pitch": [
+     0.45,
+     0.5
+    ],
+    "decay": 1900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_ring"
+     },
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       35.2,
+       40.0
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_seraph_die": {
+  "note": "seraph: its last voice, giving out",
+  "variants": 2,
+  "seed": 353,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_seraph_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.8,
+     0.886
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.7
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_seraph_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.976,
+     1.081
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.7
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_seraph"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.44,
+     0.496
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.0,
+     0.7
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_ring"
+     },
+     {
+      "ai": "lay_bell"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -14,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       44,
+       50
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_mirror_warn": {
+  "note": "mirror: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 360,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 0
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_ice",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 110,
+    "lp": 7000,
+    "gain": -1,
+    "pitch": [
+     0.9,
+     0.918
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 240
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_icecrack",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 500,
+    "gain": -10,
+    "pitch": [
+     0.8,
+     0.82
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_mirror",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.832,
+     0.848
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420,
+    "ring": {
+     "hz": [
+      38,
+      52
+     ],
+     "mix": 0.3
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_mirror",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     1.015,
+     1.035
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 50.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -14
+   }
+  ]
+ },
+ "boss_mirror_voice": {
+  "note": "mirror: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 361,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_mirror"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.8,
+     0.929
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900,
+    "ring": {
+     "hz": [
+      38,
+      52
+     ],
+     "mix": 0.3
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_mirror"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.975,
+     1.133
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_ice"
+     },
+     {
+      "ai": "lay_ring"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       46,
+       54
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_mirror_roar": {
+  "note": "mirror: entrance and phase change",
+  "variants": 3,
+  "seed": 362,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_mirror"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.688,
+     0.752
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700,
+    "ring": {
+     "hz": [
+      38,
+      52
+     ],
+     "mix": 0.3
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_mirror"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.84,
+     0.917
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_mirror"
+     },
+     {
+      "ai": "voc_mirror_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.44,
+     0.512
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_icecrack"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_ice"
+     },
+     {
+      "ai": "lay_ring"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       36.800000000000004,
+       43.2
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_mirror_die": {
+  "note": "mirror: its last voice, giving out",
+  "variants": 2,
+  "seed": 363,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_mirror_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.8,
+     0.929
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.75
+    ],
+    "ring": {
+     "hz": [
+      38,
+      52
+     ],
+     "mix": 0.3
+    }
+   },
+   {
+    "name": "body",
+    "src": [
+     {
+      "ai": "voc_mirror"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 110,
+    "lp": 3000,
+    "gain": -1,
+    "pitch": [
+     0.55,
+     0.62
+    ],
+    "onset": 0.35,
+    "attack": 3,
+    "decay": 1700,
+    "glide": [
+     1.0,
+     0.7
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_mirror_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.975,
+     1.133
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.05,
+     0.75
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_mirror"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.44,
+     0.496
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.05,
+     0.75
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_ice"
+     },
+     {
+      "ai": "lay_ring"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.8,
+     1.0
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       46,
+       54
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_astral_warn": {
+  "note": "astral: the sound before a heavy blow (SO_TAY_SFX 3.4, 4.4: two near-equal takes, so it is learned)",
+  "variants": 2,
+  "seed": 370,
+  "drive": 4.0,
+  "loud_db": -9.0,
+  "peak_db": -1.0,
+  "max_len": 1.6,
+  "fade_out": 300,
+  "verb": {
+   "ms": 900,
+   "gain": -15,
+   "lp": 5600
+  },
+  "layers": [
+   {
+    "name": "tick",
+    "src": [
+     {
+      "synth": "tick",
+      "freq": [
+       2600,
+       3000
+      ],
+      "ms": 18
+     }
+    ],
+    "at": 0,
+    "hp": 1200,
+    "gain": 4
+   },
+   {
+    "name": "bark",
+    "src": [
+     {
+      "ai": "lay_riser",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 380,
+    "at": 0,
+    "hp": 200,
+    "lp": 8000,
+    "gain": 7,
+    "pitch": [
+     0.7,
+     0.714
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 170
+   },
+   {
+    "name": "sign",
+    "src": [
+     {
+      "ai": "lay_pulse",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 500,
+    "at": 0,
+    "hp": 900,
+    "gain": -13,
+    "pitch": [
+     0.7,
+     0.72
+    ],
+    "decay": 260
+   },
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_astral",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 90,
+    "lp": 9000,
+    "gain": -3,
+    "pitch": [
+     0.686,
+     0.7
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420,
+    "ring": {
+     "hz": [
+      22,
+      30
+     ],
+     "mix": 0.25
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_astral",
+      "take": 0
+     }
+    ],
+    "cut": "hit",
+    "len": 650,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 6,
+    "pitch": [
+     0.837,
+     0.854
+    ],
+    "onset": 0.6,
+    "attack": 1,
+    "decay": 420
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": 31.0,
+      "ms": 600
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 420,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_astral_voice": {
+  "note": "astral: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 371,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_astral"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.66,
+     0.731
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900,
+    "ring": {
+     "hz": [
+      22,
+      30
+     ],
+     "mix": 0.25
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_astral"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 7,
+    "pitch": [
+     0.805,
+     0.892
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     },
+     {
+      "ai": "lay_hum"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -15,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       28,
+       34
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_astral_roar": {
+  "note": "astral: entrance and phase change",
+  "variants": 3,
+  "seed": 372,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_astral"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.568,
+     0.62
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700,
+    "ring": {
+     "hz": [
+      22,
+      30
+     ],
+     "mix": 0.25
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_astral"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 4,
+    "pitch": [
+     0.692,
+     0.757
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_astral"
+     },
+     {
+      "ai": "voc_astral_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.363,
+     0.422
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_meteor"
+     }
+    ],
+    "cut": "hit",
+    "len": 3000,
+    "at": 0,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -8,
+    "pitch": [
+     0.45,
+     0.5
+    ],
+    "decay": 1900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     },
+     {
+      "ai": "lay_hum"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       22.400000000000002,
+       27.200000000000003
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_astral_die": {
+  "note": "astral: its last voice, giving out",
+  "variants": 2,
+  "seed": 373,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_astral_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.66,
+     0.731
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.6
+    ],
+    "ring": {
+     "hz": [
+      22,
+      30
+     ],
+     "mix": 0.25
+    }
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_astral_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 4,
+    "pitch": [
+     0.805,
+     0.892
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.6
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_astral"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.363,
+     0.409
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.0,
+     0.6
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_pulse"
+     },
+     {
+      "ai": "lay_hum"
+     }
+    ],
+    "cut": "hit",
+    "len": 1500,
+    "at": 30,
+    "hp": 250,
+    "lp": 5000,
+    "gain": -14,
+    "pitch": [
+     0.5,
+     0.6
+    ],
+    "attack": 20,
+    "decay": 700
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       28,
+       34
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
+ },
+ "boss_warlord_voice": {
+  "note": "warlord: short growls on lesser moves and when hurt",
+  "variants": 4,
+  "seed": 381,
+  "drive": 3.0,
+  "loud_db": -12.0,
+  "peak_db": -1.0,
+  "max_len": 1.9,
+  "fade_out": 300,
+  "verb": {
+   "ms": 1100,
+   "gain": -17,
+   "lp": 4800
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_warlord"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 80,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.78,
+     0.906
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_warlord"
+     }
+    ],
+    "cut": "hit",
+    "len": 1300,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.951,
+     1.105
+    ],
+    "onset": 0.2,
+    "attack": 12,
+    "decay": 900
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_chain"
+     },
+     {
+      "ai": "lay_sheath"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -12,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       38,
+       45
+      ],
+      "ms": [
+       800,
+       1100
+      ]
+     }
+    ],
+    "at": 20,
+    "hp": 45,
+    "lp": 380,
+    "gain": -17
+   }
+  ]
+ },
+ "boss_warlord_roar": {
+  "note": "warlord: entrance and phase change",
+  "variants": 3,
+  "seed": 382,
+  "drive": 6.0,
+  "loud_db": -7.0,
+  "peak_db": -1.0,
+  "max_len": 3.6,
+  "fade_out": 700,
+  "verb": {
+   "ms": 2200,
+   "gain": -11,
+   "lp": 4800,
+   "pre": 25
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_warlord"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 70,
+    "lp": 10000,
+    "gain": -1,
+    "pitch": [
+     0.671,
+     0.733
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_warlord"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 0,
+    "hp": 650,
+    "lp": 10000,
+    "gain": 2,
+    "pitch": [
+     0.819,
+     0.894
+    ],
+    "onset": 0.35,
+    "attack": 10,
+    "decay": 1700
+   },
+   {
+    "name": "voice2",
+    "src": [
+     {
+      "ai": "voc_warlord"
+     },
+     {
+      "ai": "voc_warlord_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 60,
+    "jitter_ms": 30,
+    "hp": 60,
+    "lp": 2500,
+    "gain": -7,
+    "pitch": [
+     0.429,
+     0.499
+    ],
+    "onset": 0.3,
+    "attack": 30,
+    "decay": 1700
+   },
+   {
+    "name": "kin2",
+    "src": [
+     {
+      "ai": "lay_shield"
+     }
+    ],
+    "cut": "hit",
+    "len": 900,
+    "at": 0,
+    "hp": 50,
+    "lp": 5000,
+    "gain": -7,
+    "pitch": [
+     0.6,
+     0.7
+    ],
+    "decay": 400,
+    "onset": 0.5
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_chain"
+     },
+     {
+      "ai": "lay_sheath"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -9,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       30.400000000000002,
+       36.0
+      ],
+      "ms": [
+       1700,
+       2100
+      ]
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -12
+   },
+   {
+    "name": "sub",
+    "src": [
+     {
+      "synth": "sub",
+      "f0": [
+       70,
+       85
+      ],
+      "f1": [
+       28,
+       34
+      ],
+      "ms": [
+       600,
+       800
+      ]
+     }
+    ],
+    "at": 0,
+    "lp": 150,
+    "gain": -8
+   },
+   {
+    "name": "rumble",
+    "src": [
+     {
+      "ai": "lay_rumble"
+     }
+    ],
+    "cut": "hit",
+    "len": 2600,
+    "at": 40,
+    "hp": 30,
+    "lp": 500,
+    "gain": -13,
+    "pitch": [
+     0.75,
+     0.9
+    ],
+    "attack": 80,
+    "decay": 1200
+   }
+  ]
+ },
+ "boss_warlord_die": {
+  "note": "warlord: its last voice, giving out",
+  "variants": 2,
+  "seed": 383,
+  "drive": 4.0,
+  "loud_db": -8.5,
+  "peak_db": -1.0,
+  "max_len": 4.2,
+  "fade_out": 900,
+  "verb": {
+   "ms": 2600,
+   "gain": -10,
+   "lp": 4160,
+   "pre": 30
+  },
+  "layers": [
+   {
+    "name": "voice",
+    "src": [
+     {
+      "ai": "voc_warlord_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 70,
+    "lp": 9000,
+    "gain": -1,
+    "pitch": [
+     0.78,
+     0.906
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.68
+    ]
+   },
+   {
+    "name": "breath",
+    "src": [
+     {
+      "ai": "voc_warlord_die"
+     }
+    ],
+    "cut": "hit",
+    "len": 3200,
+    "at": 0,
+    "hp": 650,
+    "lp": 9000,
+    "gain": 2,
+    "pitch": [
+     0.951,
+     1.105
+    ],
+    "onset": 0.25,
+    "attack": 15,
+    "decay": 2200,
+    "glide": [
+     1.0,
+     0.68
+    ]
+   },
+   {
+    "name": "under",
+    "src": [
+     {
+      "ai": "voc_warlord"
+     }
+    ],
+    "cut": "hit",
+    "len": 2400,
+    "at": 90,
+    "hp": 60,
+    "lp": 1800,
+    "gain": -10,
+    "pitch": [
+     0.429,
+     0.484
+    ],
+    "onset": 0.3,
+    "attack": 40,
+    "decay": 1500,
+    "glide": [
+     1.0,
+     0.68
+    ]
+   },
+   {
+    "name": "kin",
+    "src": [
+     {
+      "ai": "lay_chain"
+     },
+     {
+      "ai": "lay_sheath"
+     }
+    ],
+    "cut": "hit",
+    "len": 1800,
+    "at": 0,
+    "hp": 200,
+    "lp": 5000,
+    "gain": -11,
+    "pitch": [
+     0.6,
+     0.75
+    ],
+    "attack": 60,
+    "decay": 900
+   },
+   {
+    "name": "chest",
+    "src": [
+     {
+      "synth": "growl",
+      "f0": [
+       38,
+       45
+      ],
+      "ms": 2200,
+      "rough": 0.7
+     }
+    ],
+    "at": 0,
+    "hp": 45,
+    "lp": 340,
+    "gain": -15,
+    "glide": [
+     1.1,
+     0.6
+    ]
+   }
+  ]
  }
 }

@@ -2730,5 +2730,1997 @@
         "stream": true
       }
     ]
+  },
+  "boss_undying_king_warn": {
+    "category": "player",
+    "subtitle": "Undying King readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_king_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_undying_king_voice": {
+    "category": "player",
+    "subtitle": "Undying King growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_king_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_undying_king_roar": {
+    "category": "player",
+    "subtitle": "Undying King roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_king_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_undying_king_die": {
+    "category": "player",
+    "subtitle": "Undying King dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_king_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_king_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_infernal_brute_warn": {
+    "category": "player",
+    "subtitle": "Infernal Brute readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_brute_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_infernal_brute_voice": {
+    "category": "player",
+    "subtitle": "Infernal Brute growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_infernal_brute_roar": {
+    "category": "player",
+    "subtitle": "Infernal Brute roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_brute_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_infernal_brute_die": {
+    "category": "player",
+    "subtitle": "Infernal Brute dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_brute_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_brute_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_frost_lich_warn": {
+    "category": "player",
+    "subtitle": "Frost Lich readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_frost_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_frost_lich_voice": {
+    "category": "player",
+    "subtitle": "Frost Lich growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_frost_lich_roar": {
+    "category": "player",
+    "subtitle": "Frost Lich roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_frost_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_frost_lich_die": {
+    "category": "player",
+    "subtitle": "Frost Lich dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_frost_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_frost_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_void_stalker_warn": {
+    "category": "player",
+    "subtitle": "Void Stalker readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_void_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_void_stalker_voice": {
+    "category": "player",
+    "subtitle": "Void Stalker growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_void_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_void_stalker_roar": {
+    "category": "player",
+    "subtitle": "Void Stalker roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_void_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_void_stalker_die": {
+    "category": "player",
+    "subtitle": "Void Stalker dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_void_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_void_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "blink_rift": {
+    "category": "player",
+    "subtitle": "Something steps through space",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/blink_rift_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/blink_rift_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
+    ]
+  },
+  "flesh_squelch": {
+    "category": "player",
+    "subtitle": "Flesh squelches",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/flesh_squelch_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/flesh_squelch_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
+    ]
+  },
+  "venom_splash": {
+    "category": "player",
+    "subtitle": "Venom splashes",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/venom_splash_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/venom_splash_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
+    ]
+  },
+  "frost_gather": {
+    "category": "player",
+    "subtitle": "Ice grows",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/frost_gather_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/frost_gather_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
+    ]
+  },
+  "light_gather": {
+    "category": "player",
+    "subtitle": "Light gathers",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/light_gather_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/light_gather_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
+    ]
+  },
+  "rift_open": {
+    "category": "player",
+    "subtitle": "A rift opens",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/rift_open_1",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_1",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_2",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_2",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_3",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_3",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_3",
+        "pitch": 1.03,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_4",
+        "pitch": 0.97,
+        "volume": 0.9
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_4",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/rift_open_4",
+        "pitch": 1.03,
+        "volume": 0.9
+      }
+    ]
+  },
+  "boss_bone_colossus_warn": {
+    "category": "player",
+    "subtitle": "Bone Colossus readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_colossus_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_bone_colossus_voice": {
+    "category": "player",
+    "subtitle": "Bone Colossus growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_bone_colossus_roar": {
+    "category": "player",
+    "subtitle": "Bone Colossus roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_colossus_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_bone_colossus_die": {
+    "category": "player",
+    "subtitle": "Bone Colossus dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_colossus_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_colossus_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_plague_mother_warn": {
+    "category": "player",
+    "subtitle": "Plague Mother readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_plague_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_plague_mother_voice": {
+    "category": "player",
+    "subtitle": "Plague Mother growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_plague_mother_roar": {
+    "category": "player",
+    "subtitle": "Plague Mother roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_plague_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_plague_mother_die": {
+    "category": "player",
+    "subtitle": "Plague Mother dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_plague_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_plague_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_thunder_warden_warn": {
+    "category": "player",
+    "subtitle": "Thunder Warden readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_thunder_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_thunder_warden_voice": {
+    "category": "player",
+    "subtitle": "Thunder Warden growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_thunder_warden_roar": {
+    "category": "player",
+    "subtitle": "Thunder Warden roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_thunder_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_thunder_warden_die": {
+    "category": "player",
+    "subtitle": "Thunder Warden dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_thunder_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_thunder_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_crimson_matriarch_warn": {
+    "category": "player",
+    "subtitle": "Crimson Matriarch readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_crimson_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_crimson_matriarch_voice": {
+    "category": "player",
+    "subtitle": "Crimson Matriarch growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_crimson_matriarch_roar": {
+    "category": "player",
+    "subtitle": "Crimson Matriarch roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_crimson_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_crimson_matriarch_die": {
+    "category": "player",
+    "subtitle": "Crimson Matriarch dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_crimson_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_crimson_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_gale_sovereign_warn": {
+    "category": "player",
+    "subtitle": "Gale Sovereign readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_gale_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_gale_sovereign_voice": {
+    "category": "player",
+    "subtitle": "Gale Sovereign growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_gale_sovereign_roar": {
+    "category": "player",
+    "subtitle": "Gale Sovereign roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_gale_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_gale_sovereign_die": {
+    "category": "player",
+    "subtitle": "Gale Sovereign dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_gale_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_gale_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_fallen_seraph_warn": {
+    "category": "player",
+    "subtitle": "Fallen Seraph readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_seraph_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_fallen_seraph_voice": {
+    "category": "player",
+    "subtitle": "Fallen Seraph growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_fallen_seraph_roar": {
+    "category": "player",
+    "subtitle": "Fallen Seraph roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_seraph_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_fallen_seraph_die": {
+    "category": "player",
+    "subtitle": "Fallen Seraph dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_seraph_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_seraph_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_mirror_lich_warn": {
+    "category": "player",
+    "subtitle": "Mirror Lich readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_mirror_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_mirror_lich_voice": {
+    "category": "player",
+    "subtitle": "Mirror Lich growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_mirror_lich_roar": {
+    "category": "player",
+    "subtitle": "Mirror Lich roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_mirror_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_mirror_lich_die": {
+    "category": "player",
+    "subtitle": "Mirror Lich dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_mirror_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_mirror_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_astral_calamity_warn": {
+    "category": "player",
+    "subtitle": "Astral Calamity readies a heavy blow",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_astral_warn_1",
+        "pitch": 1.0,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_warn_2",
+        "pitch": 1.0,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_astral_calamity_voice": {
+    "category": "player",
+    "subtitle": "Astral Calamity growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_astral_calamity_roar": {
+    "category": "player",
+    "subtitle": "Astral Calamity roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_astral_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_astral_calamity_die": {
+    "category": "player",
+    "subtitle": "Astral Calamity dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_astral_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_astral_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_zombie_warlord_voice": {
+    "category": "player",
+    "subtitle": "Zombie Warlord growls",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_4",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_voice_4",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_zombie_warlord_roar": {
+    "category": "player",
+    "subtitle": "Zombie Warlord roars",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_warlord_roar_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_roar_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_roar_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_roar_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_roar_3",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_roar_3",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
+  },
+  "boss_zombie_warlord_die": {
+    "category": "player",
+    "subtitle": "Zombie Warlord dies",
+    "sounds": [
+      {
+        "name": "undyingarcana:boss/boss_warlord_die_1",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_die_1",
+        "pitch": 1.02,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_die_2",
+        "pitch": 0.98,
+        "volume": 1.0
+      },
+      {
+        "name": "undyingarcana:boss/boss_warlord_die_2",
+        "pitch": 1.02,
+        "volume": 1.0
+      }
+    ]
   }
 }

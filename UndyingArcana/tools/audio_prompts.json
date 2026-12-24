@@ -481,5 +481,167 @@
       "duration": 3,
       "prompt": "TrackType: SFX, Energy Laser Beam Fire. Single powerful sci-fi laser beam firing, charged energy blast with sizzle. Tags: laser, beam, energy, sci-fi, blast, zap, weapon"
     }
+  ],
+  "boss_voices_a": [
+    {
+      "id": "voc_king",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Undead King Growl. Old dead man deep hoarse menacing growl, raspy throat, slow breath out, close, dry, no music. Tags: undead, growl, male, deep, hoarse, throat, vocal, creature"
+    },
+    {
+      "id": "voc_king_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Dying Undead Last Breath. Long hoarse male death rattle fading into a breath, close, dry, no music. Tags: death, rattle, last breath, male, exhale, throat, vocal"
+    },
+    {
+      "id": "voc_brute",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Angry Bull Snort And Bellow. Huge bull bellowing and snorting through the nose, aggressive, close, dry, no music. Tags: bull, bellow, snort, animal, beast, angry, vocal"
+    },
+    {
+      "id": "voc_brute_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Large Beast Dying Groan. Huge animal groaning in pain, voice falling lower and lower, close, dry, no music. Tags: beast, animal, groan, pain, dying, low, vocal"
+    },
+    {
+      "id": "voc_frost",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Icy Ghost Whisper Breath. Cold hollow ghost woman breathy hiss and sigh, airy, close, no music. Tags: ghost, whisper, breath, hiss, cold, wind, vocal, eerie"
+    },
+    {
+      "id": "voc_frost_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Ghost Wail Fading. Thin hollow ghost wail rising then fading away, airy, no music. Tags: ghost, wail, banshee, fading, hollow, eerie, vocal"
+    },
+    {
+      "id": "voc_void",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Alien Creature Clicks And Snarl. Fast throat clicking then a sharp insect-like snarl, close, dry, no music. Tags: alien, creature, clicking, insect, snarl, chitter, vocal"
+    },
+    {
+      "id": "voc_void_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Alien Creature Death Screech. Sharp insect-like screech breaking into clicks, close, dry, no music. Tags: alien, creature, screech, death, insect, clicking, vocal"
+    }
+  ],
+  "boss_voices_b": [
+    {
+      "id": "voc_colossus",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Giant Stone Creature Growl. Huge hollow deep creature groan from inside a rib cage, slow, close, dry, no music. Tags: giant, creature, groan, hollow, deep, slow, vocal"
+    },
+    {
+      "id": "voc_colossus_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Giant Creature Collapsing Moan. Huge hollow deep moan falling lower as a giant collapses, dry, no music. Tags: giant, creature, moan, dying, hollow, low, vocal"
+    },
+    {
+      "id": "voc_plague",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Sick Old Witch Wet Growl. Old woman choking wet raspy growl with phlegm, disgusting, close, dry, no music. Tags: witch, old woman, wet, raspy, growl, choke, vocal"
+    },
+    {
+      "id": "voc_plague_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Old Witch Dying Wet Gasp. Old woman wet choking gasp and long groan, close, dry, no music. Tags: witch, dying, gasp, choke, wet, groan, vocal"
+    },
+    {
+      "id": "voc_thunder",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Giant Armored Knight War Shout. Huge man deep angry shout inside a metal helmet, echoing metal, close, no music. Tags: knight, shout, male, deep, helmet, metal, angry, vocal"
+    },
+    {
+      "id": "voc_thunder_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Giant Man Dying Groan In Helmet. Huge man deep painful groan inside a metal helmet, fading, no music. Tags: male, groan, pain, dying, deep, helmet, metal, vocal"
+    },
+    {
+      "id": "voc_crimson",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Vampire Woman Hiss And Snarl. Vampire woman sharp hiss turning into a throaty snarl, close, dry, no music. Tags: vampire, woman, hiss, snarl, throat, horror, vocal"
+    },
+    {
+      "id": "voc_crimson_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Vampire Woman Death Scream. Woman monster scream breaking into a hoarse gasp, close, dry, no music. Tags: vampire, woman, scream, death, hoarse, gasp, vocal"
+    }
+  ],
+  "boss_voices_c": [
+    {
+      "id": "voc_gale",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Giant Eagle Screech. Huge eagle harsh piercing screech, single, close, dry, no music. Tags: eagle, bird of prey, screech, harsh, large, animal, vocal"
+    },
+    {
+      "id": "voc_gale_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Giant Bird Dying Cry. Huge bird of prey long cry falling and weakening, dry, no music. Tags: bird, eagle, cry, dying, falling, animal, vocal"
+    },
+    {
+      "id": "voc_seraph",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Fallen Angel Choir Shout. Several low male voices shouting one open vowel together, powerful, short, no music. Tags: choir, male, shout, vowel, angel, powerful, vocal"
+    },
+    {
+      "id": "voc_seraph_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Fallen Angel Voices Fading. Several low male voices holding one open vowel sinking and fading, no music. Tags: choir, male, vowel, falling, fading, angel, vocal"
+    },
+    {
+      "id": "voc_mirror",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Sinister Woman Low Laugh. Woman quiet cruel low laugh, breathy, close, dry, no music. Tags: woman, laugh, evil, low, breathy, sinister, vocal"
+    },
+    {
+      "id": "voc_mirror_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Woman Monster Shriek Fading. Woman high glassy shriek breaking and fading, close, dry, no music. Tags: woman, shriek, high, breaking, fading, horror, vocal"
+    },
+    {
+      "id": "voc_astral",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Whale Like Cosmic Creature Call. Huge deep whale call with slow bending tone, close, no music. Tags: whale, call, deep, bending, giant, creature, vocal"
+    },
+    {
+      "id": "voc_astral_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Whale Like Creature Last Call. Huge deep whale call sinking lower and lower until silent, no music. Tags: whale, call, deep, sinking, giant, creature, dying, vocal"
+    },
+    {
+      "id": "voc_warlord",
+      "model": "small-sfx",
+      "duration": 4.0,
+      "prompt": "TrackType: SFX, Orc Warlord Battle Growl. Large brutal orc man hoarse battle growl and grunt, aggressive, close, dry, no music. Tags: orc, growl, grunt, male, hoarse, battle, brutal, vocal"
+    },
+    {
+      "id": "voc_warlord_die",
+      "model": "small-sfx",
+      "duration": 5.0,
+      "prompt": "TrackType: SFX, Orc Warlord Dying Grunt. Large brutal orc man choked grunt and long groan, close, dry, no music. Tags: orc, grunt, groan, male, dying, choked, vocal"
+    }
   ]
 }

@@ -15,7 +15,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
  */
 @Mod.EventBusSubscriber(modid = UndyingArcana.MODID)
 public final class ModSounds {
-    public static final String[] ALL = {
+    private static final String[] NAMED = {
         "parry_clang", "parry_perfect", "guard_block", "posture_break", "glint_amber", "glint_red",
         "dodge_whoosh", "execute_leap", "execute_impact",
         "slash_light", "slash_heavy", "slash_iai", "thrust_pierce", "blunt_slam", "whip_crack",
@@ -32,12 +32,39 @@ public final class ModSounds {
         // layered effects added in 0.31.1 (tools/sfx_build.py): the mod's own explosion and zombie groan, so
         // TNT, creepers and vanilla zombies keep their vanilla sounds; the four the Astral Calamity, rift skills
         // and the beam gun already called but that were never registered
+        // what bosses do besides speaking
+        "blink_rift", "flesh_squelch", "venom_splash", "frost_gather", "light_gather", "rift_open",
         "explode", "zombie_ambient", "rift_pulse", "meteor_whistle", "eclipse_bell", "turret_beam",
         // music (CC0, see CREDITS_AUDIO.md), played by MusicDirector
         "music_boss_1", "music_boss_2", "music_boss_3", "music_final_1", "music_final_2", "music_final_3",
         "music_bloodmoon_1", "music_bloodmoon_2", "music_bloodmoon_3", "music_gate_1", "music_gate_2", "music_gate_3",
         "music_victory_1", "music_victory_2", "music_victory_3"
     };
+
+    /** Every boss speaks with a voice of its own (the Warlord has no blow that needs a warning). */
+    static final String[] VOICES = {"voice", "roar", "die", "warn"};
+
+    /** Written out: this class loads before the items the bestiary's entries show. */
+    private static final String[] BOSSES = {"undying_king", "infernal_brute", "frost_lich", "void_stalker", "bone_colossus", "plague_mother",
+        "thunder_warden", "crimson_matriarch", "gale_sovereign", "fallen_seraph", "mirror_lich", "astral_calamity", "zombie_warlord"};
+
+    static String voice(String boss, String kind) {
+        return "boss_" + boss + "_" + kind;
+    }
+
+    public static final String[] ALL = all();
+
+    private static String[] all() {
+        java.util.List<String> l = new java.util.ArrayList<>(java.util.Arrays.asList(NAMED));
+        for (String id : BOSSES) {
+            for (String kind : VOICES) {
+                if (!"warn".equals(kind) || !"zombie_warlord".equals(id)) {
+                    l.add(voice(id, kind));
+                }
+            }
+        }
+        return l.toArray(new String[0]);
+    }
 
     public static final Map<String, SoundEvent> EVENTS = new LinkedHashMap<>();
 

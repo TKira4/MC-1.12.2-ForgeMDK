@@ -28,6 +28,7 @@ Files were cut and processed for the mod: loop point, level, Ogg Vorbis.
 
 ### Layered effects
 - **Effects:** `slash_heavy`, `slash_light`, `thrust_pierce`, `blunt_slam`, `slash_iai`, `whip_crack`, `parry_clang`, `guard_block`, `dodge_whoosh`, `magic_fire`, `magic_ice`, `magic_lightning`, `magic_wind`, `magic_earth`, `bow_release`, `gun_pistol`, `gun_heavy`, `turret_beam`, `explode`, `meteor_impact`, `meteor_whistle`, `ult_finisher`, `rift_pulse`, `eclipse_bell`, `zombie`, `boss_awaken`, `gate_open`.
+- **Boss sounds:** the voices of the 13 bosses (`boss_<boss>_voice`, `_warn`, `_roar`, `_die`) and `blink_rift`, `flesh_squelch`, `venom_splash`, `frost_gather`, `light_gather`, `rift_open`.
 - **How they are built:** `tools/sfx_build.py` builds them from the recipes in `tools/sfx_recipes.json`. Each build writes a `<name>_build.json` that records which source takes went into which variant.
 - **Synthesized layers:** made in numpy by the mod's own tools.
 - **AI source layers:** generated with Stable Audio 3 Small-SFX by Stability AI, used under the Stability AI Community License. The prompts, seeds and dates are in `audio_raw/generation_log.jsonl`.

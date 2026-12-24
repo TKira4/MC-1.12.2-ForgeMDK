@@ -4,7 +4,7 @@
 
 A recipe lists layers (whoosh, transient, body, sub, tail...). Each layer has one or more sources:
   {"synth": "tick" | "sub" | "whoosh" | "ring", ...params}   made here in numpy
-  {"ai": "lay_hit", "exclude": ["s123"]}                     every take in audio_raw/lay_hit/*.wav, minus
+  {"ai": "lay_hit", "exclude": ["s123"]}                     every take in audio_raw/lay_hit/*.wav ("take": n = only the nth), minus
                                                              files whose name contains an "exclude" part
 Every variant takes a different source per layer (round robin over a shuffled list) plus random pitch,
 gain and timing jitter inside the recipe's ranges, so no two variants share the same transient, body and
@@ -12,7 +12,10 @@ tail. Times are in ms relative to the impact point; a negative "at" starts the l
 (a whoosh leading in). The file starts at the earliest layer, so there is no silence before the sound.
 
 Per layer: "at", "gain" (dB), "onset" (0-1, see ai_cut), "hp"/"lp" (Hz, 2nd-order slopes), "pitch" [lo, hi], "len" (ms, cut from the
-source), "attack"/"decay" (ms, envelope applied after the cut), "jitter_ms".
+source), "attack"/"decay" (ms, envelope applied after the cut), "jitter_ms". For voices (section 3.4) also "glide"
+[start, end] (the pitch slides over the layer), "reverse" (played backwards, drawing in), "ring" {"hz": [lo, hi],
+"mix": 0-1} (ring modulation: no throat makes that) and "trem" {"hz": [lo, hi], "mix": 0-1} (a rattle).
+"verb" on the recipe {"ms", "gain" (dB), "lp", "pre" (ms)} puts the whole sound in a big room.
 Mix: sum -> soft saturation ("drive", dB) -> level to "loud_db" (RMS of the loudest 50 ms) -> peak
 limited to "peak_db" -> "fade_out" ms fade (default 20). Writes <out>/<name>/<name>_<n>.ogg and .wav (for audio_score.py),
 and <name>_build.json with every choice made, so any variant can be rebuilt.
@@ -87,7 +90,18 @@ def synth_ring(rng, f0=2400.0, ms=420.0):
     return out * np.minimum(1.0, t / 0.001)
 
 
-SYNTHS = {"tick": synth_tick, "sub": synth_sub, "whoosh": synth_whoosh, "ring": synth_ring}
+def synth_growl(rng, f0=42.0, ms=900.0, rough=0.35):
+    """A chest under a voice: uneven glottal pulses, far lower than any recorded animal."""
+    n = int(ms / 1000.0 * SR)
+    f = f0 * (1.0 + rough * 0.4 * np.interp(np.arange(n), np.linspace(0, n, 24), rng.uniform(-1, 1, 24)))
+    ph = np.cumsum(f) / SR
+    amp = np.interp(np.arange(n), np.linspace(0, n, 60), rng.uniform(1 - rough, 1, 60))
+    y = (np.exp(-6.0 * (ph % 1.0)) - 0.16) * amp
+    u = np.linspace(0, 1, n)
+    return y * np.minimum(1.0, u / 0.12) * np.minimum(1.0, (1 - u) / 0.45)
+
+
+SYNTHS = {"growl": synth_growl, "tick": synth_tick, "sub": synth_sub, "whoosh": synth_whoosh, "ring": synth_ring}
 
 
 # ---------- helpers ----------
@@ -135,6 +149,32 @@ def ai_cut(path, kind, len_ms, pre_ms, onset=0.1):
     return y, on - s
 
 
+def glide(x, start, end):
+    """Resamples with a speed that slides from start to end: a voice giving out (or winding up)."""
+    if not len(x):
+        return x
+    n = int(len(x) * 2 / (start + end))
+    pos = np.cumsum(np.linspace(start, end, n))
+    return np.interp(pos[pos < len(x) - 1], np.arange(len(x)), x)
+
+
+def verb(x, rng, ms, gain, lp=3500.0, pre=12.0):
+    """A big dark room: decaying noise with its highs dying first, mixed under the dry sound."""
+    n = int(ms / 1000.0 * SR * 1.3)
+    t = np.arange(n) / SR
+    ir = filt(rng.standard_normal(n), hp=120, lp=lp) * np.exp(-6.9 * t / (ms / 1000.0))
+    dark = filt(rng.standard_normal(n), hp=60, lp=lp * 0.3) * np.exp(-4.6 * t / (ms / 1000.0))
+    ir = ir / np.sqrt(np.sum(ir ** 2)) + dark / np.sqrt(np.sum(dark ** 2)) * 0.8
+    p = int(pre / 1000.0 * SR)
+    m = len(x) + n + p
+    size = 1 << int(np.ceil(np.log2(m)))
+    wet = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)[: len(x) + n]
+    out = np.zeros(m)
+    out[: len(x)] = x
+    out[p:p + len(wet)] += wet * 10 ** (gain / 20)
+    return out
+
+
 def envelope(x, attack_ms, decay_ms):
     t = np.arange(len(x)) / SR
     e = np.ones(len(x))
@@ -162,6 +202,8 @@ def sources(layer, rng):
         if "ai" in s:
             files = sorted(glob.glob(os.path.join(ROOT, "audio_raw", s["ai"], "*.wav")))
             files = [f for f in files if not any(x in os.path.basename(f) for x in s.get("exclude", []))]
+            if "take" in s:  # always this one, for a sound the player has to learn
+                files = files[s["take"]:s["take"] + 1]
             out += [dict(s, file=os.path.relpath(f, ROOT)) for f in files]
         else:
             out += [dict(s)] * s.get("copies", 1)
@@ -187,6 +229,17 @@ def render_layer(layer, src, rng):
         choice = {"ai": src["file"]}
     x = repitch(x, pitch)
     anchor = int(anchor / pitch)
+    if "glide" in layer:
+        x = glide(x, *layer["glide"])
+    if layer.get("reverse"):
+        x = x[::-1].copy()
+    for k in ("ring", "trem"):
+        if k in layer:
+            hz = float(rng.uniform(*layer[k]["hz"]))
+            w = np.sin(2 * np.pi * hz * np.arange(len(x)) / SR + rng.uniform(0, 6.28))
+            w = w if k == "ring" else 0.5 + 0.5 * w
+            x = x * (1 - layer[k]["mix"]) + x * w * layer[k]["mix"]
+            choice[k] = round(hz, 1)
     x = filt(x, layer.get("hp", 0), layer.get("lp", 0))
     x = envelope(x, layer.get("attack", 0), layer.get("decay", 0))
     gain = layer.get("gain", 0.0) + float(rng.uniform(-1, 1) * layer.get("gain_jitter", 1.5))
@@ -212,12 +265,17 @@ def build(name, recipe, n, out_dir, seed):
             log.append(dict(choice, variant=v + 1))
         first = min(s for s, _ in parts)
         total = max(s + len(x) for s, x in parts) - first
-        total = min(total, int(recipe.get("max_len", 1.2) * SR))
+        if "verb" in recipe:
+            total = max(s + len(x) for s, x in parts) - first
+        else:
+            total = min(total, int(recipe.get("max_len", 1.2) * SR))
         mix = np.zeros(total)
         for s, x in parts:
             s -= first
             seg = x[: max(0, total - s)]
             mix[s:s + len(seg)] += seg
+        if "verb" in recipe:
+            mix = verb(mix / (np.abs(mix).max() + 1e-9), rng, **recipe["verb"])[: int(recipe.get("max_len", 1.2) * SR)]
         drive = 10 ** (recipe.get("drive", 0.0) / 20)
         mix = np.tanh(mix / (np.abs(mix).max() + 1e-9) * drive)
         mix *= 10 ** ((recipe.get("loud_db", -12.0) - loud_rms_db(mix)) / 20)

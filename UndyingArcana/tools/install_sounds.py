@@ -34,7 +34,25 @@ NEW = {
     "meteor_whistle": ("meteor_whistle", "world", "Meteor falls"),
     "eclipse_bell": ("eclipse_bell", "world", "Eclipse bell tolls"),
     "turret_beam": ("turret_beam", "weapon", "Energy beam fires"),
+    "blink_rift": ("blink_rift", "boss", "Something steps through space"),
+    "flesh_squelch": ("flesh_squelch", "boss", "Flesh squelches"),
+    "venom_splash": ("venom_splash", "boss", "Venom splashes"),
+    "frost_gather": ("frost_gather", "boss", "Ice grows"),
+    "light_gather": ("light_gather", "boss", "Light gathers"),
+    "rift_open": ("rift_open", "boss", "A rift opens"),
 }
+# recipe boss_<short>_<kind> -> event boss_<boss id>_<kind> (ModSounds.voice)
+BOSSES = {
+    "king": ("undying_king", "Undying King"), "brute": ("infernal_brute", "Infernal Brute"), "frost": ("frost_lich", "Frost Lich"),
+    "void": ("void_stalker", "Void Stalker"), "colossus": ("bone_colossus", "Bone Colossus"), "plague": ("plague_mother", "Plague Mother"),
+    "thunder": ("thunder_warden", "Thunder Warden"), "crimson": ("crimson_matriarch", "Crimson Matriarch"),
+    "gale": ("gale_sovereign", "Gale Sovereign"), "seraph": ("fallen_seraph", "Fallen Seraph"), "mirror": ("mirror_lich", "Mirror Lich"),
+    "astral": ("astral_calamity", "Astral Calamity"), "warlord": ("zombie_warlord", "Zombie Warlord"),
+}
+KINDS = {"warn": "readies a heavy blow", "voice": "growls", "roar": "roars", "die": "dies"}
+for _s, (_id, _name) in BOSSES.items():
+    for _k, _what in KINDS.items():
+        NEW[f"boss_{_s}_{_k}"] = (f"boss_{_id}_{_k}", "boss", f"{_name} {_what}")
 
 
 def main():
@@ -70,6 +88,9 @@ def main():
             subtitle = entry.get("subtitle", name)
         pitches = tp.PITCHES.get(name, tp.DEFAULT_PITCH)
         vols = tp.VOLUMES.get(name, tp.DEFAULT_VOLUME)
+        if folder == "boss" and name.startswith("boss_"):
+            # a warning never changes, so it is learned; the other calls only a little
+            pitches, vols = ([1.0], [1.0]) if name.endswith("_warn") else ([0.98, 1.02], [1.0])
         sounds = []
         for f in files:
             base = os.path.splitext(os.path.basename(f))[0]
