@@ -588,7 +588,7 @@ public class EntityFaction extends EntityMob implements Affixes.Holder, MobAnim.
             default:
                 t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, 80, 0));
         }
-        this.playSound(SoundEvents.EVOCATION_ILLAGER_CAST_SPELL, 0.8f, 1.2f);
+        this.playSound(ModSounds.ev(new String[]{"magic_fire", "magic_ice", "magic_lightning", "magic_poison", "magic_shadow"}[this.element()], SoundEvents.EVOCATION_ILLAGER_CAST_SPELL), 0.8f, 1.2f);
     }
 
     /** Short teleport away from a target that got too close. */
@@ -598,7 +598,7 @@ public class EntityFaction extends EntityMob implements Affixes.Holder, MobAnim.
             double r = 7.0 + this.rand.nextDouble() * 4.0;
             double x = this.posX + Math.cos(a) * r, z = this.posZ + Math.sin(a) * r;
             if (this.attemptTeleport(x, this.posY, z)) {
-                this.playSound(SoundEvents.ENTITY_ENDERMEN_TELEPORT, 0.8f, 1.3f);
+                this.playSound(ModSounds.ev("blink_rift", SoundEvents.ENTITY_ENDERMEN_TELEPORT), 0.8f, 1.3f);
                 return true;
             }
         }
@@ -764,7 +764,7 @@ public class EntityFaction extends EntityMob implements Affixes.Holder, MobAnim.
                 a.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.2, dz, 1.6f, 5.0f);
                 a.setDamage(this.f.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue() * 0.6);
                 a.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
-                this.f.playSound(SoundEvents.ENTITY_SKELETON_SHOOT, 1.0f, 1.0f);
+                this.f.playSound(ModSounds.ev("bow_release", SoundEvents.ENTITY_SKELETON_SHOOT), 1.0f, 1.0f);
                 this.f.world.spawnEntity(a);
                 return;
             }

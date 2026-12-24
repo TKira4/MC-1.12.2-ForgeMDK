@@ -632,7 +632,7 @@ public class EntityClanNPC extends EntityCreature {
             a.setDamage((2.0 + 0.5 * Math.max(1, this.n.level)) * dmgMul[Math.max(0, Math.min(3, this.n.garrison))]);
             a.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
             this.n.swingArm(EnumHand.MAIN_HAND);
-            this.n.playSound(SoundEvents.ENTITY_SKELETON_SHOOT, 1.0f, 1.0f / (this.n.getRNG().nextFloat() * 0.4f + 0.8f));
+            this.n.playSound(ModSounds.ev("bow_release", SoundEvents.ENTITY_SKELETON_SHOOT), 1.0f, 1.0f / (this.n.getRNG().nextFloat() * 0.4f + 0.8f));
             this.n.world.spawnEntity(a);
         }
     }

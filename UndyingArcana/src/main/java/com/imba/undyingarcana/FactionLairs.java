@@ -249,6 +249,7 @@ public final class FactionLairs implements IWorldGenerator {
                 buildRenegadeTower(w, o, r);
                 break;
         }
+        Grounds.lay(w, o, l.type, r);
         BlockPos ch = l.chest();
         if (l.type == MAGE) {
             ch = o.add(-2, 0, -2);

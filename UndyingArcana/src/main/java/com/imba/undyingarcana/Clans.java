@@ -1602,9 +1602,22 @@ public final class Clans {
             if (now % 40L == 0L && c.hasBase && !c.broken && c.upHearth > 0) {
                 applyHearthAura(srv, c, bm);
             }
+            if (now % 60L == 0L && c.hasBase) {
+                ward(srv, c, bm);
+            }
             bar(srv, c, bm);
         }
         allyHud(srv, d);
+    }
+
+    /** The ring that burns around a Base Core: wider with each level, red under a Blood Moon, out when the core is broken. */
+    private static void ward(MinecraftServer srv, Clan c, boolean bm) {
+        WorldServer w = srv.getWorld(c.dim);
+        if (w == null || c.broken || w.getClosestPlayer(c.x + 0.5, c.y, c.z + 0.5, 48.0, false) == null) {
+            return;
+        }
+        int el = bm ? Fx.BLOOD : Fx.HOLY;
+        Fx.send(w, Fx.RUNES, el, c.x + 0.5, c.y + 0.06, c.z + 0.5, 0.0, 0.0, 0.0, 1.4 + 0.6 * c.level, 0.0, 64, -1);
     }
 
     private static void newDay(World w, Data d, Clan c) {

@@ -145,7 +145,7 @@ public class EntityBandit extends EntityMob implements Affixes.Holder, MobAnim.A
         dmg *= 1.0 + Balance.get().weeklyDamage * Math.min(10, week);
         this.getEntityAttribute(SharedMonsterAttributes.MAX_HEALTH).setBaseValue(hp);
         this.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).setBaseValue(dmg);
-        this.getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(type == CHIEF ? 10.0 : (type == BRUTE ? 6.0 : 3.0));
+        this.getEntityAttribute(SharedMonsterAttributes.ARMOR).setBaseValue(type == CHIEF ? 14.0 : (type == BRUTE ? 6.0 : 3.0));
         this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(type == BRUTE ? 0.25 : 0.29);
         this.getEntityAttribute(SharedMonsterAttributes.KNOCKBACK_RESISTANCE).setBaseValue(type == CHIEF || type == BRUTE ? 0.6 : 0.0);
         this.setHealth(this.getMaxHealth());
@@ -182,9 +182,9 @@ public class EntityBandit extends EntityMob implements Affixes.Holder, MobAnim.A
                 : (t == CHIEF ? new ItemStack(Items.DIAMOND_SWORD) : new ItemStack(this.rand.nextBoolean() ? Items.IRON_SWORD : Items.STONE_SWORD))));
         this.setItemStackToSlot(EntityEquipmentSlot.OFFHAND, t == CHIEF ? new ItemStack(Items.SHIELD) : ItemStack.EMPTY);
         this.setItemStackToSlot(EntityEquipmentSlot.HEAD, t == CHIEF ? new ItemStack(Items.GOLDEN_HELMET) : (t == BRUTE ? new ItemStack(Items.IRON_HELMET) : ItemStack.EMPTY));
-        this.setItemStackToSlot(EntityEquipmentSlot.CHEST, t == CHIEF ? new ItemStack(Items.CHAINMAIL_CHESTPLATE)
+        this.setItemStackToSlot(EntityEquipmentSlot.CHEST, t == CHIEF ? dyed(Items.LEATHER_CHESTPLATE, 0x5A1612)
                 : (t == BRUTE ? dyed(Items.LEATHER_CHESTPLATE, 0x3A2A20) : ItemStack.EMPTY));
-        this.setItemStackToSlot(EntityEquipmentSlot.LEGS, t == CHIEF ? new ItemStack(Items.CHAINMAIL_LEGGINGS) : ItemStack.EMPTY);
+        this.setItemStackToSlot(EntityEquipmentSlot.LEGS, t == CHIEF ? dyed(Items.LEATHER_LEGGINGS, 0x2C1C18) : ItemStack.EMPTY);
     }
 
     @Override
@@ -356,7 +356,7 @@ public class EntityBandit extends EntityMob implements Affixes.Holder, MobAnim.A
             a.setDamage(this.b.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getAttributeValue());
             a.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
             this.b.swingArm(EnumHand.MAIN_HAND);
-            this.b.playSound(SoundEvents.ENTITY_SKELETON_SHOOT, 1.0f, 1.0f / (this.b.getRNG().nextFloat() * 0.4f + 0.8f));
+            this.b.playSound(ModSounds.ev("bow_release", SoundEvents.ENTITY_SKELETON_SHOOT), 1.0f, 1.0f / (this.b.getRNG().nextFloat() * 0.4f + 0.8f));
             this.b.world.spawnEntity(a);
         }
     }

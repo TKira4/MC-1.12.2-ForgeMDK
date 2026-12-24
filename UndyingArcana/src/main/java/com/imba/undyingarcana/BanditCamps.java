@@ -364,6 +364,59 @@ public final class BanditCamps implements IWorldGenerator {
             set(w, p, darkFence);
             set(w, p.up(), Blocks.TORCH.getDefaultState());
         }
+        Grounds.lay(w, o, Grounds.CAMP, r);
+    }
+
+    private static BlockPos cage(Camp c) {
+        return c.pos().add(-2, 0, -4);
+    }
+
+    /** The prisoner everyone can see behind the bars until the chief falls. */
+    private static void captive(World w, Camp c) {
+        BlockPos at = cage(c);
+        if (w.getBlockState(at.west()).getBlock() != Blocks.IRON_BARS || !captives(w, c).isEmpty()) {
+            return;
+        }
+        set(w, at.east().up(), Blocks.IRON_BARS.getDefaultState());
+        net.minecraft.entity.item.EntityArmorStand s = new net.minecraft.entity.item.EntityArmorStand(w, at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        NBTTagCompound n = s.writeToNBT(new NBTTagCompound());
+        n.setBoolean("ShowArms", true);
+        n.setBoolean("NoBasePlate", true);
+        n.setBoolean("Invulnerable", true);
+        n.setInteger("DisabledSlots", 0x1F1F1F);
+        NBTTagCompound pose = new NBTTagCompound();
+        pose.setTag("Head", turn(34.0f, 8.0f, 0.0f));
+        pose.setTag("Body", turn(6.0f, 0.0f, 0.0f));
+        pose.setTag("LeftArm", turn(-38.0f, 0.0f, 24.0f));
+        pose.setTag("RightArm", turn(-38.0f, 0.0f, -24.0f));
+        pose.setTag("LeftLeg", turn(-4.0f, 0.0f, -3.0f));
+        pose.setTag("RightLeg", turn(5.0f, 0.0f, 3.0f));
+        n.setTag("Pose", pose);
+        s.readFromNBT(n);
+        s.setLocationAndAngles(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, -60.0f, 0.0f);
+        s.setItemStackToSlot(net.minecraft.inventory.EntityEquipmentSlot.HEAD, new ItemStack(net.minecraft.init.Items.SKULL, 1, 3));
+        s.setItemStackToSlot(net.minecraft.inventory.EntityEquipmentSlot.CHEST, rags(net.minecraft.init.Items.LEATHER_CHESTPLATE));
+        s.setItemStackToSlot(net.minecraft.inventory.EntityEquipmentSlot.LEGS, rags(net.minecraft.init.Items.LEATHER_LEGGINGS));
+        s.addTag("ua_captive");
+        w.spawnEntity(s);
+    }
+
+    private static ItemStack rags(net.minecraft.item.Item it) {
+        ItemStack s = new ItemStack(it);
+        ((net.minecraft.item.ItemArmor) it).setColor(s, 0x7A6A50);
+        return s;
+    }
+
+    private static NBTTagList turn(float x, float y, float z) {
+        NBTTagList l = new NBTTagList();
+        l.appendTag(new net.minecraft.nbt.NBTTagFloat(x));
+        l.appendTag(new net.minecraft.nbt.NBTTagFloat(y));
+        l.appendTag(new net.minecraft.nbt.NBTTagFloat(z));
+        return l;
+    }
+
+    private static List<net.minecraft.entity.item.EntityArmorStand> captives(World w, Camp c) {
+        return w.getEntitiesWithinAABB(net.minecraft.entity.item.EntityArmorStand.class, new net.minecraft.util.math.AxisAlignedBB(cage(c)).grow(2.0), s -> s.getTags().contains("ua_captive"));
     }
 
     /** Sculpted 3x5 Command Pavilion on the west side (x=-5..-3, z=-2..2), open east toward campfire. */
@@ -568,6 +621,7 @@ public final class BanditCamps implements IWorldGenerator {
     static String gangWhy = "", raidWhy = "", lastCampDeath = "";
 
     static List<EntityBandit> gang(World w, Camp c, int idx, Random r) {
+        captive(w, c);
         List<EntityBandit> out = new ArrayList<>();
         int n = 3 + c.level;
         List<Integer> have = new ArrayList<>();
@@ -636,6 +690,13 @@ public final class BanditCamps implements IWorldGenerator {
         d.markDirty();
         EntityMercenary m = new EntityMercenary(w);
         m.setLocationAndAngles(c.x + 1.5, c.y, c.z + 1.5, 0.0f, 0.0f);
+        for (net.minecraft.entity.item.EntityArmorStand s : captives(w, c)) {
+            // out of the cage the prisoner was seen in, with its door broken open
+            m.setLocationAndAngles(s.posX, s.posY, s.posZ, -90.0f, 0.0f);
+            s.setDead();
+            w.setBlockState(cage(c).east().up(), Blocks.AIR.getDefaultState());
+            Fx.blow(w, s.posX, s.posY + 1.0, s.posZ, "minecraft:block.anvil.land", 0.8f, 1.2f);
+        }
         m.setHomePosAndDistance(c.pos(), 6);
         w.spawnEntity(m);
         String msg = "\u00a76The bandit chief has fallen and the camp scatters. \u00a77A captive mercenary offers their sword: right-click them to hire ("
