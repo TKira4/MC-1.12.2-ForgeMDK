@@ -33,7 +33,46 @@ public final class BossBarClient {
     private static final List<EntityLSBoss> CACHED_BOSSES = new ArrayList<EntityLSBoss>();
     private static final List<EntityZombieWarlord> CACHED_WARLORDS = new ArrayList<EntityZombieWarlord>();
     private static long lastFrameNs = System.nanoTime();
-    private static int drawnBossBarsThisFrame = 0;
+    /** Where the next bar goes, and where the bars of the last frame ended: cards and other bars start below. */
+    private static int nextY = 12, ends, nextEnds;
+    /** The bosses whose bar is up: the list of nearby bosses need not name them again. */
+    private static java.util.Set<String> shown = new java.util.HashSet<String>(), nextShown = new java.util.HashSet<String>();
+    /** When each bar was last up: the list of nearby bosses is a second behind. */
+    private static final Map<String, Long> LAST = new HashMap<String, Long>();
+
+    static int bottom() {
+        return ends;
+    }
+
+    /** A boss is close enough to fight. */
+    static boolean fighting() {
+        Minecraft mc = Minecraft.getMinecraft();
+        for (EntityLSBoss b : CACHED_BOSSES) {
+            if (!b.isDead && b.getDistanceSq(mc.player) < 40.0 * 40.0) return true;
+        }
+        for (EntityZombieWarlord b : CACHED_WARLORDS) {
+            if (!b.isDead && b.isEntityAlive() && b.getDistanceSq(mc.player) < 40.0 * 40.0) return true;
+        }
+        return false;
+    }
+
+    static boolean shows(String name) {
+        Long at = LAST.get(strip(name));
+        return shown.contains(strip(name)) || at != null && System.currentTimeMillis() - at < 2500L;
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
+    public void onFrame(RenderGameOverlayEvent.Pre e) {
+        if (e.getType() == RenderGameOverlayEvent.ElementType.ALL) {
+            ends = nextEnds;
+            nextEnds = 0;
+            nextY = 12;
+            java.util.Set<String> last = shown;
+            shown = nextShown;
+            nextShown = last;
+            nextShown.clear();
+        }
+    }
     private static int scanTick = 0;
 
     @SubscribeEvent
@@ -102,7 +141,8 @@ public final class BossBarClient {
         EntityLSBoss match = null;
         double bestDist = Double.MAX_VALUE;
         for (EntityLSBoss b : CACHED_BOSSES) {
-            if (b == null || b.isDead || !b.isEntityAlive()) continue;
+            // a dying boss keeps its bar until its body is gone
+            if (b == null || b.isDead) continue;
             String bn = strip(b.getDisplayName().getUnformattedText());
             String raw = strip(b.getName());
             if (bn.equalsIgnoreCase(barName) || raw.equalsIgnoreCase(barName)) {
@@ -117,8 +157,12 @@ public final class BossBarClient {
             return;
         }
         e.setCanceled(true);
-        e.setIncrement(42);
-        drawnBossBarsThisFrame++;
+        // room for the warning that hangs under the bar
+        e.setIncrement(54);
+        nextY = e.getY() + 54;
+        nextEnds = Math.max(nextEnds, e.getY() + 44);
+        nextShown.add(barName);
+        LAST.put(barName, System.currentTimeMillis());
         ScaledResolution sr = e.getResolution();
         drawBossBar(mc, match, sr.getScaledWidth(), e.getY(), frameDt());
         AllyHud.topBar((sr.getScaledWidth() - BAR_W) / 2 - 6, e.getY() + 32);
@@ -129,6 +173,8 @@ public final class BossBarClient {
     public void onPlainBar(RenderGameOverlayEvent.BossInfo e) {
         int name = Minecraft.getMinecraft().fontRenderer.getStringWidth(e.getBossInfo().getName().getFormattedText());
         AllyHud.topBar((e.getResolution().getScaledWidth() - Math.max(182, name)) / 2, e.getY() + 5);
+        nextY = Math.max(nextY, e.getY() + e.getIncrement());
+        nextEnds = Math.max(nextEnds, e.getY() + 7);
     }
 
     @SubscribeEvent
@@ -137,15 +183,13 @@ public final class BossBarClient {
             return;
         }
         if (CACHED_WARLORDS.isEmpty()) {
-            drawnBossBarsThisFrame = 0;
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.world == null || mc.player == null) {
-            drawnBossBarsThisFrame = 0;
             return;
         }
-        int baseY = 12 + drawnBossBarsThisFrame * 42;
+        int baseY = nextY;
         int drawnWl = 0;
         float dt = frameDt();
         for (EntityZombieWarlord wl : CACHED_WARLORDS) {
@@ -153,9 +197,10 @@ public final class BossBarClient {
             if (drawnWl >= 1) break;
             drawWarlordBar(mc, wl, e.getResolution().getScaledWidth(), baseY + drawnWl * 36, dt);
             AllyHud.topBar((e.getResolution().getScaledWidth() - BAR_W) / 2 - 6, baseY + drawnWl * 36 + 25);
+            nextEnds = Math.max(nextEnds, baseY + drawnWl * 36 + 26);
+            nextShown.add(strip(wl.getDisplayName().getUnformattedText()));
             drawnWl++;
         }
-        drawnBossBarsThisFrame = 0;
         if (mc.player.ticksExisted % 100 == 0 && !LAG_HP.isEmpty()) {
             Iterator<Integer> it = LAG_HP.keySet().iterator();
             while (it.hasNext()) {

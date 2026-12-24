@@ -230,7 +230,7 @@ public class EntityAstralCalamity extends EntityLSBoss {
         if (this.moveT == 14) {
             this.playAnim(ANIM_THRUST, 12);
             this.dashDir = this.facing();
-            this.snd("minecraft:entity.endermen.teleport", 1.3f, 0.7f);
+            this.snd(ModSounds.id("blink_rift"), 1.2f, 1.0f);
         }
         if (this.moveT <= 21) {
             Vec3d from = this.getPositionVector();
@@ -255,6 +255,7 @@ public class EntityAstralCalamity extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(ANIM_RAISE, 20);
             this.snd(ModSounds.id("meteor_whistle"), 1.2f, 0.95f);
+            this.voice("warn");
             Fx.sendFar(this.world, Fx.v(6, 3), Fx.HOLY, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 5.5, 0.9, 18, -1, 64.0);
         }
         if (this.moveT == 10) {
@@ -291,6 +292,7 @@ public class EntityAstralCalamity extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(ANIM_CHANNEL, 22);
             this.snd(ModSounds.id("obelisk_chime"), 1.25f, 0.7f);
+            this.voice("voice");
             int spokes = 6 + this.phase * 2;
             for (int ring = 0; ring < 2; ++ring) {
                 double rad = ring == 0 ? 5.0 : 10.0;
@@ -324,6 +326,7 @@ public class EntityAstralCalamity extends EntityLSBoss {
             this.snd(ModSounds.id("rift_pulse"), 1.4f, 0.6f);
             this.telegraphAt(Fx.SHADOW, this.getPositionVector(), 8.5, 34);
             this.announce("Astral Calamity bends gravity into a Singularity!", TextFormatting.LIGHT_PURPLE);
+            this.voice("warn");
         }
         if (this.moveT >= 4 && this.moveT < 32) {
             if (this.moveT % 6 == 0) {
@@ -363,6 +366,7 @@ public class EntityAstralCalamity extends EntityLSBoss {
             this.playAnim(ANIM_CHANNEL, 42);
             this.beamTargets.clear();
             this.snd(ModSounds.id("turret_beam"), 1.2f, 0.65f);
+            this.voice("voice");
         }
         int[] locks = new int[]{6, 18, 30};
         int[] fires = new int[]{16, 28, 40};
@@ -400,6 +404,7 @@ public class EntityAstralCalamity extends EntityLSBoss {
             this.playAnim(ANIM_DOMAIN, 50);
             this.announce("The heavens fracture! CATACLYSMIC STARSTORM!", TextFormatting.DARK_PURPLE);
             this.snd(ModSounds.id("eclipse_bell"), 1.8f, 0.6f);
+            this.voice("warn");
             Fx.sendFar(this.world, Fx.CINE, Fx.ARCANE, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 3.0, 5.0, 36, -1, 80.0);
         }
         if (this.moveT == 12 || this.moveT == 26 || this.moveT == 40) {
@@ -441,6 +446,7 @@ public class EntityAstralCalamity extends EntityLSBoss {
             this.playAnim(ANIM_DOMAIN, 46);
             Fx.sendFar(this.world, Fx.CINE, this.phase >= 3 ? Fx.HOLY : Fx.ARCANE, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 3.2, 4.5, 42, -1, 80.0);
             this.snd(ModSounds.id("eclipse_bell"), 1.8f, this.phase >= 3 ? 0.55f : 0.75f);
+            this.voice("roar");
             this.announce(this.phase == 2
                     ? "Astral Calamity awakens the Singularity! Phase II"
                     : "Astral Calamity tears open the Starlit Abyss! Phase III", TextFormatting.GOLD);

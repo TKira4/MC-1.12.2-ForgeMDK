@@ -129,9 +129,12 @@ extends EntityMob implements Affixes.Holder, MobAnim.Animated {
         return ((Byte)this.dataManager.get(ANIM_STATE)).byteValue();
     }
 
+    /** When the running animation began, by this side's own clock: a client that met it later counts fewer ticks than the server. */
     public int animStart() {
-        return (Integer)this.dataManager.get(ANIM_START);
+        return this.world.isRemote ? this.animFrom : (Integer)this.dataManager.get(ANIM_START);
     }
+
+    private int animFrom;
 
     public int animDur() {
         return Math.max(1, ((Byte)this.dataManager.get(ANIM_DUR)).byteValue());
@@ -182,6 +185,9 @@ extends EntityMob implements Affixes.Holder, MobAnim.Animated {
 
     public void notifyDataManagerChange(DataParameter<?> key) {
         super.notifyDataManagerChange(key);
+        if (this.world.isRemote && ANIM_START.equals(key)) {
+            this.animFrom = this.ticksExisted;
+        }
         if (VARIANT.equals(key)) {
             this.isImmuneToFire = this.variant() == BiomeZombies.CINDER;
         }

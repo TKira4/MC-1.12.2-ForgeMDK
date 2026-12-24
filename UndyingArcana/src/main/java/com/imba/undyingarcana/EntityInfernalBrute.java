@@ -210,7 +210,7 @@ extends EntityLSBoss {
             for (int i = 1; i <= 4; ++i) {
                 this.telegraphAt(1, this.ground(this.posX + f.x * (double)i * 2.0, this.posY, this.posZ + f.z * (double)i * 2.0), 1.0, wind);
             }
-            this.snd("minecraft:entity.blaze.ambient", 1.2f, 0.5f);
+            this.voice("voice");
         }
         if (this.moveT == wind) {
             this.playAnim(4, 14);
@@ -231,7 +231,7 @@ extends EntityLSBoss {
                     this.later(10 + i, () -> {
                         this.fx(6, 1, at, Vec3d.ZERO, 3.0, 0.6, 10);
                         if (k == 2) {
-                            Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.blaze.shoot", 1.2f, 0.6f);
+                            this.sndAt(at, "minecraft:entity.blaze.shoot", 1.2f, 0.6f);
                         }
                         this.strike(p -> EntityInfernalBrute.nearPoint(p, at, 1.3), 0.5f, 0.2, 0.6, false);
                         this.burnNear(at, 1.3, 3);
@@ -254,7 +254,7 @@ extends EntityLSBoss {
                 this.move(MoverType.SELF, f.x * 0.9, 0.0, f.z * 0.9);
                 this.playAnim(1, 8);
                 this.telegraphAt(1, this.feet(), 3.8, 8);
-                this.snd("minecraft:entity.blaze.hurt", 0.8f, 0.5f);
+                this.voice("voice");
             }
             if (this.moveT != hit) continue;
             this.playAnim(4, 8);
@@ -280,7 +280,7 @@ extends EntityLSBoss {
             for (int i = 1; i <= 5; ++i) {
                 this.telegraphAt(1, this.ground(this.posX + f.x * (double)i * 2.4, this.posY, this.posZ + f.z * (double)i * 2.4), 1.1, 18);
             }
-            this.snd("minecraft:entity.enderdragon.growl", 0.8f, 0.7f);
+            this.voice("warn");
             this.spots.clear();
         }
         if (this.moveT < 18) {
@@ -344,7 +344,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(3, 18);
             this.fx(33, 1, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 4.0, 2.0, 18);
-            this.snd("minecraft:entity.blaze.ambient", 1.5f, 0.4f);
+            this.voice("warn");
             for (int k = 0; k < rings; ++k) {
                 double r = 2.5 + (double)k * 3.0;
                 int n2 = 5 + k * 3;
@@ -358,7 +358,7 @@ extends EntityLSBoss {
                     this.later(delay, () -> {
                         this.fx(6, 1, g, Vec3d.ZERO, 4.0, 0.8, 10);
                         if (loud) {
-                            Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.blaze.shoot", 1.4f, 0.5f);
+                            this.sndAt(g, "minecraft:entity.blaze.shoot", 1.4f, 0.5f);
                             Fx.shake(this.world, g.x, g.y, g.z, 10.0, 0.4f, 4);
                         }
                         this.strike(p -> EntityInfernalBrute.nearPoint(p, g, 1.5), 0.7f, 0.3, 0.7, false);
@@ -382,7 +382,7 @@ extends EntityLSBoss {
             this.face(t);
             this.playAnim(10, 12 + shots * 6);
             this.fx(6, 1, this.getPositionVector(), Vec3d.ZERO, 5.0, 0.9, 14);
-            this.snd("minecraft:entity.ghast.warn", 1.0f, 0.6f);
+            this.voice("voice");
         }
         if (this.moveT >= 12 && (this.moveT - 12) % 6 == 0 && (this.moveT - 12) / 6 < shots) {
             Vec3d g;
@@ -421,7 +421,7 @@ extends EntityLSBoss {
     private void blazes(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(3, 16);
-            this.snd("minecraft:entity.blaze.ambient", 1.5f, 0.6f);
+            this.voice("voice");
             this.spots.clear();
             for (int i = 0; i < 2; ++i) {
                 double a = this.rand.nextDouble() * Math.PI * 2.0;
@@ -490,7 +490,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(3, 24);
             this.fx(33, 1, this.getPositionVector().addVector(0.0, 0.3, 0.0), Vec3d.ZERO, 3.0, 3.0, 24);
-            this.snd("minecraft:entity.blaze.death", 1.2f, 0.5f);
+            this.voice("warn");
             this.announce("The Infernal Brute gathers a Hellquake - jump over the wave!", TextFormatting.GOLD);
         }
         if (this.moveT == 24) {
@@ -524,7 +524,7 @@ extends EntityLSBoss {
             this.playAnim(9, 22);
             this.fx(34, 1, this.getPositionVector(), Vec3d.ZERO, 2.6, 0.0, 34);
             this.fx(33, 1, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 6.0, 3.0, 34);
-            this.snd("minecraft:entity.enderdragon.growl", 1.6f, 0.6f);
+            this.voice("roar");
             this.announce(this.phase >= 3 ? "The Infernal Brute erupts into Hellfire!" : "The Infernal Brute is enraged!", TextFormatting.RED);
         }
         if (this.moveT == 22) {

@@ -24,7 +24,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  */
 @SideOnly(value=Side.CLIENT)
 public final class FxCine {
-    static final int DOMAIN_OPEN = 0, DOMAIN_FADE = 1, DOMAIN_BREAK = 2, TRANSFORM = 3, BOSS_PHASE = 4, BOSS_DEATH = 5;
+    static final int DOMAIN_OPEN = 0, DOMAIN_FADE = 1, DOMAIN_BREAK = 2, TRANSFORM = 3, BOSS_PHASE = 4, BOSS_DEATH = 5, BOSS_ARRIVE = 6;
     static volatile boolean off;
     private static int barsLeft, barsTotal;
     private static float kick;
@@ -89,6 +89,14 @@ public final class FxCine {
             }
             case BOSS_DEATH: {
                 FxCine.bossDeath(c, r, el, m);
+                break;
+            }
+            case BOSS_ARRIVE: {
+                // the entrance itself is BossStage's; here only the frame around it
+                if (FxCine.near(m, 28.0)) {
+                    FxCine.bars(m.dur + 6);
+                    FxCine.kick(-0.1f, m.dur);
+                }
                 break;
             }
         }
@@ -193,20 +201,22 @@ public final class FxCine {
         }
     }
 
+    /** ax: ticks until the burst, when the body takes longer than a second to go. */
     private static void bossDeath(Vec3d c, double h, int el, SkillNet.MsgFx m) {
+        int wait = Math.max(22, (int)m.ax);
         Vec3d mid = c.addVector(0.0, h * 0.5, 0.0);
         Vec3d floor = c.addVector(0.0, 0.1, 0.0);
-        // 1) the body draws in on itself for a second
-        FxCine.mesh(new FxVariants.Implode(mid, 2.5 + h * 0.5, 22, 34), el);
-        FxVariants.VRing in = new FxVariants.VRing(floor, 6.0, 22, 0);
+        // 1) the light draws in on it
+        FxCine.mesh(new FxVariants.Implode(mid, 2.5 + h * 0.5, wait, 34), el);
+        FxVariants.VRing in = new FxVariants.VRing(floor, 6.0, wait, 0);
         in.dark = true;
         in.segs = 9;
         in.spin = -0.08;
         FxCine.mesh(in, el);
         // 2) then bursts: a pillar to the sky, a shell, a ground wave and rays, and the soul rising
         FxClient.run(age -> {
-            if (age < 22) {
-                if (age % 3 == 0) {
+            if (age < wait) {
+                if (age >= wait - 22 && age % 3 == 0) {
                     Random R = FxClient.RNG;
                     for (int i = 0; i < FxClient.n(8.0); ++i) {
                         double a = R.nextDouble() * Math.PI * 2.0;

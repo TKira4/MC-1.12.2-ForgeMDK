@@ -169,6 +169,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
                 }
             }
             this.snd("minecraft:entity.enderdragon.flap", 1.6f, 0.8f);
+            this.voice("voice");
         }
         if (this.moveT == 14) {
             this.playAnim(ANIM_THRUST, 10);
@@ -190,6 +191,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
             this.twister = this.ground(this.posX + this.facing().x * 2.5, this.posY, this.posZ + this.facing().z * 2.5);
             this.telegraphAt(Fx.WIND, this.twister, 1.8, 12);
             this.snd("minecraft:item.elytra.flying", 1.4f, 0.6f);
+            this.voice("voice");
         }
         if (this.moveT >= 12 && this.moveT <= 72) {
             Vec3d to = new Vec3d(t.posX - this.twister.x, 0.0, t.posZ - this.twister.z);
@@ -223,7 +225,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
                 this.telegraphAt(Fx.WIND, g, 2.0, 12);
                 this.later(12, () -> {
                     this.fx(Fx.v(Fx.SPIKES, 1), Fx.WIND, g, Vec3d.ZERO, 2.0, 0.0, 10);
-                    Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.arrow.hit", 1.2f, 1.4f);
+                    this.sndAt(g, ModSounds.id("thrust_pierce"), 1.0f, 1.0f);
                     this.strike(q -> nearPoint(q, g, 2.0), 0.55f, 0.2, 0.1, false);
                 });
             }
@@ -240,7 +242,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
             this.fx(Fx.M_VORTEX, Fx.WIND, this.getPositionVector().addVector(0.0, 0.3, 0.0), Vec3d.ZERO, 6.0, 3.0, 28);
             this.telegraphAt(Fx.WIND, this.getPositionVector(), 4.5, 28);
             this.announce("The Gale Sovereign draws in the wind!", TextFormatting.WHITE);
-            this.snd("minecraft:block.portal.trigger", 0.8f, 1.6f);
+            this.voice("warn");
         }
         if (this.moveT > 4 && this.moveT < 26) {
             for (EntityPlayer p : this.playersNear(14.0)) {
@@ -273,6 +275,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
             this.mark = this.ground(t.posX, t.posY, t.posZ);
             this.telegraphAt(Fx.WIND, this.mark, 3.4, 26);
             this.snd("minecraft:entity.enderdragon.flap", 2.0f, 0.7f);
+            this.voice("warn");
         }
         if (this.moveT == 8) {
             this.motionY = 1.1;
@@ -329,7 +332,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
             this.fx(Fx.M_VORTEX, Fx.WIND, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 8.0, 3.0, 40);
             this.fx(Fx.v(Fx.PILLAR, 1), Fx.WIND, this.getPositionVector(), Vec3d.ZERO, 2.5, 0.0, 40);
             this.announce("The Gale Sovereign becomes the Eye of the Storm!", TextFormatting.WHITE);
-            this.snd("minecraft:entity.enderdragon.growl", 1.2f, 1.4f);
+            this.voice("roar");
         }
         if (this.moveT == 40) {
             this.playAnim(ANIM_SLAM, 12);
@@ -356,7 +359,7 @@ public class EntityGaleSovereign extends EntityLSBoss {
             this.calm = this.rand.nextDouble() * Math.PI * 2.0;
             this.playAnim(ANIM_CHANNEL, 90);
             this.announce("The Storm rises! Stand in the calm and move with it!", TextFormatting.WHITE);
-            this.snd("minecraft:weather.rain.above", 2.0f, 0.4f);
+            this.voice("warn");
         }
         if (this.moveT > 1 && this.moveT <= 100) {
             this.calm += Math.toRadians(this.moveT > 20 ? 2.2 : 0.0);

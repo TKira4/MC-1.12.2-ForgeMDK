@@ -180,7 +180,7 @@ final class GateRooms {
                         : "\u00a7bAstral Chime Pillars \u00a77- watch the pillars, then pull the levers in that order."));
                 break;
             case GateLayout.BOSS:
-                what = "§4The boss chamber seals...";
+                what = "§cThe boss chamber seals...";
                 break;
             case GateLayout.TREASURE:
                 what = "§eTreasure room §7- the hoard has guardians.";
@@ -346,9 +346,14 @@ final class GateRooms {
             case GateLayout.BOSS: {
                 EntityLiving b = Gates.boss(w, r.gate, party, c.add(0, 0, 4), false);
                 b.addTag(Gates.TAG + "_boss");
+                if (b instanceof EntityLSBoss) {
+                    ((EntityLSBoss) b).arrive();
+                }
                 Gates.spawn(w, b, r, i, 0.0, 0.0);
                 rr.boss = b;
-                Fx.sendFar(w, Fx.CINE, GateBuilder.THEME_EL[theme], b.posX, b.posY, b.posZ, 0.0, 0.0, 0.0, b.height, 4.0, 30, -1, 96.0);
+                if (!(b instanceof EntityLSBoss)) {
+                    Fx.sendFar(w, Fx.CINE, GateBuilder.THEME_EL[theme], b.posX, b.posY, b.posZ, 0.0, 0.0, 0.0, b.height, 4.0, 30, -1, 96.0);
+                }
                 count = b instanceof EntityLSBoss ? 0 : 2 + rank / 2;
                 break;
             }

@@ -225,11 +225,11 @@ extends EntityLSBoss {
             for (int i = 1; i <= 3; ++i) {
                 this.telegraphAt(13, this.ground(this.posX + f.x * (double)i * 2.2, this.posY, this.posZ + f.z * (double)i * 2.2), 0.8 + (double)i * 0.5, 16);
             }
-            this.snd("minecraft:entity.zombie_villager.converted", 1.0f, 0.5f);
+            this.voice("voice");
         }
         if (this.moveT == 16) {
             this.playAnim(7, 16);
-            this.snd("minecraft:entity.generic.drink", 1.6f, 0.5f);
+            this.snd(ModSounds.id("flesh_squelch"), 1.3f, 1.0f);
         }
         if (this.moveT >= 16 && this.moveT <= 28 && this.moveT % 2 == 0) {
             f = this.facing();
@@ -265,11 +265,11 @@ extends EntityLSBoss {
                 this.telegraphAt(13, g, 1.2, 22);
                 this.fx(34, 13, g, Vec3d.ZERO, 0.8, 0.0, 22);
             }
-            this.snd("minecraft:entity.slime.squish", 1.5f, 0.5f);
+            this.snd(ModSounds.id("flesh_squelch"), 1.2f, 1.0f);
         }
         if (this.moveT == 22) {
             this.playAnim(4, 10);
-            this.snd("minecraft:entity.slime.attack", 1.5f, 0.5f);
+            this.snd(ModSounds.id("flesh_squelch"), 1.4f, 1.0f);
             for (Vec3d g : this.pods) {
                 Fx.at(this.world, 5, 13, g.x, g.y + 0.3, g.z, 1.0);
                 this.strike(p -> EntityPlagueMother.nearPoint(p, g, 1.6), 0.4f, 0.4, 0.3, true);
@@ -295,7 +295,7 @@ extends EntityLSBoss {
         int n = shots = this.phase >= 3 ? 4 : 3;
         if (this.moveT == 1) {
             this.playAnim(1, 12);
-            this.snd("minecraft:entity.zombie_villager.ambient", 1.2f, 0.4f);
+            this.voice("voice");
         }
         for (int i = 0; i < shots; ++i) {
             Vec3d g;
@@ -313,11 +313,11 @@ extends EntityLSBoss {
             Vec3d top = new Vec3d((this.posX + at.x) / 2.0, Math.max(this.posY, at.y) + 7.0, (this.posZ + at.z) / 2.0);
             this.fx(36, 13, this.mouth(), top, 0.6, 0.0, 10);
             this.later(10, () -> this.fx(36, 13, top, at.addVector(0.0, 0.4, 0.0), 0.6, 0.0, 10));
-            this.snd("minecraft:entity.slime.jump", 1.4f, 0.5f);
+            this.snd(ModSounds.id("flesh_squelch"), 1.2f, 1.0f);
             this.later(20, () -> {
                 Fx.at(this.world, Fx.v(5, 1), 13, at.x, at.y + 0.3, at.z, 1.6);
                 Fx.shake(this.world, at.x, at.y, at.z, 8.0, 0.4f, 5);
-                Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.splash_potion.break", 1.3f, 0.6f);
+                this.sndAt(at, ModSounds.id("venom_splash"), 1.3f, 1.0f);
                 this.strike(p -> EntityPlagueMother.nearPoint(p, at, 2.4), 0.7f, 0.5, 0.3, false);
                 this.pool(at, 2.4, this.phase >= 2 ? 120 : 80);
             });
@@ -335,8 +335,8 @@ extends EntityLSBoss {
             this.playAnim(10, 16);
             this.telegraphAt(13, this.getPositionVector(), 3.5, 16);
             this.fx(2, 13, this.getPositionVector().addVector(0.0, 0.12, 0.0), Vec3d.ZERO, 8.0, 0.0, 16);
-            this.snd("minecraft:entity.polar_bear.warning", 1.0f, 0.6f);
-            this.snd("minecraft:entity.slime.squish", 1.4f, 0.4f);
+            this.voice("warn");
+            this.snd(ModSounds.id("flesh_squelch"), 1.0f, 1.0f);
         }
         if (this.moveT == 16) {
             this.playAnim(4, 14);
@@ -370,7 +370,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(9, 14);
             this.telegraphAt(4, this.getPositionVector(), 4.5, 14);
-            this.snd("minecraft:entity.creeper.primed", 1.4f, 0.5f);
+            this.voice("warn");
         }
         if (this.moveT < 14 && this.moveT % 3 == 0) {
             this.particles(EnumParticleTypes.SLIME, this.posX, this.posY + 1.6, this.posZ, 10, 0.8, 0.05);
@@ -401,14 +401,14 @@ extends EntityLSBoss {
             this.playAnim(3, 22);
             this.mark = this.ground(t.posX, t.posY, t.posZ);
             this.telegraphAt(13, this.mark, 5.0, 22);
-            this.snd("minecraft:entity.witch.ambient", 1.3f, 0.5f);
+            this.voice("voice");
         }
         if (this.moveT == 22) {
             this.playAnim(4, 10);
             Vec3d at = this.mark;
             this.fx(33, 13, at.addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 5.0, 2.0, 100);
             Fx.at(this.world, Fx.v(3, 4), 13, at.x, at.y + 0.5, at.z, 2.5);
-            Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.splash_potion.break", 1.4f, 0.5f);
+            this.sndAt(at, ModSounds.id("venom_splash"), 1.4f, 1.0f);
             this.strike(p -> EntityPlagueMother.nearPoint(p, at, 5.0), 0.5f, 0.2, 0.0, true);
             this.pool(at, 5.0, 100);
             for (int k = 10; k <= 100; k += 10) {
@@ -430,7 +430,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(10, 26);
             Fx.send(this.world, Fx.v(6, 2), 13, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 8.0, 1.0, 22, -1);
-            this.snd("minecraft:entity.wither.ambient", 0.9f, 1.3f);
+            this.voice("warn");
         }
         if (this.moveT == 14) {
             ArrayList<Vec3d> spots = new ArrayList<Vec3d>();
@@ -453,7 +453,7 @@ extends EntityLSBoss {
                 this.later(delay, () -> {
                     Fx.at(this.world, 5, 13, at.x, at.y + 0.3, at.z, 1.8);
                     Fx.shake(this.world, at.x, at.y, at.z, 10.0, 0.6f, 6);
-                    Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.splash_potion.break", 1.4f, 0.5f);
+                    this.sndAt(at, ModSounds.id("venom_splash"), 1.4f, 1.0f);
                     this.strike(p -> EntityPlagueMother.nearPoint(p, at, 3.0), 0.6f, 0.4, 0.3, false);
                     this.pool(at, 3.0, 140);
                 });
@@ -470,7 +470,7 @@ extends EntityLSBoss {
             this.playAnim(9, 26);
             this.fx(34, 13, this.getPositionVector(), Vec3d.ZERO, 2.8, 0.0, 36);
             this.fx(33, 4, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 6.0, 3.0, 36);
-            this.snd("minecraft:entity.witch.ambient", 1.4f, 0.4f);
+            this.voice("roar");
             this.announce(this.phase == 2 ? "The Plague Mother's sacs swell - the air turns to rot!" : "The Plague Mother shrieks - PESTILENCE!", TextFormatting.DARK_GREEN);
         }
         if (this.moveT == 26) {

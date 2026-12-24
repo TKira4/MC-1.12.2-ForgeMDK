@@ -70,6 +70,7 @@ public class UndyingArcana {
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        UndyingArcana.liftHealthCap();
         SkillNet.init();
         GateDimension.register();
         StoryRoom.register();
@@ -77,6 +78,20 @@ public class UndyingArcana {
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new BanditCamps(), 50);
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new FactionLairs(), 51);
         net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(new WorldStructures(), 52);
+    }
+
+    /** The game stops every creature at 1024 health: the last bosses, high gates and deep tower floors lost what they were given above that. */
+    private static void liftHealthCap() {
+        net.minecraft.entity.ai.attributes.IAttribute hp = net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH;
+        try {
+            java.lang.reflect.Field f = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(
+                    net.minecraft.entity.ai.attributes.RangedAttribute.class, "maximumValue", "field_111118_b");
+            if (hp instanceof net.minecraft.entity.ai.attributes.RangedAttribute && f.getDouble(hp) < 100000.0) {
+                f.setDouble(hp, 100000.0);
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            net.minecraftforge.fml.common.FMLLog.log.warn("Undying Arcana: the 1024 health cap stays", e);
+        }
     }
 
     static {

@@ -10,7 +10,6 @@ import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.SoundEvents;
@@ -177,9 +176,10 @@ public final class BossPantheon {
         int sy = Math.abs(top.getY() - r.center.getY()) <= 10 ? top.getY() : r.center.getY() + 1;
         boss.setLocationAndAngles(sx, sy, sz, w.rand.nextFloat() * 360.0f, 0.0f);
         boss.onInitialSpawn(w.getDifficultyForLocation(new BlockPos(sx, sy, sz)), null);
+        // it comes in facing the arena
+        boss.rotationYaw = (float) Math.toDegrees(Math.atan2(sx - (r.center.getX() + 0.5), r.center.getZ() + 0.5 - sz));
+        boss.arrive();
         w.spawnEntity(boss);
-        w.addWeatherEffect(new EntityLightningBolt(w, sx, sy, sz, true));
-        Fx.sendFar(w, Fx.v(Fx.PILLAR, 1), Fx.ARCANE, sx, sy, sz, 0.0, 1.0, 0.0, 3.0, 2.0, 18, -1, 72.0);
         r.currentBossUuid = boss.getUniqueID();
         r.nextSpawnAt = -1L;
 

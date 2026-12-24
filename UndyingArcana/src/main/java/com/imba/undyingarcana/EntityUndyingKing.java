@@ -19,7 +19,6 @@ import net.minecraft.entity.monster.EntityWitherSkeleton;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -241,7 +240,7 @@ extends EntityLSBoss {
                 this.playAnim(i == 2 ? 10 : 1, 9);
                 Vec3d f = this.facing();
                 this.move(MoverType.SELF, f.x * 1.1, 0.0, f.z * 1.1);
-                this.snd("minecraft:entity.wither.shoot", 0.5f, i == 2 ? 0.5f : 1.4f);
+                this.voice("voice");
                 if (i == 2) {
                     Vec3d g = this.ground(this.posX + f.x * 3.0, this.posY, this.posZ + f.z * 3.0);
                     this.telegraphAt(12, g, 2.6, 9);
@@ -278,7 +277,7 @@ extends EntityLSBoss {
                 Vec3d g = this.ground(this.posX + f.x * (double)i * 2.6, this.posY, this.posZ + f.z * (double)i * 2.6);
                 this.telegraphAt(9, g, 1.1, 16);
             }
-            this.snd("minecraft:entity.enderdragon.growl", 0.9f, 1.4f);
+            this.voice("warn");
         }
         if (this.moveT < 16) {
             if (this.moveT < 10) {
@@ -316,7 +315,7 @@ extends EntityLSBoss {
     private void swords(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(10, 22);
-            this.snd("minecraft:block.end_portal.spawn", 0.8f, 1.6f);
+            this.snd(ModSounds.id("rift_open"), 1.1f, 1.0f);
             Fx.send(this.world, Fx.v(6, 3), 12, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.8, 16, -1);
         }
         if (this.moveT == 12) {
@@ -342,7 +341,7 @@ extends EntityLSBoss {
                 this.fx(30, 12, at, f, 4.5, delay, delay + 40);
                 this.later(delay, () -> {
                     Fx.at(this.world, Fx.v(10, 1), 12, at.x, at.y + 0.5, at.z, 1.8);
-                    Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.zombie.attack_iron_door", 1.0f, 0.6f);
+                    this.sndAt(at, ModSounds.id("thrust_pierce"), 1.0f, 1.0f);
                     Fx.shake(this.world, at.x, at.y, at.z, 8.0, 0.5f, 5);
                     this.struck.clear();
                     this.strike(p -> p.getDistance(at.x, at.y, at.z) < 2.3, 0.8f, 0.5, 0.3, false);
@@ -361,7 +360,7 @@ extends EntityLSBoss {
             Vec3d f = this.facing();
             Vec3d g = this.ground(this.posX + f.x * 1.5, this.posY, this.posZ + f.z * 1.5);
             this.fx(12, 4, g.add(f.scale(6.0)).addVector(0.0, 0.08, 0.0), Vec3d.ZERO, 1.2, 0.0, 12);
-            this.snd("minecraft:entity.skeleton.ambient", 1.5f, 0.4f);
+            this.voice("voice");
         }
         if (this.moveT == 12) {
             this.playAnim(4, 12);
@@ -389,7 +388,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(3, 24);
             this.fx(33, 4, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 5.0, 3.0, 24);
-            this.snd("minecraft:entity.wither.ambient", 1.4f, 0.5f);
+            this.voice("voice");
         }
         if (this.moveT == 24) {
             this.playAnim(4, 10);
@@ -404,7 +403,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(3, 10);
             Fx.at(this.world, Fx.v(3, 2), 10, this.posX, this.posY + 1.5, this.posZ, 2.5);
-            this.snd("minecraft:entity.endermen.teleport", 1.2f, 0.5f);
+            this.snd(ModSounds.id("blink_rift"), 1.2f, 1.0f);
         }
         if (this.moveT == 10) {
             Vec3d look = t.getLookVec();
@@ -419,7 +418,7 @@ extends EntityLSBoss {
             }
             this.face(t);
             this.playAnim(1, 7);
-            this.snd("minecraft:entity.endermen.teleport", 1.2f, 0.7f);
+            this.snd(ModSounds.id("blink_rift"), 1.2f, 1.0f);
             this.particles(EnumParticleTypes.PORTAL, this.posX, this.posY + 1.5, this.posZ, 40, 0.6, 0.4);
         }
         if (this.moveT == 17) {
@@ -469,7 +468,7 @@ extends EntityLSBoss {
                 p2.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 50, 3));
             }
             Fx.at(this.world, Fx.v(3, 3), 2, this.mark.x, this.mark.y + 0.5, this.mark.z, 2.0);
-            Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, "minecraft:block.glass.break", 1.6f, 0.7f);
+            this.sndAt(this.mark, "minecraft:block.glass.break", 1.6f, 0.7f);
         }
         if (this.moveT >= 38) {
             this.end();
@@ -479,7 +478,7 @@ extends EntityLSBoss {
     private void meteors(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(10, 30);
-            this.snd("minecraft:entity.wither.spawn", 0.7f, 1.4f);
+            this.voice("warn");
             Fx.send(this.world, Fx.v(6, 1), 1, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 10.0, 1.2, 26, -1);
         }
         if (this.moveT >= 14 && this.moveT <= 44 && (this.moveT - 14) % 5 == 0) {
@@ -496,7 +495,7 @@ extends EntityLSBoss {
             }
             Vec3d g = at;
             Fx.send(this.world, 11, 1, g.x, g.y, g.z, 0.0, 0.0, 0.0, 3.2, 0.0, 30, -1);
-            Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.ghast.shoot", 1.2f, 0.5f);
+            this.sndAt(g, "minecraft:entity.ghast.shoot", 1.2f, 0.5f);
             this.later(30, () -> {
                 Fx.shake(this.world, g.x, g.y, g.z, 16.0, 0.9f, 8);
                 Fx.sound(this.world, g.x, g.y, g.z, ModSounds.id("explode"), 1.6f, 0.7f);
@@ -524,7 +523,7 @@ extends EntityLSBoss {
                 this.later(14, () -> {
                     this.fx(15, 3, g.addVector(this.rand.nextGaussian(), 14.0, this.rand.nextGaussian()), g, 1.3, 0.0, 6);
                     Fx.at(this.world, Fx.v(5, 1), 3, g.x, g.y + 0.3, g.z, 1.6);
-                    Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.lightning.impact", 1.6f, 0.8f);
+                    this.sndAt(g, "minecraft:entity.lightning.impact", 1.6f, 0.8f);
                     this.strike(q -> q.getDistance(g.x, g.y, g.z) < 2.5, 0.9f, 0.3, 0.4, false);
                 });
             }
@@ -541,7 +540,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(3, 26);
             this.fx(33, 10, this.getPositionVector().addVector(0.0, 0.3, 0.0), Vec3d.ZERO, 3.5, 3.0, 26);
-            this.snd("minecraft:entity.elder_guardian.curse", 1.0f, 0.6f);
+            this.voice("warn");
             this.announce("The Undying King gathers a Doom Wave - jump over it!", TextFormatting.DARK_PURPLE);
         }
         if (this.moveT == 26) {
@@ -572,7 +571,7 @@ extends EntityLSBoss {
             this.playAnim(9, 100);
             this.fx(34, 12, this.getPositionVector(), Vec3d.ZERO, 3.2, 0.0, 100);
             this.fx(33, 12, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 6.0, 2.0, 100);
-            this.snd("minecraft:entity.wither.spawn", 1.2f, 0.6f);
+            this.voice("roar");
             this.announce("\u2726 The Undying King begins the Undying Rite! Deal heavy damage to break it!", TextFormatting.GOLD);
         }
         float need = this.getMaxHealth() * 0.1f;
@@ -598,7 +597,7 @@ extends EntityLSBoss {
             Fx.at(this.world, Fx.v(3, 1), 12, this.posX, this.posY + 1.0, this.posZ, 9.0);
             this.fx(2, 12, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 12.0, 0.0, 12);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 30.0, 1.6f, 14);
-            this.snd("minecraft:entity.enderdragon.growl", 2.0f, 0.6f);
+            this.voice("roar");
             this.strike(p -> p.getDistance(this) < 12.0f, 0.9f, 2.2, 0.8, true);
             this.raise(true, 3, t);
             this.announce("The Undying King rises again, restored!", TextFormatting.RED);
@@ -617,7 +616,7 @@ extends EntityLSBoss {
             this.playAnim(9, 34);
             this.fx(34, this.phase == 2 ? 2 : 3, this.getPositionVector(), Vec3d.ZERO, 3.0, 0.0, 46);
             this.fx(33, this.phase == 2 ? 10 : 3, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 7.0, 3.0, 46);
-            this.snd("minecraft:entity.wither.ambient", 1.6f, 0.4f);
+            this.voice("warn");
             this.announce(this.phase == 2 ? "The Undying King draws on frost and shadow! Phase II" : "The Undying King calls the storm! Phase III", TextFormatting.GOLD);
         }
         if (this.moveT == 34) {
@@ -629,7 +628,7 @@ extends EntityLSBoss {
             this.fx(2, 12, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 9.0, 0.0, 10);
             this.fx(16, 4, this.getPositionVector(), Vec3d.ZERO, 4.0, 0.0, 8);
             Fx.shake(this.world, this.posX, this.posY, this.posZ, 24.0, 1.4f, 12);
-            this.snd("minecraft:entity.wither.spawn", 1.6f, 0.8f);
+            this.voice("roar");
             this.strike(p -> p.getDistance(this) < 7.0f, 0.6f, 1.8, 0.6, true);
             if (this.phase == 3) {
                 this.getEntityAttribute(SharedMonsterAttributes.MOVEMENT_SPEED).setBaseValue(this.baseSpeed() * 1.3);
@@ -655,7 +654,7 @@ extends EntityLSBoss {
             Fx.send(this.world, Fx.v(6, 2), 4, m.posX, m.posY, m.posZ, 0.0, 0.0, 0.0, 2.5, 0.6, 8, -1);
             this.particles(EnumParticleTypes.SMOKE_LARGE, m.posX, m.posY + 1.0, m.posZ, 20, 0.3, 0.02);
         }
-        this.sound(SoundEvents.ENTITY_WITHER_AMBIENT, 1.5f, 0.6f);
+        this.snd(ModSounds.id("zombie_ambient"), 1.2f, 1.0f);
     }
 
     @Override

@@ -166,7 +166,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
 
     private void pillar(Vec3d g, double r, float mult) {
         this.fx(Fx.v(Fx.PILLAR, 1), Fx.HOLY, g, Vec3d.ZERO, r * 0.7, 0.0, 10);
-        Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.beacon.power_select", 1.0f, 1.6f);
+        this.sndAt(g, ModSounds.id("light_gather"), 0.9f, 1.0f);
         this.strike(p -> nearPoint(p, g, r), mult, 0.3, 0.3, false);
     }
 
@@ -176,7 +176,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(ANIM_RAISE, 34);
             this.mark = this.ground(t.posX, t.posY, t.posZ);
-            this.snd("minecraft:block.beacon.activate", 1.4f, 1.3f);
+            this.voice("warn");
         }
         if (this.moveT == 2 || this.moveT == 18) {
             int wave = this.moveT == 2 ? 0 : 1;
@@ -209,7 +209,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
                     this.telegraphAt(Fx.HOLY, this.ground(this.posX + d.x * i * 3.2, this.posY, this.posZ + d.z * i * 3.2), 0.8, 16);
                 }
             }
-            this.snd("minecraft:block.beacon.ambient", 2.0f, 1.8f);
+            this.voice("voice");
         }
         if (this.moveT >= 16 && this.moveT <= 36) {
             double u = (this.moveT - 16) / 20.0;
@@ -232,7 +232,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(ANIM_CHANNEL, 16);
             this.telegraphAt(Fx.HOLY, this.getPositionVector(), 3.0, 16);
-            this.snd("minecraft:block.enchantment_table.use", 1.4f, 0.8f);
+            this.snd(ModSounds.id("light_gather"), 1.2f, 1.0f);
         }
         if (this.moveT == 16) {
             this.playAnim(ANIM_RAISE, 10);
@@ -251,7 +251,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(ANIM_KNEEL, 16);
             this.telegraphAt(Fx.HOLY, this.getPositionVector(), 6.0, 16);
-            this.snd("minecraft:block.beacon.power_select", 1.4f, 0.8f);
+            this.voice("warn");
         }
         if (this.moveT == 16) {
             this.playAnim(ANIM_SLAM, 10);
@@ -276,7 +276,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
                 Vec3d side = new Vec3d(-this.facing().z, 0.0, this.facing().x).scale(s == 0 ? 1.6 : -1.6);
                 this.fx(Fx.M_SWORD, Fx.HOLY, this.halo().add(side), Vec3d.ZERO, 1.0, 0.0, 70);
             }
-            this.snd("minecraft:item.armor.equip_gold", 1.6f, 0.8f);
+            this.voice("voice");
         }
         if (this.moveT == 12 || this.moveT == 32 || this.moveT == 52) {
             List<EntityPlayer> ps = this.playersNear(24.0);
@@ -330,7 +330,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
             this.fx(Fx.v(Fx.PILLAR, 1), Fx.HOLY, this.getPositionVector(), Vec3d.ZERO, 3.0, 0.0, 40);
             this.telegraphAt(Fx.HOLY, this.getPositionVector(), 6.5, 40);
             this.announce("The Fallen Seraph spreads its wings!", TextFormatting.YELLOW);
-            this.snd("minecraft:entity.enderdragon.growl", 1.0f, 1.8f);
+            this.voice("roar");
         }
         if (this.moveT == 40) {
             this.playAnim(ANIM_SLAM, 12);
@@ -359,7 +359,7 @@ public class EntityFallenSeraph extends EntityLSBoss {
             }
             this.telegraphAt(Fx.HOLY, this.getPositionVector(), 20.0, 50);
             this.announce("FINAL JUDGEMENT! Shelter in a circle of light!", TextFormatting.GOLD);
-            this.snd("minecraft:block.beacon.activate", 2.0f, 0.6f);
+            this.voice("warn");
         }
         if (this.moveT == 50) {
             this.playAnim(ANIM_SLAM, 14);

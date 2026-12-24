@@ -85,7 +85,7 @@ extends EntityLSBoss {
     private void boltAt(Vec3d g, double r, float mult) {
         this.fx(15, 3, g.addVector(this.rand.nextGaussian(), 14.0, this.rand.nextGaussian()), g, 1.3, 0.0, 6);
         Fx.at(this.world, 5, 3, g.x, g.y + 0.3, g.z, 1.4);
-        Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.lightning.impact", 1.5f, 0.8f);
+        this.sndAt(g, "minecraft:entity.lightning.impact", 1.5f, 0.8f);
         this.strike(q -> EntityThunderWarden.nearPoint(q, g, r), mult, 0.3, 0.4, false);
     }
 
@@ -211,7 +211,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(1, 16);
             this.telegraphAt(3, this.getPositionVector(), 9.0, 16);
-            this.snd("minecraft:entity.irongolem.hurt", 1.4f, 0.5f);
+            this.voice("warn");
         }
         if (this.moveT == 16) {
             this.playAnim(4, 14);
@@ -294,7 +294,7 @@ extends EntityLSBoss {
         Vec3d to = new Vec3d(p.posX, p.posY + 1.0, p.posZ);
         this.fx(15, 3, from, to, 1.1, 0.0, 5);
         Fx.at(this.world, Fx.v(10, 1), 3, to.x, to.y, to.z, 1.2);
-        Fx.sound(this.world, to.x, to.y, to.z, "minecraft:entity.lightning.impact", 1.2f, 1.2f);
+        this.sndAt(to, "minecraft:entity.lightning.impact", 1.2f, 1.2f);
         EntityPlayer target = p;
         this.strike(q -> q == target, mult, 0.2, 0.25, false);
         if (left <= 1) {
@@ -319,7 +319,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(3, 18);
             this.telegraphAt(3, this.getPositionVector(), 3.5, 18);
-            this.snd("minecraft:block.enchantment_table.use", 1.4f, 1.6f);
+            this.snd(ModSounds.id("light_gather"), 1.2f, 1.0f);
         }
         if (this.moveT == 18) {
             this.playAnim(10, 10);
@@ -395,7 +395,7 @@ extends EntityLSBoss {
                 Vec3d g = this.ground(this.posX + f.x * (double)i * 2.6, this.posY, this.posZ + f.z * (double)i * 2.6);
                 this.telegraphAt(3, g, 1.1, 14);
             }
-            this.snd("minecraft:entity.irongolem.hurt", 1.2f, 0.6f);
+            this.voice("warn");
         }
         if (this.moveT < 14) {
             if (this.moveT < 8) {
@@ -439,7 +439,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(3, 16);
             this.telegraphAt(3, this.getPositionVector(), 10.0, 16);
-            this.snd("minecraft:block.portal.ambient", 1.6f, 1.8f);
+            this.voice("voice");
         }
         if (this.moveT == 16) {
             this.playAnim(4, 10);
@@ -460,7 +460,7 @@ extends EntityLSBoss {
                         if (prev != null && prev.distanceTo(now) < 1.0) {
                             EntityPlayer q = p;
                             this.fx(15, 3, now.addVector(0.0, 12.0, 0.0), now, 1.0, 0.0, 5);
-                            Fx.sound(this.world, now.x, now.y, now.z, "minecraft:entity.lightning.impact", 1.0f, 1.4f);
+                            this.sndAt(now, "minecraft:entity.lightning.impact", 1.0f, 1.4f);
                             this.strike(x -> x == q, 0.45f, 0.2, 0.3, false);
                             continue;
                         }

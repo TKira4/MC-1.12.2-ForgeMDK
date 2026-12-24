@@ -50,12 +50,81 @@ extends EntityZombie implements MobAnim.Animated {
         this.dataManager.set(ANIM_DUR, (byte)Math.max(1, Math.min(120, durationTicks)));
     }
 
+    private int dying;
+
+    void voice(String kind, float vol) {
+        net.minecraft.util.SoundEvent s = ModSounds.EVENTS.get(ModSounds.voice("zombie_warlord", kind));
+        if (!this.world.isRemote && s != null) {
+            this.world.playSound(null, this.posX, this.posY, this.posZ, s, this.getSoundCategory(), vol, 1.0f);
+        }
+    }
+
+    @Override
+    protected net.minecraft.util.SoundEvent getAmbientSound() {
+        return ModSounds.EVENTS.get(ModSounds.voice("zombie_warlord", "voice"));
+    }
+
+    @Override
+    protected void playHurtSound(net.minecraft.util.DamageSource source) {
+        if (this.rand.nextInt(4) == 0) {
+            this.voice("voice", 1.0f);
+        }
+    }
+
+    @Override
+    protected net.minecraft.util.SoundEvent getDeathSound() {
+        return null;
+    }
+
+    @Override
+    public void onDeath(net.minecraft.util.DamageSource cause) {
+        super.onDeath(cause);
+        this.playAnim(EntityLSBoss.ANIM_DEATH, EntityLSBoss.DYING);
+        this.voice("die", 2.0f);
+    }
+
+    /** A death of its own instead of tipping over, as the bosses. */
+    @Override
+    protected void onDeathUpdate() {
+        if (++this.dying < EntityLSBoss.DYING) {
+            this.deathTime = Math.min(this.dying, 19);
+            if (!this.world.isRemote && this.dying == 32) {
+                Fx.at(this.world, Fx.RING, Fx.BLOOD, this.posX, this.posY + 0.12, this.posZ, 2.6);
+                Fx.at(this.world, Fx.DEBRIS, Fx.BLOOD, this.posX, this.posY + 0.1, this.posZ, 1.8);
+                Fx.sound(this, ModSounds.id("blunt_slam"), 1.1f, 0.85f);
+            }
+            return;
+        }
+        this.deathTime = 19;
+        if (this.world.isRemote) {
+            this.setDead();
+        } else {
+            super.onDeathUpdate();
+        }
+    }
+
+    @Override
+    public boolean canBeCollidedWith() {
+        return super.canBeCollidedWith() && this.isEntityAlive();
+    }
+
     public int animState() {
         return ((Byte)this.dataManager.get(ANIM_STATE)).byteValue();
     }
 
+    /** When the running animation began, by this side's own clock: a client that met it later counts fewer ticks than the server. */
     public int animStart() {
-        return (Integer)this.dataManager.get(ANIM_START);
+        return this.world.isRemote ? this.animFrom : (Integer)this.dataManager.get(ANIM_START);
+    }
+
+    private int animFrom;
+
+    @Override
+    public void notifyDataManagerChange(DataParameter<?> key) {
+        super.notifyDataManagerChange(key);
+        if (this.world.isRemote && ANIM_START.equals(key)) {
+            this.animFrom = this.ticksExisted;
+        }
     }
 
     public int animDur() {
@@ -67,6 +136,14 @@ extends EntityZombie implements MobAnim.Animated {
         if (!this.world.isRemote && this.animState() != 0 && this.ticksExisted - this.animStart() >= this.animDur()) {
             this.dataManager.set(ANIM_STATE, (byte)0);
         }
+    }
+
+    /** Its shape stays readable at night and in a dark arena: never darker than under a torch some blocks away. */
+    @Override
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    public int getBrightnessForRender() {
+        int b = super.getBrightnessForRender();
+        return b & 0xF00000 | Math.max(b & 0xFFFF, 0xA0);
     }
 
     protected boolean shouldBurnInDay() {

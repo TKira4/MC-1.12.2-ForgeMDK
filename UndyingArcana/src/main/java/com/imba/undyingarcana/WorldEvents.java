@@ -27,7 +27,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
-import net.minecraft.network.play.server.SPacketTitle;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
@@ -976,6 +975,7 @@ public final class WorldEvents {
         boss.addTag("ua_eclipse_boss");
         boss.enablePersistence();
         boss.setAttackTarget(target);
+        boss.arrive();
         w.spawnEntity(boss);
 
         for (int i = 0; i < 2; ++i) {
@@ -1419,10 +1419,7 @@ public final class WorldEvents {
     }
 
     private static void sendTitle(EntityPlayerMP p, String title, String sub) {
-        if (p.connection == null) return;
-        p.connection.sendPacket(new SPacketTitle(10, 50, 15));
-        p.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.SUBTITLE, new TextComponentString(sub)));
-        p.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.TITLE, new TextComponentString(title)));
+        Titles.send(p, title, sub, 10, 50, 15);
     }
 
     // ------------------------------------------------------------------ /uaevent admin command

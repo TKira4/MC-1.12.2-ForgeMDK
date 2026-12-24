@@ -14,7 +14,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityCreature;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackMelee;
 import net.minecraft.entity.ai.EntityAIHurtByTarget;
 import net.minecraft.entity.ai.EntityAILookIdle;
 import net.minecraft.entity.ai.EntityAINearestAttackableTarget;
@@ -26,7 +25,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -65,6 +63,10 @@ extends EntityMob implements MobAnim.Animated {
     public static final int ANIM_KNEEL = 9;
     public static final int ANIM_RAISE = 10;
     public static final int ANIM_DOMAIN = 11;
+    /** Coming in and dying: each boss its own clip (tools/boss_stage_clips.py) and surroundings (BossStage). */
+    public static final int ANIM_ARRIVE = 12;
+    public static final int ANIM_DEATH = 13;
+    static final int ARRIVE = 44, DYING = 48;
     private static final DataParameter<Byte> ANIM_STATE = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
     private static final DataParameter<Integer> ANIM_START = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.VARINT);
     private static final DataParameter<Byte> ANIM_DUR = EntityDataManager.createKey(EntityLSBoss.class, (DataSerializer)DataSerializers.BYTE);
@@ -96,6 +98,9 @@ extends EntityMob implements MobAnim.Animated {
     protected final List<Integer> struck = new ArrayList<Integer>();
     private final List<Telegraph> later = new ArrayList<Telegraph>();
     protected boolean summoned;
+    /** Ticks left of its entrance: it does not act and cannot be hurt. */
+    private int arriving;
+    private int dying;
 
     @Override
     public DataParameter<Integer> clipKey() {
@@ -182,8 +187,19 @@ extends EntityMob implements MobAnim.Animated {
         return ((Byte)this.dataManager.get(ANIM_STATE)).byteValue();
     }
 
+    /** When the running animation began, by this side's own clock: a client that met it later counts fewer ticks than the server. */
     public int animStart() {
-        return (Integer)this.dataManager.get(ANIM_START);
+        return this.world.isRemote ? this.animFrom : (Integer)this.dataManager.get(ANIM_START);
+    }
+
+    private int animFrom;
+
+    @Override
+    public void notifyDataManagerChange(DataParameter<?> key) {
+        super.notifyDataManagerChange(key);
+        if (this.world.isRemote && ANIM_START.equals(key)) {
+            this.animFrom = this.ticksExisted;
+        }
     }
 
     public int animMove() {
@@ -240,7 +256,7 @@ extends EntityMob implements MobAnim.Animated {
         Fx.sendFar(this.world, 12, el, x, y + 0.10, z, 0.0, 0.0, 0.0, radius, 0.0, delayTicks, -1, 96.0);
         Fx.sendFar(this.world, 2, el, x, y + 0.14, z, 0.0, 0.0, 0.0, radius, 0.0, delayTicks, -1, 96.0);
         Fx.sendFar(this.world, Fx.v(2, 1), el, x, y + 1.4, z, 0.0, 0.0, 0.0, 3.8, 0.0, delayTicks, -1, 96.0);
-        Fx.sound(this.world, x, y, z, "minecraft:block.beacon.power_select", 1.25f, 0.55f);
+        this.voice("warn");
         this.telegraphs.add(new Telegraph(delayTicks, () -> {
             this.playAnim(4, 14);
             CombatActive.runRawHit(true, fire);
@@ -251,7 +267,7 @@ extends EntityMob implements MobAnim.Animated {
         this.playAnim(3, delayTicks);
         Fx.send(this.world, 12, el, x, y + 0.08, z, 0.0, 0.0, 0.0, radius, 0.0, delayTicks, -1);
         Fx.send(this.world, 2, el, x, y + 0.12, z, 0.0, 0.0, 0.0, radius, 0.0, delayTicks, -1);
-        Fx.sound(this.world, x, y, z, "minecraft:block.note.bass", 1.1f, 0.65f);
+        this.voice("warn");
         this.telegraphs.add(new Telegraph(delayTicks, () -> {
             this.playAnim(4, 9);
             CombatActive.runRawHit(this.redNow(), fire);
@@ -259,6 +275,9 @@ extends EntityMob implements MobAnim.Animated {
     }
 
     public boolean attackEntityFrom(DamageSource source, float amount) {
+        if (this.arriving > 0 && source != DamageSource.OUT_OF_WORLD) {
+            return false;
+        }
         if (!this.world.isRemote && source != DamageSource.OUT_OF_WORLD && amount > 0.0f && this.getMaxHealth() > 50.0f) {
             float winCap;
             long now;
@@ -286,6 +305,7 @@ extends EntityMob implements MobAnim.Animated {
         super(world);
         this.bossInfo = new BossInfoServer(this.getDisplayName(), color, BossInfo.Overlay.PROGRESS);
         this.experienceValue = 250;
+        this.moveHelper = new BossFootwork.Mover(this);
     }
 
     protected abstract double baseHealth();
@@ -319,7 +339,83 @@ extends EntityMob implements MobAnim.Animated {
     }
 
     protected void addAttackTask() {
-        this.tasks.addTask(2, new EntityAIAttackMelee(this, 1.0, true));
+        this.tasks.addTask(2, BossFootwork.of(this));
+    }
+
+    @Override
+    protected net.minecraft.entity.EntityBodyHelper createBodyHelper() {
+        return new BossFootwork.Body(this);
+    }
+
+    BossFootwork.Mover mover() {
+        return (BossFootwork.Mover) this.moveHelper;
+    }
+
+    /** In the middle of a move, stunned or opening its domain: no walking, no plain blows. */
+    boolean busy() {
+        return this.move != -1 || this.stunnedTicks > 0 || this.animState() == ANIM_DOMAIN;
+    }
+
+    /** Makes its entrance once it is in the world. Call before spawning it. */
+    public void arrive() {
+        this.arriving = ARRIVE;
+        this.playAnim(ANIM_ARRIVE, ARRIVE);
+    }
+
+    boolean isArriving() {
+        return this.arriving > 0;
+    }
+
+    @Override
+    protected boolean isMovementBlocked() {
+        return this.arriving > 0 || super.isMovementBlocked();
+    }
+
+    @Override
+    public void onLivingUpdate() {
+        super.onLivingUpdate();
+        if (!this.world.isRemote && this.arriving > 0) {
+            BossStage.arrive(this, ARRIVE - this.arriving);
+            if (--this.arriving == 0) {
+                this.dataManager.set(ANIM_STATE, (byte)0);
+            }
+        }
+    }
+
+    /** Room for a body that drops in from the sky or rises as it dies. */
+    @Override
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    public net.minecraft.util.math.AxisAlignedBB getRenderBoundingBox() {
+        int s = this.animState();
+        return s == ANIM_ARRIVE || s == ANIM_DEATH ? this.getEntityBoundingBox().expand(0.0, 14.0, 0.0).grow(2.0, 0.0, 2.0) : super.getRenderBoundingBox();
+    }
+
+    /** A dead body does not stop the next blow. */
+    @Override
+    public boolean canBeCollidedWith() {
+        return super.canBeCollidedWith() && this.isEntityAlive();
+    }
+
+    /** It dies in its own way instead of tipping over in a second; the game's own end (experience, gone) comes last. */
+    @Override
+    protected void onDeathUpdate() {
+        if (this.isLesser()) {
+            super.onDeathUpdate();
+            return;
+        }
+        if (!this.world.isRemote) {
+            BossStage.die(this, this.dying);
+        }
+        if (++this.dying < DYING) {
+            this.deathTime = Math.min(this.dying, 19);
+            return;
+        }
+        this.deathTime = 19;
+        if (this.world.isRemote) {
+            this.setDead();
+        } else {
+            super.onDeathUpdate();
+        }
     }
 
     private void scaleOnce() {
@@ -350,7 +446,7 @@ extends EntityMob implements MobAnim.Animated {
             this.fxPhase = this.phase;
             Fx.sendFar(this.world, Fx.CINE, this.fxElement(), this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, this.height, 4.0, 30, -1, 96.0);
             Fx.at(this.world, Fx.M_DOME, this.fxElement(), this.posX, this.posY + 0.5, this.posZ, Math.max(4.5, this.height * 2.2));
-            Fx.sound(this.world, this.posX, this.posY + 1.0, this.posZ, ModSounds.id("boss_awaken"), 1.30f, 1.0f);
+            this.voice("roar");
         }
         if (!this.later.isEmpty()) {
             snap = new ArrayList<Telegraph>(this.later);
@@ -445,6 +541,14 @@ extends EntityMob implements MobAnim.Animated {
         }
     }
 
+    /** Its shape stays readable at night and in a dark arena: never darker than under a torch some blocks away. */
+    @Override
+    @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
+    public int getBrightnessForRender() {
+        int b = super.getBrightnessForRender();
+        return b & 0xF00000 | Math.max(b & 0xFFFF, 0xA0);
+    }
+
     public boolean isLesser() {
         return false;
     }
@@ -486,7 +590,8 @@ extends EntityMob implements MobAnim.Animated {
 
     protected boolean tickMoves(EntityLivingBase t) {
         if (this.move == -1) {
-            if (--this.gap <= 0) {
+            // opening its domain: the next move waits for it
+            if (this.animState() != ANIM_DOMAIN && --this.gap <= 0) {
                 int m = this.pickMove(t);
                 if (m == -1) {
                     this.gap = 10;
@@ -504,6 +609,8 @@ extends EntityMob implements MobAnim.Animated {
         }
         this.holdYaw();
         this.runMove(this.move, t);
+        // the blow keeps its line, the eyes follow the player
+        this.getLookHelper().setLookPositionWithEntity(t, 45.0f, 30.0f);
         return true;
     }
 
@@ -571,8 +678,77 @@ extends EntityMob implements MobAnim.Animated {
         Fx.send(this.world, kind, el, at.x, at.y, at.z, a.x, a.y, a.z, size, extra, dur, -1);
     }
 
+    /** What a blow of a boss sounds like: the weapon and spell recordings of the mod, eighteen takes each, in place of the game's one or two. */
+    private static final java.util.Map<String, String> BLOWS = new java.util.HashMap<String, String>();
+
+    static {
+        BLOWS.put("minecraft:entity.lightning.thunder", ModSounds.id("magic_lightning"));
+        BLOWS.put("minecraft:entity.lightning.impact", ModSounds.id("magic_lightning"));
+        BLOWS.put("minecraft:entity.player.attack.crit", ModSounds.id("slash_heavy"));
+        BLOWS.put("minecraft:entity.player.attack.strong", ModSounds.id("slash_heavy"));
+        BLOWS.put("minecraft:block.glass.break", ModSounds.id("magic_ice"));
+        BLOWS.put("minecraft:entity.irongolem.attack", ModSounds.id("blunt_slam"));
+        BLOWS.put("minecraft:entity.wither.break_block", ModSounds.id("blunt_slam"));
+        BLOWS.put("minecraft:entity.zombie.break_door_wood", ModSounds.id("blunt_slam"));
+        BLOWS.put("minecraft:item.shield.block", ModSounds.id("guard_block"));
+        BLOWS.put("minecraft:block.stone.break", ModSounds.id("magic_earth"));
+        BLOWS.put("minecraft:entity.blaze.shoot", ModSounds.id("magic_fire"));
+        BLOWS.put("minecraft:entity.ghast.shoot", ModSounds.id("magic_fire"));
+        BLOWS.put("minecraft:entity.snowball.throw", ModSounds.id("dodge_whoosh"));
+        BLOWS.put("minecraft:entity.enderdragon.flap", ModSounds.id("magic_wind"));
+        BLOWS.put("minecraft:item.elytra.flying", ModSounds.id("magic_wind"));
+        BLOWS.put("minecraft:entity.parrot.fly", ModSounds.id("magic_wind"));
+    }
+
     protected void snd(String id, float vol, float pitch) {
-        Fx.sound(this.world, this.posX, this.posY + 1.5, this.posZ, id, vol, pitch);
+        this.sndAt(new Vec3d(this.posX, this.posY + 1.5, this.posZ), id, vol, pitch);
+    }
+
+    protected void sndAt(Vec3d at, String id, float vol, float pitch) {
+        String own = BLOWS.get(id);
+        if (own != null) {
+            // the game's sounds were bent far to sound big; these are big, and only follow a little
+            id = own;
+            pitch = Math.max(0.8f, Math.min(1.15f, 1.0f + (pitch - 1.0f) * 0.3f));
+        }
+        Fx.sound(this.world, at.x, at.y, at.z, id, vol, pitch);
+    }
+
+    /** One throat: a growl waits until the last call is over, a warning or a roar cuts in. */
+    private long throatUntil;
+
+    /**
+     * The boss's own voice: "voice" (growls on lesser moves and when hurt), "warn" (always the same call, before a blow
+     * to get away from), "roar" (entrance, new phase) and "die".
+     */
+    protected void voice(String kind) {
+        if (this.world.isRemote) {
+            return;
+        }
+        long now = this.world.getTotalWorldTime();
+        boolean growl = "voice".equals(kind);
+        if (growl && now < this.throatUntil) {
+            return;
+        }
+        this.throatUntil = now + (growl ? 36 : "warn".equals(kind) ? 30 : 60);
+        net.minecraft.util.SoundEvent s = ModSounds.EVENTS.get(ModSounds.voice(this.bossId(), kind));
+        if (s != null) {
+            float vol = growl ? 1.1f : "warn".equals(kind) ? 1.6f : 2.2f;
+            this.sound(s, this.isLesser() ? vol * 0.7f : vol, this.isLesser() ? 1.15f : 1.0f);
+        }
+    }
+
+    /** Hurt often, heard now and then. */
+    @Override
+    protected void playHurtSound(DamageSource source) {
+        if (!this.world.isRemote && this.rand.nextInt(3) == 0) {
+            this.voice("voice");
+        }
+    }
+
+    @Override
+    protected net.minecraft.util.SoundEvent getDeathSound() {
+        return null; // its last voice comes with onDeath
     }
 
     protected void telegraphAt(int el, Vec3d at, double r, int ticks) {
@@ -704,7 +880,14 @@ extends EntityMob implements MobAnim.Animated {
     public void onDeath(DamageSource cause) {
         super.onDeath(cause);
         if (!this.world.isRemote) {
-            Fx.sendFar(this.world, Fx.CINE, this.fxElement(), this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, this.height * (this.isLesser() ? 0.6 : 1.0), 5.0, this.isLesser() ? 30 : 60, -1, 128.0);
+            this.move = -1;
+            this.setInvisible(false);
+            this.voice("die");
+            if (!this.isLesser()) {
+                this.playAnim(ANIM_DEATH, DYING);
+            }
+            // the burst comes as the last of the body goes
+            Fx.sendFar(this.world, Fx.CINE, this.fxElement(), this.posX, this.posY, this.posZ, this.isLesser() ? 0.0 : DYING - 4, 0.0, 0.0, this.height * (this.isLesser() ? 0.6 : 1.0), 5.0, this.isLesser() ? 30 : 60, -1, 128.0);
             Fx.sound(this.world, this.posX, this.posY + 1.0, this.posZ, ModSounds.id("boss_death"), this.isLesser() ? 0.9f : 1.35f, this.isLesser() ? 1.15f : 0.95f);
         }
         if (!this.world.isRemote && !this.isLesser()) {

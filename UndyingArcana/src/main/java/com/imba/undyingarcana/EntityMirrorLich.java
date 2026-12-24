@@ -5,9 +5,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IRangedAttackMob;
-import net.minecraft.entity.ai.EntityAIAttackRanged;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumParticleTypes;
@@ -68,11 +66,6 @@ implements IRangedAttackMob {
         return 0.25;
     }
 
-    @Override
-    protected void addAttackTask() {
-        this.tasks.addTask(2, new EntityAIAttackRanged(this, 1.0, 30, 16.0f));
-    }
-
     public void attackEntityWithRangedAttack(EntityLivingBase target, float distanceFactor) {
         if (this.move != -1) {
             return;
@@ -84,7 +77,7 @@ implements IRangedAttackMob {
         bolt.setPosition(sx, sy, sz);
         bolt.shoot(target.posX - sx, target.posY + (double)target.height * 0.5 - sy, target.posZ - sz, 1.35f, 1.0f);
         this.world.spawnEntity(bolt);
-        this.sound(SoundEvents.BLOCK_GLASS_BREAK, 0.8f, 1.8f);
+        this.snd(ModSounds.id("magic_ice"), 0.8f, 1.0f);
     }
 
     public void setSwingingArms(boolean swinging) {
@@ -124,7 +117,7 @@ implements IRangedAttackMob {
         }
         this.announce("The Mirror Lich copied " + s.owner + "'s " + s.name + " - " + s.describe() + "!", TextFormatting.LIGHT_PURPLE);
         this.fx(12, Magic.ELEMENT_FX[s.el], new Vec3d(this.posX, this.posY + 3.3, this.posZ), Vec3d.ZERO, 1.6, 0.0, 40);
-        this.snd("minecraft:block.end_portal_frame.fill", 1.4f, 0.6f);
+        this.voice("voice");
     }
 
     boolean copied(int el) {
@@ -231,6 +224,7 @@ implements IRangedAttackMob {
         }
         if (this.moveT == 1) {
             this.playAnim(3, 14);
+            this.voice(m == SHARDS || m == STEP ? "voice" : "warn");
             MirrorCast.Spell s = m == SHARDS ? OWN_SHARDS : (m == RING ? OWN_RING : (m == STEP ? OWN_STEP : (m == MIRROR ? this.copy : this.copy2)));
             this.busy = s == null ? 10 : (m == MIRROR || m == MIRROR2 ? this.castCopy(s, t) : MirrorCast.cast(this, s, t, false));
         }
@@ -246,7 +240,7 @@ implements IRangedAttackMob {
             this.playAnim(9, 28);
             this.fx(34, 5, this.getPositionVector(), Vec3d.ZERO, 2.6, 0.0, 40);
             this.fx(33, 5, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 6.0, 3.0, 40);
-            this.snd("minecraft:entity.wither.ambient", 1.4f, 1.6f);
+            this.voice("roar");
             this.announce(this.phase == 2 ? "The Mirror Lich studies your spells..." : "The Mirror Lich shatters into a hall of mirrors!", TextFormatting.LIGHT_PURPLE);
         }
         if (this.moveT == 30) {

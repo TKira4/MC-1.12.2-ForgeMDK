@@ -14,11 +14,9 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.IRangedAttackMob;
 import net.minecraft.entity.SharedMonsterAttributes;
-import net.minecraft.entity.ai.EntityAIAttackRanged;
 import net.minecraft.entity.monster.EntityStray;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.MobEffects;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.potion.PotionEffect;
@@ -80,11 +78,6 @@ implements IRangedAttackMob {
         return 0.25;
     }
 
-    @Override
-    protected void addAttackTask() {
-        this.tasks.addTask(2, new EntityAIAttackRanged(this, 1.0, 30, 16.0f));
-    }
-
     public void attackEntityWithRangedAttack(EntityLivingBase target, float distanceFactor) {
         if (this.move != -1) {
             return;
@@ -99,7 +92,7 @@ implements IRangedAttackMob {
         bolt.setPosition(sx, sy, sz);
         bolt.shoot(dx, dy, dz, 1.35f, 1.0f);
         this.world.spawnEntity(bolt);
-        this.sound(SoundEvents.ENTITY_SNOWBALL_THROW, 1.0f, 1.5f);
+        this.snd(ModSounds.id("dodge_whoosh"), 0.9f, 1.0f);
     }
 
     public void setSwingingArms(boolean swinging) {
@@ -267,7 +260,7 @@ implements IRangedAttackMob {
         if (this.moveT == 1) {
             this.playAnim(3, 14);
             this.fx(33, 2, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 2.0, 2.0, 14);
-            this.snd("minecraft:block.glass.place", 1.2f, 0.6f);
+            this.snd(ModSounds.id("frost_gather"), 1.1f, 1.0f);
         }
         if (this.moveT >= 14 && this.moveT < 14 + volleys * 5 && (this.moveT - 14) % 5 == 0) {
             this.face(t);
@@ -282,7 +275,7 @@ implements IRangedAttackMob {
                 this.telegraphAt(2, g, 1.3, 10);
                 this.later(10, () -> {
                     Fx.at(this.world, Fx.v(10, 3), 2, g.x, g.y + 0.4, g.z, 1.2);
-                    Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.glass.break", 0.9f, 1.3f);
+                    this.sndAt(g, "minecraft:block.glass.break", 0.9f, 1.3f);
                     this.struck.clear();
                     this.strike(q -> EntityFrostLich.nearPoint(q, g, 1.6), 0.55f, 0.3, 0.15, true);
                     this.chill(40, 1);
@@ -305,14 +298,14 @@ implements IRangedAttackMob {
                 this.spots.add(g);
                 this.telegraphAt(2, g, 2.4, 22);
             }
-            this.snd("minecraft:block.glass.place", 1.4f, 0.4f);
+            this.snd(ModSounds.id("frost_gather"), 1.2f, 1.0f);
         }
         if (this.moveT == 22) {
             this.playAnim(4, 10);
             for (Vec3d g : this.spots) {
                 this.fx(34, 2, g, Vec3d.ZERO, 2.4, 0.0, 50);
                 this.fx(16, 2, g, Vec3d.ZERO, 2.2, 0.0, 10);
-                Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.glass.break", 1.4f, 0.5f);
+                this.sndAt(g, "minecraft:block.glass.break", 1.4f, 0.5f);
                 this.strike(p -> EntityFrostLich.nearPoint(p, g, 2.4), 0.7f, 0.0, 0.0, true);
             }
             for (EntityPlayer p3 : this.playersNear(32.0)) {
@@ -335,7 +328,7 @@ implements IRangedAttackMob {
             this.playAnim(3, 20);
             this.mark = this.ground(t.posX, t.posY, t.posZ);
             this.telegraphAt(2, this.mark, 5.0, 20);
-            this.snd("minecraft:entity.elder_guardian.ambient", 1.0f, 1.6f);
+            this.voice("warn");
         }
         if (this.moveT == 20) {
             this.playAnim(4, 10);
@@ -367,7 +360,7 @@ implements IRangedAttackMob {
         if (this.moveT == 1) {
             this.playAnim(3, 18);
             this.telegraphAt(2, this.getPositionVector(), 8.0, 18);
-            this.snd("minecraft:block.glass.place", 1.4f, 0.5f);
+            this.snd(ModSounds.id("frost_gather"), 1.2f, 1.0f);
         }
         if (this.moveT == 18) {
             this.playAnim(4, 12);
@@ -398,7 +391,7 @@ implements IRangedAttackMob {
         if (this.moveT == 1) {
             this.playAnim(10, 40);
             Fx.send(this.world, Fx.v(6, 4), 2, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.8, 20, -1);
-            this.snd("minecraft:block.glass.place", 1.4f, 1.4f);
+            this.snd(ModSounds.id("frost_gather"), 1.2f, 1.0f);
         }
         if (this.moveT >= 8 && this.moveT <= 40 && this.moveT % 4 == 0) {
             List<EntityPlayer> ps = this.playersNear(24.0);
@@ -418,7 +411,7 @@ implements IRangedAttackMob {
                 this.fx(30, 2, g, new Vec3d(this.rand.nextDouble() - 0.5, 0.0, this.rand.nextDouble() - 0.5), 3.0, 16.0, 46);
                 this.later(16, () -> {
                     Fx.at(this.world, Fx.v(10, 2), 2, g.x, g.y + 0.4, g.z, 1.3);
-                    Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.glass.break", 1.0f, 0.9f);
+                    this.sndAt(g, "minecraft:block.glass.break", 1.0f, 0.9f);
                     this.strike(q -> EntityFrostLich.nearPoint(q, g, 1.7), 0.5f, 0.3, 0.2, false);
                 });
             }
@@ -436,7 +429,7 @@ implements IRangedAttackMob {
                 this.spots.add(g);
                 this.telegraphAt(2, g, 2.0, 16);
             }
-            this.snd("minecraft:block.glass.place", 1.4f, 0.8f);
+            this.snd(ModSounds.id("frost_gather"), 1.2f, 1.0f);
         }
         if (this.moveT == 16) {
             this.playAnim(2, 10);
@@ -444,7 +437,7 @@ implements IRangedAttackMob {
                 Fx.at(this.world, Fx.v(5, 2), 2, g.x, g.y + 0.3, g.z, 1.6);
                 this.fx(16, 2, g, Vec3d.ZERO, 2.0, 0.0, 8);
                 Fx.shake(this.world, g.x, g.y, g.z, 10.0, 0.7f, 6);
-                Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.glass.break", 1.6f, 0.6f);
+                this.sndAt(g, "minecraft:block.glass.break", 1.6f, 0.6f);
                 this.strike(p -> EntityFrostLich.nearPoint(p, g, 2.2), 1.0f, 0.5, 0.4, true);
             }
             for (EntityPlayer p2 : this.playersNear(32.0)) {
@@ -467,7 +460,7 @@ implements IRangedAttackMob {
             for (Vec3d g : this.spots) {
                 this.fx(33, 2, g.addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 1.2, 2.0, 20);
             }
-            this.snd("minecraft:entity.stray.ambient", 1.5f, 0.6f);
+            this.voice("voice");
         }
         if (this.moveT == 20) {
             this.playAnim(4, 8);
@@ -491,7 +484,7 @@ implements IRangedAttackMob {
         if (this.moveT == 1) {
             this.playAnim(3, 6);
             this.telegraphAt(2, this.getPositionVector(), 3.0, 6);
-            this.snd("minecraft:block.glass.place", 1.2f, 1.6f);
+            this.snd(ModSounds.id("frost_gather"), 1.0f, 1.0f);
         }
         if (this.moveT == 6) {
             Fx.at(this.world, Fx.v(3, 2), 2, this.posX, this.posY + 1.0, this.posZ, 2.0);
@@ -511,7 +504,7 @@ implements IRangedAttackMob {
                 break;
             }
             Fx.at(this.world, Fx.v(23, 3), 2, this.posX, this.posY + 1.6, this.posZ, 1.6);
-            this.snd("minecraft:entity.endermen.teleport", 1.2f, 1.3f);
+            this.snd(ModSounds.id("blink_rift"), 1.2f, 1.0f);
             this.face(t);
         }
         if (this.moveT >= 18) {
@@ -527,12 +520,12 @@ implements IRangedAttackMob {
             this.fx(34, 2, this.getPositionVector(), Vec3d.ZERO, 2.8, 0.0, 60);
             this.fx(33, 2, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 11.0, 3.0, 60);
             this.telegraphAt(2, this.getPositionVector(), 11.0, 60);
-            this.snd("minecraft:entity.elder_guardian.curse", 1.2f, 1.4f);
+            this.voice("warn");
             this.announce("The Frost Lich channels Absolute Zero - get out of the circle!", TextFormatting.AQUA);
         }
         if (this.moveT < 60 && this.moveT % 10 == 0) {
             this.particles(EnumParticleTypes.SNOW_SHOVEL, this.posX, this.posY + 1.0, this.posZ, 40, 4.95, 0.04);
-            this.snd("minecraft:block.glass.place", 0.8f, 0.4f + (float)this.moveT / 100.0f);
+            this.snd(ModSounds.id("frost_gather"), 0.7f, 1.0f);
         }
         if (this.moveT == 60) {
             this.playAnim(4, 14);
@@ -555,7 +548,7 @@ implements IRangedAttackMob {
             this.playAnim(9, 28);
             this.fx(34, 2, this.getPositionVector(), Vec3d.ZERO, 2.6, 0.0, 40);
             this.fx(33, 2, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 6.0, 3.0, 40);
-            this.snd("minecraft:entity.wither.ambient", 1.4f, 1.4f);
+            this.voice("roar");
             this.announce(this.phase == 2 ? "The Frost Lich calls the blizzard!" : "The Frost Lich reaches for Absolute Zero!", TextFormatting.AQUA);
         }
         if (this.moveT == 28) {

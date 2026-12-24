@@ -89,9 +89,11 @@ public final class BossNight {
             b.markSummoned();
             b.setLocationAndAngles((double)at.getX() + 0.5, at.getY(), (double)at.getZ() + 0.5, w.rand.nextFloat() * 360.0f, 0.0f);
             b.onInitialSpawn(w.getDifficultyForLocation(at), null);
+            b.arrive();
             w.spawnEntity(b);
+            // 40 blocks off: a bolt shows where
             w.addWeatherEffect(new EntityLightningBolt(w, b.posX, b.posY, b.posZ, true));
-            w.playSound(null, b.posX, b.posY, b.posZ, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.5f, 0.8f);
+            Fx.sound(p, ModSounds.id("boss_awaken"), 0.8f, 0.8f);
             int dist = (int)Math.round(Math.sqrt(p.getDistanceSq((Entity)b)));
             for (EntityPlayer o : w.playerEntities) {
                 o.sendMessage(new TextComponentString((Object)((Object)TextFormatting.DARK_RED) + "Boss Night: the " + b.getName() + " has risen near " + p.getName() + " (" + dist + " blocks, at " + at.getX() + ", " + at.getZ() + ")!"));

@@ -19,6 +19,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(value=Side.CLIENT)
 public class RenderLSBoss<T extends EntityLiving>
 extends RenderLiving<T> {
+    private static final ResourceLocation CRUMBLE = new ResourceLocation("textures/entity/enderdragon/dragon_exploding.png");
     private final String boss;
     private final ResourceLocation texture;
     private final float sx;
@@ -61,6 +62,10 @@ extends RenderLiving<T> {
         if (("frost_lich".equals(this.boss) || "mirror_lich".equals(this.boss) || "gale_sovereign".equals(this.boss) || "astral_calamity".equals(this.boss)) && state != 5) {
             yOff -= 0.24f + MathHelper.sin((float)(age * 0.11f)) * 0.08f;
         }
+        if (state == EntityLSBoss.ANIM_DEATH) {
+            // no more floating
+            yOff *= Math.max(0.0f, 1.0f - t * 4.0f);
+        }
         boolean clip = state != 0 && state != 5 && state != EntityLSBoss.ANIM_DOMAIN && MobAnim.forState(this.boss, move, state) != null;
         if (clip) {
             // the move's clip moves the body itself (after the scale, below)
@@ -100,6 +105,106 @@ extends RenderLiving<T> {
             MobAnimClient.applyStateRoot(this.boss, move, state, age, start, dur);
         }
         MobAnimClient.applyRoot(entity, partialTicks);
+    }
+
+    /** How much of the body is missing: it forms during some entrances and crumbles over the second half of a death. */
+    private float gone(T e, float partialTicks) {
+        int state;
+        float t;
+        if (e instanceof EntityLSBoss) {
+            EntityLSBoss b = (EntityLSBoss) e;
+            state = b.animState();
+            t = (e.ticksExisted + partialTicks - b.animStart()) / b.animDur();
+        } else if (e instanceof EntityZombieWarlord) {
+            EntityZombieWarlord b = (EntityZombieWarlord) e;
+            state = b.animState();
+            t = (e.ticksExisted + partialTicks - b.animStart()) / b.animDur();
+        } else {
+            return 0.0f;
+        }
+        if (state == EntityLSBoss.ANIM_DEATH) {
+            return MathHelper.clamp((t - 0.52f) / 0.42f, 0.0f, 1.0f);
+        }
+        if (e.deathTime > 10 && !(e instanceof EntityLSBoss && ((EntityLSBoss) e).isLesser())) {
+            return 1.0f; // its death has run out: never whole again
+        }
+        float forms = state == EntityLSBoss.ANIM_ARRIVE ? BossStage.forms(this.boss) : 0.0f;
+        return forms > 0.0f ? MathHelper.clamp(1.0f - t / forms, 0.0f, 1.0f) : 0.0f;
+    }
+
+    /** Its clip lays it down; the game's own tipping over stays out of it. */
+    @Override
+    protected float getDeathMaxRotation(T e) {
+        return e instanceof EntityLSBoss && ((EntityLSBoss) e).isLesser() ? super.getDeathMaxRotation(e) : 0.0f;
+    }
+
+    /** The red of a blow, not of a whole death. */
+    @Override
+    protected boolean setBrightness(T e, float partialTicks, boolean combine) {
+        return (e.deathTime <= 5 || e instanceof EntityLSBoss && ((EntityLSBoss) e).isLesser()) && super.setBrightness(e, partialTicks, combine);
+    }
+
+    /**
+     * Crumbling, by the way the game burns up its dragon: a first pass writes only the depth of the parts still there
+     * (by the noise in the dragon's texture), the body is drawn where that depth is, and an edge glows around the holes.
+     */
+    @Override
+    protected void renderModel(T e, float limbSwing, float limbSwingAmount, float age, float yaw, float pitch, float scale) {
+        float gone = this.gone(e, net.minecraft.client.Minecraft.getMinecraft().getRenderPartialTicks());
+        if (gone <= 0.0f || e.isInvisible()) {
+            super.renderModel(e, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+            return;
+        }
+        if (gone >= 1.0f) {
+            return;
+        }
+        // the noise is mostly between 0.1 and 0.9
+        float cut = 0.08f + gone * 0.86f;
+        GlStateManager.pushMatrix();
+        GlStateManager.enableAlpha();
+        this.bindTexture(CRUMBLE);
+        GlStateManager.colorMask(false, false, false, false);
+        GlStateManager.alphaFunc(516, cut);
+        this.mainModel.render(e, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+        GlStateManager.colorMask(true, true, true, true);
+        GlStateManager.alphaFunc(516, 0.1f);
+        GlStateManager.depthFunc(514);
+        super.renderModel(e, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+        // the glowing edge: a little more of the noise, only where the body is not
+        GlStateManager.depthFunc(513);
+        GlStateManager.alphaFunc(516, Math.max(0.02f, cut - 0.09f));
+        this.bindTexture(CRUMBLE);
+        float[] c = FxClient.palette(e instanceof EntityLSBoss ? ((EntityLSBoss) e).fxElement() : Fx.BLOOD, 0);
+        float bx = net.minecraft.client.renderer.OpenGlHelper.lastBrightnessX, by = net.minecraft.client.renderer.OpenGlHelper.lastBrightnessY;
+        net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, 240.0f, 240.0f);
+        GlStateManager.disableLighting();
+        GlStateManager.enableBlend();
+        // colour from the element alone: the texture gives only the shape
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
+        net.minecraft.client.renderer.GlStateManager.glTexEnvi(8960, 8704, 34160);
+        net.minecraft.client.renderer.GlStateManager.glTexEnvi(8960, 34161, 7681);
+        net.minecraft.client.renderer.GlStateManager.glTexEnvi(8960, 34176, 34167);
+        GlStateManager.color(c[0], c[1], c[2], 1.0f);
+        this.mainModel.render(e, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+        net.minecraft.client.renderer.GlStateManager.glTexEnvi(8960, 34161, 8448);
+        net.minecraft.client.renderer.GlStateManager.glTexEnvi(8960, 34176, 5890);
+        net.minecraft.client.renderer.GlStateManager.glTexEnvi(8960, 8704, 8448);
+        GlStateManager.disableBlend();
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.enableLighting();
+        net.minecraft.client.renderer.OpenGlHelper.setLightmapTextureCoords(net.minecraft.client.renderer.OpenGlHelper.lightmapTexUnit, bx, by);
+        GlStateManager.alphaFunc(516, 0.1f);
+        GlStateManager.depthFunc(515);
+        GlStateManager.popMatrix();
+    }
+
+    /** The glow of eyes and runes, held weapons and the aura: only on a whole body. */
+    @Override
+    protected void renderLayers(T e, float limbSwing, float limbSwingAmount, float partialTicks, float age, float yaw, float pitch, float scale) {
+        if (this.gone(e, partialTicks) <= 0.0f) {
+            super.renderLayers(e, limbSwing, limbSwingAmount, partialTicks, age, yaw, pitch, scale);
+        }
     }
 
     @Override

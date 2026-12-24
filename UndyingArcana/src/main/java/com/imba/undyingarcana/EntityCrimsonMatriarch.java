@@ -161,7 +161,7 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(ANIM_WINDUP, 16);
             this.fx(Fx.M_SPEAR, Fx.BLOOD, this.chest(), this.facing(), 1.0, 0.0, 16);
-            this.snd("minecraft:entity.evocation_illager.prepare_attack", 1.2f, 0.8f);
+            this.voice("warn");
         }
         if (this.moveT <= 9) {
             this.face(t);
@@ -216,8 +216,8 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
                 return;
             }
             this.fx(Fx.M_ORB, Fx.BLOOD, this.chest(), Vec3d.ZERO, 0.8, 0.0, 60);
-            this.announce("The Crimson Matriarch's tether binds " + best.getName() + "! Get 10 blocks away!", TextFormatting.DARK_RED);
-            this.snd("minecraft:entity.elder_guardian.curse", 0.9f, 1.4f);
+            this.announce("The Crimson Matriarch's tether binds " + best.getName() + "! Get 10 blocks away!", TextFormatting.RED);
+            this.voice("voice");
         }
         EntityPlayer p = this.tether;
         if (p != null && this.moveT > 1 && this.moveT <= 60 && this.moveT % 10 == 0) {
@@ -245,7 +245,7 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
     private void pools(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(ANIM_RAISE, 20);
-            this.snd("minecraft:block.lava.ambient", 1.4f, 0.6f);
+            this.snd(ModSounds.id("flesh_squelch"), 1.2f, 1.0f);
             List<Vec3d> at = new ArrayList<>();
             for (EntityPlayer p : this.playersNear(24.0)) {
                 at.add(this.ground(p.posX, p.posY, p.posZ));
@@ -259,7 +259,7 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
                 this.telegraphAt(Fx.BLOOD, g, 2.6, 20);
                 this.later(20, () -> {
                     this.fx(Fx.FIELD, Fx.BLOOD, g.addVector(0.0, 0.05, 0.0), Vec3d.ZERO, 2.6, 0.0, 80);
-                    Fx.sound(this.world, g.x, g.y, g.z, "minecraft:block.lava.pop", 1.2f, 0.6f);
+                    this.sndAt(g, ModSounds.id("venom_splash"), 1.1f, 1.0f);
                 });
                 for (int k = 1; k <= 4; ++k) {
                     this.later(20 + k * 20, () -> this.bite(p -> nearPoint(p, g, 2.6), 0.35f, 0.0, 0.0, false));
@@ -275,14 +275,14 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
     private void bats(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(ANIM_RAISE, 14);
-            this.snd("minecraft:entity.bat.takeoff", 2.0f, 0.6f);
+            this.voice("voice");
             for (EntityPlayer p : this.playersNear(22.0)) {
                 Vec3d g = this.ground(p.posX + p.motionX * 6.0, p.posY, p.posZ + p.motionZ * 6.0);
                 this.telegraphAt(Fx.SHADOW, g, 2.0, 14);
                 this.later(14, () -> {
                     this.fx(Fx.DASH, Fx.SHADOW, this.chest(), g.addVector(0.0, 1.0, 0.0), 0.0, 0.0, 6);
                     this.particles(EnumParticleTypes.SMOKE_LARGE, g.x, g.y + 1.0, g.z, 20, 0.8, 0.05);
-                    Fx.sound(this.world, g.x, g.y, g.z, "minecraft:entity.bat.hurt", 1.6f, 0.7f);
+                    this.sndAt(g, ModSounds.id("dodge_whoosh"), 1.0f, 1.0f);
                     this.bite(q -> nearPoint(q, g, 2.0), 0.6f, 0.3, 0.2, false);
                     for (EntityPlayer q : this.playersNear(30.0)) {
                         if (nearPoint(q, g, 2.0)) {
@@ -302,7 +302,7 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(ANIM_KNEEL, 8);
             this.particles(EnumParticleTypes.SMOKE_LARGE, this.posX, this.posY + 1.2, this.posZ, 30, 0.5, 0.05);
-            this.snd("minecraft:entity.endermen.teleport", 1.2f, 0.6f);
+            this.snd(ModSounds.id("blink_rift"), 1.2f, 1.0f);
         }
         if (this.moveT == 8) {
             Vec3d look = t.getLookVec();
@@ -354,8 +354,8 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
             this.playAnim(ANIM_KNEEL, 30);
             this.fx(Fx.M_VORTEX, Fx.BLOOD, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 6.0, 3.0, 40);
             this.telegraphAt(Fx.BLOOD, this.getPositionVector(), 7.0, 40);
-            this.announce("The Crimson Matriarch enters a Blood Frenzy! Her hits now heal her.", TextFormatting.DARK_RED);
-            this.snd("minecraft:entity.wither.ambient", 1.4f, 1.3f);
+            this.announce("The Crimson Matriarch enters a Blood Frenzy! Her hits now heal her.", TextFormatting.RED);
+            this.voice("roar");
         }
         if (this.moveT == 40) {
             this.frenzy = true;
@@ -375,8 +375,8 @@ public class EntityCrimsonMatriarch extends EntityLSBoss {
     private void rain(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(ANIM_RAISE, 44);
-            this.announce("Crimson Rain!", TextFormatting.DARK_RED);
-            this.snd("minecraft:weather.rain.above", 2.0f, 0.5f);
+            this.announce("Crimson Rain!", TextFormatting.RED);
+            this.voice("warn");
         }
         if (this.moveT >= 4 && this.moveT <= 40 && this.moveT % 3 == 1) {
             List<EntityPlayer> ps = this.playersNear(24.0);

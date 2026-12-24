@@ -244,7 +244,7 @@ extends EntityLSBoss {
     private void vanish() {
         Fx.at(this.world, Fx.v(3, 2), 10, this.posX, this.posY + 1.5, this.posZ, 2.2);
         this.particles(EnumParticleTypes.SMOKE_LARGE, this.posX, this.posY + 1.5, this.posZ, 25, 0.5, 0.02);
-        this.snd("minecraft:entity.endermen.teleport", 1.2f, 0.5f);
+        this.snd(ModSounds.id("blink_rift"), 1.2f, 1.0f);
         this.setInvisible(true);
     }
 
@@ -256,7 +256,7 @@ extends EntityLSBoss {
         }
         this.setInvisible(false);
         this.particles(EnumParticleTypes.PORTAL, this.posX, this.posY + 1.5, this.posZ, 40, 0.5, 0.4);
-        this.snd("minecraft:entity.endermen.teleport", 1.2f, 0.8f);
+        this.snd(ModSounds.id("blink_rift"), 1.2f, 1.0f);
     }
 
     private void afflict(Potion pot, int ticks, int amp) {
@@ -305,7 +305,7 @@ extends EntityLSBoss {
                 this.playAnim(i == 2 ? 6 : 1, 6);
                 f = this.facing();
                 this.move(MoverType.SELF, f.x * 0.9, 0.0, f.z * 0.9);
-                this.snd("minecraft:entity.endermen.scream", 0.4f, i == 2 ? 0.6f : 1.3f);
+                this.voice("voice");
             }
             if (this.moveT != at[i]) continue;
             f = this.facing();
@@ -344,7 +344,7 @@ extends EntityLSBoss {
             for (int i = 1; i <= 3; ++i) {
                 this.telegraphAt(10, this.ground(this.posX + f.x * (double)i * 2.4, this.posY, this.posZ + f.z * (double)i * 2.4), 0.9, 10);
             }
-            this.snd("minecraft:entity.endermen.stare", 0.7f, 1.6f);
+            this.voice("warn");
         }
         if (local < 6) {
             this.face(t);
@@ -374,7 +374,7 @@ extends EntityLSBoss {
         if (this.moveT == 1) {
             this.playAnim(10, 20);
             this.telegraphAt(6, this.getPositionVector(), 8.0, 20);
-            this.snd("minecraft:entity.shulker.ambient", 1.4f, 0.5f);
+            this.voice("voice");
         }
         if (this.moveT == 20) {
             this.playAnim(4, 12);
@@ -382,7 +382,7 @@ extends EntityLSBoss {
             this.fx(2, 6, this.getPositionVector().addVector(0.0, 0.15, 0.0), Vec3d.ZERO, 8.0, 0.0, 10);
             this.ring(EnumParticleTypes.DRAGON_BREATH, 4.0, 0.3, 24);
             this.ring(EnumParticleTypes.DRAGON_BREATH, 8.0, 0.3, 36);
-            this.snd("minecraft:entity.shulker.shoot", 1.5f, 0.5f);
+            this.snd(ModSounds.id("rift_open"), 1.2f, 1.0f);
             Vec3d c = this.getPositionVector();
             this.strike(p -> EntityVoidStalker.nearPoint(p, c, 8.0), 0.5f, 0.3, 0.0, true);
             for (EntityPlayer p2 : this.playersNear(32.0)) {
@@ -402,7 +402,7 @@ extends EntityLSBoss {
             this.mark = this.ground(t.posX, t.posY, t.posZ);
             this.telegraphAt(10, this.mark, 3.5, 30);
             this.fx(33, 10, this.mark.addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 4.5, 3.0, 34);
-            Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, "minecraft:block.portal.trigger", 0.8f, 1.6f);
+            this.sndAt(this.mark, ModSounds.id("rift_open"), 1.0f, 1.0f);
         }
         if (this.moveT > 4 && this.moveT < 30 && this.moveT % 3 == 0) {
             for (EntityPlayer p2 : this.playersNear(32.0)) {
@@ -450,7 +450,7 @@ extends EntityLSBoss {
             this.fx(9, 10, from.addVector(0.0, 1.3, 0.0), from.add(dir.scale(9.0)).addVector(0.0, 1.3, 0.0), 0.0, 0.0, 6);
             this.fx(1, i == 2 ? 8 : 10, this.mark.addVector(0.0, 1.3, 0.0), dir, 1.8, 0.0, 6);
             this.particles(EnumParticleTypes.SMOKE_LARGE, from.x, from.y + 1.5, from.z, 15, 0.4, 0.02);
-            Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, "minecraft:entity.player.attack.sweep", 1.3f, 0.6f + (float)i * 0.15f);
+            this.sndAt(this.mark, ModSounds.id("slash_light"), 1.2f, 1.0f);
             this.struck.clear();
             this.strike(p -> EntityVoidStalker.nearLine(p, from, dd, 9.0, 1.2), 0.7f, 0.5, 0.2, true);
             this.afflict(MobEffects.BLINDNESS, 20, 0);
@@ -468,7 +468,7 @@ extends EntityLSBoss {
     private void umbral(EntityLivingBase t) {
         if (this.moveT == 1) {
             this.playAnim(10, 22);
-            this.snd("minecraft:entity.wither.ambient", 0.8f, 1.6f);
+            this.voice("warn");
             Fx.send(this.world, Fx.v(6, 1), 10, this.posX, this.posY, this.posZ, 0.0, 0.0, 0.0, 6.0, 0.7, 16, -1);
         }
         if (this.moveT == 12) {
@@ -493,7 +493,7 @@ extends EntityLSBoss {
                 this.fx(30, 10, at, new Vec3d(this.rand.nextDouble() - 0.5, 0.0, this.rand.nextDouble() - 0.5), 3.6, delay, delay + 30);
                 this.later(delay, () -> {
                     Fx.at(this.world, Fx.v(10, 4), 10, at.x, at.y + 0.5, at.z, 1.5);
-                    Fx.sound(this.world, at.x, at.y, at.z, "minecraft:entity.zombie.attack_iron_door", 0.9f, 0.8f);
+                    this.sndAt(at, ModSounds.id("thrust_pierce"), 0.9f, 1.0f);
                     Fx.shake(this.world, at.x, at.y, at.z, 7.0, 0.4f, 4);
                     if (this.strike(p -> EntityVoidStalker.nearPoint(p, at, 2.0), 0.7f, 0.4, 0.3, false) > 0) {
                         for (EntityPlayer p2 : this.playersNear(32.0)) {
@@ -515,7 +515,7 @@ extends EntityLSBoss {
             this.playAnim(9, 20);
             this.fx(34, 10, this.getPositionVector(), Vec3d.ZERO, 2.4, 0.0, 30);
             this.fx(33, 8, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 5.0, 3.0, 30);
-            this.snd("minecraft:entity.endermen.scream", 1.4f, 0.4f);
+            this.voice("roar");
             while (this.clonesMade < this.phase - 1) {
                 ++this.clonesMade;
                 this.spawnShades(t);

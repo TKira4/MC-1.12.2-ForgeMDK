@@ -57,10 +57,107 @@ public class BossSelfTest {
             b.setAttackTarget(tp);
             BOSSES.add(b);
         }
+        EntityLSBoss big = BossSigil.create(w, "astral_calamity");
+        net.minecraft.entity.ai.attributes.IAttributeInstance hp = big.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH);
+        hp.setBaseValue(big.baseHealth() * 1.5);
+        big.setHealth(big.getMaxHealth());
+        r.check(big.getHealth() == 2100.0f, "a boss keeps health above 1024 (" + big.getHealth() + ")");
         r.check(BOSSES.get(0) instanceof EntityCrimsonMatriarch && BOSSES.get(1) instanceof EntityGaleSovereign && BOSSES.get(2) instanceof EntityFallenSeraph,
                 "the three new boss sigils make their bosses");
+        stage(r, w, p);
         active = true;
         r.say("§7[selftest] three new bosses run their moves for " + MOVES * STEP / 20 + " s...");
+    }
+
+    /** Entrance, footwork between moves and death, driven tick by tick at one end of the platform. */
+    private static void stage(ClanSelfTest.Run r, WorldServer w, BlockPos p) {
+        List<String> no = new ArrayList<>();
+        for (BossBestiary.Entry e : BossBestiary.ALL) {
+            for (int s = EntityLSBoss.ANIM_ARRIVE; s <= EntityLSBoss.ANIM_DEATH; ++s) {
+                if (MobAnim.get("boss." + e.id + ".s" + s) == null && !("zombie_warlord".equals(e.id) && s == EntityLSBoss.ANIM_ARRIVE)) {
+                    no.add(e.id + ".s" + s);
+                }
+            }
+        }
+        r.check(no.isEmpty(), "every boss has its own entrance and its own death " + no);
+        // a small island of its own, so a step too far would show
+        BlockPos at = p.add(0, 12, 0);
+        for (int dx = -7; dx <= 7; ++dx) {
+            for (int dz = -7; dz <= 7; ++dz) {
+                w.setBlockState(at.add(dx, -1, dz), net.minecraft.init.Blocks.STONE.getDefaultState(), 2);
+            }
+        }
+        listening = true;
+        ClanSelfTest.TP tp = WeaponSelfTest.fighter(r, "FootworkTester", at.add(0, -1, 0), ItemStack.EMPTY);
+        tp.makeVulnerable(100000.0f);
+        w.spawnEntity(tp);
+        for (String id : new String[]{"bone_colossus", "undying_king", "void_stalker", "frost_lich"}) {
+            HEARD.clear();
+            EntityLSBoss b = BossSigil.create(w, id);
+            b.markSummoned();
+            b.setLocationAndAngles(at.getX() + 4.5, at.getY(), at.getZ() + 0.5, 0.0f, 0.0f);
+            b.arrive();
+            w.spawnEntity(b);
+            b.targetTasks.taskEntries.clear();
+            b.setAttackTarget(tp);
+            double x0 = b.posX, z0 = b.posZ;
+            boolean hurt = b.attackEntityFrom(DamageSource.causePlayerDamage(tp), 20.0f);
+            for (int i = 0; i < EntityLSBoss.ARRIVE; ++i) {
+                b.onUpdate();
+            }
+            r.check(!hurt && !b.isArriving() && b.getHealth() == b.getMaxHealth() && Math.hypot(b.posX - x0, b.posZ - z0) < 0.6,
+                    id + " stands its ground unhurt while it comes in");
+            int still = 0, longest = 0, away = 0;
+            for (int i = 0; i < 240; ++i) {
+                b.gap = i % 60 < 30 ? 100 : 10;
+                double x = b.posX, z = b.posZ;
+                b.onUpdate();
+                longest = Math.max(longest, still = Math.hypot(b.posX - x, b.posZ - z) < 0.01 ? still + 1 : 0);
+                float yaw = (float) Math.toDegrees(Math.atan2(-(tp.posX - b.posX), tp.posZ - b.posZ));
+                if (i > 20 && Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - b.rotationYaw)) > 30.0f) {
+                    ++away;
+                }
+            }
+            r.check(longest <= 20 && away <= 12 && b.posY > at.getY() - 0.5,
+                    id + " keeps moving between moves, faces the player and stays on the ground it has (still " + longest + ", away " + away + ", y " + (b.posY - at.getY()) + ")");
+            b.hurtResistantTime = 0;
+            b.setHealth(0.5f);
+            b.attackEntityFrom(DamageSource.causePlayerDamage(tp), 50.0f);
+            boolean died = !b.isEntityAlive() && b.animState() == EntityLSBoss.ANIM_DEATH;
+            for (int i = 0; i < EntityLSBoss.DYING - 1; ++i) {
+                b.onUpdate();
+            }
+            boolean there = !b.isDead;
+            b.onUpdate();
+            r.check(died && there && b.isDead, id + " dies in its own time and is gone at the end");
+            boolean own = HEARD.contains(ModSounds.voice(id, "roar")) && HEARD.contains(ModSounds.voice(id, "die"));
+            r.check(own && !HEARD.contains("entity.hostile.hurt") && !HEARD.contains("entity.hostile.death"),
+                    id + " roars as it comes and speaks its last with its own voice");
+            // blow after blow: one throat, so the growls do not pile up
+            EntityLSBoss v = BossSigil.create(w, id);
+            v.setLocationAndAngles(at.getX() + 4.5, at.getY(), at.getZ() + 0.5, 0.0f, 0.0f);
+            HEARD.clear();
+            for (int i = 0; i < 40; ++i) {
+                v.playHurtSound(DamageSource.GENERIC);
+            }
+            int growls = HEARD.size();
+            v.voice("warn");
+            r.check(growls == 1 && HEARD.size() == 2 && HEARD.get(1).equals(ModSounds.voice(id, "warn")),
+                    id + " growls once under a rain of blows, and its warning still cuts in (" + HEARD + ")");
+        }
+        listening = false;
+        tp.setDead();
+        w.removeEntity(tp);
+        for (Entity e : w.getEntitiesWithinAABB(Entity.class, new net.minecraft.util.math.AxisAlignedBB(at).grow(20.0, 6.0, 20.0))) {
+            if (!(e instanceof net.minecraft.entity.player.EntityPlayer)) {
+                e.setDead();
+            }
+        }
+        for (int dx = -7; dx <= 7; ++dx) {
+            for (int dz = -7; dz <= 7; ++dz) {
+                w.setBlockToAir(at.add(dx, -1, dz));
+            }
+        }
     }
 
     /** Every 900 ticks the autosave drops chunks without a real player, and the bosses in them stop: keep theirs. */
@@ -200,6 +297,19 @@ public class BossSelfTest {
         for (ClanSelfTest.TP tp : TPS) {
             tp.setDead();
             w.removeEntity(tp);
+        }
+    }
+
+    private static final List<String> HEARD = new ArrayList<>();
+    private static boolean listening;
+
+    @SubscribeEvent
+    public static void onSound(net.minecraftforge.event.entity.PlaySoundAtEntityEvent e) {
+        if (listening && e.getSound() != null && e.getSound().getRegistryName() != null) {
+            String n = e.getSound().getRegistryName().getResourcePath();
+            if (n.startsWith("boss_") || n.startsWith("entity.hostile")) {
+                HEARD.add(n);
+            }
         }
     }
 

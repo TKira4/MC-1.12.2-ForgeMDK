@@ -34,6 +34,7 @@ REST = {
     'void_stalker': _rest(-15, (37, 0, 16), (37, 0, -16)),
     'crimson_matriarch': _rest(-1.7, (20, 0, 12.6), (20, 0, -12.6)),
     'zombie_warlord': _rest(-8.6, (54, 0, 8), (31.5, 0, -9.2)),
+    'astral_calamity': _rest(-2.3, (44.7, 0, 12.6), (25.8, 0, -14.9), -13.8, -8),
 }
 
 
@@ -223,6 +224,8 @@ STYLE = {
                          posture={'root': (0, 1.5, 0), 'rl': -16, 'll': -6},
                          elbow=_elbow(rest=(6, 6), load=(10, 10), hit=(0, 0), chan=(16, 16)),
                          gear={'ribbon0': 'lag', 'ribbon1': 'lag'}),
+    # something from between the stars: weightless, nothing about it hurries (its moves use the shared blade style)
+    'astral_calamity': St(flow=0.8, hover=1.4),
 }
 
 # the parts each kind of key moves: a channel's sway puts the head behind the body and the arms either side of it
@@ -269,6 +272,9 @@ class Kit:
             b = q['body']
             q['body'] = (max(-58.0, min(40.0, b[0])), b[1], b[2])
             final[t] = (q, kind)
+        if any('rr' in q for q, _ in final.values()):
+            for q, _ in final.values():
+                q.setdefault('rr', (0.0, 0.0, 0.0))
         used = {'body', 'ra', 'la'}
         for q, _ in final.values():
             for k, v in q.items():
@@ -284,6 +290,8 @@ class Kit:
             el = tuple(e * (1.0 - 0.55 * max(0.0, min(1.0, (q[a][0] - 90.0) / 80.0))) for e, a in zip(el, ('ra', 'la')))
             if 'rf' in q or 'lf' in q:
                 el = (q.get('rf', (el[0],))[0], q.get('lf', (el[1],))[0])
+            if 'rr' in q:  # the whole body turned about its feet (falls, spins)
+                f['root'] = dict(self.P(*q['root']), **self.R(*q['rr']))
             f['rightForearm'] = self.R(el[0], 0, 0)
             f['leftForearm'] = self.R(el[1], 0, 0)
             for g, spec in st.gear.items():
@@ -839,4 +847,6 @@ def build(clip, R, P):
     k.wind('s1', hack)
     k.strike('s2', k.ext(hack), p(body=(-30, -30, 0), ra=(40, 0, 40), la=(30, 0, -40), root=(0, -3, -3)))
     out.update(k.out)
+    import boss_stage_clips
+    boss_stage_clips.build(kit, out)
     return out

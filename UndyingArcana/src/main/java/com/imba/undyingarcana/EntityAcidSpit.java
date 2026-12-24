@@ -102,7 +102,7 @@ extends EntityThrowable {
             return;
         }
         Fx.at(this.world, 10, this.kind() == 1 ? 2 : 13, this.posX, this.posY, this.posZ, 0.8);
-        Fx.sound(this.world, this.posX, this.posY, this.posZ, this.kind() == 1 ? "minecraft:block.glass.break" : "minecraft:block.lava.extinguish", 0.6f, 1.5f);
+        Fx.sound(this.world, this.posX, this.posY, this.posZ, this.kind() == 1 ? ModSounds.id("magic_ice") : "minecraft:block.lava.extinguish", 0.6f, this.kind() == 1 ? 1.0f : 1.5f);
         this.setDead();
     }
 

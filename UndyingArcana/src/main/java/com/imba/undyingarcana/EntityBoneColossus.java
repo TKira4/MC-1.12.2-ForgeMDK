@@ -200,7 +200,7 @@ extends EntityLSBoss {
                     this.telegraphAt(5, this.ground(this.posX + d.x * (double)i * 2.8, this.posY, this.posZ + d.z * (double)i * 2.8), 0.9, 16);
                 }
             }
-            this.snd("minecraft:entity.skeleton.ambient", 1.5f, 0.3f);
+            this.voice("warn");
         }
         if (this.moveT == 16) {
             if (MobAnim.playing(this) == null) {
@@ -242,7 +242,7 @@ extends EntityLSBoss {
                 Vec3d g = this.ground(this.posX + d.x * 7.5, this.posY, this.posZ + d.z * 7.5);
                 this.fx(12, 4, g.addVector(0.0, 0.08, 0.0), Vec3d.ZERO, 1.2, 0.0, 12);
             }
-            this.snd("minecraft:entity.skeleton.ambient", 1.5f, 0.4f);
+            this.voice("voice");
         }
         if (this.moveT == 12) {
             this.playAnim(4, 12);
@@ -277,7 +277,7 @@ extends EntityLSBoss {
             if (this.moveT == fire - 8) {
                 this.face(t);
                 this.playAnim(1, 8);
-                this.snd("minecraft:entity.skeleton.ambient", 1.2f, 0.6f);
+                this.voice("voice");
             }
             if (this.moveT != fire) continue;
             this.face(t);
@@ -307,7 +307,7 @@ extends EntityLSBoss {
             arrow.pickupStatus = EntityArrow.PickupStatus.DISALLOWED;
             this.world.spawnEntity(arrow);
         }
-        this.snd("minecraft:entity.skeleton.shoot", 1.5f, 0.5f);
+        this.snd(ModSounds.id("dodge_whoosh"), 1.2f, 1.0f);
     }
 
     private void boulder(EntityLivingBase t) {
@@ -403,7 +403,7 @@ extends EntityLSBoss {
             for (int i = 1; i <= 5; ++i) {
                 this.telegraphAt(5, this.ground(this.posX + f.x * (double)i * 2.4, this.posY, this.posZ + f.z * (double)i * 2.4), 1.2, 20);
             }
-            this.snd("minecraft:entity.enderdragon.growl", 0.8f, 0.5f);
+            this.voice("warn");
         }
         if (this.moveT < 20) {
             if (this.moveT < 12) {
@@ -467,7 +467,7 @@ extends EntityLSBoss {
             double r = 3 + k * 3;
             this.fx(16, k % 2 == 0 ? 4 : 5, this.mark, Vec3d.ZERO, r, 0.0, 8);
             this.fx(2, 5, this.mark.addVector(0.0, 0.15, 0.0), Vec3d.ZERO, r, 0.0, 4);
-            Fx.sound(this.world, this.mark.x, this.mark.y, this.mark.z, "minecraft:entity.zombie.break_door_wood", 1.0f, 0.5f + (float)k * 0.08f);
+            this.sndAt(this.mark, "minecraft:entity.zombie.break_door_wood", 1.0f, 0.5f + (float)k * 0.08f);
             this.struck.clear();
             this.strike(p -> {
                 double dx = p.posX - this.mark.x;
@@ -487,7 +487,7 @@ extends EntityLSBoss {
             this.playAnim(9, 22);
             this.fx(34, 0, this.getPositionVector(), Vec3d.ZERO, 3.0, 0.0, 34);
             this.fx(33, 5, this.getPositionVector().addVector(0.0, 0.2, 0.0), Vec3d.ZERO, 6.0, 3.0, 34);
-            this.snd("minecraft:entity.wither.ambient", 1.6f, 0.4f);
+            this.voice("roar");
             this.announce(this.phase >= 3 ? "The Bone Colossus becomes a storm of bone!" : "The Bone Colossus tears itself free of the sand!", TextFormatting.GRAY);
         }
         if (this.moveT == 22) {

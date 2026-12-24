@@ -12,14 +12,11 @@ import com.imba.undyingarcana.EntityThunderWarden;
 import com.imba.undyingarcana.EntityUndyingKing;
 import com.imba.undyingarcana.EntityVoidStalker;
 import com.imba.undyingarcana.GlintItem;
-import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
@@ -180,9 +177,8 @@ extends GlintItem {
         double z = (double)at.getZ() + 0.5;
         e.setLocationAndAngles(x, at.getY(), z, player.rotationYaw + 180.0f, 0.0f);
         e.onInitialSpawn(world.getDifficultyForLocation(at), null);
+        e.arrive();
         world.spawnEntity(e);
-        world.addWeatherEffect(new EntityLightningBolt(world, x, at.getY(), z, true));
-        world.playSound(null, x, at.getY(), z, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.HOSTILE, 1.0f, 1.0f);
         for (EntityPlayer p : world.playerEntities) {
             p.sendMessage(new TextComponentString((Object)((Object)TextFormatting.DARK_RED) + player.getName() + " summoned the " + e.getName() + "!"));
         }
