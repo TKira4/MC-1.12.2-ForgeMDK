@@ -301,15 +301,7 @@ extends GuiScreen {
                 this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", k.name, CARD_W - 8), cx + 4, ry + 4 - Math.round(hv), nameCol);
                 int ly = ry + 15;
                 int descCol = !unlocked || dropped ? 0x505050 : UiKit.SOFT;
-                List<String> lines = this.fontRenderer.listFormattedStringToWidth(armed ? "§eClick again to choose. §7Resetting costs coins." : k.desc, CARD_W - 8);
-                for (int i = 0; i < lines.size() && i < 3; ++i) {
-                    String s = lines.get(i);
-                    if (i == 2 && lines.size() > 3) {
-                        s = UiKit.fit(this.fontRenderer, "", s + "...", CARD_W - 8);
-                    }
-                    this.fontRenderer.drawString(s, cx + 4, ly, descCol);
-                    ly += 10;
-                }
+                UiKit.para(this.fontRenderer, armed ? "§eClick again to choose. §7Resetting costs coins." : k.desc, cx + 4, ly, CARD_W - 8, CARD_H - 17, 10, descCol, false);
                 if (!h) continue;
                 hoverName = (isChosen ? "§a✔ " : (selectable ? "§e" : "§7")) + k.name + (unlocked ? "" : " §8(Lv " + need + ")");
                 hoverDesc = k.desc;
@@ -322,8 +314,8 @@ extends GuiScreen {
         UiKit.rect(this.x0 + 12, uy, this.x0 + W - 12, uy + 1, ultOn ? 0xFF000000 | rgb : -14014944);
         UiKit.magicCircle(0, this.x0 + 30, uy + 17, 13.0f, ultOn ? tm * 0.2f : 0.0f, (ultOn ? 0xC0000000 : 0x40000000) | rgb);
         this.fontRenderer.drawStringWithShadow((ultOn ? "§6§lULTIMATE  §r" : "§8§lULTIMATE  §r§8") + ElementPerks.ULT_NAME[this.el] + (ultOn ? "" : "  §8(Lv 10)"), this.x0 + 48, uy + 4, ultOn ? rgb : 0x606060);
-        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", ElementPerks.ULT_DESC[this.el], W - 72), this.x0 + 48, uy + 15, ultOn ? UiKit.SOFT : 0x505050);
-        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", "Cast a 10-ring Ultimate whose main element is " + Magic.ELEMENT_NAME[this.el] + ".", W - 72), this.x0 + 48, uy + 24, UiKit.FAINT);
+        UiKit.drawFit(this.fontRenderer, ElementPerks.ULT_DESC[this.el], this.x0 + 48, uy + 15, W - 72, ultOn ? UiKit.SOFT : 0x505050, false);
+        UiKit.drawFit(this.fontRenderer, "Cast a 10-ring Ultimate whose main element is " + Magic.ELEMENT_NAME[this.el] + ".", this.x0 + 48, uy + 24, W - 72, UiKit.FAINT, false);
         // bottom buttons
         boolean hb = UiKit.in(mx, my, this.x0 + 12, this.y0 + H - 20, 50, 14);
         UiKit.button(this.fontRenderer, this.x0 + 12, this.y0 + H - 20, 50, 14, "Back", true, this.a.to("back", hb ? 1.0f : 0.0f, 20.0f), 14725184);

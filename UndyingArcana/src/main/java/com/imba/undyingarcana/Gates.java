@@ -32,7 +32,6 @@ import net.minecraft.item.ItemFlintAndSteel;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.network.play.server.SPacketTitle;
 import net.minecraft.scoreboard.IScoreCriteria;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
@@ -951,9 +950,7 @@ public final class Gates {
     }
 
     static void title(EntityPlayerMP p, String main, String sub) {
-        p.connection.sendPacket(new SPacketTitle(8, 50, 15));
-        p.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.SUBTITLE, new TextComponentString(sub)));
-        p.connection.sendPacket(new SPacketTitle(SPacketTitle.Type.TITLE, new TextComponentString(main)));
+        Titles.send(p, main, sub, 8, 50, 15);
     }
 
     // ------------------------------------------------------------------ starting, building and ending runs

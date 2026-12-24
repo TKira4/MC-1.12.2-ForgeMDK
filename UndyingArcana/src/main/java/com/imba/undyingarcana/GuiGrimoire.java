@@ -308,7 +308,7 @@ extends GuiScreen {
         boolean chHov = UiKit.in(mx, my, this.x0 + 14, this.y0 + 296 - 36, 120, 14);
         String string = chLbl = SpellKeys.comboChain ? "RMB Chain 1-3: ON" : "RMB Chain 1-3: OFF";
         UiKit.button(this.fontRenderer, this.x0 + 14, this.y0 + 296 - 36, 120, 14, chLbl, true, this.a.to("chainbtn", chHov ? 1.0f : (SpellKeys.comboChain ? 0.5f : 0.0f), 20.0f), SpellKeys.comboChain ? 0x66EE88 : 0x808090);
-        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", "Click a learned element: mastery", 118), this.x0 + 14, this.y0 + 296 - 18, 8022608);
+        UiKit.drawFit(this.fontRenderer, "Click a learned element: mastery", this.x0 + 14, this.y0 + 296 - 18, 118, 8022608, false);
         int rx = this.rx();
         int rw = this.x0 + 360 - 10 - rx;
         UiKit.inset(rx, this.y0 + 26, rw, 262, -670168054);

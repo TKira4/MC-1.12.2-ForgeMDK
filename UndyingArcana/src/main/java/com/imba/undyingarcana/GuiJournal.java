@@ -751,7 +751,7 @@ public class GuiJournal extends GuiScreen {
         } else {
             String cLbl = mClaimed ? "\u2714 Chest" : (mReady ? "\u2726 Chest!" : "Chest " + Math.min(done, need) + "/" + need);
             int cbw = this.fontRenderer.getStringWidth(cLbl) + 10;
-            this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", ch.title, bw - cbw - 10), bx + 4, stripY + 4, ch.color & 0xFFFFFF);
+            UiKit.drawFit(this.fontRenderer, ch.title, bx + 4, stripY + 4, bw - cbw - 10, ch.color & 0xFFFFFF, true);
             this.fontRenderer.drawString(ch.levelRange, bx + 4, stripY + 13, 0x9E9484);
             UiKit.bar(bx + 4, stripY + 22, Math.max(30, bw - cbw - 12), 5, (float) done / (float) need, accent, 0xFFFFE482);
 
@@ -887,7 +887,7 @@ public class GuiJournal extends GuiScreen {
                 int tx = bx + 27;
                 int maxTW = bw - 29 - rightReserve;
                 int tCol = st == 2 ? 0xBCFFC0 : (st == 3 ? 0x88A48C : (st == 0 ? 0x7A7266 : 0xF2EAD6));
-                this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "", q.title, maxTW), tx, cy + 4, tCol);
+                UiKit.drawFit(this.fontRenderer, q.title, tx, cy + 4, maxTW, tCol, true);
 
                 float ratio = this.questRatio(q, st);
                 String sub = st == 3 ? "Completed" : (st == 0 ? "Locked" : (st == 2 ? (hasChoices ? "Pick 1 Reward" : "Ready!") : this.shortGoalProgress(q) + (tracked.contains(q.id) ? " \u00a7b*" : "")));
@@ -964,7 +964,7 @@ public class GuiJournal extends GuiScreen {
         GlStateManager.enableBlend();
         UiKit.inset(dx0 + 9, by + 6, 20, 20, 0xFF0C0B0A);
         UiKit.item(this.itemRender, stackOf(q.icon), dx0 + 11, by + 8);
-        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "\u00a7l", q.title, dw - 38), dx + 34, by + 6, al | 0xFFD862);
+        UiKit.drawFit(this.fontRenderer, "\u00a7l" + q.title, dx + 34, by + 6, dw - 38, al | 0xFFD862, true);
         String subMeta = STATE_NAME[st] + (qCh != null ? " \u00a77- " + qCh.shortTitle : "");
         this.fontRenderer.drawString(subMeta, dx + 34, by + 17, al | stCol);
 
@@ -986,33 +986,30 @@ public class GuiJournal extends GuiScreen {
         int space = footY - 5 - y - (missing.isEmpty() ? 0 : 30) - 12 - 32 - (choose ? 38 : 0);
         int goalStep = space >= q.goals.size() * 15 ? 15 : 10;
         space -= q.goals.size() * goalStep;
-        int tipRows = hasTip ? Math.min(2, this.fontRenderer.listFormattedStringToWidth("\u00a7bTIP: \u00a7f" + q.tip, pw - 10).size()) : 0;
+        int tipRows = hasTip ? Math.min(4, this.fontRenderer.listFormattedStringToWidth("\u00a7bTIP: \u00a7f" + q.tip, pw - 10).size()) : 0;
+        // all of it when there is room, two lines of smaller letters when there is not
+        while (tipRows > 2 && space < tipRows * 9 + 9 + 20) --tipRows;
         boolean showTip = hasTip && space >= tipRows * 9 + 9;
         if (showTip) space -= tipRows * 9 + 9;
         int storyRows = Math.max(0, Math.min(2, (space - 2) / 9));
 
         // Story (compact 2 lines max)
         List<String> storyLines = this.fontRenderer.listFormattedStringToWidth(q.story, pw);
-        for (int i = 0; i < Math.min(storyRows, storyLines.size()); ++i) {
-            String ln = storyLines.get(i);
-            if (i == storyRows - 1 && storyLines.size() > storyRows) ln = UiKit.fit(this.fontRenderer, "", ln + "..", pw);
-            this.fontRenderer.drawString(ln, px, y, al | 0xC2B49A);
-            y += 9;
+        if (storyRows > 0) {
+            int sh = Math.min(storyRows, storyLines.size()) * 9;
+            UiKit.para(this.fontRenderer, q.story, px, y, pw, sh, 9, al | 0xC2B49A, false);
+            y += sh;
         }
         if (storyRows > 0) y += 2;
 
         // TIP Callout (cyan left stripe)
         if (showTip) {
             List<String> tipLines = this.fontRenderer.listFormattedStringToWidth("\u00a7bTIP: \u00a7f" + q.tip, pw - 10);
-            int showT = Math.min(2, tipLines.size());
+            int showT = Math.min(tipRows, tipLines.size());
             int th = showT * 9 + 5;
             UiKit.rect(dx0 + 8, y, dx0 + dw - 8, y + th, 0xA0101A28);
             UiKit.rect(dx0 + 8, y, dx0 + 10, y + th, 0xFF58CEFF);
-            for (int i = 0; i < showT; ++i) {
-                String tl = tipLines.get(i);
-                if (i == showT - 1 && tipLines.size() > showT) tl = UiKit.fit(this.fontRenderer, "", tl + "..", pw - 10);
-                this.fontRenderer.drawString(tl, px + 5, y + 3 + i * 9, al | 0xD8F0FF);
-            }
+            UiKit.para(this.fontRenderer, "\u00a7bTIP: \u00a7f" + q.tip, px + 5, y + 3, pw - 10, showT * 9, 9, al | 0xD8F0FF, false);
             y += th + 4;
         }
 
@@ -1333,6 +1330,9 @@ public class GuiJournal extends GuiScreen {
             }
         }
 
+        private static float aside;
+        private static long asideAt;
+
         @SubscribeEvent
         public void onOverlay(RenderGameOverlayEvent.Post e) {
             Minecraft mc = Minecraft.getMinecraft();
@@ -1341,8 +1341,16 @@ public class GuiJournal extends GuiScreen {
                 return;
             }
             ScaledResolution sr = e.getResolution();
+            // a boss, a clash or a card has the screen to itself: the quests slide out, and back in after it
+            long now = System.currentTimeMillis();
+            boolean away = BossBarClient.fighting() || TopCard.showing() || DomainClient.naming() || DomainClient.clashing();
+            aside = Math.max(0.0f, Math.min(1.0f, aside + (away ? 1.0f : -1.0f) * Math.min(100L, now - asideAt) / 260.0f));
+            asideAt = now;
+            if (aside >= 1.0f) {
+                return;
+            }
             int w = 166;
-            int x = sr.getScaledWidth() - w - 5;
+            int x = sr.getScaledWidth() - w - 5 + Math.round(aside * aside * (w + 10));
             int y = sr.getScaledHeight() / 2 - 48;
             for (String id : tracked) {
                 QuestDefs.Quest q = findDef(id);

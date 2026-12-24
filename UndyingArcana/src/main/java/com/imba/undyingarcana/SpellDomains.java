@@ -634,15 +634,11 @@ public final class SpellDomains {
 
     /** "Domain Expansion: <name>" on the screen of every player within 48 blocks. */
     static void title(World w, Exp d) {
-        net.minecraft.util.text.ITextComponent big = new TextComponentString("§5§lDomain Expansion");
-        net.minecraft.util.text.ITextComponent sub = new TextComponentString("§d" + d.name());
         for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(d, 48.0))) {
             if (!(pl instanceof EntityPlayerMP) || ((EntityPlayerMP)pl).connection == null) continue;
             EntityPlayerMP mp = (EntityPlayerMP)pl;
             try {
-                mp.connection.sendPacket(new net.minecraft.network.play.server.SPacketTitle(4, 40, 12));
-                mp.connection.sendPacket(new net.minecraft.network.play.server.SPacketTitle(net.minecraft.network.play.server.SPacketTitle.Type.SUBTITLE, sub));
-                mp.connection.sendPacket(new net.minecraft.network.play.server.SPacketTitle(net.minecraft.network.play.server.SPacketTitle.Type.TITLE, big));
+                Titles.send(mp, "§d" + d.name(), "§7Domain Expansion", 4, 40, 12);
             }
             catch (RuntimeException ex) {
                 // a test player without a real connection
@@ -949,7 +945,7 @@ public final class SpellDomains {
         }
         d.setLong("ua_dom_bcd", now + (long)c.bossDomainCooldown * 20L + 60L);
         int realm = DomainCatalog.bossRealm(b);
-        b.announce("☠ " + b.getName() + " invokes " + DomainCatalog.bossTitle(b) + "! Expand yours to clash, or survive it!", net.minecraft.util.text.TextFormatting.DARK_RED);
+        b.announce("☠ " + b.getName() + " invokes " + DomainCatalog.bossTitle(b) + "! Expand yours to clash, or survive it!", net.minecraft.util.text.TextFormatting.RED);
         b.telegraphDomain(60, DomainCatalog.REALM_FX[realm], b.posX, b.posY, b.posZ, c.domainRadius, () -> SpellDomains.expandBoss(b));
     }
 

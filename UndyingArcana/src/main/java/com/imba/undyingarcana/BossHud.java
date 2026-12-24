@@ -36,6 +36,15 @@ public class BossHud {
                 || DebugToggles.noHud || !ClientSettings.showBossHud) {
             return;
         }
+        List<BossTracker.Mark> list = new ArrayList<>();
+        for (BossTracker.Mark m : BossHud.list) {
+            if (!(m.live && m.name != null && BossBarClient.shows(m.name))) {
+                list.add(m);
+            }
+        }
+        if (list.isEmpty()) {
+            return;
+        }
         FontRenderer fr = mc.fontRenderer;
         boolean vi = ClientSettings.isVi();
         int x0 = AllyHud.X, w = AllyHud.W, y0 = AllyHud.nextY(mc);

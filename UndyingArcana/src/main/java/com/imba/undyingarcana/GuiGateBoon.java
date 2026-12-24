@@ -206,17 +206,12 @@ public class GuiGateBoon extends GuiScreen {
             UiKit.item(this.itemRender, icon, cx + CARD_W / 2 - 8, cy + 26);
 
             // Boon Name
-            String nm = UiKit.fit(this.fontRenderer, "\u00a7l", GateBoons.BOON_NAME[id], CARD_W - 10);
-            int nw = this.fontRenderer.getStringWidth(nm);
-            this.fontRenderer.drawStringWithShadow(nm, cx + (CARD_W - nw) / 2, cy + 56, GateBoons.BOON_COL[id]);
+            String nm = "\u00a7l" + GateBoons.BOON_NAME[id];
+            int nw = Math.min(CARD_W - 10, this.fontRenderer.getStringWidth(nm));
+            UiKit.drawFit(this.fontRenderer, nm, cx + (CARD_W - nw) / 2, cy + 56, CARD_W - 10, GateBoons.BOON_COL[id], true);
 
             // Description lines
-            List<String> lines = this.fontRenderer.listFormattedStringToWidth(GateBoons.BOON_DESC[id], CARD_W - 12);
-            int ty = cy + 72;
-            for (int l = 0; l < Math.min(4, lines.size()); ++l) {
-                this.fontRenderer.drawString(lines.get(l), cx + 6, ty, 0xD4CCBC);
-                ty += 10;
-            }
+            UiKit.para(this.fontRenderer, GateBoons.BOON_DESC[id], cx + 6, cy + 72, CARD_W - 12, 40, 10, 0xD4CCBC, false);
 
             // Bottom claim strip
             int btnY = cy + CARD_H - 20;

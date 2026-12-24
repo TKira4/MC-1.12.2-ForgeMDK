@@ -390,7 +390,7 @@ public class GuiDomain extends GuiScreen {
                 UiKit.fit(this.fontRenderer, "\u00a7l", DomainCatalog.NAME[rm], rw - 22),
                 rx + 21, this.y0 + 71, 0xFFF2D488);
         String subLine = "\u00a7e" + DomainCatalog.AUTHORITY[rm] + "  \u00a78\u00b7  \u00a77" + DomainCatalog.UNLOCK_HINT[rm];
-        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", subLine, rw - 22), rx + 21, this.y0 + 82, 0xC8BCA8);
+        UiKit.drawFit(this.fontRenderer, subLine, rx + 21, this.y0 + 82, rw - 22, 0xC8BCA8, false);
 
         // Tinted WORLD PHYSICS callout strip (left accent stripe + 12% translucent fill)
         int py = this.y0 + 98;

@@ -83,6 +83,7 @@ extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(new GateAtmosphereClient());
         MinecraftForge.EVENT_BUS.register(new DamageNumbers.Client());
         MinecraftForge.EVENT_BUS.register(new BossBarClient());
+        MinecraftForge.EVENT_BUS.register(new TopCard());
         GateBlocks.initClient();
         SmithClient.init();
         CookClient.init();

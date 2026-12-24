@@ -252,7 +252,7 @@ public class GuiBestiary extends GuiScreen {
         UiKit.item(this.itemRender, sigilStack, rx + 18, ry + 19);
 
         this.fontRenderer.drawStringWithShadow("\u00a7l" + b.name, rx + 52, ry + 7, UiKit.GOLD_TEXT);
-        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "\u00a77", b.title, rw - 58), rx + 52, ry + 18, 0xFFFFFF);
+        UiKit.drawFit(this.fontRenderer, "\u00a77" + b.title, rx + 52, ry + 18, rw - 58, 0xFFFFFF, true);
         String statsLine = "\u00a7cHP " + b.baseHp + "+  \u00a76ATK " + b.baseDmg + "  \u00a7b" + b.elementName;
         this.fontRenderer.drawStringWithShadow(statsLine, rx + 52, ry + 29, 0xFFFFFF);
 
@@ -283,32 +283,18 @@ public class GuiBestiary extends GuiScreen {
             boolean mh = UiKit.in(mx, my, rx + rw - 78, sy + 2, 74, 13);
             UiKit.button(this.fontRenderer, rx + rw - 78, sy + 2, 74, 13, I18n.format(StoryClient.K + (past ? "back" : "memory")), true, this.a.to("memory", mh ? 1.0f : 0.0f, 18.0f), 0xE8B85C);
         }
-        List<String> whereLines = past ? this.fontRenderer.listFormattedStringToWidth(I18n.format(StoryClient.K + b.id + ".memory"), rw - 12) : this.fontRenderer.listFormattedStringToWidth(b.summonWhere, rw - 12);
-        int ty = sy + 16;
-        for (int i = 0; i < Math.min(past ? 4 : 2, whereLines.size()); ++i) {
-            this.fontRenderer.drawStringWithShadow(whereLines.get(i), rx + 6, ty, 0xD8D0C0);
-            ty += 10;
-        }
-        String recFit = UiKit.fit(this.fontRenderer, "\u00a7eSigil: \u00a77", b.summonRecipe, rw - 12);
+        UiKit.para(this.fontRenderer, past ? I18n.format(StoryClient.K + b.id + ".memory") : b.summonWhere, rx + 6, sy + 18, rw - 12, past ? 36 : 20, 10, 0xD8D0C0, true);
         if (!past) {
-            this.fontRenderer.drawStringWithShadow(recFit, rx + 6, sy + 42, 0xFFFFFF);
+            UiKit.para(this.fontRenderer, "\u00a7eSigil: \u00a77" + b.summonRecipe, rx + 6, sy + 40, rw - 12, 14, 9, 0xFFFFFF, true);
         }
 
         // Combat Intel Box
         int cy = sy + 61;
         UiKit.inset(rx, cy, rw, 52, 0xFF161310);
         this.fontRenderer.drawStringWithShadow("\u00a76COMBAT INTEL", rx + 6, cy + 5, 0xFFFFFF);
-        List<String> t1 = this.fontRenderer.listFormattedStringToWidth("\u2022 " + b.tip1, rw - 12);
-        int ity = cy + 16;
-        for (int i = 0; i < Math.min(2, t1.size()); ++i) {
-            this.fontRenderer.drawStringWithShadow(t1.get(i), rx + 6, ity, 0xC8C4B4);
-            ity += 9;
-        }
-        List<String> t2 = this.fontRenderer.listFormattedStringToWidth("\u2022 " + b.tip2, rw - 12);
-        for (int i = 0; i < Math.min(2, t2.size()) && ity < cy + 44; ++i) {
-            this.fontRenderer.drawStringWithShadow(t2.get(i), rx + 6, ity, 0xB8C8D8);
-            ity += 9;
-        }
+        int ity = cy + 15;
+        ity += UiKit.para(this.fontRenderer, "\u2022 " + b.tip1, rx + 6, ity, rw - 12, 18, 9, 0xC8C4B4, true);
+        UiKit.para(this.fontRenderer, "\u2022 " + b.tip2, rx + 6, ity, rw - 12, cy + 51 - ity, 9, 0xB8C8D8, true);
 
         // Drops Strip
         int dy = cy + 57;

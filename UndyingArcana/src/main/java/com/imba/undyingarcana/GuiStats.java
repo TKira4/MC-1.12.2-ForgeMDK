@@ -350,7 +350,7 @@ extends GuiScreen {
             int shown = Math.round(this.a.to("num" + i, d.s[i], 14.0f));
             String v = "\u00a7l" + shown;
             this.fontRenderer.drawStringWithShadow(v, (free ? this.minusX() : this.plusX()) - 4 - this.fontRenderer.getStringWidth(v) + off, y + 3, al | 0xFFFFFF);
-            this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", GuiStats.effect(i, d.s[i]), (free ? this.minusX() : this.plusX()) - x - 26), x + 24, y + 11, al | 0x8C8370);
+            UiKit.drawFit(this.fontRenderer, GuiStats.effect(i, d.s[i]), x + 24, y + 10.5f, (free ? this.minusX() : this.plusX()) - x - 26, al | 0x8C8370, false);
             if (over && slide >= 1.0f && !UiKit.in(mx, my, this.minusX(), y, 34, 20)) {
                 tip = i;
             }

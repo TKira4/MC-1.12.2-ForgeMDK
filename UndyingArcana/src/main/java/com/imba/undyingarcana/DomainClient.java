@@ -66,6 +66,16 @@ public final class DomainClient {
     private static String bannerSub = "";
     private static int bannerEl;
     private static int bannerLeft;
+
+    /** Its card is on the screen. */
+    static boolean naming() {
+        return bannerLeft > 0;
+    }
+
+    static boolean clashing() {
+        return CLASH.active;
+    }
+
     private static int bannerTotal = 66;
     private static int openFxLeft;
     private static int openFxTotal = 20;
@@ -1460,56 +1470,8 @@ public final class DomainClient {
 
         float u = (float) (bannerTotal - bannerLeft + e.getPartialTicks()) / (float) Math.max(1, bannerTotal);
         u = Math.max(0.0f, Math.min(1.0f, u));
-        float alpha = Math.min(1.0f, Math.min(u / 0.16f, (1.0f - u) / 0.22f));
-        float smooth = alpha * alpha * (3.0f - 2.0f * alpha);
-        int ia = Math.round(255.0f * smooth);
-        if (ia < 12) {
-            return;
-        }
-        float[] cr = FxClient.core(bannerEl);
-        float[] mn = FxClient.main(bannerEl);
-        double cy = sh * 0.21;
-        double lineHalf = (115.0 + fr.getStringWidth(bannerTitle) * 0.65) * Math.min(1.0f, u / 0.18f);
-
-        GlStateManager.disableTexture2D();
-        GlStateManager.enableBlend();
-        GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
-        Tessellator tes = Tessellator.getInstance();
-        BufferBuilder b = tes.getBuffer();
-        b.begin(7, DefaultVertexFormats.POSITION_COLOR);
-        b.pos(sw * 0.5 - lineHalf, cy - 1.0, 0.0).color(mn[0], mn[1], mn[2], 0.0f).endVertex();
-        b.pos(sw * 0.5, cy - 1.0, 0.0).color(cr[0], cr[1], cr[2], 0.90f * smooth).endVertex();
-        b.pos(sw * 0.5, cy + 1.0, 0.0).color(cr[0], cr[1], cr[2], 0.90f * smooth).endVertex();
-        b.pos(sw * 0.5 - lineHalf, cy + 1.0, 0.0).color(mn[0], mn[1], mn[2], 0.0f).endVertex();
-
-        b.pos(sw * 0.5, cy - 1.0, 0.0).color(cr[0], cr[1], cr[2], 0.90f * smooth).endVertex();
-        b.pos(sw * 0.5 + lineHalf, cy - 1.0, 0.0).color(mn[0], mn[1], mn[2], 0.0f).endVertex();
-        b.pos(sw * 0.5 + lineHalf, cy + 1.0, 0.0).color(mn[0], mn[1], mn[2], 0.0f).endVertex();
-        b.pos(sw * 0.5, cy + 1.0, 0.0).color(cr[0], cr[1], cr[2], 0.90f * smooth).endVertex();
-        tes.draw();
-        GlStateManager.enableTexture2D();
-
-        String top = "§d§l✦ DOMAIN EXPANSION ✦";
-        int tw = fr.getStringWidth(top);
-        fr.drawStringWithShadow(top, sw / 2 - tw / 2, (int) (cy - 26), 0xFFFFFF | (ia << 24));
-
-        String main = "§f§l" + bannerTitle;
-        int mw = fr.getStringWidth(main);
-        float scale = 1.48f;
-        AllyHud.topBar((int) (sw * 0.5f - mw * scale * 0.5f), (int) cy + 15);
-        GlStateManager.pushMatrix();
-        GlStateManager.translate(sw * 0.5f - (mw * scale) * 0.5f, (float) (cy - 14.0), 0.0f);
-        GlStateManager.scale(scale, scale, 1.0f);
-        fr.drawStringWithShadow(main, 0, 0, 0xFFFFFF | (ia << 24));
-        GlStateManager.popMatrix();
-
-        if (!bannerSub.isEmpty()) {
-            String sub = "§7[ " + bannerSub + " ]";
-            int swd = fr.getStringWidth(sub);
-            fr.drawStringWithShadow(sub, sw / 2 - swd / 2, (int) (cy + 6), 0xDDDDDD | (ia << 24));
-        }
-        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
-        RenderHelper.disableStandardItemLighting();
+        TopCard.draw(fr, sw, sh, u, "§d§l✦ DOMAIN EXPANSION ✦", bannerTitle, bannerSub.isEmpty() ? "" : "§7[ " + bannerSub + " ]",
+                FxClient.core(bannerEl), FxClient.main(bannerEl));
     }
 
     private static void renderClashHud(FontRenderer fr, int sw, float pt) {
@@ -1563,7 +1525,7 @@ public final class DomainClient {
 
         int w = 204;
         int x0 = (sw - w) / 2;
-        int y0 = 12;
+        int y0 = Math.max(12, BossBarClient.bottom() + 2);
         AllyHud.topBar(x0, y0 + 18);
         UiKit.rect(x0, y0, x0 + w, y0 + 18, 0xB8100E0C);
         UiKit.rect(x0, y0, x0 + 2, y0 + 18, 0xFF000000 | rgb);

@@ -153,7 +153,7 @@ public class GuiForms extends GuiScreen {
         int cd = v.get("cd").getAsInt();
         String top = "§e" + key + "§7 shift, §eShift+" + key + "§7 pick §8| §2Primal " + pri + "§8 | " + v.get("dur").getAsInt() + "s" + (cd > 0 ? " §c(" + cd + "s)" : "");
         // fits between the title and the Character button
-        this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "", top, W - 116 - 76), this.x0 + 116, this.y0 + 9, 0xFFFFFF);
+        UiKit.drawFit(this.fontRenderer, top, this.x0 + 116, this.y0 + 9, W - 116 - 76, 0xFFFFFF, false);
         for (int i = 0; i < Forms.ID.length; ++i) {
             int y = this.rowY(i);
             boolean know = known.get(i).getAsBoolean();
@@ -178,7 +178,7 @@ public class GuiForms extends GuiScreen {
                 this.fontRenderer.drawString(p, this.x0 + 182 - this.fontRenderer.getStringWidth(p), y + 17, 0x9A9080);
             } else {
                 String how = i <= Forms.GOLEM ? "Needs " + Forms.need(i) + " Primal (" + pri + ")" : "Learn: Soul of the " + Forms.NAME[i] + " (" + new String[]{"Thunder Warden", "Void Stalker", "Infernal Brute"}[i - Forms.STORM] + ")";
-                this.fontRenderer.drawString(UiKit.fit(this.fontRenderer, "§8", how, 164), this.x0 + 17, y + 17, 0xFFFFFF);
+                UiKit.drawFit(this.fontRenderer, "§8" + how, this.x0 + 17, y + 17, 164, 0xFFFFFF, false);
             }
         }
         int rx = this.x0 + 194, rw = W - 204;

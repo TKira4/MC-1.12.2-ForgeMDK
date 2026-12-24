@@ -247,6 +247,47 @@ public final class UiKit {
         return prefix + s.trim() + "..";
     }
 
+    /** One line in full: drawn a little smaller when it is too long, and cut only when even that is not enough. */
+    public static void drawFit(FontRenderer f, String s, float x, float y, int px, int color, boolean shadow) {
+        int w = f.getStringWidth(s);
+        float k = w <= px ? 1.0f : Math.max(0.72f, (float)px / (float)w);
+        if (w * k > px + 0.5f) {
+            s = UiKit.fit(f, "", s, (int)(px / k));
+        }
+        UiKit.scaled(f, s, x, y + (1.0f - k) * 4.0f, k, color, shadow);
+    }
+
+    /** A paragraph in a box: the largest letters at which all of it shows. Returns the height used. */
+    public static int para(FontRenderer f, String s, float x, float y, int px, int h, int step, int color, boolean shadow) {
+        float k = 1.0f;
+        java.util.List<String> lines = f.listFormattedStringToWidth(s, px);
+        while (lines.size() * step * k > h + 1 && k > 0.68f) {
+            k -= 0.08f;
+            lines = f.listFormattedStringToWidth(s, (int)(px / k));
+        }
+        int n = Math.max(1, Math.min(lines.size(), (int)((h + 1) / (step * k))));
+        for (int i = 0; i < n; ++i) {
+            String l = lines.get(i);
+            if (i == n - 1 && lines.size() > n) {
+                l = UiKit.fit(f, "", l + "..", (int)(px / k));
+            }
+            UiKit.scaled(f, l, x, y + i * step * k, k, color, shadow);
+        }
+        return Math.round(n * step * k);
+    }
+
+    private static void scaled(FontRenderer f, String s, float x, float y, float k, int color, boolean shadow) {
+        if (k >= 0.999f) {
+            f.drawString(s, x, y, color, shadow);
+            return;
+        }
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, 0.0f);
+        GlStateManager.scale(k, k, 1.0f);
+        f.drawString(s, 0.0f, 0.0f, color, shadow);
+        GlStateManager.popMatrix();
+    }
+
     public static void click() {
         Minecraft.getMinecraft().getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord((SoundEvent)SoundEvents.UI_BUTTON_CLICK, (float)1.4f));
     }
