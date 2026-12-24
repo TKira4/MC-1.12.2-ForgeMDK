@@ -65,6 +65,19 @@
 - The gate map shows full names instead of cutting them off.
 - What bosses say no longer runs into the chat or the quest list at large GUI scales: the chat moves up for a few seconds.
 - The menu tabs show their full names, and the Bestiary no longer prints a boss title over its Echo Tier.
+- Names of gates, events and domains stand under the boss bars instead of across the crosshair, and fit every screen size.
+- The quest list slides away while you fight a boss. A boss with its bar on the screen is no longer listed a second time.
+- Perks, blessings, boss notes and quest tips show their whole text.
+
+## Bosses
+- **Bosses above 1024 health really have it.** The game cut every creature off there: the Astral Calamity had 1024 of its 1400, and rank S gates, large groups and deep tower floors lost the rest. Those fights last longer now.
+- **Every boss comes in its own way**: the Bone Colossus digs itself out of the ground, the Infernal Brute drops from the sky, the liches sink down over their runes. They cannot be hurt until they stand.
+- **Every boss dies in its own way**, then crumbles before the burst.
+- Bosses circle, close in and keep their eyes on you between moves. They rest for a moment after each move: that is your opening.
+- Boss and zombie animations keep their timing for players who arrive late or log back in.
+- Bosses stay visible at night and in dark arenas.
+- **Every boss has a voice of its own**: it growls, roars as it comes and changes phase, and speaks its last. The twelve great bosses also have a warning call that is always the same: learn it, and you know when to get away.
+- Blows of the bosses (blades, slams, ice, fire, lightning, wind) use the recordings of the mod, with many versions each.
 
 ## Sound and music
 - New sounds for 27 weapons, spells and events, with six versions each. The mod's explosions and zombies have their own sounds; TNT, creepers and normal zombies keep theirs.
