@@ -577,7 +577,7 @@ public final class StoryStage {
                 later(3.8f, () -> sound(SoundEvents.BLOCK_NOTE_CHIME, 0.4f, pitch(17)));
                 break;
             case "ten":
-                enter(StoryPlaces.room(1023, false, false, false), "room", 1.9);
+                enter(StoryPlaces.room(1023, false, false, false, false), "room", 1.9);
                 playerAt = s(0.0, 0.0, 3.95);
                 break;
             case "name":
@@ -662,7 +662,7 @@ public final class StoryStage {
                 later(1.8f, () -> sound(SoundEvents.BLOCK_NOTE_HARP, 0.35f, pitch(5)));
                 break;
             case "rise":
-                enter(StoryPlaces.room(1023, false, false, false), "room", 1.9);
+                enter(StoryPlaces.room(1023, false, false, false, false), "room", 1.9);
                 playerAt = s(0.0, 0.0, 3.95);
                 for (int i = 0; i < 10; ++i) {
                     double r = Math.PI * 2.0 * (i + 1) / 10.0;

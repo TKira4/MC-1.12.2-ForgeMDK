@@ -36,7 +36,7 @@ import org.lwjgl.opengl.GL11;
  */
 @SideOnly(Side.CLIENT)
 public final class StoryRoomClient {
-    static final int NOTHING = -1, DOOR = 10, NELL = 11;
+    static final int NOTHING = -1, DOOR = 10, NELL = 11, STAR = 12;
     private static final String K = StoryClient.K + "room.";
 
     /** Stands for the whole room in the list of things that are drawn every frame, between the creatures and the sparks. */
@@ -123,10 +123,10 @@ public final class StoryRoomClient {
 
     private static StorySet set() {
         boolean gone = StoryClient.seen(Story.DAWN);
-        int b = StoryClient.state.breaths | (gone ? 1024 : 0) | (lampWaits() ? 2048 : 0) | (StoryClient.state.debt == Story.GOLD ? 4096 : 0);
+        int b = StoryClient.state.breaths | (gone ? 1024 : 0) | (lampWaits() ? 2048 : 0) | (StoryClient.state.debt == Story.GOLD ? 4096 : 0) | (star() ? 8192 : 0);
         if (set == null || shown != b) {
             free();
-            set = StoryPlaces.room(b & 1023, gone, lampWaits(), StoryClient.state.debt == Story.GOLD);
+            set = StoryPlaces.room(b & 1023, gone, lampWaits(), StoryClient.state.debt == Story.GOLD, star());
             shown = b;
         }
         return set;
@@ -142,6 +142,11 @@ public final class StoryRoomClient {
     /** After the last scene her lantern stands on the empty chair, for whoever does not carry it. */
     private static boolean lampWaits() {
         return StoryClient.seen(Story.DAWN) && !Story.hasLantern(Minecraft.getMinecraft().player);
+    }
+
+    /** The lender has no candle: whoever beat it finds a star on the bier. */
+    static boolean star() {
+        return GuiBestiary.kills(Story.LENDER) > 0;
     }
 
     static boolean burns(int i) {
@@ -190,12 +195,15 @@ public final class StoryRoomClient {
         }
     }
 
-    /** What stands in front of the player: a candle, the door, Nell. */
+    /** What stands in front of the player: a candle, the door, Nell, the star. */
     private static int look(Entity p, boolean nell) {
         int best = NOTHING;
         double near = 1.0;
-        for (int i = 0; i <= (nell ? NELL : DOOR); ++i) {
-            Vec3d v = i < DOOR ? StoryRoom.candle(i) : i == DOOR ? StoryRoom.at(0.0, 0.0, 8.5) : StoryRoom.at(StoryRoom.CHAIR[0], 0.0, StoryRoom.CHAIR[1]);
+        for (int i = 0; i <= STAR; ++i) {
+            if (i == NELL && !nell || i == STAR && !star()) {
+                continue;
+            }
+            Vec3d v = i == STAR ? StoryRoom.at(0.0, 0.0, 0.0) : i < DOOR ? StoryRoom.candle(i) : i == DOOR ? StoryRoom.at(0.0, 0.0, 8.5) : StoryRoom.at(StoryRoom.CHAIR[0], 0.0, StoryRoom.CHAIR[1]);
             double dx = v.x - p.posX, dz = v.z - p.posZ, d = Math.hypot(dx, dz) / (i == DOOR ? 2.1 : i == NELL ? 2.6 : 2.3);
             double off = Math.abs(MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(-dx, dz)) - p.rotationYaw));
             if (d < near && off < 42.0) {
@@ -246,9 +254,9 @@ public final class StoryRoomClient {
             } else {
                 mc.displayGuiScreen(new GuiStoryTell(n));
             }
-        } else if (what >= 0 && burns(what)) {
+        } else if (what == STAR || what >= 0 && burns(what)) {
             StoryClient.rest = StoryRoom.at(0.0, 0.0, 0.0);
-            mc.displayGuiScreen(new GuiStory(Story.COUNT + what, 0, 0, null));
+            mc.displayGuiScreen(new GuiStory(what == STAR ? StoryClient.memory(Story.LENDER) : Story.COUNT + what, 0, 0, null));
         }
     }
 
@@ -309,6 +317,12 @@ public final class StoryRoomClient {
             StoryStage.spot(at, 1.1f + 0.05f * MathHelper.sin(t * 1.7f), 0xFFD060, 0.45f);
             StoryStage.spot(at, 0.2f, StoryStage.PALE, 0.5f);
         }
+        if (star()) {
+            Vec3d at = StoryRoom.at(StoryPlaces.STAR[0], StoryPlaces.STAR[1], StoryPlaces.STAR[2]).subtract(feet);
+            float f = 1.0f + 0.12f * MathHelper.sin(t * 0.9f);
+            StoryStage.spot(at, 0.75f * f, StoryVision.GLOW[10], 0.42f);
+            StoryStage.spot(at, 0.16f * f, StoryStage.PALE, 0.7f);
+        }
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.depthMask(true);
         GlStateManager.enableAlpha();
@@ -324,7 +338,7 @@ public final class StoryRoomClient {
     }
 
     private static String key(int what) {
-        return what == DOOR ? "door" : what == NELL ? lampWaits() ? "lamp" : "nell" : burns(what) ? "lit" : what == 9 ? "dark.10" : "dark";
+        return what == DOOR ? "door" : what == NELL ? lampWaits() ? "lamp" : "nell" : what == STAR ? "star" : burns(what) ? "lit" : what == 9 ? "dark.10" : "dark";
     }
 
     /** Above: whose candle it is. Below: what the use button does, or what it still waits for. */

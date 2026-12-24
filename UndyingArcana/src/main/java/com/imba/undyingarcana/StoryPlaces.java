@@ -37,8 +37,11 @@ final class StoryPlaces {
     }
 
     /** As it stands today: the mark of a keeper above each candle, and those burn whose breath this player took. */
-    static StorySet room(int breaths, boolean gone, boolean lamp, boolean gold) {
+    static StorySet room(int breaths, boolean gone, boolean lamp, boolean gold, boolean star) {
         StorySet s = vault(true, breaths);
+        if (star) {
+            star(s);
+        }
         chair(s, StoryRoom.CHAIR[0], StoryRoom.CHAIR[1], StoryRoom.CHAIR_YAW);
         // somebody left a light at the door
         s.from(1.7, 0.0, 8.1, 0.0, 0.0, 0.0);
@@ -53,6 +56,32 @@ final class StoryPlaces {
             s.lamp(StoryRoom.CHAIR[0] + 0.3, 0.8, StoryRoom.CHAIR[1] + 0.4, lamp && gold ? 6.5f : 4.5f, lamp && gold ? 0xFFD870 : FIRE, lamp && gold ? 0.9f : 0.62f, 0.0f);
         }
         return s;
+    }
+
+    /** Where the light of the star is: right, up, forward. */
+    static final double[] STAR = {0.0, 0.6, 0.0};
+
+    /** What fell from the sky when the lender went down: a black stone, burst open, with a cold light inside. */
+    private static void star(StorySet s) {
+        double[][] shell = {{-0.17, 0.0, -0.02, 20.0, 14.0, 0.15, 0.21}, {0.16, 0.0, 0.05, -35.0, -16.0, 0.13, 0.26}, {0.0, 0.0, -0.18, 70.0, 12.0, 0.14, 0.17}, {0.03, 0.0, 0.19, 110.0, -20.0, 0.12, 0.14}};
+        for (double[] p : shell) {
+            s.from(p[0], 0.42, p[2], p[3], 0.0, p[4]);
+            s.box("obsidian", 0xFFFFFF, -p[5], -0.02, -p[5] * 0.8, p[5], p[6], p[5] * 0.8);
+            s.box("obsidian", 0xD0C8E0, -p[5] * 0.6, p[6], -p[5] * 0.5, p[5] * 0.5, p[6] + 0.07, p[5] * 0.4);
+        }
+        for (int i = 0; i < 3; ++i) {
+            s.from(STAR[0], STAR[1], STAR[2], i * 60.0, 45.0, 35.0);
+            s.bright("wool_colored_white", i == 0 ? 0xF4EEFF : StoryVision.GLOW[10], -0.07, -0.07, -0.07, 0.07, 0.07, 0.07);
+        }
+        // splinters, and the scorch around it
+        double[][] bits = {{-0.36, 0.3, 0.05}, {0.34, -0.42, 0.04}, {-0.28, -0.55, 0.035}, {0.2, 0.62, 0.045}};
+        for (double[] b : bits) {
+            s.from(b[0], 0.42, b[1], b[0] * 300.0, 0.0, 0.0);
+            s.box("obsidian", 0xFFFFFF, -b[2], 0.0, -b[2], b[2], b[2] * 1.5, b[2]);
+        }
+        s.from(0.0, 0.42, 0.0, 12.0, 0.0, 0.0);
+        s.box("coal_block", 0x90889A, -0.38, 0.0, -0.36, 0.38, 0.004, 0.36);
+        s.lamp(0.0, 1.0, 0.0, 4.0f, StoryVision.GLOW[10], 0.45f, 0.25f);
     }
 
     /** Burning is one bit for each candle, or -1 for the night of the ritual. */
