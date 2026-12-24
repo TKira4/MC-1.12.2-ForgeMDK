@@ -152,7 +152,7 @@ public class GuiBestiary extends GuiScreen {
         int rw = W - LEFT_W - 20;
         int ry = this.y0 + 27;
         boolean canBind = kills(b.id) > 0 || (this.mc.player != null && this.mc.player.capabilities.isCreativeMode);
-        if (canBind && !b.id.equals(boundEchoId) && UiKit.in(mx, my, rx + rw - 72, ry + 34, 66, 15)) {
+        if (canBind && !b.id.equals(boundEchoId) && UiKit.in(mx, my, rx + rw - 72, ry + 37, 66, 15)) {
             UiKit.click();
             boundEchoId = b.id;
             SkillNet.NET.sendToServer(new SkillNet.MsgEchoAct(b.id));
@@ -252,23 +252,22 @@ public class GuiBestiary extends GuiScreen {
         UiKit.item(this.itemRender, sigilStack, rx + 18, ry + 19);
 
         this.fontRenderer.drawStringWithShadow("\u00a7l" + b.name, rx + 52, ry + 7, UiKit.GOLD_TEXT);
-        this.fontRenderer.drawStringWithShadow("\u00a77" + b.title + " \u00a78\u00b7 \u00a76" + b.tier, rx + 52, ry + 18, 0xFFFFFF);
+        this.fontRenderer.drawStringWithShadow(UiKit.fit(this.fontRenderer, "\u00a77", b.title, rw - 58), rx + 52, ry + 18, 0xFFFFFF);
         String statsLine = "\u00a7cHP " + b.baseHp + "+  \u00a76ATK " + b.baseDmg + "  \u00a7b" + b.elementName;
-        this.fontRenderer.drawStringWithShadow(statsLine, rx + 52, ry + 30, 0xFFFFFF);
-        String statusLine = kc > 0
-                ? "\u00a7a\u2714 Defeated " + kc + " time" + (kc == 1 ? "" : "s")
-                : "\u00a78\u25cb Not yet defeated";
-        this.fontRenderer.drawStringWithShadow(statusLine, rx + 52, ry + 41, 0xFFFFFF);
+        this.fontRenderer.drawStringWithShadow(statsLine, rx + 52, ry + 29, 0xFFFFFF);
 
         // Echo Tier indicator + [BIND ECHO] button on Hero Banner right corner
         boolean creative = this.mc.player != null && this.mc.player.capabilities.isCreativeMode;
         int echoTier = kc > 0 ? BossEchoes.tierForKills(kc) : (creative ? 3 : 0);
+        // short: the button stands to the right of it
+        String statusLine = "\u00a76" + b.tier + " \u00a78\u00b7 " + (kc > 0 ? "\u00a7a\u2714 \u00d7" + kc : echoTier > 0 ? "\u25cb" : "\u25cb Not yet defeated");
+        this.fontRenderer.drawStringWithShadow(statusLine, rx + 52, ry + 41, 0xFFFFFF);
         if (echoTier > 0) {
             boolean isBound = b.id.equals(boundEchoId);
             String etTxt = "\u00a7bEcho Tier " + BossEchoes.TIER_ROMAN[echoTier - 1];
-            this.fontRenderer.drawStringWithShadow(etTxt, rx + rw - 6 - this.fontRenderer.getStringWidth(etTxt), ry + 22, 0xFFFFFF);
+            this.fontRenderer.drawStringWithShadow(etTxt, rx + rw - 6 - this.fontRenderer.getStringWidth(etTxt), ry + 7, 0xFFFFFF);
             int bx = rx + rw - 72;
-            int by = ry + 34;
+            int by = ry + 37;
             boolean bh = !isBound && UiKit.in(mx, my, bx, by, 66, 15);
             UiKit.button(this.fontRenderer, bx, by, 66, 15,
                     isBound ? "\u2726 BOUND" : "BIND ECHO", !isBound,
