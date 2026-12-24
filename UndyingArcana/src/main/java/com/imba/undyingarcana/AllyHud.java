@@ -40,9 +40,7 @@ public class AllyHud {
 
     private static boolean shown(Minecraft mc) {
         return !list.isEmpty() && mc.player != null && !mc.gameSettings.hideGUI && !DebugToggles.noHud && ClientSettings.showAllyHud
-                && !mc.gameSettings.showDebugInfo && System.currentTimeMillis() - at <= 4000L
-                // the Gate HUD has the top-left corner inside a gate
-                && !(mc.player.dimension == GateDimension.ID && ClientSettings.gateHudMode == 0);
+                && !mc.gameSettings.showDebugInfo && System.currentTimeMillis() - at <= 4000L;
     }
 
     /** Where the left column (gate map, quick guide, allies, bosses nearby) starts: at the top, or under the bars that reach into it. */
@@ -78,11 +76,18 @@ public class AllyHud {
 
     /** Below the tutorial card when that is up, or the gate's one-line strip. */
     private static int topY() {
-        return top + (GateHud.strip(Minecraft.getMinecraft()) ? 17 : 0) + (Tutorial.Client.shown() ? Tutorial.Client.height() + 4 : 0);
+        int gate = GateHud.fullBottom(Minecraft.getMinecraft());
+        return gate > 0 ? gate + 5 : top + (GateHud.strip(Minecraft.getMinecraft()) ? 17 : 0) + (Tutorial.Client.shown() ? Tutorial.Client.height() + 4 : 0);
+    }
+
+    /** As many as fit above the hotbar: under a gate map on a small screen that can be one. */
+    private static int rows() {
+        int room = new net.minecraft.client.gui.ScaledResolution(Minecraft.getMinecraft()).getScaledHeight() - 48 - topY() - 17;
+        return Math.min(list.size(), Math.max(1, room / ROW));
     }
 
     private static int height() {
-        return 15 + list.size() * ROW + 2;
+        return 15 + rows() * ROW + 2;
     }
 
     /** The first free line under this panel, for the next top-left panel. */
@@ -120,7 +125,7 @@ public class AllyHud {
         UiKit.rect(x0 + 5, topY + 12, x0 + panelW - 5, topY + 13, 0xFF3E3428);
 
         int y = topY + 15;
-        for (Clans.HudEntry h : list) {
+        for (Clans.HudEntry h : list.subList(0, rows())) {
             int kind = Math.max(0, Math.min(4, h.kind));
             double dx = h.x + 0.5 - mc.player.posX;
             double dz = h.z + 0.5 - mc.player.posZ;

@@ -32,6 +32,7 @@ public final class BossBarClient {
     private static final Map<Integer, Float> LAG_HP = new HashMap<Integer, Float>();
     private static final List<EntityLSBoss> CACHED_BOSSES = new ArrayList<EntityLSBoss>();
     private static final List<EntityZombieWarlord> CACHED_WARLORDS = new ArrayList<EntityZombieWarlord>();
+    private static final List<EntityFaction> CACHED_LEADERS = new ArrayList<EntityFaction>();
     private static long lastFrameNs = System.nanoTime();
     /** Where the next bar goes, and where the bars of the last frame ended: cards and other bars start below. */
     private static int nextY = 12, ends, nextEnds;
@@ -52,6 +53,10 @@ public final class BossBarClient {
         }
         for (EntityZombieWarlord b : CACHED_WARLORDS) {
             if (!b.isDead && b.isEntityAlive() && b.getDistanceSq(mc.player) < 40.0 * 40.0) return true;
+        }
+        for (EntityFaction b : CACHED_LEADERS) {
+            // a leader keeps to its lair: only when it is close
+            if (!b.isDead && b.isEntityAlive() && b.getDistanceSq(mc.player) < 24.0 * 24.0) return true;
         }
         return false;
     }
@@ -80,6 +85,7 @@ public final class BossBarClient {
         if (e.getWorld().isRemote) {
             CACHED_BOSSES.clear();
             CACHED_WARLORDS.clear();
+            CACHED_LEADERS.clear();
             LAG_HP.clear();
         }
     }
@@ -91,6 +97,7 @@ public final class BossBarClient {
         if (mc.world == null || mc.player == null) {
             CACHED_BOSSES.clear();
             CACHED_WARLORDS.clear();
+            CACHED_LEADERS.clear();
             return;
         }
         // Scan nearby bosses & warlords only every 5 ticks (4x/sec instead of 144x/sec!)
@@ -99,6 +106,9 @@ public final class BossBarClient {
         CACHED_BOSSES.addAll(mc.world.getEntitiesWithinAABB(EntityLSBoss.class,
                 mc.player.getEntityBoundingBox().grow(80.0)));
         CACHED_WARLORDS.clear();
+        CACHED_LEADERS.clear();
+        CACHED_LEADERS.addAll(mc.world.getEntitiesWithinAABB(EntityFaction.class,
+                mc.player.getEntityBoundingBox().grow(32.0), f -> f.isBoss()));
         CACHED_WARLORDS.addAll(mc.world.getEntitiesWithinAABB(EntityZombieWarlord.class,
                 mc.player.getEntityBoundingBox().grow(56.0)));
     }
@@ -168,13 +178,51 @@ public final class BossBarClient {
         AllyHud.topBar((sr.getScaledWidth() - BAR_W) / 2 - 6, e.getY() + 32);
     }
 
-    /** The game's own boss bars (events, sieges, clan raids) and their names. */
+    private static final int PLAIN_W = 190;
+
+    private static int plainColor(net.minecraft.world.BossInfo.Color c) {
+        switch (c) {
+            case PINK: return 0xFFC8508C;
+            case BLUE: return 0xFF2E88C8;
+            case RED: return 0xFFB83028;
+            case GREEN: return 0xFF3E9C32;
+            case YELLOW: return 0xFFC8961E;
+            case PURPLE: return 0xFF8242C4;
+            default: return 0xFFB8B0A4;
+        }
+    }
+
+    /** The bars of leaders, events, sieges and raids (the game's own kind), cut from the same plate as the great bosses' bar. */
     @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOWEST)
     public void onPlainBar(RenderGameOverlayEvent.BossInfo e) {
-        int name = Minecraft.getMinecraft().fontRenderer.getStringWidth(e.getBossInfo().getName().getFormattedText());
-        AllyHud.topBar((e.getResolution().getScaledWidth() - Math.max(182, name)) / 2, e.getY() + 5);
-        nextY = Math.max(nextY, e.getY() + e.getIncrement());
-        nextEnds = Math.max(nextEnds, e.getY() + 7);
+        FontRenderer fr = Minecraft.getMinecraft().fontRenderer;
+        String name = e.getBossInfo().getName().getFormattedText();
+        int nw = fr.getStringWidth(name), w = Math.max(PLAIN_W, nw + 8);
+        int x = (e.getResolution().getScaledWidth() - w) / 2, y = e.getY();
+        e.setCanceled(true);
+        e.setIncrement(25);
+        GlStateManager.pushMatrix();
+        GlStateManager.enableBlend();
+        UiKit.rect(x - 5, y - 12, x + w + 5, y + 10, 0xCC110F14);
+        UiKit.rect(x - 5, y - 12, x + w + 5, y - 11, UiKit.GOLD_EDGE);
+        UiKit.rect(x - 5, y + 9, x + w + 5, y + 10, UiKit.GOLD_DARK);
+        fr.drawStringWithShadow(name, x + (w - nw) / 2, y - 9, 0xFFFFFF);
+        UiKit.inset(x, y + 1, w, 6, 0xFF141116);
+        int col = plainColor(e.getBossInfo().getColor());
+        int fill = Math.round((w - 2) * UiKit.clamp01(e.getBossInfo().getPercent()));
+        if (fill > 0) {
+            UiKit.rect(x + 1, y + 2, x + 1 + fill, y + 6, col);
+            UiKit.rect(x + 1, y + 2, x + 1 + fill, y + 3, UiKit.blend(col, 0xFFFFFFFF, 0.35f));
+        }
+        for (int q = 1; q <= 3; ++q) {
+            int tx = x + 1 + ((w - 2) * q) / 4;
+            UiKit.rect(tx, y + 2, tx + 1, y + 6, 0x55C0A060);
+        }
+        GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+        GlStateManager.popMatrix();
+        AllyHud.topBar(x - 5, y + 10);
+        nextY = Math.max(nextY, y + e.getIncrement());
+        nextEnds = Math.max(nextEnds, y + 12);
     }
 
     @SubscribeEvent

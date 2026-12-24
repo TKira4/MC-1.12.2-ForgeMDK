@@ -119,6 +119,13 @@ public class GateHud {
                 && System.currentTimeMillis() - at <= 3500L && mc.player.dimension == GateDimension.ID;
     }
 
+    private static int fullEnds;
+
+    /** Where the full panel in the top left corner ends, 0 when it is not there. */
+    static int fullBottom(Minecraft mc) {
+        return mode == 0 && shown(mc) && !strip(mc) ? fullEnds : 0;
+    }
+
     /** True while the one-line strip is up, at the head of the left column. */
     static boolean strip(Minecraft mc) {
         return mode != 3 && shown(mc) && (mode == 2 || !cur.has("rooms"));
@@ -233,6 +240,8 @@ public class GateHud {
 
         int x = 6;
         int y = (mode == 1) ? Math.max(6, sr.getScaledHeight() - ph - 16) : Math.max(6, Math.min(AllyHud.top(), sr.getScaledHeight() - ph - 4));
+
+        fullEnds = y + ph;
 
         GlStateManager.pushMatrix();
         GlStateManager.enableBlend();

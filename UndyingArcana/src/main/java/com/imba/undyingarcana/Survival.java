@@ -422,7 +422,9 @@ public final class Survival {
         m.meal = (byte)Food.meal(p);
         m.mealTier = (byte)(m.meal == 0 ? 0 : Food.data(p).getInteger("mealTier"));
         m.mealSecs = (short)Math.min(32767, Food.mealLeft(p) / 20);
-        m.flags = (d.getInteger("sick") > 0 ? 1 : 0) | (d.getInteger("warm") > 0 ? 2 : 0) | (d.getInteger("cool") > 0 ? 4 : 0) | (d.getInteger("wet") > 0 ? 8 : 0);
+        m.flags = (d.getInteger("sick") > 0 ? 1 : 0) | (d.getInteger("warm") > 0 ? 2 : 0) | (d.getInteger("cool") > 0 ? 4 : 0) | (d.getInteger("wet") > 0 ? 8 : 0)
+                // the server says so: a change of difficulty never reaches a player who joined over the network
+                | (p.world.getDifficulty() == net.minecraft.world.EnumDifficulty.PEACEFUL ? 16 : 0);
         int hash = (m.on ? 1 : 0) + Math.round(m.thirst * 4.0f) * 3 + Math.round(m.hydration) * 211 + Math.round(m.temp * 10.0f) * 4093 + Math.round(m.target) * 131071 + m.flags * 7 + Arrays.hashCode(m.nutrition) * 31 + m.meal * 524287 + m.mealSecs / 15 * 8191;
         if (force || d.getInteger("sent") != hash || p.ticksExisted % 100 == 0) {
             d.setInteger("sent", hash);

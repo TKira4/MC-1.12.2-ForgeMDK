@@ -1205,7 +1205,9 @@ public final class SpellDomains {
                 t.setPositionAndUpdate(back.x, back.y, back.z);
             }
             if (now % 10L == 0L) {
-                Fx.send(w, 24, d.fx(), t.posX, t.posY + t.height * 0.5, t.posZ, 0.0, 0.0, 0.0, 0.8, 0.0, 6, -1);
+                // on the wall that holds them, not in their face
+                double ox = back.x - d.at.x, oz = back.z - d.at.z, ol = Math.max(0.1, Math.sqrt(ox * ox + oz * oz));
+                Fx.send(w, 24, d.fx(), d.at.x + ox / ol * d.radius, t.posY + t.height * 0.5, d.at.z + oz / ol * d.radius, 0.0, 0.0, 0.0, 0.8, 0.0, 6, -1);
             }
         }
     }
@@ -1413,12 +1415,18 @@ public final class SpellDomains {
                 p.realm, b.realm, p.displayTitle(), b.displayTitle(),
                 (float) mid.x, (float) Math.max(b.at.y, p.at.y), (float) mid.z,
                 nx, nz, surgeCd);
+        EntityPlayerMP owner = SpellDomains.ownerOf(w, p);
+        // only the one whose domain it is can push: everyone else sees who that is (surgeCd -1) instead of the keys
+        SkillNet.MsgClashSync watch = new SkillNet.MsgClashSync(
+                active, b.clashBalance, left, Math.max(1, b.clashTotal),
+                p.realm, b.realm, owner != null ? owner.getName() : p.displayTitle(), b.displayTitle(),
+                (float) mid.x, (float) Math.max(b.at.y, p.at.y), (float) mid.z,
+                nx, nz, -1);
         for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(b, 48.0))) {
             if (pl instanceof EntityPlayerMP && ((EntityPlayerMP) pl).connection != null) {
-                SkillNet.NET.sendTo(pkt, (EntityPlayerMP) pl);
+                SkillNet.NET.sendTo(pl == owner ? pkt : watch, (EntityPlayerMP) pl);
             }
         }
-        EntityPlayerMP owner = SpellDomains.ownerOf(w, p);
         if (owner != null && owner.connection != null && owner.getDistanceSq(mid.x, mid.y, mid.z) > 48.0 * 48.0) {
             SkillNet.NET.sendTo(pkt, owner);
         }
@@ -1520,9 +1528,9 @@ public final class SpellDomains {
                 float ratio = p.strength / Math.max(1.0f, p.strength + b.strength);
                 b.clashBalance = Math.max(0.28f, Math.min(0.72f, ratio));
                 sendClashSync(w, b, p, true);
-                String msg = "§5§l⚔ DOMAIN CLASH! §b" + p.displayTitle() + " §7vs §c" + b.displayTitle() + " §e([Y] Surge · Attack · Parry!)";
+                String msg = "§5§l⚔ DOMAIN CLASH! §b" + p.displayTitle() + " §7vs §c" + b.displayTitle() + "";
                 for (EntityPlayer pl : SpellDomains.players(w, SpellDomains.box(b, 40.0))) {
-                    pl.sendMessage(new TextComponentString(msg));
+                    pl.sendMessage(new TextComponentString(p.owner != null && p.owner.equals(pl.getUniqueID()) ? msg + " §e([Y] Surge · Attack · Parry!)" : msg));
                 }
                 break;
             }
@@ -1555,7 +1563,7 @@ public final class SpellDomains {
                 } finally {
                     busy = false;
                 }
-                boss.domainBroken(100); // 5 full seconds Stun!
+                boss.domainBroken(100); // 5 full seconds Stun! (the line below tells everyone)
                 boss.getEntityData().setLong("ua_dom_vuln", now + 200L);
                 Fx.sendFar(w, Fx.v(5, 2), p.fx(), boss.posX, boss.posY + boss.height * 0.5, boss.posZ, 0.0, 0.0, 0.0, 5.0, 0.0, 14, -1, 80.0);
             }

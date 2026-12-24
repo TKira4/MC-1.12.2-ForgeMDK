@@ -214,7 +214,7 @@ public final class SkillNet {
             this.midZ = midZ;
             this.dirX = dirX;
             this.dirZ = dirZ;
-            this.surgeCd = Math.max(0, surgeCd);
+            this.surgeCd = Math.max(-1, surgeCd);
         }
 
         @Override

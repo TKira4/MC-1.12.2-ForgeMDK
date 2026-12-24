@@ -136,7 +136,10 @@ public final class DomainClient {
         String bossName = "";
         float midX, midY, midZ;
         float dirX = 1.0f, dirZ;
+        /** Ticks until the next surge; -1 when it is someone else's domain. */
         int surgeCd;
+        /** Ticks since the server last spoke of it. */
+        int quiet;
     }
 
     private static final ClashState CLASH = new ClashState();
@@ -163,7 +166,8 @@ public final class DomainClient {
         CLASH.midZ = m.midZ;
         CLASH.dirX = m.dirX;
         CLASH.dirZ = m.dirZ;
-        CLASH.surgeCd = Math.max(0, m.surgeCd);
+        CLASH.surgeCd = m.surgeCd;
+        CLASH.quiet = 0;
     }
 
     public static void receive(SkillNet.MsgDomainSync m) {
@@ -390,6 +394,9 @@ public final class DomainClient {
             }
             if (CLASH.surgeCd > 0) {
                 --CLASH.surgeCd;
+            }
+            if (++CLASH.quiet > 30) {
+                CLASH.active = false; // walked away from it: its end was told to those still there
             }
         }
         if (openFxLeft > 0) {
@@ -1461,6 +1468,7 @@ public final class DomainClient {
         // Interactive Domain Clash 2.0 Tug-of-War HUD OR Sleek Active Domain Status Bar
         if (CLASH.active) {
             renderClashHud(fr, sw, e.getPartialTicks());
+            return; // the bar names both domains: no title card across it
         } else if (inside != null && bannerLeft <= 0) {
             renderActiveDomainHud(fr, sw, inside, e.getPartialTicks());
         }
@@ -1475,10 +1483,11 @@ public final class DomainClient {
     }
 
     private static void renderClashHud(FontRenderer fr, int sw, float pt) {
-        int barW = 248;
+        int barW = 268;
         int barH = 10;
         int x0 = (sw - barW) / 2;
-        int y0 = 24;
+        // under the boss's own bar: it used to lie on top of this one
+        int y0 = Math.max(24, BossBarClient.bottom() + 30);
         int pRgb = DomainCatalog.ACCENT_RGB[CLASH.playerRealm];
         int bRgb = DomainCatalog.ACCENT_RGB[CLASH.bossRealm];
         float bal = Math.max(0.02f, Math.min(0.98f, CLASH.renderBalance));
@@ -1487,16 +1496,16 @@ public final class DomainClient {
 
         // Backdrop pill
         AllyHud.topBar(x0 - 8, y0 + barH + 18);
-        UiKit.rect(x0 - 8, y0 - 16, x0 + barW + 8, y0 + barH + 18, 0xCC0E0C10);
-        UiKit.rect(x0 - 8, y0 - 16, x0 + barW + 8, y0 - 15, 0xFFD8A848);
+        UiKit.rect(x0 - 8, y0 - 27, x0 + barW + 8, y0 + barH + 18, 0xCC0E0C10);
+        UiKit.rect(x0 - 8, y0 - 27, x0 + barW + 8, y0 - 26, 0xFFD8A848);
         UiKit.rect(x0 - 8, y0 + barH + 17, x0 + barW + 8, y0 + barH + 18, 0x90604828);
 
         String head = "\u00a76\u00a7l\u2694 DOMAIN CLASH \u00a7f" + sec;
-        fr.drawStringWithShadow(head, sw / 2 - fr.getStringWidth(head) / 2, y0 - 13, 0xFFFFFF);
+        fr.drawStringWithShadow(head, sw / 2 - fr.getStringWidth(head) / 2, y0 - 23, 0xFFFFFF);
 
         // Side labels
-        String pLbl = UiKit.fit(fr, "", CLASH.playerName, barW / 2 - 42);
-        String bLbl = UiKit.fit(fr, "", CLASH.bossName, barW / 2 - 42);
+        String pLbl = UiKit.fit(fr, "", CLASH.playerName, barW / 2 - 4);
+        String bLbl = UiKit.fit(fr, "", CLASH.bossName, barW / 2 - 4);
         fr.drawStringWithShadow(pLbl, x0, y0 - 12, 0xFF000000 | pRgb);
         fr.drawStringWithShadow(bLbl, x0 + barW - fr.getStringWidth(bLbl), y0 - 12, 0xFF000000 | bRgb);
 
@@ -1510,6 +1519,11 @@ public final class DomainClient {
         UiKit.rect(splitX - 2, y0 - 2, splitX + 2, y0 + barH + 2, 0xFFFFFFFF);
 
         // Action prompt underneath
+        if (CLASH.surgeCd < 0) {
+            String hold = "\u00a7f" + CLASH.playerName + "\u00a77 holds the line";
+            fr.drawStringWithShadow(hold, sw / 2 - fr.getStringWidth(hold) / 2, y0 + barH + 5, 0xFFFFFF);
+            return;
+        }
         String key = PowerHud.domainKeyName();
         String surgeTxt = CLASH.surgeCd <= 0 ? "\u00a7b[" + key + "] Surge +10%" : "\u00a78[" + key + "] Surge...";
         String prompt = surgeTxt + "  \u00a77\u00b7  \u00a7fAttack +4%  \u00a77\u00b7  \u00a7ePerfect Parry +18%";

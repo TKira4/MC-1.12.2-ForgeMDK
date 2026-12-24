@@ -33,7 +33,6 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.EnumDifficulty;
 import net.minecraftforge.client.GuiIngameForge;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.client.event.MouseEvent;
@@ -112,7 +111,7 @@ public class SurvivalClient {
     }
 
     private static boolean active(Minecraft mc) {
-        return on && mc.player != null && mc.world != null && mc.world.getDifficulty() != EnumDifficulty.PEACEFUL && !mc.player.capabilities.isCreativeMode && !mc.player.isSpectator();
+        return on && mc.player != null && mc.world != null && (flags & 16) == 0 && !mc.player.capabilities.isCreativeMode && !mc.player.isSpectator();
     }
 
     @SubscribeEvent
