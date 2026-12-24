@@ -26,12 +26,18 @@ final class StoryPose {
         put("listen", "rArm -0.3 0 0.1; rFore -0.5; lArm -2.3 0 0.25; lFore -1.35; head 0.06 -0.35 0.3");
         put("raise", "rArm -2.0 0.1 0.12; rFore -0.35; lArm 0.05 0 -0.12; lFore -0.2; head -0.12");
         put("away", "rArm -0.4 0 0.08; rFore -0.5; lArm -0.5 0.45 0; lFore -1.1; head 0.16 -0.75 0");
+        put("aside", "rArm -0.45 0 0.08; rFore -0.6; lArm 0.04 0 -0.08; lFore -0.15; head 0.14 -0.5 0");
         put("low", "rArm -0.35 0 0.06; rFore -0.4; lArm 0.02 0 -0.06; lFore -0.1; head 0.42");
         put("sky", "rArm -0.3 0 0.08; rFore -0.4; lArm 0.05 0 -0.1; lFore -0.15; head -0.45");
         put("offer", "rArm -1.35 -0.15 0; rFore -0.3; lArm 0.04 0 -0.08; lFore -0.2; head 0.08");
         put("sit", "down 9.5; rLeg -1.5 0.12 0; lLeg -1.5 -0.12 0; rShin 0.35; lShin 0.35; rArm -0.75 0 0.12; rFore -0.35; lArm -0.75 0.25 0; lFore -0.5; head -0.06");
         put("sitlook", "down 9.5; rLeg -1.5 0.12 0; lLeg -1.5 -0.12 0; rShin 0.35; lShin 0.35; rArm -0.75 0 0.12; rFore -0.35; lArm -0.75 0.25 0; lFore -0.5; head 0.2 0.35 0");
         put("hum", "down 9.5; rLeg -1.5 0.12 0; lLeg -1.5 -0.12 0; rShin 0.35; lShin 0.35; rArm -0.75 0 0.12; rFore -0.35; lArm -0.9 0.45 0; lFore -0.9; head 0.22 -0.1 0.14; lids 1");
+        put("sitlow", "down 9.5; rLeg -1.5 0.12 0; lLeg -1.5 -0.12 0; rShin 0.35; lShin 0.35; rArm -0.85 -0.35 0; rFore -0.7; lArm -0.85 0.35 0; lFore -0.7; head 0.34 -0.12 0");
+        put("sitbeside", "down 9.5; rLeg -1.5 0.12 0; lLeg -1.5 -0.12 0; rShin 0.35; lShin 0.35; rArm -0.85 -0.35 0; rFore -0.7; lArm -0.85 0.35 0; lFore -0.7; head 0.02 0.7 0");
+        put("sitfar", "down 9.5; rLeg -1.5 0.12 0; lLeg -1.5 -0.12 0; rShin 0.35; lShin 0.35; rArm -0.85 -0.35 0; rFore -0.7; lArm -0.85 0.35 0; lFore -0.7; head -0.08");
+        // both hands held out, as to a fire
+        put("warm", "down 9.5; rLeg -1.5 0.12 0; lLeg -1.5 -0.12 0; rShin 0.35; lShin 0.35; rArm -1.2 -0.12 0; rFore -0.35; lArm -1.2 0.12 0; lFore -0.35; head -0.2; lids 1");
         // the dead man
         put("dead", "tip -1.5708; rArm -0.1 0 0.5; lArm 0 0 -0.35; rLeg 0 0 0.12; lLeg -0.12 0 -0.05; lShin 0.2; head 0 0.5 0");
         put("propped", "down 9.5; tip -0.25; rLeg -1.3 0.2 0; lLeg -1.45 -0.15 0; rShin 0.7; lShin 0.4; rArm 0.7 0 0.35; lArm 0.3 0 -0.3; rFore -0.1; lFore -0.6; body 0.1; head 0.7 0 0.2");

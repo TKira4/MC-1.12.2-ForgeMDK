@@ -87,11 +87,20 @@ final class StorySet implements IBlockAccess {
     int moon;
     /** Where it stands: degrees above the horizon and to the right of straight behind. */
     float moonUp = 38.0f, moonSide;
+    /** The sun, straight ahead: degrees above the horizon, its color (0 = none), and how much is left of the stars. */
+    float sunUp, sunGlow = 1.0f, starlight = 1.0f;
+    int sun;
     Biome biome = Biomes.PLAINS;
+    private static final ResourceLocation SUN = new ResourceLocation("textures/environment/sun.png");
     private static final ResourceLocation MOON = new ResourceLocation("textures/environment/moon_phases.png");
     private double[] move = turn(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    private double baseR, baseU, baseF;
     private int list = -1;
-    private boolean stale = true;
+    private boolean stale = true, dimmed;
+    /** The corners as built, before any light fell on them, kept for a place whose light changes all the time. */
+    boolean keep;
+    private int[] raw;
+    private List<int[]> shining;
 
     // ------------------------------------------------------------------------------------------ building
 
@@ -116,9 +125,16 @@ final class StorySet implements IBlockAccess {
         }
     }
 
+    /** What follows is built around this point instead of the middle. */
+    void base(double right, double up, double fwd) {
+        this.baseR = right;
+        this.baseU = up;
+        this.baseF = fwd;
+    }
+
     /** The next boxes are given from this point, turned to the right and tilted forward and to the right (degrees). */
     void from(double right, double up, double fwd, double turn, double tilt, double lean) {
-        this.move = turn(right, up, fwd, turn, tilt, lean);
+        this.move = turn(this.baseR + right, this.baseU + up, this.baseF + fwd, turn, tilt, lean);
     }
 
     void box(String tex, int tint, double r0, double u0, double f0, double r1, double u1, double f1) {
@@ -181,6 +197,8 @@ final class StorySet implements IBlockAccess {
         Minecraft mc = Minecraft.getMinecraft();
         if (this.stale) {
             this.compile();
+        } else if (this.dimmed && this.raw != null) {
+            this.relight();
         }
         mc.getTextureManager().bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
         GlStateManager.pushMatrix();
@@ -205,6 +223,31 @@ final class StorySet implements IBlockAccess {
 
     void stale() {
         this.stale = true;
+    }
+
+    /** Only the light has changed; needs {@link #keep}. */
+    void dim() {
+        this.dimmed = true;
+    }
+
+    private void relight() {
+        this.dimmed = false;
+        BufferBuilder b = new BufferBuilder(this.raw.length + 64);
+        b.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
+        b.addVertexData(this.raw);
+        this.finish(b);
+    }
+
+    private void finish(BufferBuilder b) {
+        int n = b.getVertexCount();
+        b.finishDrawing();
+        this.shade(b.getByteBuffer(), n, this.shining);
+        if (this.list < 0) {
+            this.list = GLAllocation.generateDisplayLists(1);
+        }
+        GlStateManager.glNewList(this.list, GL11.GL_COMPILE);
+        new WorldVertexBufferUploader().draw(b);
+        GlStateManager.glEndList();
     }
 
     /** What is outside: seen through windows and where there is no roof. The camera is given from the origin. */
@@ -256,7 +299,7 @@ final class StorySet implements IBlockAccess {
             b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
             for (int i = 0; i < 170; ++i) {
                 double a = i * 2.39996, h = Math.toRadians(16.0 + i * 37 % 70), w = 0.022 + i % 4 * 0.008, x = Math.sin(a) * Math.cos(h) * 19.0, y = Math.sin(h) * 19.0, z = Math.cos(a) * Math.cos(h) * 19.0;
-                float s = (0.35f + i % 5 * 0.13f) * (0.8f + 0.2f * (float) Math.sin(t * 2.0f + i)) * Math.min(1.0f, (float) (y / 9.0));
+                float s = this.starlight * (0.35f + i % 5 * 0.13f) * (0.8f + 0.2f * (float) Math.sin(t * 2.0f + i)) * Math.min(1.0f, (float) (y / 9.0));
                 double px = Math.cos(a) * w, pz = -Math.sin(a) * w;
                 b.pos(x - px, y - w, z - pz).color(1.0f, 1.0f, 1.0f, s).endVertex();
                 b.pos(x + px, y - w, z + pz).color(1.0f, 1.0f, 1.0f, s).endVertex();
@@ -264,6 +307,34 @@ final class StorySet implements IBlockAccess {
                 b.pos(x - px, y + w, z - pz).color(1.0f, 1.0f, 1.0f, s).endVertex();
             }
             ts.draw();
+        }
+        if (this.sun != 0) {
+            float r = (this.sun >> 16 & 255) / 255.0f, g = (this.sun >> 8 & 255) / 255.0f, bl = (this.sun & 255) / 255.0f;
+            GlStateManager.pushMatrix();
+            GlStateManager.rotate(-this.sunUp, 1.0f, 0.0f, 0.0f);
+            // the light around it, wide and close
+            for (int k = 0; k < 2; ++k) {
+                double w = k == 0 ? 15.0 : 5.5;
+                b.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION_COLOR);
+                b.pos(0.0, 0.0, 19.0).color(r, g, bl, (k == 0 ? 0.42f : 0.5f) * this.sunGlow).endVertex();
+                for (int i = 0; i <= 32; ++i) {
+                    double a = Math.PI * i / 16.0;
+                    b.pos(Math.cos(a) * w, Math.sin(a) * w * (k == 0 ? 0.55 : 1.0), 19.0).color(r, g, bl, 0.0f).endVertex();
+                }
+                ts.draw();
+            }
+            GlStateManager.enableTexture2D();
+            Minecraft.getMinecraft().getTextureManager().bindTexture(SUN);
+            GlStateManager.color(1.0f, 0.75f + g * 0.25f, 0.5f + bl * 0.5f, 0.6f + 0.4f * this.sunGlow);
+            b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+            b.pos(-5.0, -5.0, 19.0).tex(0.0, 1.0).endVertex();
+            b.pos(5.0, -5.0, 19.0).tex(1.0, 1.0).endVertex();
+            b.pos(5.0, 5.0, 19.0).tex(1.0, 0.0).endVertex();
+            b.pos(-5.0, 5.0, 19.0).tex(0.0, 0.0).endVertex();
+            ts.draw();
+            GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
+            GlStateManager.disableTexture2D();
+            GlStateManager.popMatrix();
         }
         if (this.moon != 0) {
             // behind the middle
@@ -303,7 +374,7 @@ final class StorySet implements IBlockAccess {
     }
 
     private void compile() {
-        this.stale = false;
+        this.stale = this.dimmed = false;
         BufferBuilder b = new BufferBuilder(262144);
         b.begin(GL11.GL_QUADS, DefaultVertexFormats.BLOCK);
         BlockRendererDispatcher d = Minecraft.getMinecraft().getBlockRendererDispatcher();
@@ -320,15 +391,9 @@ final class StorySet implements IBlockAccess {
                 own.add(new int[]{from, b.getVertexCount()});
             }
         }
-        int n = b.getVertexCount();
-        b.finishDrawing();
-        this.shade(b.getByteBuffer(), n, own);
-        if (this.list < 0) {
-            this.list = GLAllocation.generateDisplayLists(1);
-        }
-        GlStateManager.glNewList(this.list, GL11.GL_COMPILE);
-        new WorldVertexBufferUploader().draw(b);
-        GlStateManager.glEndList();
+        this.shining = own;
+        this.raw = this.keep ? b.getVertexState().getRawBuffer() : null;
+        this.finish(b);
     }
 
     private void emit(BufferBuilder b, Box x) {

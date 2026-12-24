@@ -1030,6 +1030,123 @@ final class StoryHalls {
         return s;
     }
 
+    /** Night, first light, sunrise, morning: sky below and above, the light on things. */
+    private static final int[][] SKY = {{0x3C4468, 0x0C1230}, {0xA8647C, 0x232E60}, {0xF89850, 0x4A5C98}, {0xFFDC98, 0x84B0E8}};
+    private static final float[][] LIGHT = {{0.27f, 0.32f, 0.48f}, {0.40f, 0.37f, 0.48f}, {0.80f, 0.60f, 0.50f}, {1.0f, 0.88f, 0.72f}};
+
+    /** How far the day has come on that hill, from 0 to 1. */
+    static void day(StorySet s, float d) {
+        float u = Math.max(0.0f, Math.min(2.999f, d * 3.0f));
+        int i = (int) u;
+        float k = u - i;
+        s.low = blend(SKY[i][0], SKY[i + 1][0], k);
+        s.high = blend(SKY[i][1], SKY[i + 1][1], k);
+        for (int c = 0; c < 3; ++c) {
+            s.ambient[c] = LIGHT[i][c] + (LIGHT[i + 1][c] - LIGHT[i][c]) * k;
+        }
+        s.starlight = Math.max(0.0f, 1.0f - d * 2.2f);
+        s.sunUp = -9.0f + d * 17.0f;
+        s.sunGlow = 1.0f - Math.max(0.0f, d - 0.6f) * 1.6f;
+        s.sun = d < 0.2f ? 0 : blend(blend(0x000000, 0xFF7030, Math.min(1.0f, (d - 0.2f) * 3.0f)), 0xFFE0A0, Math.max(0.0f, d - 0.5f) * 2.0f);
+        s.dim();
+    }
+
+    private static int blend(int a, int b, float k) {
+        int r = 0;
+        for (int sh = 0; sh < 24; sh += 8) {
+            r |= Math.round((a >> sh & 255) + ((b >> sh & 255) - (a >> sh & 255)) * k) << sh;
+        }
+        return r;
+    }
+
+    /**
+     * The far side of that hill, where it looks east over all the places of the story: the street, the palace, the road
+     * past the graves. Two sit at the edge of it; forward is where the sun comes up.
+     */
+    static StorySet dawn() {
+        StorySet s = new StorySet();
+        Random rnd = new Random(8L);
+        s.ambient = new float[3];
+        s.keep = s.stars = true;
+        day(s, 0.0f);
+        for (int r = -15; r <= 15; ++r) {
+            for (int f = -11; f <= 9; ++f) {
+                int h = -(int) Math.max(Math.max(0.0, (f - 1.4) * 1.1), (Math.abs(r) - 8.0) * 0.6);
+                s.put(r, h - 1, f, Blocks.GRASS.getDefaultState());
+                s.put(r, h - 2, f, Blocks.DIRT.getDefaultState());
+                if ((Math.abs(r) > 3 || f < -6) && rnd.nextInt(4) == 0) {
+                    s.put(r, h, f, rnd.nextInt(5) == 0 ? Blocks.RED_FLOWER.getStateFromMeta(rnd.nextInt(2) == 0 ? 8 : 3) : Blocks.TALLGRASS.getStateFromMeta(1));
+                }
+            }
+        }
+        s.base(-4.6, 0.0, -4.6);
+        trunk(s, rnd);
+        s.base(0.0, 0.0, 0.0);
+        s.from(0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        // the valley, darker toward its edges
+        for (int r = -36; r < 36; r += 4) {
+            for (int f = 8; f < 38; f += 3) {
+                int g = 0x60 + rnd.nextInt(0x18);
+                s.box("grass_top", g - 0x18 << 16 | g + 0x18 << 8 | 0x3C, r, -5.0, f, r + 4, -5.0, f + 3);
+            }
+        }
+        for (int i = 0; i < 15; ++i) {
+            // the road from the graves into the street
+            double f = 9.0 + i * 1.4, r = Math.sin(i * 0.42) * 2.2 + 2.0;
+            s.from(r, 0.0, f, i * 9.0, 0.0, 0.0);
+            s.box("gravel", 0xB8A898, -0.7, -5.0, -0.9, 0.7, -4.97, 0.9);
+        }
+        for (int i = 0; i < 26; ++i) {
+            // the town on both sides of it
+            int row = i / 2;
+            double side = i % 2 == 0 ? -1.0 : 1.0, f = 13.0 + row % 7 * 2.7 + rnd.nextDouble(), r = side * (3.2 + row / 7 * 4.0 + rnd.nextDouble() * 0.7) + 1.4, w = 1.05 + rnd.nextDouble() * 0.35, h = 1.3 + rnd.nextInt(3) * 0.45;
+            s.from(r, -5.0, f, rnd.nextInt(21) - 10 + (side < 0.0 ? 0.0 : 180.0), 0.0, 0.0);
+            s.box(new String[]{"planks_spruce", "planks_birch", "planks_oak", "planks_big_oak"}[rnd.nextInt(4)], 0xD8D0C8, -w, 0.0, -w * 0.8, w, h, w * 0.8);
+            s.box("log_spruce", 0xC8C0B8, -w - 0.04, 0.0, -w * 0.84, -w + 0.1, h, w * 0.84);
+            s.box("log_spruce", 0xC8C0B8, w - 0.1, 0.0, -w * 0.84, w + 0.04, h, w * 0.84);
+            for (int k = 0; k < 4; ++k) {
+                double q = w * 0.95 - k * 0.24;
+                s.box("planks_big_oak", 0xB89888, -w - 0.15, h + k * 0.2, -q, w + 0.15, h + 0.2 + k * 0.2, q);
+            }
+            s.box("brick", 0xD8C8C0, w * 0.4, h, -0.18, w * 0.4 + 0.3, h + 1.15, 0.14);
+            if (rnd.nextInt(3) > 0) {
+                // somebody is up already
+                s.bright("glowstone", 0xFFC070, -0.7, 0.6, -w * 0.8 - 0.02, -0.2, 1.2, -w * 0.8);
+                s.bright("glowstone", 0xFFC070, 0.2, 0.6, w * 0.8, 0.7, 1.2, w * 0.8 + 0.02);
+            }
+            if (i % 5 == 0) {
+                // and has lit the stove
+                for (int k = 0; k < 5; ++k) {
+                    double q = 0.07 + k * 0.025;
+                    s.from(r + w * 0.4 + 0.15 + k * k * 0.03, -5.0 + h + 1.35 + k * 0.42, f, k * 31.0, 0.0, 0.0);
+                    s.box("wool_colored_white", 0xE4E0E8, -q, -q, -q, q, q, q);
+                }
+            }
+        }
+        castle(s, -12.0, -4.2, 29.0, 1.5, false);
+        for (int i = 0; i < 30; ++i) {
+            // trees along the foot of the hill and behind the houses
+            double r = -34.0 + i * 2.35 + rnd.nextDouble(), f = i % 2 == 0 ? 11.0 + Math.abs(r) * 0.25 : 33.0, w = 0.8 + rnd.nextDouble() * 0.7;
+            if (Math.abs(r - 1.5) < (i % 2 == 0 ? 8.0 : 1.0) || i % 2 != 0 && Math.abs(r + 13.5) < 5.0) {
+                continue;
+            }
+            s.from(r, -5.0, f, rnd.nextInt(90), 0.0, 0.0);
+            s.box("log_oak", 0xB0A8A0, -0.16, 0.0, -0.16, 0.16, 1.4, 0.16);
+            s.box("leaves_oak", 0x587838, -w, 1.1, -w, w, 1.1 + w * 1.3, w);
+            s.box("leaves_oak", 0x688840, -w * 0.6, 1.1 + w * 1.3, -w * 0.6, w * 0.6, 1.1 + w * 2.0, w * 0.6);
+        }
+        for (int i = 0; i < 40; ++i) {
+            // the mountains, one row pale behind the other; the sun rises where they are lowest
+            int row = i % 2;
+            double r = -46.0 + i * 2.35, far = Math.min(1.0, Math.abs(r - 1.0) / 32.0), h = 6.0 + row * 1.1 + far * 4.2 + rnd.nextDouble() * (0.8 + far * 2.4), w = 2.2 + rnd.nextDouble() * 1.6;
+            for (int k = 0; k < 5; ++k) {
+                s.from(r + rnd.nextDouble() * 0.5, -5.0, 37.0 + row * 1.6, rnd.nextInt(12) - 6, 0.0, 0.0);
+                s.box("wool_colored_silver", row == 0 ? 0x8E9AC0 : 0xBCC4E4, -w * (1.0 - k * 0.17), k == 0 ? 0.0 : h * (0.6 + k * 0.08), -0.8, w * (1.0 - k * 0.17), h * (0.68 + k * 0.08), 0.8);
+            }
+        }
+        return s;
+    }
+
     private static void trunk(StorySet s, Random rnd) {
         int bark = 0xD0C4BC;
         for (int i = 0; i < 6; ++i) {
