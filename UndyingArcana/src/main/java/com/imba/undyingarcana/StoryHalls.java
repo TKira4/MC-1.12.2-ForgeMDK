@@ -23,6 +23,7 @@ final class StoryHalls {
     static final int WORK = 0, BLAZE = 1, ASHES = 2;
     static final int DAY = 0, STORM = 1, DAWN = 2;
     static final int NIGHT = 0, COPIES = 1, DUST = 2;
+    static final int PRAYER = 0, ANSWER = 1, RUIN = 2;
     private static final int FIRE = StoryPlaces.FIRE, CANDLE = StoryPlaces.CANDLE, MOONLIGHT = StoryPlaces.NIGHT, SUN = StoryPlaces.SUN;
     /** The ledge below the pass where somebody lay for so long: right, up, forward. */
     static final double[] LEDGE = {6.0, -4.0, -0.5};
@@ -1185,6 +1186,197 @@ final class StoryHalls {
             double a = i * 2.39996, d = 1.6 + Math.sqrt(i) * 0.75;
             s.from(Math.sin(a) * d, 0.0, Math.cos(a) * d, i * 31.0, 0.0, 0.0);
             s.box("leaves_oak", i % 2 == 0 ? 0xC89A48 : 0xA87034, -0.2, 0.012, -0.2, 0.2, 0.014, 0.2);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------ the temple
+
+    /** What the six gods of the king's people were known by: sun, moon, sword, tree, wave, hand. */
+    private static final String[] GODS = {
+        "....#....|.#..#..#.|..#####..|..#####..|#########|..#####..|..#####..|.#..#..#.|....#....",
+        "...####..|..###....|.###.....|.###.....|.###.....|.###.....|..###...#|...#####.|....###..",
+        "....#....|....#....|....#....|....#....|....#....|..#####..|....#....|....#....|....#....",
+        "...###...|.#######.|#########|#########|.#######.|...###...|....#....|....#....|..#####..",
+        ".........|.##......|#..#..##.|....##..#|.........|.##......|#..#..##.|....##..#|.........",
+        "..#.#....|..#.#.#..|..#.#.#..|..#.#.#..|#.#####..|#######..|.######..|..#####..|...###..."};
+
+    /** Someone tall under a hood, with nothing in it, holding out both hands to whoever kneels there. */
+    private static void god(StorySet s, double r, double f, double turn, int i, boolean ruin) {
+        int stone = ruin ? 0x8C9484 : 0xACACBA;
+        boolean broken = ruin && i % 2 == 1;
+        s.from(r, 0.0, f, turn, 0.0, 0.0);
+        s.box("stonebrick", 0xFFFFFF, -0.62, 0.0, -0.62, 0.62, 0.22, 0.62);
+        s.box("stonebrick_carved", 0xFFFFFF, -0.5, 0.22, -0.5, 0.5, 1.0, 0.5);
+        s.from(r + Math.sin(Math.toRadians(turn)) * 0.53, 0.61, f + Math.cos(Math.toRadians(turn)) * 0.53, turn, 0.0, 0.0);
+        s.scaled(0.72, () -> StoryPlaces.sign(s, GODS[i], "gold_block", ruin ? 0x807850 : 0xE0C070, false));
+        s.from(r, 1.0, f, turn, 0.0, 0.0);
+        s.box("quartz_block_side", stone, -0.42, 0.0, -0.32, 0.42, 0.5, 0.34);
+        s.box("quartz_block_side", stone, -0.36, 0.5, -0.28, 0.36, 1.3, 0.28);
+        if (broken) {
+            // the upper half lies in the grass
+            s.from(r * 0.62, 0.3, f + 0.5, turn + 50.0, 80.0, 20.0);
+        } else {
+            s.from(r, 2.3, f, turn, 0.0, 0.0);
+        }
+        s.box("quartz_block_side", stone, -0.42, 0.0, -0.26, 0.42, 0.72, 0.26);
+        s.box("quartz_block_side", stone, -0.26, 0.72, -0.24, 0.26, 1.28, 0.2);
+        s.box("quartz_block_side", stone, -0.3, 1.22, -0.26, 0.3, 1.36, 0.26);
+        s.box("quartz_block_side", stone, -0.3, 0.74, 0.12, -0.18, 1.26, 0.26);
+        s.box("quartz_block_side", stone, 0.18, 0.74, 0.12, 0.3, 1.26, 0.26);
+        s.box("coal_block", 0x303038, -0.18, 0.76, 0.19, 0.18, 1.22, 0.205);
+        if (!broken) {
+            for (int side = -1; side <= 1; side += 2) {
+                double a = Math.toRadians(turn);
+                s.from(r + Math.cos(a) * 0.36 * side + Math.sin(a) * 0.2, 2.62, f - Math.sin(a) * 0.36 * side + Math.cos(a) * 0.2, turn, 38.0, 0.0);
+                s.box("quartz_block_side", stone, -0.11, -0.11, 0.0, 0.11, 0.11, 0.62);
+            }
+        }
+    }
+
+    /**
+     * Where the king asked them all: a nave with six gods and a round window over the altar. When something answers, it looks
+     * in through that window. In our time the roof is gone, the floor is broken by what fell on it, and the sky is dark by day.
+     */
+    static StorySet temple(int kind) {
+        StorySet s = new StorySet();
+        Random rnd = new Random(1212L);
+        boolean ruin = kind == RUIN, eye = kind != PRAYER;
+        s.ambient = kind == PRAYER ? new float[]{0.27f, 0.27f, 0.38f} : kind == ANSWER ? new float[]{0.30f, 0.23f, 0.42f} : new float[]{0.50f, 0.44f, 0.62f};
+        s.low = ruin ? 0x7A5A90 : kind == ANSWER ? 0x4A2C78 : 0x26305C;
+        s.high = ruin ? 0x1C1434 : 0x0A0C22;
+        s.stars = true;
+        IBlockState smooth = stone(BlockStone.EnumType.ANDESITE_SMOOTH), dark = stone(BlockStone.EnumType.DIORITE_SMOOTH);
+        for (int f = -10; f <= 7; ++f) {
+            for (int r = -5; r <= 5; ++r) {
+                double hole = Math.hypot(r + 0.6, f + 2.2);
+                boolean gone = ruin && hole < 1.9;
+                if (!gone) {
+                    s.put(r, -1, f, ruin && (hole < 2.9 || rnd.nextInt(5) == 0) ? (rnd.nextInt(3) == 0 ? Blocks.GRAVEL : Blocks.GRASS).getDefaultState()
+                            : Math.abs(r) <= 1 ? ((r + f & 1) == 0 ? smooth : dark) : brick(rnd, ruin));
+                } else {
+                    s.put(r, -2, f, (rnd.nextInt(3) == 0 ? Blocks.MAGMA : Blocks.OBSIDIAN).getDefaultState());
+                }
+                boolean side = Math.abs(r) == 5, back = f == -10, front = f == 7;
+                if (side || back || front) {
+                    int top = !ruin ? 7 : back ? 5 - Math.abs(r) / 2 + (r & 1) : Math.max(1, 5 - (f * 5 + 63) % 5);
+                    for (int u = 0; u <= top; ++u) {
+                        boolean window = back && Math.hypot(r, u - 4.5) < 2.3, door = front && Math.abs(r) <= 1 && u < 4;
+                        boolean slit = side && Math.floorMod(f, 3) == 1 && u > 2 && u < 6 && f > -9 && f < 6;
+                        if (door && !ruin) {
+                            s.put(r, u, f, planks(BlockPlanks.EnumType.DARK_OAK));
+                        } else if (!window && !door && !slit) {
+                            s.put(r, u, f, u == 0 ? StoryPlaces.brick(BlockStoneBrick.EnumType.CHISELED) : brick(rnd, ruin));
+                        }
+                    }
+                }
+                if (!ruin && Math.abs(r) < 5 && f > -10 && f < 7) {
+                    s.put(r, 8, f, planks(BlockPlanks.EnumType.DARK_OAK));
+                }
+                if (ruin && !gone && !side && !back && rnd.nextInt(5) == 0) {
+                    s.put(r, 0, f, Blocks.TALLGRASS.getStateFromMeta(1));
+                }
+            }
+        }
+        for (int i = 0; i < 6; ++i) {
+            int side = i % 2 == 0 ? -1 : 1;
+            double r = side * 3.75, f = -5.6 + i / 2 * 3.6;
+            god(s, r, f, -side * 90.0, i, ruin);
+            // a bowl of light before each
+            s.from(side * 2.75, 0.0, f, 0.0, 0.0, 0.0);
+            s.box("stonebrick", 0xFFFFFF, -0.13, 0.0, -0.13, 0.13, 0.5, 0.13);
+            s.box("gold_block", ruin ? 0x807050 : 0xC8A860, -0.22, 0.5, -0.22, 0.22, 0.6, 0.22);
+            StorySet.Lamp l = s.lamp(side * 2.75, 0.72, f, 5.4f, CANDLE, 0.75f, 0.75f);
+            l.lit = kind == PRAYER;
+        }
+        // beams, and pillars half in the wall
+        for (int f = -8; f <= 5; f += 4) {
+            for (int side = -1; side <= 1; side += 2) {
+                double high = ruin ? 1.6 + (f * 3 + side * 5 & 3) : 7.4;
+                s.from(side * 4.4, 0.0, f + 0.2, 0.0, 0.0, 0.0);
+                s.box("stonebrick", 0xF0F0F4, -0.34, 0.0, -0.34, 0.34, 0.4, 0.34);
+                s.box("quartz_block_lines", ruin ? 0x909888 : 0xB4B4C0, -0.24, 0.4, -0.24, 0.24, high, 0.24);
+            }
+            if (!ruin) {
+                s.from(0.0, 7.4, f + 0.2, 0.0, 0.0, 0.0);
+                s.box("log_big_oak", 0xFFFFFF, -4.6, 0.0, -0.22, 4.6, 0.42, 0.22);
+            }
+        }
+        // the altar, under the window
+        s.from(0.0, 0.0, -8.2, 0.0, 0.0, 0.0);
+        s.box("stonebrick", 0xFFFFFF, -2.0, 0.0, -0.9, 2.0, 0.2, 1.1);
+        s.box("quartz_block_side", ruin ? 0x98A090 : 0xD8D8E0, -1.1, 0.2, -0.45, ruin ? 0.35 : 1.1, 1.0, 0.45);
+        if (ruin) {
+            s.from(0.95, 0.2, -7.9, 24.0, 0.0, -28.0);
+            s.box("quartz_block_side", 0x98A090, -0.4, 0.0, -0.45, 0.4, 0.7, 0.45);
+        } else {
+            s.box("wool_colored_blue", 0xB0B0D8, -0.5, 0.5, -0.46, 0.5, 1.02, 0.46);
+            s.lamp(0.0, 1.3, -7.9, 4.0f, MOONLIGHT, 0.4f, 0.0f);
+        }
+        // the ring of the window and its spokes
+        for (int i = 0; i < 24; ++i) {
+            if (ruin && i > 14 && i < 21) {
+                continue;
+            }
+            double a = Math.PI * 2.0 * i / 24.0;
+            s.from(Math.sin(a) * 2.35, 4.95 + Math.cos(a) * 2.35, -10.0, 0.0, 0.0, Math.toDegrees(a));
+            s.box("stonebrick", ruin ? 0x98A090 : 0xE8E8F0, -0.34, -0.18, -0.55, 0.34, 0.22, 0.6);
+        }
+        if (!ruin) {
+            for (int i = 0; i < 4; ++i) {
+                s.from(0.0, 4.95, -10.0, 0.0, 0.0, i * 45.0);
+                s.box("stonebrick", 0x707080, -0.05, -2.3, -0.05, 0.05, 2.3, 0.05);
+            }
+        }
+        if (eye) {
+            eye(s, ruin ? -2.0 : -1.2, ruin ? 7.4 : 10.0, -26.0, ruin ? 2.9 : 4.0);
+            s.lamp(0.0, 4.95, -8.6, 11.0f, 0xB890FF, ruin ? 0.35f : 0.95f, 0.0f);
+            s.lamp(0.0, 2.4, -4.0, 9.0f, 0x9070E0, ruin ? 0.0f : 0.5f, 0.0f);
+        } else {
+            s.lamp(0.0, 4.95, -8.8, 8.0f, MOONLIGHT, 0.6f, 0.0f);
+        }
+        if (ruin) {
+            s.lamp(-0.6, -0.5, -2.2, 5.0f, 0xC090FF, 0.9f, 0.0f);
+            for (int r = -18; r <= 18; ++r) {
+                for (int f = -22; f <= 18; ++f) {
+                    double d = Math.hypot(r, f + 1.0);
+                    if (d < 18.5 && (Math.abs(r) > 5 || f < -10 || f > 7)) {
+                        int h = d < 13.0 ? 0 : (int) Math.min(2.0, (d - 13.0) * 0.5);
+                        s.put(r, h - 1, f, Blocks.GRASS.getDefaultState());
+                        if (rnd.nextInt(4) == 0) {
+                            s.put(r, h, f, Blocks.TALLGRASS.getStateFromMeta(1));
+                        }
+                    }
+                }
+            }
+            for (int i = 0; i < 14; ++i) {
+                double a = Math.PI * 2.0 * i / 14.0 + 0.35, d = 13.0 + i * 5 % 4;
+                if (Math.cos(a) > -0.75 || Math.abs(Math.sin(a)) > 0.72) {
+                    StoryPlaces.fir(s, (int) Math.round(Math.sin(a) * d), 0, (int) Math.round(Math.cos(a) * d) - 1, 5 + i * 7 % 4);
+                }
+            }
+        }
+        return s;
+    }
+
+    /** A sun gone black, with a rim of light that is the edge of an eye. */
+    private static void eye(StorySet s, double r, double u, double f, double k) {
+        for (int i = 0; i < 96; ++i) {
+            double a = Math.PI * 2.0 * i / 96.0, w = k * (0.05 + 0.16 * Math.abs(Math.sin(i * 1.9) * Math.sin(i * 0.37)));
+            s.from(r + Math.sin(a) * k, u + Math.cos(a) * k, f, 0.0, 0.0, Math.toDegrees(a));
+            s.bright("wool_colored_white", 0xE8D8FF, -0.036 * k, -0.05 * k, 0.0, 0.036 * k, 0.03 * k, 0.02);
+            s.bright("wool_colored_white", 0x9A70E8, -0.036 * k, 0.03 * k, -0.02, 0.036 * k, 0.03 * k + w * 0.5, 0.0);
+            s.bright("wool_colored_white", 0x5A3A98, -0.02 * k, 0.03 * k, -0.04, 0.02 * k, 0.03 * k + w, -0.02);
+        }
+        for (int i = 0; i < 9; ++i) {
+            // the dark disc, out of squares turned a little further each
+            s.from(r, u, f - 0.05, 0.0, 0.0, i * 10.0);
+            s.bright("wool_colored_black", 0x181028, -0.7 * k, -0.7 * k, 0.0, 0.7 * k, 0.7 * k, 0.02);
+        }
+        for (int i = -8; i <= 8; ++i) {
+            // the slit it looks through
+            double h = 0.62 * k * (1.0 - i * i / 72.0);
+            s.from(r, u, f, 0.0, 0.0, 0.0);
+            s.bright("wool_colored_white", Math.abs(i) < 3 ? 0xFFF6FF : Math.abs(i) < 6 ? 0xD0A8FF : 0x7040C0, i * 0.014 * k - 0.007 * k, -h, 0.02, i * 0.014 * k + 0.007 * k, h, 0.03);
         }
     }
 

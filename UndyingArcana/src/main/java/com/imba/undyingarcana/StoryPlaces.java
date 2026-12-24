@@ -160,7 +160,16 @@ final class StoryPlaces {
 
     /** Dull gold, or shining in the color of the breath that was in it. */
     private static void mark(StorySet s, int keeper, boolean lit) {
-        String[] rows = MARKS[keeper].split("\\|");
+        if (lit) {
+            sign(s, MARKS[keeper], "wool_colored_white", StoryVision.GLOW[keeper], true);
+        } else {
+            sign(s, MARKS[keeper], keeper == 9 ? "coal_block" : "gold_block", keeper == 9 ? 0x909090 : 0xA08850, false);
+        }
+    }
+
+    /** A picture of nine by nine dots, from the top row to the lowest. */
+    static void sign(StorySet s, String picture, String tex, int tint, boolean bright) {
+        String[] rows = picture.split("\\|");
         double px = 0.1;
         for (int y = 0; y < 9; ++y) {
             for (int x = 0; x < 9; ++x) {
@@ -172,10 +181,10 @@ final class StoryPlaces {
                     continue;
                 }
                 double r0 = (x - 4.5) * px, r1 = (end - 4.5) * px, u = (4 - y) * px - px / 2.0;
-                if (lit) {
-                    s.bright("wool_colored_white", StoryVision.GLOW[keeper], r0, u, -0.03, r1, u + px, 0.0);
+                if (bright) {
+                    s.bright(tex, tint, r0, u, -0.03, r1, u + px, 0.0);
                 } else {
-                    s.box(keeper == 9 ? "coal_block" : "gold_block", keeper == 9 ? 0x909090 : 0xA08850, r0, u, -0.03, r1, u + px, 0.0);
+                    s.box(tex, tint, r0, u, -0.03, r1, u + px, 0.0);
                 }
                 x = end;
             }

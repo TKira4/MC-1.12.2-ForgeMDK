@@ -14,8 +14,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  */
 @SideOnly(Side.CLIENT)
 final class StoryVision {
-    /** The light each of them leaves behind, in the order of Story.KEEPERS. */
-    static final int[] GLOW = {StoryStage.SICK, 0xE8DCC0, 0x9AE0FF, 0xFF8A3C, 0xFF5058, 0x8CC8FF, 0x90F0E0, 0xC890FF, 0xFFE9A0, 0x9040FF};
+    /** The light each of them leaves behind, in the order of Story.MEMORIES. */
+    static final int[] GLOW = {StoryStage.SICK, 0xE8DCC0, 0x9AE0FF, 0xFF8A3C, 0xFF5058, 0x8CC8FF, 0x90F0E0, 0xC890FF, 0xFFE9A0, 0x9040FF, 0xB8A8FF};
     private static final int PALE = StoryStage.PALE, BLUE = StoryStage.BLUE, RED = StoryStage.RED;
     /** The shot of whoever is set free by the first breath, or null for the one in the house. */
     static String home;
@@ -113,6 +113,9 @@ final class StoryVision {
                 break;
             case 8:
                 herald(step);
+                break;
+            case 10:
+                lender(step);
                 break;
             default:
                 tenth(step);
@@ -517,6 +520,62 @@ final class StoryVision {
             double a = i * 2.39996, r = 0.5 + i * 0.12;
             Vec3d at = one.at(1.9 + i % 3 * 0.25).addVector(Math.sin(a) * r, 0.0, Math.cos(a) * r);
             glow(0xFFFFFF, 0.13, delay + i * 0.12, 3.4, 1.5, at, at.addVector(0.3, -0.7, 0.1), at.addVector(-0.1, -1.3, 0.25), new Vec3d(at.x + 0.15, one.y + 0.08, at.z));
+        }
+    }
+
+    /** A star that falls through these two points. */
+    private static void star(double r, double u, double f, double toR, double toU, double toF, double delay, double seconds, double size) {
+        glow(0xD8C0FF, size, delay, seconds, 0.15, s(r, u, f), s((r + toR) / 2.0, (u + toU) / 2.0, (f + toF) / 2.0), s(toR, toU, toF));
+    }
+
+    private static void lender(int step) {
+        switch (step) {
+            case 0:
+                StoryStage.enter(StoryHalls.temple(StoryHalls.PRAYER), "temple", 0.0);
+                lord(0.0, -3.4, 0.0, -10.0, "kneel");
+                StoryStage.view("=2.0,1.9,5.6>1.5,1.7,3.2/-0.7,2.3,-3.6>-0.4,2.2,-4.4/62>56/9");
+                harp(0, 3, 7);
+                break;
+            case 1:
+                // the candles at their feet go out, one god after the other
+                for (int i = 0; i < 6; ++i) {
+                    StorySet.Lamp l = StoryStage.place.lamps.get(i);
+                    later(0.5 + i * 0.55, () -> {
+                        StoryStage.place.light(l, false);
+                        sound(SoundEvents.BLOCK_FIRE_EXTINGUISH, 0.12, 1.5);
+                    });
+                }
+                StoryStage.view("=-1.9,0.9,1.9>-1.7,0.9,-1.9/3.6,2.8,-0.6>3.6,3.0,-4.0/52>50/7");
+                break;
+            case 2:
+                king.to("bow", 0.0f, 0.01f);
+                king.to("lost", 1.0f, 1.6f);
+                StoryStage.view("=0.75,1.5,-7.6>0.55,1.6,-6.6/0,1.05,-3.4>0,1.55,-3.4/46>42/8");
+                harp(0, 1);
+                break;
+            case 3:
+                king.to("sky", 0.2f, 1.0f);
+                star(8.0, 19.0, -24.0, -1.1, 9.5, -24.0, 0.2, 1.5, 1.8);
+                later(0.2, () -> sound(ModSounds.EVENTS.get("meteor_whistle"), 0.5, 0.7));
+                later(1.65, () -> {
+                    StoryStage.swap(StoryHalls.temple(StoryHalls.ANSWER));
+                    sound(ModSounds.EVENTS.get("eclipse_bell"), 0.7, 0.5);
+                });
+                glow(0xC8A8FF, 6.0, 1.45, 0.4, 0.2, s(-0.9, 8.5, -21.0), s(-0.9, 8.5, -20.0));
+                StoryStage.view("=1.2,1.75,1.4>0.9,1.8,0.0/0,3.4,-10>0,3.7,-10/60>52/8");
+                break;
+            default:
+                // the same place in our time, and what came down there more than once
+                StoryStage.enter(StoryHalls.temple(StoryHalls.RUIN), "temple_late", 0.0);
+                for (int i = 0; i < 7; ++i) {
+                    double r = -16.0 + i * 11 % 30;
+                    star(r + 9.0, 22.0 - i % 3 * 2.0, -22.0, r, 6.0 + i % 4, -23.0, 0.5 + i * 0.8, 1.1, 0.9 + i % 3 * 0.3);
+                }
+                glow(0xC8A8FF, 0.9, 0.0, 0.1, 60.0, s(-0.6, 0.0, -2.2), s(-0.6, 0.05, -2.2));
+                StoryStage.view("=1.6,1.7,4.8>2.2,2.6,7.0/-0.2,3.9,-10>-0.3,4.3,-10/60>62/10");
+                sound(ModSounds.EVENTS.get("eclipse_horn"), 0.3, 0.6);
+                later(1.4, () -> sound(ModSounds.EVENTS.get("meteor_impact"), 0.15, 0.6));
+                harp(12, 7, 3, 0);
         }
     }
 

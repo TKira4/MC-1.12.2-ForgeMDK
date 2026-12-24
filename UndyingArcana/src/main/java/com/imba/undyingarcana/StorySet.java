@@ -137,6 +137,17 @@ final class StorySet implements IBlockAccess {
         this.move = turn(this.baseR + right, this.baseU + up, this.baseF + fwd, turn, tilt, lean);
     }
 
+    /** What this builds is that much larger or smaller. */
+    void scaled(double k, Runnable what) {
+        double[] was = this.move;
+        this.move = was.clone();
+        for (int i = 0; i < 9; ++i) {
+            this.move[i] *= k;
+        }
+        what.run();
+        this.move = was;
+    }
+
     void box(String tex, int tint, double r0, double u0, double f0, double r1, double u1, double f1) {
         this.boxes.add(new Box(tex, tint, false, new double[]{r0, u0, f0, r1, u1, f1}, this.move));
     }
@@ -414,7 +425,7 @@ final class StorySet implements IBlockAccess {
                 double[] n = new double[3];
                 n[axis] = end == 0 ? -1.0 : 1.0;
                 double[] w = vec(x.m, n, false);
-                double s = x.bright ? 1.0 : w[1] * w[1] * (w[1] > 0.0 ? 1.0 : 0.5) + w[2] * w[2] * 0.8 + w[0] * w[0] * 0.65;
+                double s = x.bright ? 1.0 : (w[1] * w[1] * (w[1] > 0.0 ? 1.0 : 0.5) + w[2] * w[2] * 0.8 + w[0] * w[0] * 0.65) / (w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
                 int r = (int) ((x.tint >> 16 & 255) * s), g = (int) ((x.tint >> 8 & 255) * s), bl = (int) ((x.tint & 255) * s);
                 for (double a = 0.0; a < lp - 1.0e-6; a += 1.0) {
                     for (double c = 0.0; c < lq - 1.0e-6; c += 1.0) {
