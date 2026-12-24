@@ -22,7 +22,6 @@ import net.minecraft.entity.monster.IMob;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -47,6 +46,7 @@ public final class StoryClient {
     private static boolean told;
     static SkillNet.MsgStory state = new SkillNet.MsgStory();
     private static String who = "", said = "";
+    private static boolean spoken;
     /** What is said while something else is still on screen waits here. */
     private static final List<String> NEXT = new ArrayList<String>();
     private static long from;
@@ -170,7 +170,7 @@ public final class StoryClient {
             case SkillNet.MsgStory.CLOSE:
                 if (mc.currentScreen instanceof GuiStory && ((GuiStory) mc.currentScreen).live()) {
                     mc.displayGuiScreen(null);
-                    mc.player.sendStatusMessage(new TextComponentTranslation(K + "broken"), true);
+                    note("broken");
                 }
                 break;
             case SkillNet.MsgStory.NO:
@@ -205,6 +205,14 @@ public final class StoryClient {
         }
     }
 
+    /** A word from nobody, in the same place as what is said. */
+    private static void note(String line) {
+        NEXT.add(line);
+        if (said.isEmpty()) {
+            says();
+        }
+    }
+
     private static BossBestiary.Entry boss(String line) {
         return BossBestiary.byId(line.substring(0, Math.max(0, line.indexOf('.'))));
     }
@@ -213,6 +221,7 @@ public final class StoryClient {
         String line = NEXT.remove(0);
         BossBestiary.Entry b = boss(line);
         who = b != null ? b.name : line.startsWith("nell.") ? "Nell" : "";
+        spoken = b != null || !who.isEmpty();
         said = I18n.format(K + line);
         // the last words wait for the fall
         from = System.currentTimeMillis() + (line.contains(".fall") ? 900L : 0L);
@@ -268,7 +277,7 @@ public final class StoryClient {
         }
         if (!told && System.currentTimeMillis() > from + 5000L) {
             told = true;
-            mc.player.sendStatusMessage(new TextComponentTranslation(K + "rest"), true);
+            note("rest");
         }
         if (d < 24.0 && mc.player.ticksExisted % 70 == 0) {
             mc.world.playSound(rest.x, rest.y + 1.0, rest.z, net.minecraft.init.SoundEvents.ENTITY_PLAYER_BREATH, net.minecraft.util.SoundCategory.RECORDS, 0.6f, 0.7f, false);
@@ -301,18 +310,49 @@ public final class StoryClient {
             return;
         }
         int cx = e.getResolution().getScaledWidth() / 2;
-        List<String> rows = new ArrayList<String>(even("\u201c" + said + "\u201d", Math.min(300, e.getResolution().getScaledWidth() - 40)));
+        List<String> rows = new ArrayList<String>(even(spoken ? "\u201c" + said + "\u201d" : said, Math.min(300, e.getResolution().getScaledWidth() - 40)));
         int w = width(who);
         for (String r : rows) {
             w = Math.max(w, width(r));
         }
-        int h = 12 + rows.size() * 11, y = e.getResolution().getScaledHeight() - 76 - h;
-        Gui.drawRect(cx - w / 2 - 8, y - 4, cx + w / 2 + 8, y + h + 2, Math.round(a * 150.0f) << 24);
+        int head = who.isEmpty() ? 0 : 12, h = head + rows.size() * 11, y = e.getResolution().getScaledHeight() - 76 - h;
+        clear(cx - w / 2 - 8, y - 4, cx + w / 2 + 8, y + h + 2);
+        Gui.drawRect(cx - w / 2 - 8, y - 4, cx + w / 2 + 8, y + h + 2, Math.round(a * (mc.ingameGUI.getChatGUI().getChatOpen() ? 235.0f : 150.0f)) << 24);
         GlStateManager.enableBlend();
         write(who, cx - width(who) / 2, y, alpha << 24 | 0xE8B85C);
         for (int i = 0; i < rows.size(); ++i) {
-            write(rows.get(i), cx - width(rows.get(i)) / 2, y + 12 + i * 11, alpha << 24 | 0xF4EEE0);
+            write(rows.get(i), cx - width(rows.get(i)) / 2, y + head + i * 11, alpha << 24 | 0xF4EEE0);
         }
+    }
+
+    /** Where words are drawn in this frame and where they were in the last one, as left, top, right, bottom or null, and how far the chat has moved up for them. */
+    private static int[] box, was;
+    private static float lift;
+    private static long lifted;
+
+    /** A box of words is drawn here: the chat and the quests make room for it. */
+    static void clear(int x0, int y0, int x1, int y1) {
+        box = box == null ? new int[]{x0, y0, x1, y1} : new int[]{Math.min(box[0], x0), Math.min(box[1], y0), Math.max(box[2], x1), Math.max(box[3], y1)};
+    }
+
+    static boolean covers(int x0, int y0, int x1, int y1) {
+        return was != null && x0 < was[2] && x1 > was[0] && y0 < was[3] && y1 > was[1];
+    }
+
+    /** At a large GUI scale the chat reaches past the middle of the screen. Its lines move up above the words, none is hidden. */
+    @SubscribeEvent
+    public void onChat(RenderGameOverlayEvent.Chat e) {
+        Minecraft mc = Minecraft.getMinecraft();
+        long now = System.currentTimeMillis();
+        net.minecraft.client.gui.GuiNewChat chat = mc.ingameGUI.getChatGUI();
+        // the lowest line ends eight below where the chat is drawn; an open one stays where the mouse finds its links
+        was = box;
+        box = null;
+        float to = was == null || chat.getChatOpen() || was[0] > chat.getChatWidth() + 8 ? 0.0f : Math.max(0.0f, e.getPosY() + 8 - (was[1] - 3));
+        float k = Math.min(1.0f, (now - lifted) / 90.0f);
+        lifted = now;
+        lift = chat.getChatOpen() || Math.abs(to - lift) < 0.5f ? to : lift + (to - lift) * k;
+        e.setPosY(e.getPosY() - Math.round(lift));
     }
 
     /** The light in her hand, found where the model holds it. */

@@ -1351,6 +1351,11 @@ public class GuiJournal extends GuiScreen {
                 boolean showTip = !isDone && !Tutorial.Client.tipsOff && q.tip != null && !q.tip.isEmpty()
                         && ("ch_awakening".equals(q.effectiveChapter()) || "ch_survival".equals(q.effectiveChapter()));
                 int boxH = isDone ? 22 : (13 + q.goals.size() * 13 + (showTip ? 10 : 0));
+                if (StoryClient.covers(x - 3, y - 2, x + w, y + boxH)) {
+                    // somebody is speaking there: back in a few seconds
+                    y += boxH + 6;
+                    continue;
+                }
                 Gui.drawRect(x - 3, y - 2, x + w, y + boxH, 0xB80C0E14);
                 Gui.drawRect(x - 3, y - 2, x - 1, y + boxH, isDone ? 0xFF55EE77 : 0xFFF0B848);
                 mc.fontRenderer.drawStringWithShadow(UiKit.fit(mc.fontRenderer, "", q.title, w - 6), x + 1, y, 0xFFD65C);

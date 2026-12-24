@@ -361,6 +361,7 @@ public final class StoryRoomClient {
         for (String r : rows) {
             half = Math.max(half, StoryClient.width(r) / 2);
         }
+        StoryClient.clear(w / 2 - half - 8, y - 16, w / 2 + half + 8, y + rows.size() * 11 + 1);
         Gui.drawRect(w / 2 - half - 8, y - 16, w / 2 + half + 8, y + rows.size() * 11 + 1, 0x90000000);
         GlStateManager.enableBlend();
         StoryClient.write(s[0], (w - StoryClient.width(s[0])) / 2.0f, y - 11, 0xFFE8B85C);
