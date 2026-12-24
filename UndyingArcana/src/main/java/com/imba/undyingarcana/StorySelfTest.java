@@ -30,7 +30,7 @@ final class StorySelfTest {
     }
 
     /** The next evening that is no Blood Moon. */
-    private static void evening() {
+    static void evening() {
         do {
             w.setWorldTime(++day * 24000L + 12000L);
         } while (ZombieDirector.isBloodMoonDay(w));
@@ -95,6 +95,7 @@ final class StorySelfTest {
             checks(r);
             evening();
             StoryRoomSelfTest.run(r, w, o);
+            StoryEndSelfTest.run(r, w, o);
         } finally {
             w.getGameRules().setOrCreateGameRule(Quests.RULE, rule);
             w.setWorldTime(clock);
@@ -135,7 +136,7 @@ final class StorySelfTest {
                     continue; // all ten before the first talk
                 }
                 Stats.addXp(p, 1000000);
-                for (int e = 0; e < Story.COUNT + 1; ++e) {
+                for (int e = 0; e < Story.TEN + 1; ++e) {
                     evening();
                     Story.look(p);
                     EntityNell n = EntityNell.of(p);
@@ -180,7 +181,7 @@ final class StorySelfTest {
                     wrong = "told " + told + " instead of " + due + " after " + order.subList(0, i + 1);
                 }
             }
-            if (wrong.isEmpty() && (told != (1 << Story.COUNT) - 1 || Story.next(p) != Story.COUNT || comes(p) != -1)) {
+            if (wrong.isEmpty() && (told != (1 << Story.TEN) - 1 || Story.next(p) != Story.TEN || !Story.ready(p, Story.TEN) || comes(p) != -1)) {
                 wrong = "at the end " + told + " next " + Story.next(p);
             }
         }

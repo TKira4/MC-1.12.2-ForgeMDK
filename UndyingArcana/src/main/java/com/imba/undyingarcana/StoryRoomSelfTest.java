@@ -33,7 +33,7 @@ final class StoryRoomSelfTest {
     }
 
     /** A test player is not on the player list, so the game would not take them to another world: they are carried there. */
-    private static final class Guest extends ClanSelfTest.TP {
+    static final class Guest extends ClanSelfTest.TP {
         Guest(WorldServer w, String name) {
             super(w, name);
         }
@@ -55,7 +55,7 @@ final class StoryRoomSelfTest {
         }
     }
 
-    private static Guest guest(WorldServer w, BlockPos o, String name) {
+    static Guest guest(WorldServer w, BlockPos o, String name) {
         Guest t = new Guest(w, name);
         t.getEntityData().removeTag("PlayerPersisted");
         t.setPosition(o.getX() + 0.5, o.getY(), o.getZ() + 0.5);
@@ -75,7 +75,7 @@ final class StoryRoomSelfTest {
         return p.dimension == 0 && p.world.provider.getDimension() == 0 && pos(p).distanceTo(at) < 0.01 && Math.abs(p.rotationYaw - yaw) < 0.1f && !StoryRoom.awaited(p);
     }
 
-    private static boolean in(EntityPlayerMP p) {
+    static boolean in(EntityPlayerMP p) {
         return p.dimension == StoryRoom.ID && StoryRoom.is(p.world) && StoryRoom.inside(p.posX, p.posY, p.posZ);
     }
 
