@@ -167,8 +167,8 @@ public final class Signatures {
         float dodge = Math.min(0.35f + 0.1f * rogue + Power.dodge(p), Math.min(0.25f + 0.1f * rogue, 0.0025f * (float)stats[4]) + Gear.dodge(p) + Power.dodge(p));
         if (physical && p.getRNG().nextFloat() < dodge) {
             e.setCanceled(true);
-            Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.attack.nodamage", 1.0f, 1.4f);
-            Fx.at(p.world, 9, 11, p.posX, p.posY + 1.0, p.posZ, 0.6);
+            Fx.blow(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.player.attack.nodamage", 1.0f, 1.4f);
+            Fx.at(p.world, 10, 11, p.posX, p.posY + 1.0, p.posZ, 0.6);
             SkillServer.msg(p, "\u00a7bDodge!");
             if (rogue > 0.0f) {
                 st.shadowUntil = now + 40L;
@@ -190,7 +190,7 @@ public final class Signatures {
                 attacker.attackEntityFrom(DamageSource.causeThornsDamage((Entity)p), e.getAmount());
             }
             Fx.at(p.world, 34, 12, p.posX, p.posY + 1.0, p.posZ, 1.2);
-            Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:item.shield.block", 1.0f, 1.2f);
+            Fx.blow(p.world, p.posX, p.posY, p.posZ, "minecraft:item.shield.block", 1.0f, 1.2f);
             return;
         }
         float pilgrim = Signatures.sig(p, 13);
@@ -207,7 +207,7 @@ public final class Signatures {
             Vec3d to = new Vec3d(attacker.posX - p.posX, 0.0, attacker.posZ - p.posZ).normalize();
             if (look.x * to.x + look.z * to.z > 0.3) {
                 amount *= 1.0f - 0.6f * guardian;
-                Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:item.shield.block", 0.8f, 1.0f);
+                Fx.blow(p.world, p.posX, p.posY, p.posZ, "minecraft:item.shield.block", 0.8f, 1.0f);
             }
         }
         if (p.isSneaking() && Signatures.sig(p, 10) > 0.0f) {
@@ -247,7 +247,7 @@ public final class Signatures {
                 });
             }
             Fx.at(p.world, Fx.v(6, 3), 12, p.posX, p.posY, p.posZ, 1.5);
-            Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:item.totem.use", 0.8f, 1.0f);
+            Fx.blow(p.world, p.posX, p.posY, p.posZ, "minecraft:item.totem.use", 0.8f, 1.0f);
             SkillServer.msg(p, "\u00a7aUndying!");
         }
     }
@@ -298,7 +298,7 @@ public final class Signatures {
             }
             m *= mult;
             DamageNumbers.markCrit(t);
-            Fx.sound(p.world, t.posX, t.posY, t.posZ, "minecraft:entity.player.attack.crit", 1.0f, 1.0f);
+            Fx.blow(p.world, t.posX, t.posY, t.posZ, "minecraft:entity.player.attack.crit", 1.0f, 1.0f);
             Fx.at(p.world, 10, mult >= 3.0f ? 1 : 12, t.posX, t.posY + (double)t.height * 0.6, t.posZ, mult >= 3.0f ? 1.2 : 0.6);
             float brigand = Signatures.sig(p, 22);
             if (brigand > 0.0f) {
@@ -375,7 +375,7 @@ public final class Signatures {
         int n = 2 + w.rand.nextInt(4);
         Coins.add(p, n);
         Fx.at(w, Fx.v(5, 2), 12, t.posX, t.posY + 1.0, t.posZ, 0.8);
-        Fx.sound(w, t.posX, t.posY, t.posZ, "minecraft:entity.experience_orb.pickup", 1.0f, 0.6f);
+        Fx.blow(w, t.posX, t.posY, t.posZ, "minecraft:entity.experience_orb.pickup", 1.0f, 0.6f);
     }
 
     @SubscribeEvent
@@ -534,7 +534,7 @@ public final class Signatures {
         p.setPositionAndUpdate(dest.x, dest.y, dest.z);
         p.fallDistance = 0.0f;
         Fx.at(p.world, Fx.v(23, 3), 8, p.posX, p.posY + 1.0, p.posZ, 0.8);
-        Fx.sound(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.endermen.teleport", 0.8f, 1.3f);
+        Fx.blow(p.world, p.posX, p.posY, p.posZ, "minecraft:entity.endermen.teleport", 0.8f, 1.3f);
     }
 
     @SubscribeEvent

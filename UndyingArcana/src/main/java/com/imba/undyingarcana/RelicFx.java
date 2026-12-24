@@ -1047,7 +1047,7 @@ public final class RelicFx {
                 int dur = Relics.set(p, Relics.WARDEN) >= 4 ? 200 : 120;
                 p.addPotionEffect(new PotionEffect(MobEffects.RESISTANCE, dur, 2));
                 p.getEntityData().setLong("ua_bulwark", w.getTotalWorldTime() + dur);
-                Fx.at(w, 4, 8, p.posX, p.posY + 1.0, p.posZ, 1.2);
+                Fx.at(w, Fx.M_DOME, 8, p.posX, p.posY, p.posZ, 1.8);
                 Fx.sound(p, "minecraft:item.shield.block", 1.0f, 0.6f);
                 return true;
             }
@@ -1121,7 +1121,7 @@ public final class RelicFx {
                     t.motionY = 0.9;
                     t.velocityChanged = true;
                 }
-                Fx.at(w, 4, 4, p.posX, p.posY + 0.2, p.posZ, 2.5);
+                Fx.at(w, Fx.NOVA, 4, p.posX, p.posY + 0.2, p.posZ, 2.5);
                 Fx.sound(p, ModSounds.id("explode"), 0.8f, 0.7f);
                 return true;
             }

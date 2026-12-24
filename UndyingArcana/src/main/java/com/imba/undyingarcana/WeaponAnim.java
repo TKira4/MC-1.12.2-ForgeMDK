@@ -209,26 +209,6 @@ public class WeaponAnim {
         return el / s.dur;
     }
 
-    /** Hit-stop length of a landed finisher: heavy weapons hang longer, light ones barely. */
-    static int stopTicks(int arch) {
-        switch (arch) {
-            case WeaponKit.HEAVY:
-            case WeaponKit.CRUSHER:
-            case WeaponKit.LANCE:
-                return 4;
-            case WeaponKit.FENCER:
-            case WeaponKit.DUAL:
-            case WeaponKit.THROWN:
-                return 2;
-            case WeaponKit.CASTER:
-            case WeaponKit.BOW:
-            case WeaponKit.GUN:
-                return 0;
-            default:
-                return 3;
-        }
-    }
-
     // ------------------------------------------------------------------ data
 
     static void load() {
@@ -434,7 +414,7 @@ public class WeaponAnim {
         if (e != mc.player || (m.pose - 200) % 16 == WeaponKit.P_RELOAD) {
             int arch = (m.pose - 200) / 16;
             boolean fin = (m.pose - 200) % 16 == WeaponKit.P_FINISH;
-            start(e, m.pose, m.dur, fin ? stopTicks(arch) : 0);
+            start(e, m.pose, m.dur, HitFeel.stop(arch, fin));
         }
     }
 
@@ -973,10 +953,11 @@ public class WeaponAnim {
             if (idx >= len - 1) {
                 pose = WeaponKit.pose(arch, WeaponKit.P_FINISH);
                 dur = period + period / 3;
-                hs = hit ? stopTicks(arch) : 0;
+                hs = hit ? HitFeel.stop(arch, true) : 0;
                 s.step = 0;
             } else {
                 pose = WeaponKit.pose(arch, idx);
+                hs = hit ? HitFeel.stop(arch, false) : 0;
                 s.step = idx + 1;
             }
         } else {

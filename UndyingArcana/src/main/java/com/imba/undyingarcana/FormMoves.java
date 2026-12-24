@@ -110,7 +110,7 @@ final class FormMoves {
                 double dx = t.posX - p.posX, dz = t.posZ - p.posZ, d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
                 double v = SkillShapes.dashSpeed(p, Math.max(1.0, d - 1.0));
                 SkillShapes.launch(p, dx / d * v, 0.35, dz / d * v);
-                Fx.send(c.w, 9, 9, p.posX, p.posY + 0.5, p.posZ, dx / d, 0.0, dz / d, d, 0.0, 6, p.getEntityId());
+                Fx.send(c.w, 9, 9, p.posX, p.posY + 0.5, p.posZ, t.posX, t.posY + 0.5, t.posZ, 1.2, 0.0, 6, p.getEntityId());
                 SkillMoves.snd(c, "minecraft:entity.wolf.growl", 1.0f, 1.2f);
                 SkillServer.schedule(5, () -> {
                     if (!t.isDead && t.getDistanceSq(p) < 16.0 && SkillShapes.damage(c, t, dmg, SkillShapes.hit().push(0.3).stagger())) {
@@ -159,7 +159,8 @@ final class FormMoves {
                     }
                 }
                 SkillMoves.effect(p, MobEffects.SPEED, 40, 1);
-                Fx.at(c.w, 8, 10, p.posX, p.posY + 1.0, p.posZ, 1.8);
+                Fx.at(c.w, Fx.NOVA, 10, p.posX, p.posY + 1.0, p.posZ, 2.6);
+                Fx.at(c.w, Fx.SPIN, 10, p.posX, p.posY + 0.4, p.posZ, 2.0);
                 SkillMoves.snd(c, "minecraft:entity.bat.takeoff", 1.0f, 0.9f);
                 break;
             }
@@ -170,7 +171,7 @@ final class FormMoves {
                 SkillShapes.launch(p, c.lx * v, p.onGround ? 0.1 : p.motionY, c.lz * v);
                 Set<Integer> once = SkillShapes.set();
                 SkillShapes.line(c, from, new Vec3d(c.lx, 0.0, c.lz), go, 1.5, dmg, SkillShapes.hit().fire(3), once);
-                Fx.send(c.w, 9, 1, p.posX, p.posY + 0.5, p.posZ, c.lx, 0.0, c.lz, go, 0.0, 8, p.getEntityId());
+                Fx.send(c.w, 9, 1, p.posX, p.posY + 0.5, p.posZ, p.posX + c.lx * go, p.posY + 0.5, p.posZ + c.lz * go, 1.4, 0.0, 8, p.getEntityId());
                 SkillMoves.snd(c, "minecraft:entity.blaze.shoot", 1.0f, 0.8f);
                 break;
             }
@@ -355,7 +356,7 @@ final class FormMoves {
                 for (EntityLivingBase t : SkillShapes.around(c.w, p.posX, p.posY, p.posZ, r)) {
                     if (SkillShapes.damage(c, t, per, SkillShapes.hit())) {
                         ++n;
-                        Fx.send(c.w, 4, 9, t.posX, t.posY + t.height * 0.6, t.posZ, p.posX - t.posX, p.posY + 1.0 - t.posY, p.posZ - t.posZ, 0.3, 0.0, 8, -1);
+                        Fx.send(c.w, 4, 9, t.posX, t.posY + t.height * 0.6, t.posZ, p.posX, p.posY + 1.0, p.posZ, 0.3, 0.0, 8, -1);
                     }
                 }
                 if (n == 0) {

@@ -77,7 +77,7 @@ public final class MeleeCombat {
         s.stance = s.stance == 0 ? 1 : 0;
         boolean brk = s.stance == 1;
         Fx.at(p.world, Fx.v(2, 2), brk ? 5 : 11, p.posX, p.posY + 0.9, p.posZ, 1.5);
-        Fx.sound(p, "minecraft:item.armor.equip_iron", 0.9f, brk ? 0.72f : 1.45f);
+        Fx.blow(p, "minecraft:item.armor.equip_iron", 0.9f, brk ? 0.72f : 1.45f);
         p.sendStatusMessage(new TextComponentString(brk ? "\u00a76\u2694 BREAKER STANCE \u00a77(+Armor Pierce, +Boss Posture)" : "\u00a7b\u2726 AGILE STANCE \u00a77(-Dodge Cost, +Combo Window & Stamina)"), true);
         Power.sync(p, true);
     }
@@ -134,6 +134,13 @@ public final class MeleeCombat {
         s.lastCharge = p.getCooledAttackStrength(0.5f);
         s.prevSwing = s.lastSwingTick;
         s.lastSwingTick = p.world.getTotalWorldTime();
+        // creatures shrug off blows for half a second, longer than a dagger or a fist needs: a timed swing always lands
+        if (e.getTarget() instanceof EntityLivingBase && !(e.getTarget() instanceof EntityPlayer) && Stats.on(p.world)) {
+            EntityLivingBase t = (EntityLivingBase)e.getTarget();
+            if (t.hurtResistantTime > t.maxHurtResistantTime / 2 && s.lastCharge >= WeaponKit.minCharge(Math.max(0, WeaponKit.archOf(p)))) {
+                t.hurtResistantTime = t.maxHurtResistantTime / 2;
+            }
+        }
     }
 
     @SubscribeEvent(priority=EventPriority.NORMAL)
@@ -228,7 +235,14 @@ public final class MeleeCombat {
                 dmg *= WeaponKit.stepMult(arch, s.combo - 1, len);
                 // alternate the slash direction with the swing of the clip
                 double side = s.combo % 2 == 0 ? -1.0 : 1.0;
-                Fx.send(p.world, 0, fxEl, target.posX, target.posY + (double)target.height * 0.58, target.posZ, dir.x * side, 0.15 * side, dir.z * side, 1.35 + 0.1 * s.combo, 0.0, 4, -1);
+                double hy = target.posY + (double)target.height * 0.58;
+                float heavy = HitFeel.heavy(arch, false);
+                if (HitFeel.cuts(arch)) {
+                    Fx.send(p.world, 0, fxEl, target.posX, hy, target.posZ, dir.x * side, 0.15 * side, dir.z * side, 1.2 + 1.25 * heavy, 0.0, 4, -1);
+                } else {
+                    Fx.send(p.world, Fx.IMPACT, fxEl, target.posX - dir.x * target.width * 0.5, hy, target.posZ - dir.z * target.width * 0.5, dir.x, 0.1, dir.z, 0.7 + heavy, heavy, 4, -1);
+                }
+                Fx.sound(p, HitFeel.sound(arch, wtype), 0.28f + 0.3f * heavy, HitFeel.pitch(arch, wtype) * (1.3f - 0.4f * heavy + 0.04f * s.combo));
                 WeaponKit.sendPose(p, arch, s.combo - 1, period);
             } else {
                 dmg *= WeaponKit.stepMult(arch, len - 1, len);
@@ -237,7 +251,7 @@ public final class MeleeCombat {
                 boolean big = arch == WeaponKit.HEAVY || arch == WeaponKit.CRUSHER || arch == WeaponKit.LANCE;
                 Fx.send(p.world, 1, fxEl, target.posX, target.posY + (double)target.height * 0.6, target.posZ, dir.x, 0.0, dir.z, big ? 2.2 : 1.85, 0.0, 6, -1);
                 Fx.shake(p.world, p.posX, p.posY, p.posZ, 6.0, big ? 0.85f : (arch == WeaponKit.FENCER ? 0.3f : 0.48f), big ? 4 : 3);
-                Fx.sound(p, MeleeCombat.finisherSound(arch), 0.95f, big ? 0.9f : 1.05f);
+                Fx.sound(p, HitFeel.sound(arch, wtype), 0.95f, HitFeel.pitch(arch, wtype) * (big ? 0.9f : 1.0f));
                 WeaponKit.sendPose(p, arch, WeaponKit.P_FINISH, period + period / 3);
                 MeleeCombat.applyFinisher(p, target, arch, wtype, s.stance, dmg, fxEl, dir);
             }
@@ -254,6 +268,7 @@ public final class MeleeCombat {
                 }
             });
         }
+        HitFeel.land(p, target, arch, rhythmic && s.combo >= len, rhythmic);
         e.setAmount(dmg);
         Vec3d hitPos = new Vec3d(target.posX, target.posY + (double)target.height * 0.5, target.posZ);
         MeleeCombat.runProc(() -> SpellVM.onMeleeHit(p, target, hitPos));
@@ -271,7 +286,7 @@ public final class MeleeCombat {
             Vec3d start = new Vec3d(p.posX, p.posY + (double)p.getEyeHeight() - 0.3, p.posZ);
             Vec3d look = p.getLookVec().normalize();
             HashSet hitSet = new HashSet();
-            Fx.sound(p, "minecraft:entity.blaze.shoot", 0.55f, 1.55f);
+            Fx.blow(p, "minecraft:entity.blaze.shoot", 0.55f, 1.55f);
             SkillServer.repeat(0, 1, 5, step -> {
                 if (p.isDead) {
                     return;

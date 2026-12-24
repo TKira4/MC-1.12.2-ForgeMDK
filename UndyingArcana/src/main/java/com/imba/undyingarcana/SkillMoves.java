@@ -68,7 +68,10 @@ public final class SkillMoves {
     }
 
     static void snd(SkillCtx c, String id, float v, float pitch) {
-        Fx.sound(c.p, id, v, pitch);
+        if ("minecraft:entity.arrow.shoot".equals(id) && !c.in.isRanged()) {
+            id = ModSounds.id("thrust_pierce"); // spears and lances: no bow in sight
+        }
+        Fx.blow(c.p, id, v, pitch);
     }
 
     static void at(SkillCtx c, int kind, double x, double y, double z, double size) {
@@ -466,7 +469,7 @@ public final class SkillMoves {
                 Vec3d from = new Vec3d(t.posX, t.posY + (double)t.height * 0.6, t.posZ);
                 Vec3d to = new Vec3d(best.posX, best.posY + (double)best.height * 0.6, best.posZ);
                 SkillMoves.bullet(c, "ricochet", from, to.subtract(from), 3.5, b.damage * 0.8f, 0, 6);
-                Fx.sound(t, "minecraft:entity.arrow.hit", 0.6f, 2.0f);
+                Fx.blow(t, "minecraft:entity.arrow.hit", 0.6f, 2.0f);
                 break;
             }
             case "arrow": 
@@ -540,7 +543,7 @@ public final class SkillMoves {
                     SkillShapes.pull(t, at.x, at.z, 0.6);
                 }
                 SkillShapes.area(c, at.x, at.y, at.z, 2.0, b.damage * 0.8f, SkillShapes.hit().noFx());
-                Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.endermen.teleport", 0.8f, 0.6f);
+                Fx.blow(c.w, at.x, at.y, at.z, "minecraft:entity.endermen.teleport", 0.8f, 0.6f);
                 break;
             }
             case "arcane": {
@@ -549,7 +552,7 @@ public final class SkillMoves {
             }
             case "shard": {
                 Fx.at(c.w, Fx.v(3, 1), c.el, at.x, at.y, at.z, 0.8);
-                Fx.sound(c.w, at.x, at.y, at.z, "minecraft:block.glass.break", 0.6f, 1.6f);
+                Fx.blow(c.w, at.x, at.y, at.z, "minecraft:block.glass.break", 0.6f, 1.6f);
                 break;
             }
             case "soul": {
@@ -687,7 +690,7 @@ public final class SkillMoves {
                     SkillShapes.area(c, x, y, z, r, dmg, SkillShapes.hit().lift(lift).push(0.3));
                     Fx.shake(c.w, x, y, z, 14.0, 1.4f, 10);
                     Fx.sound(c.w, x, y, z, ModSounds.id("explode"), 1.0f, 0.8f);
-                    Fx.sound(c.w, x, y, z, "minecraft:block.anvil.land", 0.7f, 0.6f);
+                    Fx.blow(c.w, x, y, z, "minecraft:block.anvil.land", 0.7f, 0.6f);
                 });
                 break;
             }
@@ -828,7 +831,7 @@ public final class SkillMoves {
                 SkillServer.repeat(3, 2, 8, i -> {
                     SkillMoves.rain(c, aim.x, aim.y, aim.z, spread, per, dmg, fire);
                     if (i % 2 == 0) {
-                        Fx.sound(c.w, aim.x, aim.y + 6.0, aim.z, "minecraft:entity.arrow.shoot", 0.8f, 0.7f + RNG.nextFloat() * 0.5f);
+                        Fx.blow(c.w, aim.x, aim.y + 6.0, aim.z, "minecraft:entity.arrow.shoot", 0.8f, 0.7f + RNG.nextFloat() * 0.5f);
                     }
                 });
                 if (c.rr >= 4) {
@@ -1077,7 +1080,7 @@ public final class SkillMoves {
                         SkillShapes.pull(t, px, pz, 0.5);
                     }
                     SkillShapes.area(c, px, py, pz, r, dmg * 0.5f, SkillShapes.hit().noFx());
-                    Fx.sound(c.w, px, py, pz, "minecraft:entity.endermen.teleport", 0.8f, 0.6f);
+                    Fx.blow(c.w, px, py, pz, "minecraft:entity.endermen.teleport", 0.8f, 0.6f);
                 });
                 SkillMoves.snd(c, "minecraft:entity.endermen.teleport", 1.0f, 1.0f);
                 break;
@@ -1280,15 +1283,14 @@ public final class SkillMoves {
         Fx.send(c.w, 51, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 0.6, 0.0, 26, -1);
         Fx.send(c.w, 12, c.el, p.posX, p.posY + 0.05, p.posZ, 0.0, 0.0, 0.0, 2.6, 0.0, 22, -1);
         Fx.send(c.w, 8, c.el, p.posX, p.posY, p.posZ, 0.0, 0.0, 0.0, 2.2, 3.0, 4, p.getEntityId());
-        SkillMoves.snd(c, "minecraft:block.enchantment_table.use", 1.0f, 0.6f);
-        SkillMoves.snd(c, "minecraft:entity.illusion_illager.prepare_mirror", 0.8f, 1.0f);
+        SkillMoves.snd(c, ModSounds.id("skill_tier"), 0.9f, 0.9f);
     }
 
     static void artBoom(SkillCtx c, Vec3d at, float power) {
         Fx.send(c.w, 50, c.el, at.x, at.y, at.z, 0.0, 0.0, 0.0, 0.35 * (double)power, 0.0, 6, -1);
         Fx.shake(c.w, at.x, at.y, at.z, 24.0, 1.6f * power, 12);
         Fx.sound(c.w, at.x, at.y, at.z, ModSounds.id("explode"), 1.2f, 0.6f);
-        Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.lightning.thunder", 0.4f, 1.6f);
+        Fx.blow(c.w, at.x, at.y, at.z, "minecraft:entity.lightning.thunder", 0.4f, 1.6f);
     }
 
     private static void awaken(SkillCtx c, Vec3d at, double r, float dmg) {
@@ -1384,7 +1386,7 @@ public final class SkillMoves {
                         boolean low = t.getHealth() < t.getMaxHealth() * 0.3f;
                         SkillMoves.fx(c, 1, c.el, t.posX, t.posY + (double)t.height * 0.6, t.posZ, -tl.x, 0.0, -tl.z, 1.4, 0.0, 4);
                         SkillShapes.damage(c, t, low ? per * 3.0f : per, SkillShapes.hit().noFx());
-                        Fx.sound(t, "minecraft:entity.player.attack.crit", 1.0f, low ? 0.6f : 1.3f);
+                        Fx.blow(t, "minecraft:entity.player.attack.crit", 1.0f, low ? 0.6f : 1.3f);
                         if (low) {
                             Fx.send(c.w, Fx.v(6, 1), 9, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, 3.0, 0.8, 8, -1);
                         }
@@ -1439,7 +1441,7 @@ public final class SkillMoves {
                     } else {
                         Fx.at(c.w, 22, c.el, at.x + (RNG.nextDouble() - 0.5) * R, at.y + 1.0, at.z + (RNG.nextDouble() - 0.5) * R, 1.4);
                     }
-                    Fx.sound(c.w, at.x, at.y, at.z, "minecraft:entity.player.attack.sweep", 0.8f, 1.2f + (float)i * 0.1f);
+                    Fx.blow(c.w, at.x, at.y, at.z, "minecraft:entity.player.attack.sweep", 0.8f, 1.2f + (float)i * 0.1f);
                 });
                 SkillServer.schedule(20, () -> {
                     Fx.send(c.w, 1, c.el, at.x, at.y + 1.2, at.z, c.lx, 0.0, c.lz, 3.0, 0.0, 6, -1);
@@ -1460,7 +1462,7 @@ public final class SkillMoves {
                     Set<Integer> once = SkillShapes.set();
                     SkillServer.schedule(2 + k * 3, () -> {
                         Fx.send(c.w, 14, c.el, p.posX + dx, p.posY + 0.9, p.posZ + dz, dx, 0.0, dz, 3.5, 1.0, 9, -1);
-                        Fx.sound(p, "minecraft:entity.player.attack.sweep", 1.0f, 0.7f);
+                        Fx.blow(p, "minecraft:entity.player.attack.sweep", 1.0f, 0.7f);
                     });
                     double sx = px;
                     double sz = pz;
@@ -1568,13 +1570,13 @@ public final class SkillMoves {
                         t.addPotionEffect(new PotionEffect(MobEffects.SLOWNESS, 20, 9, false, false));
                         SkillShapes.damage(c, t, per, SkillShapes.hit().stagger().noFx());
                     }
-                    Fx.sound(c.w, px, py, pz, "minecraft:block.note.bell", 1.5f, 0.5f + (float)i * 0.1f);
+                    Fx.blow(c.w, px, py, pz, "minecraft:block.note.bell", 1.5f, 0.5f + (float)i * 0.1f);
                     Fx.shake(c.w, px, py, pz, 14.0, 0.7f, 5);
                 });
                 SkillServer.schedule(32, () -> {
                     Fx.at(c.w, Fx.v(5, 4), 12, px, py, pz, R * 0.6);
                     SkillShapes.area(c, px, py, pz, R, per * 2.5f, SkillShapes.hit().push(1.0).lift(0.4));
-                    Fx.sound(c.w, px, py, pz, "minecraft:block.anvil.land", 1.0f, 0.5f);
+                    Fx.blow(c.w, px, py, pz, "minecraft:block.anvil.land", 1.0f, 0.5f);
                     SkillMoves.artBoom(c, me, 1.2f);
                 });
                 finish = 32;
@@ -1727,7 +1729,7 @@ public final class SkillMoves {
                             t.velocityChanged = true;
                             SkillShapes.damage(c, t, per, SkillShapes.hit().noFx());
                         }
-                        Fx.sound(c.w, x, y, z, "minecraft:entity.enderdragon.flap", 0.7f, 1.4f);
+                        Fx.blow(c.w, x, y, z, "minecraft:entity.enderdragon.flap", 0.7f, 1.4f);
                     });
                     SkillServer.schedule(42, () -> {
                         for (EntityLivingBase t : SkillShapes.around(c.w, x, y, z, R)) {
@@ -1756,7 +1758,7 @@ public final class SkillMoves {
                         b.maxLife = 30;
                     }
                     if (i % 2 == 0) {
-                        Fx.sound(c.w, at.x, at.y + 10.0, at.z, "minecraft:entity.firework.twinkle", 1.0f, 1.0f + (float)i * 0.08f);
+                        Fx.blow(c.w, at.x, at.y + 10.0, at.z, "minecraft:entity.firework.twinkle", 1.0f, 1.0f + (float)i * 0.08f);
                     }
                 });
                 SkillServer.schedule(32, () -> {
@@ -1999,7 +2001,7 @@ public final class SkillMoves {
                         t.getEntityData().setLong("za_st_frozen", 0L);
                         SkillShapes.damage(c, t, frozen ? per * 1.5f : per, SkillShapes.hit().from(aim));
                     }
-                    Fx.sound(c.w, aim.x, aim.y, aim.z, "minecraft:block.glass.break", 1.4f, 0.6f);
+                    Fx.blow(c.w, aim.x, aim.y, aim.z, "minecraft:block.glass.break", 1.4f, 0.6f);
                     Fx.shake(c.w, aim.x, aim.y, aim.z, 16.0, 1.2f, 8);
                 });
                 break;
@@ -2075,7 +2077,7 @@ public final class SkillMoves {
                     Fx.at(c.w, Fx.v(5, 3), c.el, aim.x, aim.y + 0.5, aim.z, R * 0.6);
                     SkillShapes.area(c, aim.x, aim.y, aim.z, R * 0.7, per, SkillShapes.hit().push(1.0).lift(0.4).from(aim));
                     Fx.shake(c.w, aim.x, aim.y, aim.z, 18.0, 1.6f, 10);
-                    Fx.sound(c.w, aim.x, aim.y, aim.z, "minecraft:entity.endermen.teleport", 1.2f, 0.5f);
+                    Fx.blow(c.w, aim.x, aim.y, aim.z, "minecraft:entity.endermen.teleport", 1.2f, 0.5f);
                     Fx.sound(c.w, aim.x, aim.y, aim.z, ModSounds.id("explode"), 1.0f, 0.8f);
                 });
                 break;

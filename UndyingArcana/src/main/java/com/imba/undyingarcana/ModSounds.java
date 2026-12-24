@@ -71,6 +71,42 @@ public final class ModSounds {
     private ModSounds() {
     }
 
+    /** The game's sounds that combat code still names, and this mod's own sound for each. */
+    private static final Map<String, String> OWN = new java.util.HashMap<>();
+
+    static {
+        OWN.put("minecraft:entity.lightning.thunder", id("magic_lightning"));
+        OWN.put("minecraft:entity.lightning.impact", id("magic_lightning"));
+        OWN.put("minecraft:entity.player.attack.crit", id("slash_heavy"));
+        OWN.put("minecraft:entity.player.attack.strong", id("slash_heavy"));
+        OWN.put("minecraft:block.glass.break", id("magic_ice"));
+        OWN.put("minecraft:entity.irongolem.attack", id("blunt_slam"));
+        OWN.put("minecraft:entity.wither.break_block", id("blunt_slam"));
+        OWN.put("minecraft:entity.zombie.break_door_wood", id("blunt_slam"));
+        OWN.put("minecraft:item.shield.block", id("guard_block"));
+        OWN.put("minecraft:block.stone.break", id("magic_earth"));
+        OWN.put("minecraft:entity.blaze.shoot", id("magic_fire"));
+        OWN.put("minecraft:entity.ghast.shoot", id("magic_fire"));
+        OWN.put("minecraft:entity.snowball.throw", id("dodge_whoosh"));
+        OWN.put("minecraft:entity.enderdragon.flap", id("magic_wind"));
+        OWN.put("minecraft:item.elytra.flying", id("magic_wind"));
+        OWN.put("minecraft:entity.parrot.fly", id("magic_wind"));
+        OWN.put("minecraft:entity.player.attack.sweep", id("slash_light"));
+        OWN.put("minecraft:entity.player.attack.knockback", id("blunt_slam"));
+        OWN.put("minecraft:entity.arrow.shoot", id("bow_release"));
+        OWN.put("minecraft:entity.firework.large_blast", id("explode"));
+        OWN.put("minecraft:entity.endermen.teleport", id("blink_rift"));
+        OWN.put("minecraft:item.firecharge.use", id("magic_fire"));
+        OWN.put("minecraft:block.anvil.land", id("posture_break"));
+        OWN.put("minecraft:block.portal.trigger", id("rift_open"));
+        OWN.put("minecraft:entity.slime.squish", id("flesh_squelch"));
+    }
+
+    /** This mod's sound for a combat sound of the game, or null when it stays as it is. */
+    static String own(String id) {
+        return OWN.get(id);
+    }
+
     public static String id(String name) {
         return UndyingArcana.MODID + ":" + name;
     }

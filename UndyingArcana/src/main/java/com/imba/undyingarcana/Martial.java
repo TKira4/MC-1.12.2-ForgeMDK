@@ -254,7 +254,7 @@ public final class Martial {
                 p.sendStatusMessage(new TextComponentString("\u00a7bSkills switched to Weapon Moves \u00a77(Sneak+RClick for Martial Style)"), true);
             }
         }
-        Fx.sound(p, "minecraft:item.armor.equip_leather", 0.8f, 1.35f);
+        Fx.blow(p, "minecraft:item.armor.equip_leather", 0.8f, 1.35f);
         return true;
     }
 
@@ -394,7 +394,7 @@ public final class Martial {
         } else {
             p.sendStatusMessage(new TextComponentString("\u00a76Martial Style: \u00a7e" + NAME[next]), true);
         }
-        Fx.sound(p, "minecraft:item.armor.equip_leather", 0.8f, 1.5f);
+        Fx.blow(p, "minecraft:item.armor.equip_leather", 0.8f, 1.5f);
     }
 
     /** Server side view for the Martial screen. */
@@ -517,7 +517,7 @@ public final class Martial {
         if (!finisher) {
             return;
         }
-        Fx.sound(p, "minecraft:entity.player.attack.crit", 1.0f, 0.9f);
+        Fx.blow(p, "minecraft:entity.player.attack.crit", 1.0f, 0.9f);
         if (mlv >= 5) {
             e.setAmount(e.getAmount() * 1.25f);
             Martial.startFlow(p);
@@ -679,7 +679,7 @@ public final class Martial {
         at.knockBack(p, 1.6f, p.posX - at.posX, p.posZ - at.posZ);
         p.heal(p.getMaxHealth() * 0.1f);
         Fx.at(p.world, Fx.v(10, 1), 11, at.posX, at.posY + 1.0, at.posZ, 1.2);
-        Fx.sound(p, "minecraft:item.shield.block", 1.0f, 1.8f);
+        Fx.blow(p, "minecraft:item.shield.block", 1.0f, 1.8f);
         p.sendStatusMessage(new TextComponentString("\u00a7bRedirected!"), true);
     }
 
@@ -779,7 +779,7 @@ public final class Martial {
                     int lv = Martial.masteryFor(h);
                     int nx = Martial.nextMastery(lv);
                     p.sendMessage(new TextComponentString("\u00a7bInsight: \u00a77+" + INSIGHT + " " + NAME[st] + " mastery \u00a78(" + h + (nx > 0 ? " / " + nx : ", max") + ")"));
-                    Fx.sound(p, "minecraft:entity.player.levelup", 0.6f, 1.6f);
+                    Fx.blow(p, "minecraft:entity.player.levelup", 0.6f, 1.6f);
                     return new ActionResult<ItemStack>(EnumActionResult.SUCCESS, s);
                 }
                 if (!Martial.knows(p, st)) {
@@ -788,7 +788,7 @@ public final class Martial {
                         s.shrink(1);
                     }
                     p.sendMessage(new TextComponentString("\u00a76You learned " + NAME[st] + "! \u00a77Hold nothing or a fist weapon and use Z / X / C."));
-                    Fx.sound(p, "minecraft:entity.player.levelup", 0.7f, 1.2f);
+                    Fx.blow(p, "minecraft:entity.player.levelup", 0.7f, 1.2f);
                 } else {
                     p.sendStatusMessage(new TextComponentString("\u00a77Style: \u00a76" + NAME[st]), true);
                 }

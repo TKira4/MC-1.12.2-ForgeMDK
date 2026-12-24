@@ -188,7 +188,7 @@ public final class WeaponActions {
                 blast(bb.ctx, at, 2.5, bb.damage * 0.8f);
             };
         }
-        Fx.sound(p, fourth ? "minecraft:entity.blaze.shoot" : "minecraft:entity.evocation_illager.cast_spell", 0.5f, fourth ? 1.2f : 1.7f);
+        Fx.blow(p, fourth ? "minecraft:entity.blaze.shoot" : "minecraft:entity.evocation_illager.cast_spell", 0.5f, fourth ? 1.2f : 1.7f);
         WeaponKit.sendPose(p, WeaponKit.CASTER, fourth ? WeaponKit.P_FINISH : WeaponKit.P_CAST, Math.max(6, castInterval(p)));
         return b;
     }
@@ -512,8 +512,8 @@ public final class WeaponActions {
             return;
         }
         WeaponLevel.tag(bow).setInteger(K_LOAD, got);
-        Fx.sound(p, "minecraft:block.tripwire.click_on", 0.9f, repeater ? 1.45f : 1.05f);
-        Fx.sound(p, "minecraft:block.iron_trapdoor.close", 0.45f, repeater ? 1.65f : 1.35f);
+        Fx.blow(p, "minecraft:block.tripwire.click_on", 0.9f, repeater ? 1.45f : 1.05f);
+        Fx.blow(p, "minecraft:block.iron_trapdoor.close", 0.45f, repeater ? 1.65f : 1.35f);
         if (p instanceof EntityPlayerMP) {
             String label = repeater ? ("\u00a7aRepeater Loaded \u00a7f(" + got + "/" + want + ") \u00a77- Right-click to fire") : "\u00a7aCrossbow Loaded \u00a77- Right-click to fire";
             p.sendStatusMessage(new net.minecraft.util.text.TextComponentString(label), true);

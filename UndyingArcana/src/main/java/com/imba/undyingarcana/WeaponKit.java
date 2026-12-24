@@ -206,7 +206,7 @@ public final class WeaponKit {
                     float iai = 1.5f + WeaponLevel.talent(p, WeaponLevel.T_IAI_DRAW);
                     dmg *= iai;
                     Fx.send(p.world, 1, 0, t.posX, t.posY + t.height * 0.6, t.posZ, dir.x, 0.0, dir.z, 2.0, 0.0, 5, -1);
-                    Fx.sound(p, "minecraft:entity.player.attack.sweep", 1.0f, 1.7f);
+                    Fx.blow(p, "minecraft:entity.player.attack.sweep", 1.0f, 1.7f);
                     p.sendStatusMessage(new TextComponentString("§f✦ IAI DRAW! §7x" + String.format("%.2f", iai).replaceAll("0+$", "").replaceAll("\\.$", "")), true);
                 }
                 break;
@@ -286,13 +286,13 @@ public final class WeaponKit {
                 for (int i = 1; i <= 3; ++i) {
                     hitAround(p, t, p.posX + dir.x * i, p.posY + 0.5, p.posZ + dir.z * i, 1.4 * area, cut, null, 0.0);
                 }
-                Fx.sound(p, "minecraft:entity.player.attack.sweep", 1.0f, 1.9f);
+                Fx.blow(p, "minecraft:entity.player.attack.sweep", 1.0f, 1.9f);
                 Power.addFocus(p, stance == 0 ? 10.0f : 6.0f);
                 break;
             }
             case FENCER:
                 SkillShapes.launch(p, dir.x * 0.7, 0.05, dir.z * 0.7);
-                Fx.send(p.world, 31, fxEl, p.posX, p.posY + 1.1, p.posZ, t.posX + dir.x, t.posY + 1.0, t.posZ + dir.z, 0.6, 0.0, 5, -1);
+                Fx.send(p.world, 31, fxEl, p.posX, p.posY + 1.1, p.posZ, dir.x, 0.0, dir.z, 0.6, 0.0, 5, -1);
                 if ("dagger".equals(type) || "parrying_dagger".equals(type)) {
                     t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 60, 0));
                 }
@@ -361,7 +361,7 @@ public final class WeaponKit {
                         stagger(p, t, brk ? 2 : 1, 1);
                     }
                 } else {
-                    Fx.send(p.world, 31, fxEl, p.posX, p.posY + 1.1, p.posZ, p.posX + dir.x * 5.5, p.posY + 1.1, p.posZ + dir.z * 5.5, 1.0, 0.0, 6, -1);
+                    Fx.send(p.world, 31, fxEl, p.posX, p.posY + 1.1, p.posZ, dir.x, 0.0, dir.z, 1.0, 0.0, 6, -1);
                     float pierce = fin * 0.6f;
                     for (int i = 2; i <= 5; i += 1) {
                         hitAround(p, t, p.posX + dir.x * i, p.posY + 0.5, p.posZ + dir.z * i, 1.3 * area, pierce, null, 0.0);
@@ -418,7 +418,7 @@ public final class WeaponKit {
                             t.hurtResistantTime = 0;
                             t.attackEntityFrom(DamageSource.causePlayerDamage(p), followDmg);
                             Fx.at(p.world, Fx.v(10, 4), 9, t.posX, t.posY + t.height * 0.5, t.posZ, 1.1);
-                            Fx.sound(p, "minecraft:entity.player.attack.strong", 0.85f, 1.35f);
+                            Fx.blow(p, "minecraft:entity.player.attack.strong", 0.85f, 1.35f);
                         });
                     }
                 });

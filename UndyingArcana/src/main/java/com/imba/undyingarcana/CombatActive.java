@@ -215,7 +215,7 @@ public final class CombatActive {
         s.parryCdUntil = now + 20L;
         Tutorial.did(p, Tutorial.GUARD);
         CombatActive.guardPose(p, 50, 0, 0);
-        Fx.sound(p, "minecraft:item.armor.equip_iron", 0.7f, 1.55f);
+        Fx.blow(p, "minecraft:item.armor.equip_iron", 0.7f, 1.55f);
         Power.sync(p, true);
     }
 
@@ -235,7 +235,7 @@ public final class CombatActive {
             s.parriedThisPress = false;
             s.parryUntil = now + 7L;
             s.parryCdUntil = now + 20L;
-            Fx.sound(p, "minecraft:item.armor.equip_iron", 0.55f, 1.5f);
+            Fx.blow(p, "minecraft:item.armor.equip_iron", 0.55f, 1.5f);
             Power.sync(p, true);
         }
     }
@@ -454,14 +454,18 @@ public final class CombatActive {
                 CombatActive.playMobAnim(ps.attacker, 2, 8);
             }
             ps.missed++;
-            Fx.sound(w, ps.attacker.posX, ps.attacker.posY + 1.0, ps.attacker.posZ, "minecraft:entity.player.attack.nodamage", 0.6f, 0.9f);
+            Fx.blow(w, ps.attacker.posX, ps.attacker.posY + 1.0, ps.attacker.posZ, "minecraft:entity.snowball.throw", 0.6f, 0.9f);
             return;
         }
         if (ps.legacy) {
             CombatActive.playMobAnim(ps.attacker, 2, 9);
         }
         boolean boss = ps.attacker instanceof EntityLSBoss;
-        Fx.sound(w, ps.attacker.posX, ps.attacker.posY + 1.0, ps.attacker.posZ, "minecraft:entity.player.attack.sweep", 0.85f, boss ? 0.65f : 1.15f);
+        if (boss) {
+            Fx.blow(w, ps.attacker.posX, ps.attacker.posY + 1.0, ps.attacker.posZ, "minecraft:entity.player.attack.sweep", 0.85f, 0.65f);
+        } else {
+            HitFeel.mobBlow(ps.attacker);
+        }
         float amount = ps.amount * ps.mult[i];
         PendingStrike prevCur = current;
         boolean prevRed = redHit;
@@ -846,7 +850,7 @@ public final class CombatActive {
                 DamageNumbers.markCounter(target);
                 Fx.send(p2.world, 1, 12, target.posX, target.posY + (double)target.height * 0.6, target.posZ, target.posX - p2.posX, 0.0, target.posZ - p2.posZ, 1.6, 0.0, 5, -1);
                 Fx.shake(p2.world, p2.posX, p2.posY, p2.posZ, 5.0, 0.75f, 4);
-                Fx.sound(p2, "minecraft:entity.player.attack.crit", 1.0f, 0.85f);
+                Fx.blow(p2, "minecraft:entity.player.attack.crit", 1.0f, 0.85f);
                 p2.sendStatusMessage(new TextComponentString("\u00a76\u2726 RIPOSTE! \u00a7ex1.6"), true);
                 Power.sync(p2, true);
             } else if (DamageMeter.current != null && e.getAmount() >= 18.0f) {

@@ -395,7 +395,7 @@ public final class Forms {
                 Forms.burst(p, 4.0, 10.0f * Forms.mult(p, f), 5);
             } else if (f == GOLEM && Forms.mat(p) == M_GLASS) {
                 Forms.burst(p, 3.0, 4.0f * Forms.mult(p, f), 23);
-                Fx.sound(p, "minecraft:block.glass.break", 1.0f, 0.8f);
+                Fx.blow(p, "minecraft:block.glass.break", 1.0f, 0.8f);
             }
             float skw = Forms.sig(p, Builds.SKINWALKER);
             if (skw > 0.0f && used >= 200L && now >= d.getLong("ua_skw_next")) {
@@ -410,7 +410,7 @@ public final class Forms {
                 p.sendStatusMessage(new TextComponentString("§2Skinwalker: §7weapon skills ready, next weapon hit x2"), true);
             }
             Fx.at(p.world, 8, EL[f], p.posX, p.posY + 1.0, p.posZ, 1.2);
-            Fx.sound(p, "minecraft:entity.illusion_illager.mirror_move", 0.8f, 1.2f);
+            Fx.blow(p, "minecraft:entity.illusion_illager.mirror_move", 0.8f, 1.2f);
         }
         d.setInteger("ua_form_last", f + 1);
         d.setLong("ua_form_lastAt", now);
@@ -570,7 +570,7 @@ public final class Forms {
         if (d.getLong("ua_form_until") - now <= 100L && !d.getBoolean("ua_form_warned")) {
             d.setBoolean("ua_form_warned", true);
             p.sendStatusMessage(new TextComponentString("§e" + NAME[f] + " form ends in 5 s"), true);
-            Fx.sound(p, "minecraft:block.note.pling", 0.6f, 0.7f);
+            Fx.blow(p, "minecraft:block.note.pling", 0.6f, 0.7f);
         }
         if (f == STORM || f == BATS || f == BLAZE || f == SPIDER) {
             p.fallDistance = 0.0f;
@@ -702,7 +702,7 @@ public final class Forms {
         double dist = Math.sqrt(dx * dx + dz * dz);
         if (dist < 1.2 + t.width * 0.5) {
             Fx.at(w, 5, 13, pet.e.posX, pet.e.posY + 0.3, pet.e.posZ, 1.4);
-            Fx.sound(w, pet.e.posX, pet.e.posY, pet.e.posZ, "minecraft:entity.spider.death", 0.7f, 1.6f);
+            Fx.blow(w, pet.e.posX, pet.e.posY, pet.e.posZ, "minecraft:entity.spider.death", 0.7f, 1.6f);
             for (EntityLivingBase v : SkillShapes.around(w, pet.e.posX, pet.e.posY, pet.e.posZ, 2.0)) {
                 if (pet.owner instanceof EntityPlayerMP) {
                     Forms.zap((EntityPlayerMP)pet.owner, v, pet.dmg, "Brood");
@@ -786,6 +786,21 @@ public final class Forms {
         }
     }
 
+    /** Claw marks across the target, from alternate sides. */
+    private static void claw(EntityPlayerMP p, EntityLivingBase t, int el, int n, double size) {
+        double dx = t.posX - p.posX, dz = t.posZ - p.posZ, d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
+        double side = n % 2 == 0 ? -1.0 : 1.0;
+        for (int i = 0; i < 2; ++i) {
+            Fx.send(p.world, 0, el, t.posX, t.posY + t.height * (0.48 + 0.2 * i), t.posZ, dx / d * side, 0.2 * side, dz / d * side, size, 1.7, 4, -1);
+        }
+    }
+
+    /** A bite or a blow of the body: a burst on the side of the target that faces the beast. */
+    private static void bite(EntityPlayerMP p, EntityLivingBase t, int el, double heavy) {
+        double dx = t.posX - p.posX, dz = t.posZ - p.posZ, d = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
+        Fx.send(p.world, Fx.IMPACT, el, t.posX - dx / d * t.width * 0.5, t.posY + t.height * 0.6, t.posZ - dz / d * t.width * 0.5, dx / d, 0.1, dz / d, 0.7 + heavy, heavy, 4, -1);
+    }
+
     private static void basic(LivingHurtEvent e, EntityPlayerMP p, EntityLivingBase t, int f, long now) {
         NBTTagCompound d = p.getEntityData();
         Swing sw = SWING.get(p.getUniqueID());
@@ -810,16 +825,24 @@ public final class Forms {
         int[] c = COMBO.computeIfAbsent(p.getUniqueID(), k -> new int[2]);
         c[0] = now - c[1] <= 30L ? c[0] + 1 : 1;
         c[1] = (int)now;
+        int weight = f == GOLEM ? WeaponKit.CRUSHER : (f == WOLF || f == SPIDER ? WeaponKit.REACH : WeaponKit.FIST);
         switch (f) {
             case WOLF:
                 if (c[0] % 3 == 0) {
                     t.addPotionEffect(new PotionEffect(MobEffects.WITHER, 80, 0));
                     Fx.at(p.world, Fx.v(10, 1), 9, t.posX, t.posY + t.height * 0.6, t.posZ, 1.0);
                 }
-                Fx.sound(p, "minecraft:entity.wolf.growl", 0.6f, 1.3f);
+                if (c[0] % 3 != 0) {
+                    Fx.sound(p, ModSounds.id("slash_light"), 0.3f, 1.25f);
+                } else {
+                    Fx.sound(p, "minecraft:entity.wolf.growl", 0.7f, 1.3f);
+                }
+                Forms.claw(p, t, 9, c[0], 1.35);
                 break;
             case SPIDER:
                 t.addPotionEffect(new PotionEffect(MobEffects.POISON, 60, 0));
+                Forms.bite(p, t, 13, 0.3);
+                Fx.sound(p, ModSounds.id("thrust_pierce"), 0.35f, 1.3f);
                 break;
             case GOLEM: {
                 int mt = Forms.mat(p);
@@ -828,6 +851,8 @@ public final class Forms {
                     Forms.zap(p, o, amt * 0.5f, "Golem Pound");
                 }
                 Fx.at(p.world, 17, 5, t.posX, t.posY, t.posZ, 1.4);
+                Forms.bite(p, t, 5, 0.6);
+                Fx.sound(p, ModSounds.id("blunt_slam"), 0.55f, 0.95f);
                 double push = mt == M_WOOD ? 1.6 : 0.6;
                 double dx = t.posX - p.posX, dz = t.posZ - p.posZ, dl = Math.max(0.01, Math.sqrt(dx * dx + dz * dz));
                 t.motionX = dx / dl * push;
@@ -843,6 +868,9 @@ public final class Forms {
             }
             case STORM: {
                 int n = 0;
+                Fx.send(p.world, 15, 3, p.posX, p.posY + 1.0, p.posZ, t.posX, t.posY + t.height * 0.6, t.posZ, 0.7, 0.0, 6, -1);
+                Forms.bite(p, t, 3, 0.35);
+                Fx.sound(p, ModSounds.id("magic_lightning"), 0.4f, 1.2f);
                 EntityLivingBase from = t;
                 List<EntityLivingBase> done = new ArrayList<>();
                 done.add(t);
@@ -858,7 +886,7 @@ public final class Forms {
                         }
                     }
                     if (next == null) break;
-                    Fx.send(p.world, 4, 3, from.posX, from.posY + from.height * 0.6, from.posZ, next.posX - from.posX, next.posY - from.posY, next.posZ - from.posZ, 0.4, 0.0, 6, -1);
+                    Fx.send(p.world, 15, 3, from.posX, from.posY + from.height * 0.6, from.posZ, next.posX, next.posY + next.height * 0.6, next.posZ, 0.55, 0.0, 6, -1);
                     Forms.zap(p, next, amt * 0.5f, "Lightning Lash");
                     done.add(next);
                     from = next;
@@ -868,11 +896,16 @@ public final class Forms {
             }
             case BATS:
                 p.heal(amt * 0.2f);
+                Forms.claw(p, t, 10, c[0], 1.2);
+                Fx.sound(p, ModSounds.id("slash_light"), 0.28f, 1.4f);
                 break;
             case BLAZE:
                 t.setFire(3);
+                Forms.bite(p, t, 1, 0.35);
+                Fx.sound(p, ModSounds.id("magic_fire"), 0.35f, 1.25f);
                 break;
         }
+        HitFeel.land(p, t, weight, false, cool >= 0.7f);
         if (rav > 0.0f) {
             p.heal(amt * 0.05f * rav);
         }
@@ -1152,7 +1185,7 @@ public final class Forms {
             }
         };
         b.onEnd = (bb, at) -> {};
-        Fx.sound(p, "minecraft:entity.blaze.shoot", 0.6f, 1.2f);
+        Fx.blow(p, "minecraft:entity.blaze.shoot", 0.6f, 1.2f);
     }
 
     // ------------------------------------------------------------------ pets
@@ -1305,7 +1338,7 @@ public final class Forms {
             s.shrink(1);
         }
         Fx.at(p.world, 8, EL[f], p.posX, p.posY + 1.0, p.posZ, 1.4);
-        Fx.sound(p, "minecraft:entity.player.levelup", 0.7f, 0.8f);
+        Fx.blow(p, "minecraft:entity.player.levelup", 0.7f, 0.8f);
         return true;
     }
 

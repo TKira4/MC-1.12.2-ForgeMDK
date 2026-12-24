@@ -126,7 +126,7 @@ public final class SkillStatus {
             ElementPerks.onShatter(c, t);
             t.removePotionEffect(MobEffects.SLOWNESS);
             Fx.at(c.w, Fx.v(3, 1), 2, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
-            Fx.sound(t, "minecraft:block.glass.break", 1.2f, 0.7f);
+            Fx.blow(t, "minecraft:block.glass.break", 1.2f, 0.7f);
             SkillStatus.banner(c, "\u00a7bShatter!");
         }
         return m;
@@ -158,7 +158,7 @@ public final class SkillStatus {
                     SkillShapes.damage(c, o, amount * ElementPerks.arcMult(c), SkillShapes.hit().noStatus().noFx());
                 }
                 if (arcs > 0) {
-                    Fx.sound(t, "minecraft:entity.lightning.impact", 0.5f, 1.8f);
+                    Fx.blow(t, "minecraft:entity.lightning.impact", 0.5f, 1.8f);
                 }
             }
             finally {
@@ -203,7 +203,7 @@ public final class SkillStatus {
                     t.addPotionEffect(new PotionEffect(MobEffects.WEAKNESS, fz, 1, false, false));
                     ElementPerks.onFreeze(c, t);
                     Fx.send(c.w, Fx.v(6, 4), 2, t.posX, t.posY, t.posZ, 0.0, 0.0, 0.0, (double)t.height + 0.4, (double)t.width + 0.4, 10, -1);
-                    Fx.sound(t, "minecraft:block.glass.place", 1.0f, 0.6f);
+                    Fx.blow(t, "minecraft:block.glass.place", 1.0f, 0.6f);
                     break;
                 }
                 nd.setInteger("za_st_chill", stacks);
@@ -293,7 +293,7 @@ public final class SkillStatus {
         nd.setLong("za_st_frozen", 0L);
         nd.setInteger("za_st_chill", 0);
         Fx.at(c.w, Fx.v(5, 1), 11, t.posX, t.posY + 0.5, t.posZ, 3.0);
-        Fx.sound(t, "minecraft:block.fire.extinguish", 1.2f, 0.7f);
+        Fx.blow(t, "minecraft:block.fire.extinguish", 1.2f, 0.7f);
         Fx.sound(t, ModSounds.id("explode"), 0.6f, 1.4f);
         float boom = amount * 0.5f + 4.0f;
         String prev = DamageMeter.current;
@@ -321,7 +321,7 @@ public final class SkillStatus {
     private static void overload(SkillCtx c, EntityLivingBase t, float amount) {
         SkillStatus.d(t).setLong("za_st_char", 0L);
         Fx.at(c.w, Fx.v(5, 4), 3, t.posX, t.posY + 0.5, t.posZ, 3.0);
-        Fx.sound(t, "minecraft:entity.lightning.impact", 1.0f, 1.0f);
+        Fx.blow(t, "minecraft:entity.lightning.impact", 1.0f, 1.0f);
         Fx.sound(t, ModSounds.id("explode"), 0.8f, 1.1f);
         float boom = amount * 0.6f + 4.0f;
         String prev = DamageMeter.current;
@@ -352,7 +352,7 @@ public final class SkillStatus {
     private static void firestorm(SkillCtx c, EntityLivingBase t, float amount) {
         SkillStatus.d(t).setLong("za_st_char", 0L);
         Fx.at(c.w, 7, 1, t.posX, t.posY, t.posZ, 3.5);
-        Fx.sound(t, "minecraft:item.firecharge.use", 1.0f, 0.6f);
+        Fx.blow(t, "minecraft:item.firecharge.use", 1.0f, 0.6f);
         ElementalWorld.pulseWorld(c, new Vec3d(t.posX, t.posY, t.posZ), 3.5, ElementalWorld.FIRE);
         SkillStatus.burst(c, t, 4.0, amount * 0.5f + 3.0f, o -> {
             o.setFire(5);
@@ -383,7 +383,7 @@ public final class SkillStatus {
         SkillStatus.d(t).setLong("za_st_radiant", 0L);
         Fx.at(c.w, 36, 10, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.0);
         Fx.at(c.w, Fx.v(23, 4), 12, t.posX, t.posY + (double)t.height * 0.5, t.posZ, 2.5);
-        Fx.sound(t, "minecraft:block.end_portal.spawn", 0.5f, 1.8f);
+        Fx.blow(t, "minecraft:block.end_portal.spawn", 0.5f, 1.8f);
         String prev = DamageMeter.current;
         DamageMeter.current = c.name;
         chaining = true;

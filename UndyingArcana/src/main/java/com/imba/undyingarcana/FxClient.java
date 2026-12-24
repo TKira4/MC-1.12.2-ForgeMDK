@@ -243,6 +243,14 @@ public class FxClient {
     }
 
     static void playAt(SkillNet.MsgFx m) {
+        // beams, dashes and lightning run to an end point: with none given they ran to the world's origin
+        int bare = m.kind & 0xFF;
+        if (m.ax == 0.0f && m.ay == 0.0f && m.az == 0.0f && (bare == Fx.LIGHTNING || bare == Fx.M_BOLT || bare == Fx.BEAM || bare == Fx.DASH)) {
+            m.ax = m.x;
+            m.ay = m.y;
+            m.az = m.z;
+            m.y += bare == Fx.DASH ? 1.0f : 12.0f; // out of the sky
+        }
         Entity follow;
         Entity entity = follow = m.entity >= 0 ? FxClient.world().getEntityByID(m.entity) : null;
         if (!DebugToggles.noMeshFx) {

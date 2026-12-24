@@ -202,6 +202,20 @@ public final class Fx {
         Fx.sound(e.world, e.posX, e.posY, e.posZ, id, vol, pitch);
     }
 
+    /** A sound of a player's fight: played with this mod's own blow, element or bow where it has one. */
+    public static void blow(World w, double x, double y, double z, String id, float vol, float pitch) {
+        String own = ModSounds.own(id);
+        if (own != null) {
+            id = own;
+            pitch = Math.max(0.75f, Math.min(1.45f, 1.0f + (pitch - 1.0f) * 0.5f));
+        }
+        Fx.sound(w, x, y, z, id, vol, pitch);
+    }
+
+    public static void blow(Entity e, String id, float vol, float pitch) {
+        Fx.blow(e.world, e.posX, e.posY, e.posZ, id, vol, pitch);
+    }
+
     public static void swing(EntityPlayer p, EnumHand hand) {
         p.swingArm(hand);
         if (p instanceof EntityPlayerMP && ((EntityPlayerMP)p).connection != null) {

@@ -36,26 +36,47 @@ public final class HitStop {
     }
 
     public static void pin(EntityLivingBase t, int ticks) {
-        if (ticks <= 0 || t.world.isRemote || t.isDead || t instanceof EntityPlayer) {
+        if (ticks <= 0 || t.world.isRemote || t.isDead || t instanceof EntityPlayer || t.isRiding()) {
             return;
         }
         Pin p = PINNED.get(t);
         long now = t.world.getTotalWorldTime();
-        if (p == null || p.until < now) {
+        boolean fresh = p == null || p.until < now;
+        if (fresh) {
             p = new Pin();
             p.x = t.posX;
             p.y = t.posY;
             p.z = t.posZ;
             PINNED.put(t, p);
         }
-        p.mx = t.motionX;
-        p.my = t.motionY;
-        p.mz = t.motionZ;
+        // a second blow during the pause adds to the push that is waiting, it does not replace it
+        p.mx = fresh ? t.motionX : p.mx / 2.0 + t.motionX;
+        p.my = fresh ? t.motionY : Math.max(p.my, t.motionY);
+        p.mz = fresh ? t.motionZ : p.mz / 2.0 + t.motionZ;
         p.until = Math.min(now + 6L, Math.max(p.until, now + (long)ticks));
         t.motionZ = 0.0;
         t.motionY = 0.0;
         t.motionX = 0.0;
         t.velocityChanged = true;
+    }
+
+    /** Keeps a knockback for the end of the pause (same sums as EntityLivingBase.knockBack); false when the target is not held. */
+    static boolean push(EntityLivingBase t, double strength, double rx, double rz) {
+        Pin p = PINNED.get(t);
+        if (p == null || p.until < t.world.getTotalWorldTime()) {
+            return false;
+        }
+        if (t.getRNG().nextDouble() < t.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.KNOCKBACK_RESISTANCE).getAttributeValue()) {
+            return true;
+        }
+        t.isAirBorne = true;
+        double f = Math.max(1.0E-4, Math.sqrt(rx * rx + rz * rz));
+        p.mx = p.mx / 2.0 - rx / f * strength;
+        p.mz = p.mz / 2.0 - rz / f * strength;
+        if (t.onGround) {
+            p.my = Math.max(p.my, Math.min(0.4, strength));
+        }
+        return true;
     }
 
     @SubscribeEvent

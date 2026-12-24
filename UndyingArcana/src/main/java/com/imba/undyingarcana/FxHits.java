@@ -282,7 +282,9 @@ public final class FxHits {
         }
         double k = (1.0 - age / 4.0) * (0.05 + 0.09 * heavy);
         GlStateManager.pushMatrix();
-        GlStateManager.translate(e.getX(), e.getY(), e.getZ());
+        // the body shivers while it hangs on the blow
+        double shiver = age < 3.0 ? Math.sin(age * 7.5) * 0.09 * heavy * (1.0 - age / 3.0) : 0.0;
+        GlStateManager.translate(e.getX() + shiver, e.getY(), e.getZ() - shiver);
         GlStateManager.scale(1.0 + k, 1.0 - k, 1.0 + k);
         GlStateManager.translate(-e.getX(), -e.getY(), -e.getZ());
         PUSHED.put(t, Boolean.TRUE);

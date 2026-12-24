@@ -149,10 +149,17 @@ public final class FormClient {
                 FormClient.golem(mc, p, Forms.mat(p), x, y, z, pt);
             } else if (f == Forms.BATS) {
                 EntityLivingBase bat = FormClient.dummy(p, f);
+                float lunge = FormClient.strike(p, pt);
+                net.minecraft.util.math.Vec3d fwd = net.minecraft.util.math.Vec3d.fromPitchYaw(0.0f, p.rotationYaw);
                 for (int i = 0; i < 12; ++i) {
                     double a = (p.ticksExisted + pt) * 0.12 + i * Math.PI * 2.0 / 12.0;
                     double r = 0.45 + 0.25 * Math.sin(i * 1.7 + (p.ticksExisted + pt) * 0.09);
-                    double bx = Math.cos(a) * r, bz = Math.sin(a) * r;
+                    double bx, bz;
+                    if (p.isPotionActive(net.minecraft.init.MobEffects.SPEED)) {
+                        r *= 2.1; // Scatter: the swarm breaks up
+                    }
+                    bx = Math.cos(a) * r + fwd.x * lunge * 1.5;
+                    bz = Math.sin(a) * r + fwd.z * lunge * 1.5;
                     double by = 0.3 + (i % 4) * 0.42 + 0.12 * Math.sin((p.ticksExisted + pt) * 0.3 + i);
                     bat.ticksExisted = p.ticksExisted + i * 3;
                     GlStateManager.pushMatrix();
@@ -169,6 +176,15 @@ public final class FormClient {
                 if (d != null) {
                     float s = SCALE[f];
                     GlStateManager.translate(x, y + (f == Forms.BLAZE ? 0.15 + 0.08 * Math.sin((p.ticksExisted + pt) * 0.2) : 0.0), z);
+                    // the whole beast goes into the blow: the wolf snaps, the spider rears and drops, the blaze rams
+                    float k = FormClient.strike(p, pt);
+                    if (k > 0.0f) {
+                        float yaw = p.prevRenderYawOffset + (p.renderYawOffset - p.prevRenderYawOffset) * pt;
+                        GlStateManager.rotate(-yaw, 0.0f, 1.0f, 0.0f);
+                        GlStateManager.translate(0.0f, k * (f == Forms.WOLF ? 0.16f : 0.1f), k * (f == Forms.BLAZE ? 0.75f : 0.6f));
+                        GlStateManager.rotate((f == Forms.SPIDER ? -26.0f : f == Forms.WOLF ? -14.0f : 24.0f) * k, 1.0f, 0.0f, 0.0f);
+                        GlStateManager.rotate(yaw, 0.0f, 1.0f, 0.0f);
+                    }
                     GlStateManager.scale(s, s, s);
                     mc.getRenderManager().renderEntity(d, 0.0, 0.0, 0.0, p.rotationYaw, pt, false);
                 }
@@ -181,6 +197,15 @@ public final class FormClient {
             GlStateManager.enableLighting();
         }
         FormClient.nameTag(mc, p, f, x, y, z);
+    }
+
+    /** The strike of a plain blow, 0 to 1 and back: out fast, back slowly. */
+    private static float strike(EntityPlayer p, float pt) {
+        float s = p.prevSwingProgress + (p.swingProgress < p.prevSwingProgress ? p.swingProgress + 1.0f - p.prevSwingProgress : p.swingProgress - p.prevSwingProgress) * pt;
+        if (p.swingProgress <= 0.0f && p.prevSwingProgress <= 0.0f || s >= 1.0f) {
+            return 0.0f;
+        }
+        return (float)Math.sin(Math.PI * Math.sqrt(s));
     }
 
     /** Other players still see who the beast is (the cancelled player render would have drawn it). */
@@ -222,10 +247,18 @@ public final class FormClient {
         float swing = p.limbSwing - p.limbSwingAmount * (1.0f - pt);
         float amt = Math.min(1.0f, p.prevLimbSwingAmount + (p.limbSwingAmount - p.prevLimbSwingAmount) * pt);
         float leg = (float)Math.sin(swing * 0.6662f) * 30.0f * amt;
-        float arm = p.swingProgress > 0.0f ? -90.0f * (float)Math.sin(Math.PI * (p.prevSwingProgress + (p.swingProgress - p.prevSwingProgress) * pt)) : -leg;
+        // fists by turns, straight out in front
+        float k = FormClient.strike(p, pt);
+        boolean left = (p.ticksExisted - p.swingProgressInt) / 5 % 2 == 0;
+        float right = k > 0.0f && !left ? 86.0f * k : -leg, other = k > 0.0f && left ? 86.0f * k : leg;
         float br2 = p.getBrightness();
         GlStateManager.translate(x, y, z);
         GlStateManager.rotate(180.0f - yaw, 0.0f, 1.0f, 0.0f);
+        if (k > 0.0f) {
+            GlStateManager.translate(0.0f, 0.0f, -0.35f * k);
+            GlStateManager.rotate((left ? -16.0f : 16.0f) * k, 0.0f, 1.0f, 0.0f);
+            GlStateManager.rotate(-8.0f * k, 1.0f, 0.0f, 0.0f);
+        }
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(770, 771);
         // part: x, y, z (centre bottom), sx, sy, sz, rotation about x at the top of the part
@@ -233,8 +266,14 @@ public final class FormClient {
         FormClient.part(br, st, br2, 0.25, 0.0, 0.0, 0.38, 0.85, 0.38, -leg, 0.85);
         FormClient.part(br, st, br2, 0.0, 0.85, 0.0, 1.0, 0.95, 0.62, 0.0f, 0.0);
         FormClient.part(br, st, br2, 0.0, 1.8, 0.05, 0.48, 0.48, 0.48, 0.0f, 0.0);
-        FormClient.part(br, st, br2, -0.68, 0.75, 0.0, 0.34, 1.05, 0.34, arm, 1.05);
-        FormClient.part(br, st, br2, 0.68, 0.75, 0.0, 0.34, 1.05, 0.34, -leg, 1.05);
+        FormClient.part(br, st, br2, -0.68, 0.75, 0.0, 0.34, 1.05, 0.34, other, 1.05);
+        FormClient.part(br, st, br2, 0.68, 0.75, 0.0, 0.34, 1.05, 0.34, right, 1.05);
+        // shoulders, and two eyes that glow
+        FormClient.part(br, st, br2, -0.66, 1.5, 0.0, 0.46, 0.4, 0.5, 0.0f, 0.0);
+        FormClient.part(br, st, br2, 0.66, 1.5, 0.0, 0.46, 0.4, 0.5, 0.0f, 0.0);
+        IBlockState eye = (mat == Forms.M_ICE || mat == Forms.M_GLASS ? net.minecraft.init.Blocks.SEA_LANTERN : net.minecraft.init.Blocks.GLOWSTONE).getDefaultState();
+        FormClient.part(br, eye, 1.0f, -0.12, 2.02, -0.2, 0.1, 0.08, 0.04, 0.0f, 0.0);
+        FormClient.part(br, eye, 1.0f, 0.12, 2.02, -0.2, 0.1, 0.08, 0.04, 0.0f, 0.0);
         GlStateManager.disableBlend();
     }
 

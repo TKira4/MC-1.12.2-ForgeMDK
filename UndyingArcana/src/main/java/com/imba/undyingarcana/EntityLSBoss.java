@@ -216,7 +216,6 @@ extends EntityMob implements MobAnim.Animated {
         this.dataManager.set(STUN_SYNC, (byte)Math.min(120, this.stunnedTicks));
         this.telegraphs.clear();
         this.playAnim(5, ticks);
-        this.announce("\u2726 " + this.getName() + "'s domain is SHATTERED! (3s stun, +25% dmg)", TextFormatting.GOLD);
     }
 
     public boolean isStunned() {
@@ -679,33 +678,12 @@ extends EntityMob implements MobAnim.Animated {
     }
 
     /** What a blow of a boss sounds like: the weapon and spell recordings of the mod, eighteen takes each, in place of the game's one or two. */
-    private static final java.util.Map<String, String> BLOWS = new java.util.HashMap<String, String>();
-
-    static {
-        BLOWS.put("minecraft:entity.lightning.thunder", ModSounds.id("magic_lightning"));
-        BLOWS.put("minecraft:entity.lightning.impact", ModSounds.id("magic_lightning"));
-        BLOWS.put("minecraft:entity.player.attack.crit", ModSounds.id("slash_heavy"));
-        BLOWS.put("minecraft:entity.player.attack.strong", ModSounds.id("slash_heavy"));
-        BLOWS.put("minecraft:block.glass.break", ModSounds.id("magic_ice"));
-        BLOWS.put("minecraft:entity.irongolem.attack", ModSounds.id("blunt_slam"));
-        BLOWS.put("minecraft:entity.wither.break_block", ModSounds.id("blunt_slam"));
-        BLOWS.put("minecraft:entity.zombie.break_door_wood", ModSounds.id("blunt_slam"));
-        BLOWS.put("minecraft:item.shield.block", ModSounds.id("guard_block"));
-        BLOWS.put("minecraft:block.stone.break", ModSounds.id("magic_earth"));
-        BLOWS.put("minecraft:entity.blaze.shoot", ModSounds.id("magic_fire"));
-        BLOWS.put("minecraft:entity.ghast.shoot", ModSounds.id("magic_fire"));
-        BLOWS.put("minecraft:entity.snowball.throw", ModSounds.id("dodge_whoosh"));
-        BLOWS.put("minecraft:entity.enderdragon.flap", ModSounds.id("magic_wind"));
-        BLOWS.put("minecraft:item.elytra.flying", ModSounds.id("magic_wind"));
-        BLOWS.put("minecraft:entity.parrot.fly", ModSounds.id("magic_wind"));
-    }
-
     protected void snd(String id, float vol, float pitch) {
         this.sndAt(new Vec3d(this.posX, this.posY + 1.5, this.posZ), id, vol, pitch);
     }
 
     protected void sndAt(Vec3d at, String id, float vol, float pitch) {
-        String own = BLOWS.get(id);
+        String own = ModSounds.own(id);
         if (own != null) {
             // the game's sounds were bent far to sound big; these are big, and only follow a little
             id = own;
