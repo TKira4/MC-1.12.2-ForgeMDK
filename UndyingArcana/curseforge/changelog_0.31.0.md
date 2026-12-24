@@ -58,6 +58,7 @@
 - When one player steps into a room that seals, the whole party is drawn in.
 - Monsters that pass through a wall no longer leave the run stuck.
 - Wild gates appear less often and fewer stand at once.
+- Rooms are lit well enough to fight in: rune tiles in the floor glow, and no corner is pitch black.
 
 ## Screen
 - A new panel shows nearby bosses: distance, direction, coordinates and health.
@@ -78,6 +79,24 @@
 - Bosses stay visible at night and in dark arenas.
 - **Every boss has a voice of its own**: it growls, roars as it comes and changes phase, and speaks its last. The twelve great bosses also have a warning call that is always the same: learn it, and you know when to get away.
 - Blows of the bosses (blades, slams, ice, fire, lightning, wind) use the recordings of the mod, with many versions each.
+
+## Fighting
+- **Plain hits have weight:** a short pause on each hit, with a push and a sound that fit the weapon. A dagger flicks, a hammer stops you both.
+- Fast weapons land every blow. Some used to be swallowed by the half second in which a hit creature cannot be hurt.
+- Flowing Palm strikes with the open palm, the golem form punches straight ahead, and the storm form throws real lightning from one enemy to the next.
+- Several skills no longer send their beam or lightning off in a wrong direction, and spears no longer sound like bows.
+
+## Camps, lairs and bases
+- **Bandit camps and the four lairs have land of their own:** a robbed cart by the road, a legion graveyard with open graves, the ribs of something large, a crater where a spell went wrong. Only new ones; those already in your world stay as they are.
+- The prisoner of a bandit camp can be seen in the cage, and walks out of it when the chief falls.
+- Archers, mages and brutes sound like what they hit with.
+- A ring of runes burns around a clan's Base Core. It grows with the level, turns red in a Blood Moon and goes out when the core is broken.
+
+## Playing together
+- The Domain Clash bar is no longer hidden behind the boss bar. Only the owner of the domain is shown the keys; everyone else sees who holds the line.
+- The allies panel stays up inside gates, under the map.
+- Players who join over the network keep their thirst and temperature bars after the difficulty is changed.
+- Leaders, events and raids use the same style of bar as the great bosses.
 
 ## Sound and music
 - New sounds for 27 weapons, spells and events, with six versions each. The mod's explosions and zombies have their own sounds; TNT, creepers and normal zombies keep theirs.

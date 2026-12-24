@@ -8,14 +8,14 @@ Không thêm tính năng mới, không làm phần dịch giao diện. Điểm l
 | Mảng | Trước | Hiện giờ | Vì sao chưa 10 |
 |---|---|---|---|
 | Hiệu ứng phép, kết giới | 9 | 9 | Chưa thấy lỗi đáng kể |
-| Hầm ngục (không gian, map, đèn) | 8,5 | 8,5 | Phòng còn tối, mới xem 2 trên 8 chủ đề |
+| Hầm ngục (không gian, map, đèn) | 8,5 | 9 | Hai loại phòng giải đố vẫn còn góc tối (10% và 23% sàn) |
 | Màn hình, chữ | 7 | 8,5 | Chữ thu nhỏ còn hơi răng cưa ở GUI scale 2 |
-| HUD khi đánh boss | 5 | 8,5 | Chưa thử nhiều boss cùng lúc và chơi nhiều người |
-| Boss: nhìn và máu | 6 | 9 | Chưa thử với nhiều người chơi, chưa xem boss đi trong phòng hầm ngục có tường |
+| HUD khi đánh boss | 5 | 9 | Đã thử 2 boss và 2 người; chưa thử nhóm đông hơn |
+| Boss: nhìn và máu | 6 | 9 | Đo ở cả 8 chủ đề hầm ngục, boss không kẹt tường; chưa có người chơi thật thử |
 | Boss: âm thanh | 4 | 9 | Chưa nghe khi nhiều boss cùng lên tiếng |
-| Đòn đánh thường | 7 | 7 | Khựng khi trúng chỉ có ở kỹ năng và đỡ đòn |
-| Võ thuật, biến hình | ? | ? | Chưa xem hoạt ảnh trong game |
-| Quái phe phái, cướp, căn cứ | ? | ? | Chưa xem trong đợt này |
+| Đòn đánh thường | 7 | 9 | Cần người chơi cầm thử để chỉnh độ khựng |
+| Võ thuật, biến hình | ? | 9 | Chưa xem dạng biến hình ở góc nhìn thứ nhất |
+| Quái phe phái, cướp, căn cứ | ? | 8,5 | Cảnh quanh trại mới xem trên đất phẳng, chưa xem trên núi và đầm lầy |
 | Tốc độ khung hình | 9 | 9 | 55 đến 60 FPS trong hầm ngục, đo trên một máy |
 
 ## Đợt 1: đánh boss và màn hình (xong)
@@ -33,12 +33,13 @@ Không thêm tính năng mới, không làm phần dịch giao diện. Điểm l
 - [x] 12 màn ra sân và 13 màn chết riêng (`BossStage`, `tools/boss_stage_clips.py`); xác vỡ vụn rồi mới nổ.
 - [x] Hoạt ảnh của boss, Zombie Warlord và zombie chạy theo đồng hồ của máy người chơi: trước đây ai tới sau hoặc vào lại game thì thấy đòn lệch nhịp.
 
-## Đợt 3: cảm giác đòn đánh
-- [ ] Đòn thường: khựng nhẹ, đẩy lùi theo loại vũ khí.
-- [ ] Xem và sửa hoạt ảnh của 4 võ phái (Tiger Claw, Stone Fist, Flowing Palm, Arcane Fist) và các dạng biến hình.
-- [ ] Xem kỹ năng cuối (C) của các vũ khí; đợt 1 chỉ chụp được Z và X.
+## Đợt 3: cảm giác đòn đánh (xong)
+- [x] Đòn thường: khựng nhẹ, đẩy lùi và tiếng theo loại vũ khí (`HitFeel`). Vũ khí nhanh giờ trúng đủ mọi nhát.
+- [x] Xem và sửa hoạt ảnh của 4 võ phái và 6 dạng biến hình: Flowing Palm có đòn chưởng riêng, golem đấm thẳng tay, dạng bão phóng sét thật.
+- [x] Xem kỹ năng cuối (C) của 13 vũ khí; sửa các hiệu ứng tia, sét, lướt bay sai hướng.
 
-## Đợt 4: thế giới
-- [ ] Xem đủ 8 chủ đề hầm ngục, sửa phòng quá tối.
-- [ ] Quái phe phái, trại cướp, sào huyệt, căn cứ clan.
-- [ ] Thử nhiều người chơi: HUD đồng đội, kết giới đụng nhau.
+## Đợt 4: thế giới (xong)
+- [x] Xem đủ 8 chủ đề hầm ngục. Trước: 20 đến 65% sàn nhiều phòng tối dưới mức 7; giờ gần 0%, trừ hai loại phòng giải đố.
+- [x] Trại cướp và 4 sào huyệt có cảnh riêng xung quanh (`Grounds`), tù nhân nhìn thấy được trong lồng, quái có tiếng riêng, căn cứ clan có vòng rune lớn dần theo cấp.
+- [x] Thử hai máy cùng lúc: thanh giằng co của kết giới từng bị thanh máu boss đè kín; đồng đội từng được mời bấm phím không có tác dụng;
+  máy khách từng mất thanh nước và nhiệt độ sau khi đổi độ khó; bảng đồng đội từng biến mất trong hầm ngục. Đã sửa cả bốn.
