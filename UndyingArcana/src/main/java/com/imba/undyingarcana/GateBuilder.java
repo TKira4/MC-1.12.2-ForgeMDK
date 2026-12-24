@@ -459,6 +459,7 @@ final class GateBuilder {
 
     private static void buildRoom(List<Put> out, BlockPos origin, GateLayout.Room r, int theme, Palette p, Random rand) {
         BlockPos c = center(origin, r);
+        int first = out.size();
         int dy = doorY(origin, r);
         int h = r.half();
         int rh = r.height();
@@ -627,6 +628,40 @@ final class GateBuilder {
 
         // C. Hanging sculpted gothic chandelier from ceiling apex (replaces flat ceiling glowstone!)
         buildChandelier(out, c.getX(), topY - 1, c.getZ(), boss ? 4 : 2, p);
+        if (r.type != GateLayout.PUZZLE && r.type != GateLayout.TRAP) { // there a glowing tile would mean something
+            floorLights(out, first, c, h, p);
+        }
+    }
+
+    /** Rune tiles set into the floor of each quarter: the ground where the fighting is must be seen. */
+    private static void floorLights(List<Put> out, int first, BlockPos c, int h, Palette p) {
+        java.util.Map<BlockPos, IBlockState> room = new java.util.HashMap<BlockPos, IBlockState>();
+        for (int i = first; i < out.size(); ++i) {
+            room.put(out.get(i).pos, out.get(i).state);
+        }
+        int[] tries = {h / 2, h / 2 - 1, h / 2 + 1};
+        for (int sx = -1; sx <= 1; sx += 2) {
+            for (int sz = -1; sz <= 1; sz += 2) {
+                boolean lit = false;
+                for (int qx : tries) {
+                    for (int qz : tries) {
+                        for (int y = 3; y >= -4 && !lit; --y) {
+                            BlockPos at = c.add(sx * qx, y, sz * qz);
+                            IBlockState s = room.get(at);
+                            if (s == null) {
+                                continue;
+                            }
+                            // a plain floor tile with room to stand on, nothing built on it
+                            if ((s == p.floor || s == p.floor2 || s == p.customBrick || s == p.accent) && !room.containsKey(at.up()) && !room.containsKey(at.up(2))) {
+                                out.add(new Put(at, p.runeLight));
+                                lit = true;
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static EnumFacing facingInward(int dx, int dz, boolean onXWall) {

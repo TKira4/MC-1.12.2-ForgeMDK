@@ -66,7 +66,7 @@ final class GateBlocks {
         RUNE_DOOR = name(new InvisibleSolid(Material.ROCK, MapColor.PURPLE, 0.65f), "rune_door");
         EXIT = name(new Exit(), "gate_exit");
         DUNGEON_BRICK = name(new ThemedBlock(Material.ROCK, MapColor.STONE, 0.0f), "dungeon_brick");
-        DUNGEON_RUNE = name(new ThemedBlock(Material.ROCK, MapColor.GOLD, 0.92f), "dungeon_rune");
+        DUNGEON_RUNE = name(new ThemedBlock(Material.ROCK, MapColor.GOLD, 1.0f), "dungeon_rune");
         SHRINE_CORE = name(new ShrineCore(), "shrine_core");
         event.getRegistry().registerAll(PORTAL, FRAME, RUNE_DOOR, EXIT, DUNGEON_BRICK, DUNGEON_RUNE, SHRINE_CORE);
     }

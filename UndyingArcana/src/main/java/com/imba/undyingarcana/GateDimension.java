@@ -128,6 +128,15 @@ public final class GateDimension {
             this.hasSkyLight = false;
         }
 
+        /** Dim, but never black: walls far from a lamp keep their shape at every brightness setting. */
+        @Override
+        protected void generateLightBrightnessTable() {
+            for (int i = 0; i <= 15; ++i) {
+                float dark = 1.0f - i / 15.0f;
+                this.lightBrightnessTable[i] = (1.0f - dark) / (dark * 2.0f + 1.0f) * 0.91f + 0.09f;
+            }
+        }
+
         @Override
         public DimensionType getDimensionType() {
             return TYPE;
