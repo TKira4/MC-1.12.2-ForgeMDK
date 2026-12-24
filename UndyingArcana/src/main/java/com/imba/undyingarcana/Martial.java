@@ -281,6 +281,11 @@ public final class Martial {
         if (!p.getHeldItemMainhand().isEmpty()) {
             return;
         }
+        String owner = e.getItem().getOwner();
+        if (owner != null && !owner.equals(p.getName())) {
+            // the game asks here first and looks at the owner afterwards
+            return;
+        }
         ItemStack drop = e.getItem().getItem();
         if (drop.isEmpty() || drop.hasTagCompound() && drop.getTagCompound().hasKey("ua_supply")) {
             return;
