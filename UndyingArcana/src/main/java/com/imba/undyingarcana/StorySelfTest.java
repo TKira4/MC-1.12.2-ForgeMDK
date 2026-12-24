@@ -96,6 +96,7 @@ final class StorySelfTest {
             evening();
             StoryRoomSelfTest.run(r, w, o);
             StoryEndSelfTest.run(r, w, o);
+            StoryDebtSelfTest.run(r, w, o);
         } finally {
             w.getGameRules().setOrCreateGameRule(Quests.RULE, rule);
             w.setWorldTime(clock);
