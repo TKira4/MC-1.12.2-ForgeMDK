@@ -57,6 +57,8 @@ public class EntityArcaneMerchant extends EntityCreature {
         public int leftSec;
         public String merchantName = "Traveling Arcane Merchant";
         public List<Offer> offers = new ArrayList<Offer>();
+        /** What is said beside the trade, as numbers of the merchant's lines in the story. */
+        public int[] says = new int[0];
     }
 
     public long departTick = -1L;
@@ -225,10 +227,11 @@ public class EntityArcaneMerchant extends EntityCreature {
         return m == null ? 0 : m.intValue();
     }
 
-    public String toClientJson(EntityPlayer p) {
+    public String toClientJson(EntityPlayer p, int... says) {
         Payload pay = new Payload();
         pay.entityId = this.getEntityId();
         pay.coins = Coins.balance(p);
+        pay.says = says;
         long now = this.world.getTotalWorldTime();
         pay.leftSec = this.departTick > now ? (int) ((this.departTick - now) / 20L) : 0;
         pay.merchantName = this.hasCustomName() ? this.getCustomNameTag() : "\u00a76\u2726 Traveling Arcane Merchant";
@@ -292,7 +295,7 @@ public class EntityArcaneMerchant extends EntityCreature {
                 this.rollOffers(this.world.rand);
             }
             Fx.sound(this.world, this.posX, this.posY, this.posZ, ModSounds.id("merchant_bell"), 0.75f, 1.0f);
-            SkillNet.NET.sendTo(new SkillNet.MsgOpen(6, this.toClientJson(p)), (EntityPlayerMP) p);
+            SkillNet.NET.sendTo(new SkillNet.MsgOpen(6, this.toClientJson(p, Story.peddler((EntityPlayerMP) p))), (EntityPlayerMP) p);
         }
         return true;
     }

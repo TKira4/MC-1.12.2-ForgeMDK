@@ -7,6 +7,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -32,6 +33,10 @@ public class GuiTravelMerchant extends GuiScreen {
     private EntityArcaneMerchant.Payload data = new EntityArcaneMerchant.Payload();
     private final List<ItemStack> stacks = new ArrayList<ItemStack>();
     private long openedAtMs;
+    /** What the merchant says, below the wares: each line in its rows, one after the other. */
+    private final List<List<String>> talk = new ArrayList<List<String>>();
+    private int talkH;
+    private long talkFrom;
     private int x0, y0;
 
     public GuiTravelMerchant(String json) {
@@ -43,6 +48,10 @@ public class GuiTravelMerchant extends GuiScreen {
         try {
             EntityArcaneMerchant.Payload p = GSON.fromJson(json, EntityArcaneMerchant.Payload.class);
             if (p != null) {
+                if (p.says == null || p.says.length == 0) {
+                    // a purchase brings the wares anew, not the words
+                    p.says = this.data.says;
+                }
                 this.data = p;
                 if (this.data.offers != null) {
                     for (EntityArcaneMerchant.Offer o : this.data.offers) {
@@ -63,8 +72,38 @@ public class GuiTravelMerchant extends GuiScreen {
 
     @Override
     public void initGui() {
+        this.talk.clear();
+        this.talkH = 0;
+        for (int i : this.data.says) {
+            List<String> rows = StoryClient.even("\u201c" + I18n.format(StoryClient.K + "merchant." + i) + "\u201d", W - 28);
+            this.talk.add(rows);
+            this.talkH += rows.size() * 11 + 3;
+        }
+        this.talkH += this.talk.isEmpty() ? 0 : 14;
+        if (this.talkFrom == 0L) {
+            this.talkFrom = System.currentTimeMillis();
+        }
         this.x0 = (this.width - W) / 2;
-        this.y0 = (this.height - H) / 2;
+        this.y0 = (this.height - H - this.talkH) / 2;
+    }
+
+    private void drawTalk() {
+        int y = this.y0 + H + 4;
+        UiKit.rect(this.x0, y, this.x0 + W, y + this.talkH - 4, 0xD8100C0A);
+        UiKit.rect(this.x0, y, this.x0 + 2, y + this.talkH - 4, UiKit.GOLD_DARK);
+        y += 7;
+        for (int i = 0; i < this.talk.size(); ++i) {
+            // the second waits until the first is read
+            float a = Math.min(1.0f, (System.currentTimeMillis() - this.talkFrom - 300L - i * 3200L) / 500.0f);
+            for (String r : this.talk.get(i)) {
+                if (a > 0.04f) {
+                    GlStateManager.enableBlend();
+                    StoryClient.write(r, this.x0 + 14, y, Math.round(a * 255.0f) << 24 | 0xF4EEE0);
+                }
+                y += 11;
+            }
+            y += 3;
+        }
     }
 
     @Override
@@ -98,11 +137,14 @@ public class GuiTravelMerchant extends GuiScreen {
     }
 
     private float fitScale() {
-        return UiKit.fit(this, W, H);
+        return UiKit.fit(this, W, H + this.talkH);
     }
 
     private void drawFitted(int mx, int my, float pt) {
         UiKit.beginOpen(this.anim, this.x0 + W / 2, this.y0 + H / 2);
+        if (!this.talk.isEmpty()) {
+            this.drawTalk();
+        }
 
         // Main stone & antique gold frame
         UiKit.panel(this.x0, this.y0, W, H);
