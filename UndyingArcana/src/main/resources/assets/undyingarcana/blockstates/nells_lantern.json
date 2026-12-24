@@ -1,7 +1,10 @@
 {
   "variants": {
-    "normal": {
+    "gold=false": {
       "model": "undyingarcana:nells_lantern"
+    },
+    "gold=true": {
+      "model": "undyingarcana:nells_lantern_gold"
     }
   }
 }

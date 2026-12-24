@@ -2,6 +2,7 @@ package com.imba.undyingarcana;
 
 import java.io.IOException;
 import java.util.Collections;
+import java.util.List;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 import net.minecraftforge.fml.relauncher.Side;
@@ -40,7 +41,8 @@ public class GuiStoryLog extends GuiScreen {
         }
         int s = st.scene;
         if (s >= Story.COUNT) {
-            return t("next.end");
+            // whom nobody comes to see is told at once what is left to do
+            return t(st.debt >= Story.PAID ? "next.paid" : st.debt == Story.KNOWN || st.mode == Story.JOURNAL ? "next.lender" : "next.debt");
         }
         if (s >= Story.TEN) {
             return t("next." + s + (st.waiting ? ".wait" : ""));
@@ -89,11 +91,20 @@ public class GuiStoryLog extends GuiScreen {
         }
 
         UiKit.inset(this.x0 + 10, this.y0 + 74, W - 20, 36, 0xFF191512);
-        this.fontRenderer.drawStringWithShadow(t("next"), this.x0 + 16, this.y0 + 79, UiKit.GOLD);
-        int ty = this.y0 + 90;
-        for (String r : this.fontRenderer.listFormattedStringToWidth(task(), W - 34)) {
+        // the last line of all is no task
+        boolean done = st.debt >= Story.PAID && st.mode != Story.OFF;
+        if (!done) {
+            this.fontRenderer.drawStringWithShadow(t("next"), this.x0 + 16, this.y0 + 79, UiKit.GOLD);
+        }
+        int ty = this.y0 + (done ? 85 : 90);
+        List<String> rows = this.fontRenderer.listFormattedStringToWidth(task(), W - 34);
+        if (done && rows.size() > 1) {
+            // no single word left alone below
+            rows = this.fontRenderer.listFormattedStringToWidth(task(), W - 130);
+        }
+        for (String r : rows) {
             if (ty > this.y0 + 100) break;
-            this.fontRenderer.drawString(r, this.x0 + 16, ty, 0xE6DEC8);
+            this.fontRenderer.drawString(r, this.x0 + 16, ty, done ? 0xFFE08A : 0xE6DEC8);
             ty += 9;
         }
 

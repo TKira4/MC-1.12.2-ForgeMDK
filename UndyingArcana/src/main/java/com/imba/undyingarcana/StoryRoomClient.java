@@ -123,10 +123,10 @@ public final class StoryRoomClient {
 
     private static StorySet set() {
         boolean gone = StoryClient.seen(Story.DAWN);
-        int b = StoryClient.state.breaths | (gone ? 1024 : 0) | (lampWaits() ? 2048 : 0);
+        int b = StoryClient.state.breaths | (gone ? 1024 : 0) | (lampWaits() ? 2048 : 0) | (StoryClient.state.debt == Story.GOLD ? 4096 : 0);
         if (set == null || shown != b) {
             free();
-            set = StoryPlaces.room(b & 1023, gone, lampWaits());
+            set = StoryPlaces.room(b & 1023, gone, lampWaits(), StoryClient.state.debt == Story.GOLD);
             shown = b;
         }
         return set;
@@ -303,6 +303,11 @@ public final class StoryRoomClient {
             StoryStage.spot(at, 0.1f * f, StoryStage.PALE, 0.95f);
             double a = Math.PI * 2.0 * (i + 1) / 10.0, r = i == 9 ? 8.3 : 7.35;
             StoryStage.spot(StoryRoom.at(Math.sin(a) * r, i == 9 ? 4.42 : 2.95, Math.cos(a) * r).subtract(feet), 0.95f, StoryVision.GLOW[i], 0.16f + 0.03f * MathHelper.sin(t * 1.3f + i));
+        }
+        if (lampWaits() && StoryClient.state.debt == Story.GOLD) {
+            Vec3d at = StoryRoom.at(StoryRoom.CHAIR[0], 0.62, StoryRoom.CHAIR[1]).subtract(feet);
+            StoryStage.spot(at, 1.1f + 0.05f * MathHelper.sin(t * 1.7f), 0xFFD060, 0.45f);
+            StoryStage.spot(at, 0.2f, StoryStage.PALE, 0.5f);
         }
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GlStateManager.depthMask(true);

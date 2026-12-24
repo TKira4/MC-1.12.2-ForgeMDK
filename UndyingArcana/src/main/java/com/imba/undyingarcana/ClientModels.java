@@ -96,6 +96,7 @@ public final class ClientModels {
         for (Item item : ModItems.ALL) {
             ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(item.getRegistryName(), "inventory"));
         }
+        ModelLoader.setCustomModelResourceLocation(Item.getItemFromBlock(NellLantern.BLOCK), 1, new ModelResourceLocation("undyingarcana:nells_lantern_gold", "inventory"));
     }
 }
 

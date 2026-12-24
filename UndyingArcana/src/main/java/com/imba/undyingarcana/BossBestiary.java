@@ -263,6 +263,8 @@ public final class BossBestiary {
         sync(p);
         if (Story.KING.equals(bossId)) {
             Story.kingFell(p);
+        } else if (Story.LENDER.equals(bossId)) {
+            Story.lenderFell(p);
         }
         if (prev == 0) {
             Story.fell(p, bossId);

@@ -51,9 +51,9 @@ public final class StoryClient {
     private static final List<String> NEXT = new ArrayList<String>();
     private static long from;
 
-    /** Scenes from {@link Story#COUNT} on are no talks but what the bosses remember, in the order of {@link Story#KEEPERS}. */
+    /** Scenes from {@link Story#COUNT} on are no talks but what the bosses remember, in the order of {@link Story#MEMORIES}. */
     static int memory(String boss) {
-        return Story.COUNT + Story.KEEPERS.indexOf(boss);
+        return Story.COUNT + Story.MEMORIES.indexOf(boss);
     }
 
     static String script(int scene) {
@@ -61,11 +61,11 @@ public final class StoryClient {
     }
 
     static int scenes() {
-        return Story.COUNT + Story.KEEPERS.size();
+        return Story.COUNT + Story.MEMORIES.size();
     }
 
     private static String lines(int scene) {
-        return K + (scene < Story.COUNT ? scene + "." : Story.KEEPERS.get(scene - Story.COUNT) + ".v");
+        return K + (scene < Story.COUNT ? scene + "." : Story.MEMORIES.get(scene - Story.COUNT) + ".v");
     }
 
     static boolean seen(int scene) {
@@ -189,7 +189,7 @@ public final class StoryClient {
                     says();
                 }
                 BossBestiary.Entry b = boss(m.line);
-                if (b != null && m.line.endsWith(".fall") && Story.VOICED.contains(b.id)) {
+                if (b != null && (m.line.endsWith(".fall") || m.line.endsWith(".early")) && Story.VOICED.contains(b.id)) {
                     for (EntityLSBoss e : mc.world.getEntities(EntityLSBoss.class, x -> b.id.equals(x.bossId()))) {
                         restScene = memory(b.id);
                         rest = e.getPositionVector();

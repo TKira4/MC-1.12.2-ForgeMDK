@@ -1587,10 +1587,13 @@ public final class SkillNet {
         public int mode;
         /** The scene that opens, or the next one to come. */
         public int scene;
+        /** How the debt stands, see Story. */
+        public int debt;
         public String line = "";
 
-        public static MsgStory state(boolean on, int seen, int[] facts, int[] deaths, int breaths, int next, boolean waiting, int mode) {
+        public static MsgStory state(boolean on, int seen, int[] facts, int[] deaths, int breaths, int next, boolean waiting, int mode, int debt) {
             MsgStory m = new MsgStory();
+            m.debt = debt;
             m.on = on;
             m.seen = seen;
             m.facts = facts;
@@ -1645,6 +1648,7 @@ public final class SkillNet {
             this.breaths = buf.readShort();
             this.mode = buf.readByte();
             this.scene = buf.readByte();
+            this.debt = buf.readByte();
             this.line = ByteBufUtils.readUTF8String(buf);
         }
 
@@ -1661,6 +1665,7 @@ public final class SkillNet {
             buf.writeShort(this.breaths);
             buf.writeByte(this.mode);
             buf.writeByte(this.scene);
+            buf.writeByte(this.debt);
             ByteBufUtils.writeUTF8String(buf, this.line);
         }
     }

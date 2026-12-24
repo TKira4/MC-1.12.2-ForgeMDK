@@ -1,0 +1,7 @@
+{
+  "parent": "undyingarcana:block/nells_lantern",
+  "textures": {
+    "iron": "minecraft:blocks/gold_block",
+    "light": "undyingarcana:blocks/lantern_gold"
+  }
+}

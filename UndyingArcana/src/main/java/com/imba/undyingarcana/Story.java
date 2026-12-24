@@ -51,8 +51,19 @@ public final class Story {
     static final List<String> KEEPERS = Arrays.asList("plague_mother", "bone_colossus", "frost_lich", "infernal_brute", "crimson_matriarch",
             "thunder_warden", "gale_sovereign", "mirror_lich", "fallen_seraph", "void_stalker");
     static final String KING = "undying_king";
+    /** It lent the king his night. No breath is with it, only what is still owed once the story is told. */
+    static final String LENDER = "astral_calamity";
+    /** Whose memories there are, in the order of their numbers. */
+    static final List<String> MEMORIES = new java.util.ArrayList<String>(KEEPERS);
+    static {
+        MEMORIES.add(LENDER);
+    }
     /** Bosses that speak and leave a memory. */
-    static final Set<String> VOICED = new HashSet<String>(KEEPERS);
+    static final Set<String> VOICED = new HashSet<String>(MEMORIES);
+    /** How the debt stands: the story is not over, nobody spoke of it, the merchant did, it is paid, and the lantern burns gold. */
+    static final int NONE = 0, OWED = 1, KNOWN = 2, PAID = 3, GOLD = 4;
+    /** Ticks between its last words and the change of the lantern. */
+    private static final int KINDLES = 100;
 
     private Story() {
     }
@@ -205,6 +216,80 @@ public final class Story {
         return seen(p, DAWN) || data(p).getBoolean("king");
     }
 
+    /** The debt is only open once the night is over: whoever beats the lender before the last scene has to do it again. */
+    static int debt(EntityPlayer p) {
+        NBTTagCompound d = data(p);
+        return !seen(p, DAWN) ? NONE : d.getBoolean("gold") ? GOLD : d.getBoolean("paid") ? PAID : d.getBoolean("merchant") ? KNOWN : OWED;
+    }
+
+    static boolean gold(EntityPlayer p) {
+        return data(p).getBoolean("gold");
+    }
+
+    /**
+     * What the traveling merchant has to say, as numbers of lines, or nothing. Two lines when the story is over and two when
+     * the debt is paid, each pair told once; the one that shows the way is said again until it is no longer needed.
+     */
+    static int[] peddler(EntityPlayerMP p) {
+        int s = debt(p);
+        if (!on(p.world) || mode(p) != FULL || s == NONE) {
+            return new int[0];
+        }
+        NBTTagCompound d = data(p);
+        if (s == OWED) {
+            d.setBoolean("merchant", true);
+            sync(p);
+            return new int[]{1, 2};
+        }
+        if (s == KNOWN) {
+            return new int[]{2};
+        }
+        if (!d.getBoolean("thanks")) {
+            d.setBoolean("thanks", true);
+            return new int[]{3, 4};
+        }
+        return new int[0];
+    }
+
+    /** The lender fell, this time or any other. */
+    static void lenderFell(EntityPlayerMP p) {
+        if (!on(p.world)) {
+            return;
+        }
+        NBTTagCompound d = data(p);
+        int s = debt(p);
+        boolean hears = mode(p) == FULL, first = !d.getBoolean("fell_" + LENDER);
+        if (s == OWED || s == KNOWN) {
+            d.setBoolean("paid", true);
+            d.setLong("kindles", p.world.getTotalWorldTime() + KINDLES);
+            if (hears) {
+                // its memory was already there to be seen if it went down before
+                says(p, LENDER + (first ? ".fall" : ".fall.again"));
+            }
+            sync(p);
+        } else if (s == NONE && first && hears) {
+            says(p, LENDER + ".fall.early");
+        }
+        if (hears) {
+            d.setBoolean("fell_" + LENDER, true);
+        }
+    }
+
+    /** A moment after the debt is paid her lantern turns, wherever it is. It happens once and for good. */
+    private static void kindle(EntityPlayerMP p) {
+        NBTTagCompound d = data(p);
+        if (d.getBoolean("paid") && !d.getBoolean("gold") && p.isEntityAlive() && p.world.getTotalWorldTime() >= d.getLong("kindles")) {
+            d.setBoolean("gold", true);
+            boolean has = hasLantern(p);
+            NellLantern.turn(p);
+            if (mode(p) != OFF) {
+                p.sendMessage(new net.minecraft.util.text.TextComponentTranslation("story.undyingarcana.lamp.gold" + (has ? "" : ".chair")));
+                NellLantern.shine(p.world, p.posX, p.posY + 1.0, p.posZ);
+            }
+            sync(p);
+        }
+    }
+
     private static void mark(EntityPlayer p, int scene) {
         NBTTagCompound d = data(p);
         d.setInteger("facts_" + scene, facts(p, scene));
@@ -229,7 +314,7 @@ public final class Story {
 
     /** Her lantern is left on the ground where she sat, for this player only. */
     private static void leaves(EntityPlayerMP p, double x, double y, double z) {
-        net.minecraft.entity.item.EntityItem i = new net.minecraft.entity.item.EntityItem(p.world, x, y + 0.1, z, new net.minecraft.item.ItemStack(NellLantern.BLOCK));
+        net.minecraft.entity.item.EntityItem i = new net.minecraft.entity.item.EntityItem(p.world, x, y + 0.1, z, NellLantern.of(p));
         i.motionX = i.motionY = i.motionZ = 0.0;
         i.setOwner(p.getName());
         i.setNoDespawn();
@@ -268,6 +353,7 @@ public final class Story {
             return;
         }
         meet(p);
+        kindle(p);
         NBTTagCompound d = data(p);
         long t = Math.floorMod(w.getWorldTime(), 24000L);
         if (w.provider.getDimension() == 0 && !d.getBoolean("dawn")) {
@@ -402,7 +488,7 @@ public final class Story {
         } else if (op == OP_LAMP) {
             // whoever lost it finds it on her chair again
             if (StoryRoom.is(p.world) && seen(p, DAWN) && !hasLantern(p)) {
-                if (!p.inventory.addItemStackToInventory(new net.minecraft.item.ItemStack(NellLantern.BLOCK))) {
+                if (!p.inventory.addItemStackToInventory(NellLantern.of(p))) {
                     p.sendStatusMessage(new net.minecraft.util.text.TextComponentTranslation("story.undyingarcana.room.lamp.full"), true);
                 }
                 p.inventoryContainer.detectAndSendChanges();
@@ -469,6 +555,15 @@ public final class Story {
                 }
                 continue;
             }
+            if (LENDER.equals(id)) {
+                boolean met = d.getBoolean("met_" + id), ended = seen(p, DAWN);
+                if (debt(p) < PAID && !(ended ? d.getBoolean("met_" + id + ".again") : met) && p.canEntityBeSeen(b)) {
+                    d.setBoolean("met_" + id, true);
+                    d.setBoolean("met_" + id + ".again", ended);
+                    says(p, id + (met ? ".meet.again" : ".meet"));
+                }
+                continue;
+            }
             if (VOICED.contains(id) && !d.getBoolean("met_" + id) && BossBestiary.kills(p, id) == 0 && p.canEntityBeSeen(b)) {
                 d.setBoolean("met_" + id, true);
                 says(p, id + ".meet");
@@ -528,7 +623,7 @@ public final class Story {
         if (d.getString("first").isEmpty() && KEEPERS.contains(boss)) {
             d.setString("first", first(p));
         }
-        if (mode(p) == FULL && VOICED.contains(boss)) {
+        if (mode(p) == FULL && KEEPERS.contains(boss)) {
             says(p, boss + ".fall");
         }
         sync(p);
@@ -541,7 +636,7 @@ public final class Story {
             facts[i] = seen(p, i) ? facts(p, i) : 0;
             deaths[i] = seen(p, i) ? deaths(p, i) : 0;
         }
-        SkillNet.NET.sendTo(SkillNet.MsgStory.state(on(p.world), data(p).getInteger("seen"), facts, deaths, breaths(p), s, s < COUNT && ready(p, s), mode(p)), p);
+        SkillNet.NET.sendTo(SkillNet.MsgStory.state(on(p.world), data(p).getInteger("seen"), facts, deaths, breaths(p), s, s < COUNT && ready(p, s), mode(p), debt(p)), p);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
