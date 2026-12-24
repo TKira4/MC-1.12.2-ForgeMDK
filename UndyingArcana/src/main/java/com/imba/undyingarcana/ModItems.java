@@ -160,6 +160,8 @@ public final class ModItems {
         BOSS_TROPHY.setCreativeTab(UndyingArcana.TAB);
         event.getRegistry().register(BOSS_TROPHY);
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(BossTrophy.Tile.class, new ResourceLocation("undyingarcana", "boss_trophy"));
+        NellLantern.BLOCK = new NellLantern();
+        event.getRegistry().register(NellLantern.BLOCK);
         FoodBlocks.registerBlocks(event);
         Kitchen.registerBlocks(event);
         WaterBlocks.registerBlocks(event);
@@ -206,6 +208,7 @@ public final class ModItems {
         ItemBlock trophyItem = new BossTrophy.ItemTrophy(BOSS_TROPHY);
         trophyItem.setRegistryName(BOSS_TROPHY.getRegistryName());
         ALL.add(trophyItem);
+        ALL.add(new NellLantern.Held(NellLantern.BLOCK).setRegistryName(NellLantern.BLOCK.getRegistryName()));
         Jewelry.register(ALL);
         SpellScrolls.register(ALL);
     }
