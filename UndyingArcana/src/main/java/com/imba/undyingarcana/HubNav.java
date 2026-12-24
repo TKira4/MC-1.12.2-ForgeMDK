@@ -64,14 +64,26 @@ public final class HubNav {
         return false;
     }
 
+    /** Where each tab begins, and where the last one ends (with its gap): as wide as its name, what is left over shared out evenly. */
+    private static int[] edges(FontRenderer fr, int x0, int w) {
+        int n = LABELS.length, left = w - GAP * (n - 1);
+        for (String s : LABELS) {
+            left -= fr.getStringWidth(s);
+        }
+        int[] at = new int[n + 1];
+        at[0] = x0;
+        for (int i = 0; i < n; ++i) {
+            at[i + 1] = at[i] + fr.getStringWidth(LABELS[i]) + left * (i + 1) / n - left * i / n + GAP;
+        }
+        return at;
+    }
+
     public static void draw(FontRenderer fr, UiKit.Anim a, int activeTab, int x0, int y0, int w, int mx, int my) {
         int by = barY(y0);
-        int n = LABELS.length;
-        int gap = 2;
-        int tw = (w - gap * (n - 1)) / n;
-        for (int i = 0; i < n; ++i) {
-            int tx = x0 + i * (tw + gap);
-            int curW = (i == n - 1) ? (x0 + w - tx) : tw;
+        int[] at = edges(fr, x0, w);
+        for (int i = 0; i < LABELS.length; ++i) {
+            int tx = at[i];
+            int curW = at[i + 1] - GAP - tx;
             boolean active = i == activeTab;
             boolean hover = !active && UiKit.in(mx, my, tx, by, curW, HEIGHT);
             float h = a != null ? a.to("hub_" + i, hover ? 1.0f : 0.0f, 16.0f) : (hover ? 1.0f : 0.0f);
@@ -90,7 +102,9 @@ public final class HubNav {
                 UiKit.rect(tx + 1, by + HEIGHT, tx + curW - 1, y0 + 2, 0xFF2B2418);
             }
 
-            String label = UiKit.fit(fr, active ? "\u00a7l" : "", LABELS[i], curW - 6);
+            // the open one in bold where there is room for it
+            boolean bold = active && fr.getStringWidth("\u00a7l" + LABELS[i]) <= curW - 4;
+            String label = UiKit.fit(fr, bold ? "\u00a7l" : "", LABELS[i], curW - 4);
             int lw = fr.getStringWidth(label);
             int lx = tx + (curW - lw) / 2;
             int ly = by + 5 - (active ? 1 : 0);
@@ -108,12 +122,10 @@ public final class HubNav {
         if (my < by || my >= by + HEIGHT || mx < x0 || mx >= x0 + w) {
             return false;
         }
-        int n = LABELS.length;
-        int gap = 2;
-        int tw = (w - gap * (n - 1)) / n;
-        for (int i = 0; i < n; ++i) {
-            int tx = x0 + i * (tw + gap);
-            int curW = (i == n - 1) ? (x0 + w - tx) : tw;
+        int[] at = edges(mc.fontRenderer, x0, w);
+        for (int i = 0; i < LABELS.length; ++i) {
+            int tx = at[i];
+            int curW = at[i + 1] - GAP - tx;
             if (!UiKit.in(mx, my, tx, by, curW, HEIGHT)) continue;
             if (i == activeTab) return true;
             UiKit.click();

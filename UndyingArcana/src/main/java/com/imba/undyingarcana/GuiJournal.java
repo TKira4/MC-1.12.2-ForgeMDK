@@ -676,7 +676,9 @@ public class GuiJournal extends GuiScreen {
             if (tabW >= 46) {
                 int txtX = tx + 21;
                 int maxW = tabW - 23;
-                String lbl = UiKit.fit(this.fontRenderer, "", ch.shortTitle, maxW);
+                // the number alone says more than a name cut off after two letters; the full title shows on hover
+                int dot = ch.shortTitle.indexOf(". ");
+                String lbl = dot > 0 && this.fontRenderer.getStringWidth(ch.shortTitle) > maxW ? ch.shortTitle.substring(0, dot) : UiKit.fit(this.fontRenderer, "", ch.shortTitle, maxW);
                 this.fontRenderer.drawStringWithShadow(lbl, txtX, ribbonY + 4, sel ? 0xFFF4D4 : 0xB8B0A0);
                 this.fontRenderer.drawString(done + "/" + tot, txtX, ribbonY + 14, sel ? (ch.color & 0xFFFFFF) : 0x7A7266);
             }
