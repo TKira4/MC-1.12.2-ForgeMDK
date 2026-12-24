@@ -45,7 +45,7 @@ public final class GuideBook {
             "\u00a76\u00a7lTHE GIRL WITH THE LANTERN",
             "After your first night someone may look for you at dusk. Go to the light and right-click her to talk. If you miss her or a monster breaks it off, she comes back another evening.",
             "The \u00a7bStory\u00a7r button in the Journal shows how far you are, lets you read scenes again, and turns the story down or off. It never holds back items or progress.",
-            "With all ten last breaths, visit her in the \u00a76Room of Ten Candles\u00a7r before you call the Undying King. Beaten earlier he pays as always, but he will get up again.",
+            "With all ten last breaths, visit her in the \u00a76Room of Ten Candles\u00a7r before you call the Undying King. Beaten earlier he pays as always, but he will get up again. When all is told, hear what the \u00a76Traveling Arcane Merchant\u00a7r has to say.",
             "\u00a76\u00a7lIF YOU DIE",
             "Death costs \u00a7c10% of your Soul Coins\u00a7r. A \u00a7aSoul Ward\u00a7r from the Soul Exchange keeps your hotbar, relics and coins for one death.",
             "TIP: Each ribbon tab on the sides of this book jumps to a chapter. Turn pages with the corners, mouse wheel or arrow keys."

@@ -1,6 +1,6 @@
 # Plan: Cốt truyện
 
-Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Đợt 1 tới 4 đã làm xong, đang chờ chơi thử: truyện đi được từ đầu tới cái kết. Tiếp theo là đợt 5 (thương nhân, Astral Calamity, nối với Mùa).
+Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Cả năm đợt đã làm xong, đang chờ chơi thử. Phần nối với Mùa tận thế mới có lời thoại, vì Mùa chưa có trong code.
 
 **File này tiết lộ toàn bộ truyện, kể cả kết thúc.** Repo đang công khai, nên cân nhắc trước khi push.
 
@@ -405,6 +405,15 @@ Thế giới vẫn phải chơi tiếp được, nên truyện phải giải th�
 
 **Nối với Mùa tận thế:** trận "Đêm cuối cùng" là đêm nghi lễ lặp lại với cả server. Mỗi chu kỳ mới là một lần nhà vua thử lại. Mùa tính theo server, truyện tính theo từng người, nên không cái nào chặn cái nào.
 
+**Chốt thêm khi làm (đợt 5):**
+
+- Hạ Astral Calamity trước cảnh 8 thì chưa tính là trả nợ, giống nhà vua: nó nói "Đêm ấy vẫn chưa hết. Ta sẽ lại tới." Hạ lại sau cái kết mới xong. Gặp lại lần đó nó nói "Đêm ấy các ngươi trả rồi. Còn phần lãi."
+- Không bắt buộc phải gặp thương nhân. Hai câu của ông chỉ là lời chỉ đường, hiện ngay dưới cửa sổ mua bán. Những lần sau ông chỉ nhắc lại câu thứ hai.
+- Đèn đổi màu khoảng 5 giây sau câu cuối của nó. Mọi chiếc trong túi người chơi đổi cùng lúc. Chiếc cất trong rương đổi khi cầm lại, chiếc đặt ở nhà đổi khi chủ về gần, chiếc trên ghế trống cũng vàng. Đèn vàng vẫn chỉ để trang trí và chiếu sáng.
+- Ký ức diễn ra ở **Đền Sáu Vị Thần**: sáu ngọn nến tắt dần, rồi có con mắt nhìn vào qua ô cửa tròn. Câu cuối là ngôi đền thời nay, mất mái, nằm dưới nhật thực và sao băng.
+- Trả xong nợ, thương nhân nói thêm hai câu, một lần: "Dạo này đêm yên hẳn. Đèn chẳng bán được mấy nữa." và "Ông vua ấy à? Ở một nơi khác, một đêm khác, ông ta đang thử lại từ đầu." Câu sau là chỗ nối với Mùa tận thế và cũng giải thích vì sao vẫn gọi được nhà vua.
+- Chế độ "Chỉ ghi vào Nhật ký" không có lời nói nào, nhưng Nhật ký chỉ đường ngay và đèn vẫn đổi.
+
 ## 6. Người chơi thấy truyện qua đâu
 
 1. **Nell xuất hiện.** Buổi tối, trên mặt đất, cách người chơi 6–10 khối, có tiếng chuông nhỏ và dòng "Có ánh đèn gần đây". Cô ở lại 3 phút hoặc tới khi nói xong. Lỡ thì tối sau quay lại.
@@ -506,8 +515,9 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 - **Chữ nằm trong file ngôn ngữ**, đủ tiếng Anh và tiếng Việt. Trường `story` của nhiệm vụ không dùng được cho việc này: nó chỉ có tiếng Anh và màn Quests hiện tối đa 2 dòng.
 - **Phòng Mười Ngọn Nến:** chiều không gian 78. `StoryRoom` (luật, đường vào ra), `StoryRoomClient` (hình, nến, bấm chuột), `GuiStoryTell` (chọn cảnh nghe lại), `StoryRoomSelfTest` (39 mục kiểm tra). Không thêm entity hay gói tin mới. Chỗ đã vào lưu trong `ua_story.room`.
 - **Cái kết:** cờ `king` trong `ua_story`, chỉ đặt khi hạ vua sau cảnh 7. Khối `nells_lantern` (`NellLantern`). Ngọn đồi là `StoryHalls.dawn`, trời sáng dần bằng cách tô lại ánh sáng chứ không dựng lại cảnh. Không thêm entity hay gói tin mới. `StoryEndSelfTest` kiểm tra riêng phần này.
-- **Tổng số chữ:** 368 dòng mỗi ngôn ngữ sau đợt 4.
-- **Trận Astral Calamity** cần Abyssal Key. Công thức chế chìa này đang lỗi, nhưng vẫn mua được ở Soul Exchange (350 coin) hoặc tìm trong cổng hạng S, nên truyện không bị chặn. Vẫn nên sửa công thức trước đợt 5.
+- **Món nợ:** `Story.debt` có năm bước (chưa tới, còn nợ, thương nhân đã nói, đã trả, đèn đã vàng), gửi kèm gói trạng thái mã 40. Đèn vàng là cùng khối `nells_lantern` với thuộc tính `gold`. `StoryDebtSelfTest` kiểm tra riêng phần này. Không thêm entity hay gói tin mới.
+- **Tổng số chữ:** 391 dòng mỗi ngôn ngữ sau đợt 5.
+- **Trận Astral Calamity** cần Abyssal Key. Công thức chế chìa này từng lỗi vì thiếu trường `data`, đã sửa ở đợt 5: dùng Gate Key hạng nào cũng được.
 
 ## 9. Thứ tự làm
 
@@ -518,7 +528,7 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 | 2 (xong) | 9 boss còn lại, cảnh 4–6 | Hạ 10 boss theo nhiều thứ tự khác nhau, không cảnh nào nói sai hoặc bị mất |
 | 3 (xong) | Phòng Mười Ngọn Nến | Hai người cùng vào thấy nến khác nhau; chết, thoát game và mất kết nối trong phòng đều về đúng chỗ; không vào được khi đang đánh |
 | 4 (xong) | Cảnh 7–8, Undying King, chiếc đèn, nhân vật cũ | Hạ vua khi thiếu và khi đủ hơi thở đều đúng; hai người cùng hạ thì mỗi người có cảnh riêng |
-| 5 | Thương nhân, Astral Calamity, nối với Mùa | Đánh xong Calamity thì đèn đổi màu, đúng một lần |
+| 5 (xong) | Thương nhân, Astral Calamity, nối với Mùa | Đánh xong Calamity thì đèn đổi màu, đúng một lần |
 
 **Dừng lại sau đợt 1 để bạn chơi thử.** Nếu Nell không khiến bạn muốn gặp lại thì sửa lời trước, không làm tiếp đợt 2.
 

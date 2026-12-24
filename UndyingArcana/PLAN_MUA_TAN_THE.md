@@ -69,6 +69,12 @@ Hoàn thành **3 trong 4** mục tiêu là qua chương, để server không k�
 - Trận có thể kéo dài qua ngày mới, mà `Clans.newDay()` lúc đó hồi đầy lõi và AI công thành cũng đã dừng. Vì vậy điều kiện "lõi vỡ" chỉ tính trong đêm; sau bình minh chỉ còn đánh boss.
 - Tạm dừng sự kiện thế giới, boss lang thang và Boss Night trong đêm đó.
 
+**Nối với cốt truyện** (xem `PLAN_COT_TRUYEN.md`, mục 5):
+
+- Trận này là đêm nghi lễ lặp lại với cả server. Mỗi chu kỳ mới là một lần nhà vua thử lại. Trong truyện, thương nhân đã nói trước điều đó sau khi người chơi trả xong nợ.
+- Mùa tính theo server, truyện tính theo từng người. Hạ vua trong trận này đi qua `BossBestiary.credit` như bình thường, nên ai đủ điều kiện vẫn có cái kết của riêng mình, còn ai đã xem kết rồi thì chỉ là một trận đánh.
+- Nell không tới trong đêm đó: đêm bị ép thành Blood Moon nên luật sẵn có đã chặn.
+
 ## 4. Sau khi thắng
 
 - Ba ngày yên bình: không có Blood Moon, Boss Night hay boss lang thang.
