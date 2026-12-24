@@ -1,6 +1,6 @@
 # Plan: Cốt truyện
 
-Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Đợt 1, 2 và 3 đã làm xong, đang chờ chơi thử. Tiếp theo là đợt 4 (cảnh 7–8 và Undying King).
+Viết ngày 2026-12-22 trên code 0.31.0. Truyện, tên, cái kết và giọng văn đã được duyệt. Đợt 1 tới 4 đã làm xong, đang chờ chơi thử: truyện đi được từ đầu tới cái kết. Tiếp theo là đợt 5 (thương nhân, Astral Calamity, nối với Mùa).
 
 **File này tiết lộ toàn bộ truyện, kể cả kết thúc.** Repo đang công khai, nên cân nhắc trước khi push.
 
@@ -315,13 +315,17 @@ Cách mở giống Plague Mother: lại gần đốm sáng chỗ boss ngã. Đ�
 > Nó nằm dưới đất ba đêm. Đêm thứ tư, nó đứng dậy.  
 > **???:** Chín phần kia. Trả lại.  
 
-### Cảnh 7 (nháp đầy đủ)
+### Cảnh 7: Đủ mười (đã làm ở đợt 4)
 
-> **Nell:** Đủ mười rồi. Cậu đoán ra chưa?
+Diễn trong Phòng Mười Ngọn Nến, cần đủ mười hơi thở và đã nghe sáu cảnh trước.
+
+> **Nell:** Đủ mười rồi. Cậu đoán ra chưa? *(Từng hỏi "đám tang của ai?" ở cảnh 2 thì cô nhắc lại chuyện đó)*
 >
 > *▸ Cô là con gái nhà vua.* → **Nell:** Elenor. Lâu lắm rồi không ai gọi tên đó.
 > *▸ Đám tang đó là của cô.* → **Nell:** Ừ. Tôi trễ hẹn lâu quá rồi.
 >
+> **Nell:** Đêm đó tôi nằm ở kia. Hoa thì đẹp. Chỉ có điều ai cũng khóc. *(Căn hầm đêm nghi lễ, vẫn đúng căn phòng này)*
+> **Nell:** Rồi tôi dậy được. Cha tôi đi ngang qua tôi, vừa đi vừa gọi tên tôi. *(Nhà vua bước xuyên qua cô)*
 > **Nell:** Cha tôi không phải người xấu. Ông ấy chỉ không biết dừng.
 > **Nell:** Khi ông ấy ngã xuống, mười hơi thở sẽ về đúng chỗ. Cả phần của tôi.
 >
@@ -330,9 +334,9 @@ Cách mở giống Plague Mother: lại gần đốm sáng chỗ boss ngã. Đ�
 >
 > **Nell:** Ban đêm, cậu dùng chiếc vương miện. Ông ấy sẽ tới. Ông ấy luôn tới khi có người nhắc chuyện này.
 
-### Cảnh 8 (nháp đầy đủ)
+### Cảnh 8: Bình minh (đã làm ở đợt 4)
 
-Nell ngồi cạnh người chơi lúc trời gần sáng.
+Nell tìm người chơi vào lúc trời sắp sáng, sau khi nhà vua ngã xuống. Hai người ngồi cạnh nhau trên ngọn đồi có cây sồi, nhìn xuống con phố, cung điện và con đường qua nghĩa địa, tức là mọi nơi của truyện.
 
 > **Nell:** Ông ấy hỏi tôi có lạnh không. Tôi đứng ngay đằng kia. Tôi nghe thấy.
 >
@@ -343,7 +347,9 @@ Nell ngồi cạnh người chơi lúc trời gần sáng.
 > **Nell:** ...
 > **Nell:** Này. Ấm thật.
 
-Mặt trời lên, Nell mờ dần. Trên đất còn lại chiếc đèn. Ghi chú của vật phẩm: *"Để cậu khỏi sợ tối."*
+Câu "..." là lúc mặt trời ló lên, khúc hát ru đi hết đoạn mà cô từng quên. Sau câu cuối có một khoảng không lời khoảng tám giây: Nell mờ dần, rồi nốt cuối của bài hát vang lên khi cô không còn ở đó. Khoảng này không bấm qua được, nhưng vẫn giữ phím để bỏ cả cảnh được.
+
+Trên đất còn lại chiếc đèn. Ghi chú của vật phẩm: *"Để cậu khỏi sợ tối."*
 
 Câu cuối nối về cảnh 1 ("Tôi không thấy ấm đâu"), câu trên chiếc đèn nối về ký ức của Infernal Brute. Hai chi tiết này phải giữ nếu sửa lời.
 
@@ -427,6 +433,8 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 | Vết rách, Phố Chợ | Cảnh 4 | Bên kia cổng vẫn là đêm nghi lễ. Dân phố quỳ trước Nell |
 | Phòng trẻ trong cung | Cảnh 5, ký ức Frost Lich và Crimson Matriarch | Phòng của Nell. Mùa đông còn người, đêm nghi lễ thì giường trống |
 | Cây sồi trên đồi | Cảnh 6 | Cái cây lớn lên, còn Nell thì không |
+| Phòng Mười Ngọn Nến | Cảnh 7 | Căn hầm của đêm nghi lễ, bây giờ. Bệ đá trống là chỗ cô từng nằm |
+| Mé đồi bên kia cây sồi | Cảnh 8 | Nhìn xuống mọi nơi đã đi qua. Nhà nào cũng bắt đầu nhóm bếp |
 | Hành lang, mái tháp | Ký ức Thunder Warden, Fallen Seraph | Đều ở ngay cạnh phòng đó |
 | Lò rèn, ngọn đồi, Đèo Gió, phòng viết sách | Ký ức bốn boss còn lại, và cảnh 3 | Mỗi nơi có lúc trước, lúc sau và buổi sáng khi được yên |
 
@@ -466,6 +474,17 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 - Chỗ cũ bị người khác xây lấp thì đứng lên trên. Thế giới cũ không còn thì về điểm hồi sinh chung.
 - Nell ngồi cạnh bệ đá trống, thỉnh thoảng ngân khúc hát ru và dừng ở chỗ cô không nhớ nữa.
 
+**Chốt thêm khi làm (đợt 4), về cái kết:**
+
+- Cảnh 7 chỉ có trong phòng. Đủ mười hơi thở thì có dòng nhắn, và Nhật ký chỉ đường. Bấm vào Nell lúc đó thì cô kể ngay, không hỏi muốn nghe chuyện cũ nào.
+- Nhà vua nói khác nhau tùy hơi thở. Thiếu: "Đi đi. Ở đây không có đám tang nào." Đủ và đã nghe cảnh 7: "Ngươi mang cả mười tới đây. Ngươi muốn chôn con gái ta sao?"
+- Hạ sớm thì đồ rơi và nhiệm vụ vẫn tính như cũ. Ông nói "Ta sẽ lại đứng dậy", Nell nhắn còn thiếu gì. Truyện chưa kết thúc.
+- Lần hạ vua trước khi nghe cảnh 7 không tính cho cái kết, kể cả khi đã đủ mười. Hạ lại một lần nữa là được.
+- Khi ông ngã xuống thật, câu cuối là "Elenor... con có lạnh không?" và Nell đứng cạnh đó trong vài hơi thở, không nói gì.
+- Cảnh 8 đến từ cuối đêm tới hơn một phút sau khi trời sáng, nên ngủ qua đêm vẫn gặp. Lỡ hoặc bị đánh giữa chừng thì sáng hôm khác cô tới lại.
+- Chiếc đèn nằm trên đất, chỉ người chơi đó nhặt được, không cháy, không biến mất. Lỡ mất thì nó nằm trên chiếc ghế trống trong phòng.
+- Chế độ "Chỉ ghi vào Nhật ký" vẫn đọc được cả hai cảnh và nhận đèn ngay dưới chân.
+
 ## 7. Luật an toàn
 
 - Nell không xuất hiện khi đang Blood Moon, đang trong cổng, đang đánh nhau, hoặc có quái trong 24 khối (không tính quái trong hang bên dưới).
@@ -486,7 +505,8 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 - **Móc lời boss:** `EntityLSBoss.addTrackingPlayer` khi người chơi tới gần (gặp), `onDeath` (chết), và chỗ báo "rises again" trong `EntityUndyingKing` (sống lại). Không dùng chỗ phát `boss_awaken`: đó là lúc đổi pha.
 - **Chữ nằm trong file ngôn ngữ**, đủ tiếng Anh và tiếng Việt. Trường `story` của nhiệm vụ không dùng được cho việc này: nó chỉ có tiếng Anh và màn Quests hiện tối đa 2 dòng.
 - **Phòng Mười Ngọn Nến:** chiều không gian 78. `StoryRoom` (luật, đường vào ra), `StoryRoomClient` (hình, nến, bấm chuột), `GuiStoryTell` (chọn cảnh nghe lại), `StoryRoomSelfTest` (39 mục kiểm tra). Không thêm entity hay gói tin mới. Chỗ đã vào lưu trong `ua_story.room`.
-- **Tổng số chữ:** 321 dòng mỗi ngôn ngữ sau đợt 3.
+- **Cái kết:** cờ `king` trong `ua_story`, chỉ đặt khi hạ vua sau cảnh 7. Khối `nells_lantern` (`NellLantern`). Ngọn đồi là `StoryHalls.dawn`, trời sáng dần bằng cách tô lại ánh sáng chứ không dựng lại cảnh. Không thêm entity hay gói tin mới. `StoryEndSelfTest` kiểm tra riêng phần này.
+- **Tổng số chữ:** 368 dòng mỗi ngôn ngữ sau đợt 4.
 - **Trận Astral Calamity** cần Abyssal Key. Công thức chế chìa này đang lỗi, nhưng vẫn mua được ở Soul Exchange (350 coin) hoặc tìm trong cổng hạng S, nên truyện không bị chặn. Vẫn nên sửa công thức trước đợt 5.
 
 ## 9. Thứ tự làm
@@ -497,7 +517,7 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 | 1 (xong) | Khung thoại, Nell, cảnh 1–3, Plague Mother đầy đủ, mục "Chuyện" bản đơn giản | Nhân vật mới đi từ cảnh 1 tới cảnh 3; lỡ cảnh, bị đánh giữa cảnh, chết, thoát game đều quay lại đúng chỗ |
 | 2 (xong) | 9 boss còn lại, cảnh 4–6 | Hạ 10 boss theo nhiều thứ tự khác nhau, không cảnh nào nói sai hoặc bị mất |
 | 3 (xong) | Phòng Mười Ngọn Nến | Hai người cùng vào thấy nến khác nhau; chết, thoát game và mất kết nối trong phòng đều về đúng chỗ; không vào được khi đang đánh |
-| 4 | Cảnh 7–8, Undying King, chiếc đèn, nhân vật cũ | Hạ vua khi thiếu và khi đủ hơi thở đều đúng; hai người cùng hạ thì mỗi người có cảnh riêng |
+| 4 (xong) | Cảnh 7–8, Undying King, chiếc đèn, nhân vật cũ | Hạ vua khi thiếu và khi đủ hơi thở đều đúng; hai người cùng hạ thì mỗi người có cảnh riêng |
 | 5 | Thương nhân, Astral Calamity, nối với Mùa | Đánh xong Calamity thì đèn đổi màu, đúng một lần |
 
 **Dừng lại sau đợt 1 để bạn chơi thử.** Nếu Nell không khiến bạn muốn gặp lại thì sửa lời trước, không làm tiếp đợt 2.

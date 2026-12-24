@@ -27,16 +27,19 @@
 - **Quality:** stir with an empty hand when it bubbles up, add salt, use fresh food and take it at the right moment. A Perfect dish has a 20% stronger meal that lasts 50% longer. Left alone over a gentle fire it comes out as before.
 - Raw meat and potatoes now count as cooked, but take longer. Cooking takes 12 to 26 seconds instead of 10. Food about to spoil makes a poor dish.
 
-## The story begins
+## The story, from the first night to the last morning
 - Why do the dead get up, and why do you? After your first night, a girl with a lantern may look for you at dusk.
-- Six scenes, and ten bosses that speak: the keepers of the last breaths have something to say when you meet them and when they fall. A missed or broken-off talk comes back another evening.
+- Eight scenes, and eleven bosses that speak: the keepers of the last breaths have something to say when you meet them and when they fall. A missed or broken-off talk comes back another evening.
 - Talks are played out as scenes: the camera moves, and she remembers what you said, when you missed her and how often you fell. Hold Space to skip. Being hurt ends a scene at once.
 - What you hear depends on you: beat the ten in any order. The third scene shows what the first breath you took back has set right, the song comes once you have met the one who sings it, and firewood in your pack is noticed.
-- Every scene has a place of its own: the graves Nell digs by the road, the vault of the ten candles, a market street on the far side of a gate, an oak on a hill, a pass in a storm. They are only shown and change nothing in your world.
+- Every scene has a place of its own: the graves Nell digs by the road, the vault of the ten candles, a market street on the far side of a gate, a palace nursery, an oak on a hill, a pass in a storm. They are only shown and change nothing in your world.
 - When one of the ten falls, a light stays behind for ten minutes. Walk up to it to see who they were.
 - **The Room of Ten Candles:** once she has told you of the red moon, every Soul Shrine has a way in, with or without a clan. One candle burns for each breath you took back, and everybody sees their own. Look into a flame to see that memory again, or ask Nell for an old story.
+- **The end:** with all ten breaths, Nell tells you the rest in that room. Then call the Undying King and beat him. After that, be near open ground just before sunrise.
+- The King can still be beaten at any time, with the same loot and quests, but without all ten breaths he gets up again and the story goes on. If you beat him together, each of you gets the end that fits your own story.
+- What stays behind is a lantern. It gives light and nothing else, and it cannot be lost for good: look at the empty chair in the room.
 - The room is no hiding place: it stays shut in a fight, in a Blood Moon and while bandits raid your base. Nothing can be built, broken, hurt or left there, and you always come back to where you went in. Server owners: it uses dimension 78 (`roomDimension` in balance.json, same on server and clients).
-- Beaten bosses open a memory in the Bestiary. Bosses you beat before this update count.
+- Beaten bosses open a memory in the Bestiary. Bosses you beat before this update count, and older characters hear the scenes in order, one an evening. Only the Undying King has to be beaten once more, for the end.
 - The **Story** button in the Journal shows what to do next and lets you read scenes again, or turn the story down or off. It gives no power and holds nothing back.
 
 ## Frying Pan and Cutting Board
