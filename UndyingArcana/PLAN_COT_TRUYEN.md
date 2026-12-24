@@ -411,6 +411,7 @@ Thế giới vẫn phải chơi tiếp được, nên truyện phải giải th�
 - Không bắt buộc phải gặp thương nhân. Hai câu của ông chỉ là lời chỉ đường, hiện ngay dưới cửa sổ mua bán. Những lần sau ông chỉ nhắc lại câu thứ hai.
 - Đèn đổi màu khoảng 5 giây sau câu cuối của nó. Mọi chiếc trong túi người chơi đổi cùng lúc. Chiếc cất trong rương đổi khi cầm lại, chiếc đặt ở nhà đổi khi chủ về gần, chiếc trên ghế trống cũng vàng. Đèn vàng vẫn chỉ để trang trí và chiếu sáng.
 - Ký ức diễn ra ở **Đền Sáu Vị Thần**: sáu ngọn nến tắt dần, rồi có con mắt nhìn vào qua ô cửa tròn. Câu cuối là ngôi đền thời nay, mất mái, nằm dưới nhật thực và sao băng.
+- Muốn xem lại ký ức này thì vào Phòng Mười Ngọn Nến: ai đã hạ nó sẽ thấy một ngôi sao rơi nằm trên bệ đá giữa phòng. Nó không có ngọn nến nào, vì nó không giữ hơi thở nào.
 - Trả xong nợ, thương nhân nói thêm hai câu, một lần: "Dạo này đêm yên hẳn. Đèn chẳng bán được mấy nữa." và "Ông vua ấy à? Ở một nơi khác, một đêm khác, ông ta đang thử lại từ đầu." Câu sau là chỗ nối với Mùa tận thế và cũng giải thích vì sao vẫn gọi được nhà vua.
 - Chế độ "Chỉ ghi vào Nhật ký" không có lời nói nào, nhưng Nhật ký chỉ đường ngay và đèn vẫn đổi.
 
@@ -516,7 +517,7 @@ Cài đặt **Đầy đủ / Chỉ ghi vào Nhật ký / Tắt** nằm ngay tron
 - **Phòng Mười Ngọn Nến:** chiều không gian 78. `StoryRoom` (luật, đường vào ra), `StoryRoomClient` (hình, nến, bấm chuột), `GuiStoryTell` (chọn cảnh nghe lại), `StoryRoomSelfTest` (39 mục kiểm tra). Không thêm entity hay gói tin mới. Chỗ đã vào lưu trong `ua_story.room`.
 - **Cái kết:** cờ `king` trong `ua_story`, chỉ đặt khi hạ vua sau cảnh 7. Khối `nells_lantern` (`NellLantern`). Ngọn đồi là `StoryHalls.dawn`, trời sáng dần bằng cách tô lại ánh sáng chứ không dựng lại cảnh. Không thêm entity hay gói tin mới. `StoryEndSelfTest` kiểm tra riêng phần này.
 - **Món nợ:** `Story.debt` có năm bước (chưa tới, còn nợ, thương nhân đã nói, đã trả, đèn đã vàng), gửi kèm gói trạng thái mã 40. Đèn vàng là cùng khối `nells_lantern` với thuộc tính `gold`. `StoryDebtSelfTest` kiểm tra riêng phần này. Không thêm entity hay gói tin mới.
-- **Tổng số chữ:** 391 dòng mỗi ngôn ngữ sau đợt 5.
+- **Tổng số chữ:** 393 dòng mỗi ngôn ngữ sau đợt 5.
 - **Trận Astral Calamity** cần Abyssal Key. Công thức chế chìa này từng lỗi vì thiếu trường `data`, đã sửa ở đợt 5: dùng Gate Key hạng nào cũng được.
 
 ## 9. Thứ tự làm

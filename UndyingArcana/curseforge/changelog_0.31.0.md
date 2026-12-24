@@ -40,6 +40,7 @@
 - What stays behind is a lantern. It gives light and nothing else, and it cannot be lost for good: look at the empty chair in the room.
 - **After the end:** one debt is still open. Listen to the Traveling Arcane Merchant, then beat the Astral Calamity. It remembers that night too, and what you win changes the lantern for good. Beaten before the end, it says it will come again.
 - The room is no hiding place: it stays shut in a fight, in a Blood Moon and while bandits raid your base. Nothing can be built, broken, hurt or left there, and you always come back to where you went in. Server owners: it uses dimension 78 (`roomDimension` in balance.json, same on server and clients).
+- Whoever has beaten the Astral Calamity finds a fallen star in the Room of Ten Candles. It shows that memory again.
 - Beaten bosses open a memory in the Bestiary. Bosses you beat before this update count, and older characters hear the scenes in order, one an evening. Only the Undying King, and the Astral Calamity after him, have to be beaten once more.
 - The **Story** button in the Journal shows what to do next and lets you read scenes again, or turn the story down or off. It gives no power and holds nothing back.
 
@@ -62,6 +63,8 @@
 - A new panel shows nearby bosses: distance, direction, coordinates and health.
 - The gate map, tutorial card, allies and boss panels move below boss, event and domain bars instead of being covered by them.
 - The gate map shows full names instead of cutting them off.
+- What bosses say no longer runs into the chat or the quest list at large GUI scales: the chat moves up for a few seconds.
+- The menu tabs show their full names, and the Bestiary no longer prints a boss title over its Echo Tier.
 
 ## Sound and music
 - New sounds for 27 weapons, spells and events, with six versions each. The mod's explosions and zombies have their own sounds; TNT, creepers and normal zombies keep theirs.
