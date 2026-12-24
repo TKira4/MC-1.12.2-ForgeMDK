@@ -529,6 +529,9 @@ public final class MartialAnim {
             MartialAnim.resetArmPivots(this);
             PlayerMotion.begin(this);
             super.setRotationAngles(limbSwing, limbAmount, age, yaw, pitch, scale, e);
+            if (StoryStage.sits(e)) {
+                return;
+            }
             if (age == 0.0f && limbSwing == 0.0f && limbAmount == 0.0f && yaw == 0.0f && pitch == 0.0f) {
                 return;
             }
@@ -663,6 +666,7 @@ public final class MartialAnim {
         public void setRotationAngles(float limbSwing, float limbAmount, float age, float yaw, float pitch, float scale, Entity e) {
             MartialAnim.resetArmPivots(this);
             PlayerMotion.begin(this);
+            this.isRiding |= StoryStage.sits(e);
             super.setRotationAngles(limbSwing, limbAmount, age, yaw, pitch, scale, e);
             this.wristPitch = 0.0f;
             this.wristRoll = 0.0f;
@@ -675,6 +679,9 @@ public final class MartialAnim {
             this.rightShin.rotateAngleX = (this.isSneak ? 0.42f : 0.05f) + Math.max(0.0f, (float) -Math.sin(limbSwing * 0.6662f)) * walk * (0.65f + 0.35f * sprint);
             this.leftShin.rotateAngleX = (this.isSneak ? 0.42f : 0.05f) + Math.max(0.0f, (float) Math.sin(limbSwing * 0.6662f)) * walk * (0.65f + 0.35f * sprint);
             this.syncJointWear();
+            if (StoryStage.sits(e)) {
+                return;
+            }
             if (age == 0.0f && limbSwing == 0.0f && limbAmount == 0.0f && yaw == 0.0f && pitch == 0.0f) {
                 ModelBase.copyModelAngles(this.bipedLeftArm, this.bipedLeftArmwear);
                 ModelBase.copyModelAngles(this.bipedRightArm, this.bipedRightArmwear);

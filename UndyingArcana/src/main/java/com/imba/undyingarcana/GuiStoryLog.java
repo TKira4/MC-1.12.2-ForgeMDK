@@ -10,7 +10,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 /** The Story page of the Journal: the ten breaths as candles, what to do next, the scenes to read again, how much to show. */
 @SideOnly(Side.CLIENT)
 public class GuiStoryLog extends GuiScreen {
-    private static final int W = 420, H = 222, ROW = 22, COL = 198, DEEP = 3;
+    private static final int W = 420, H = 244, ROW = 22, COL = 198, DEEP = 4;
     private final UiKit.Anim a = new UiKit.Anim();
     private int x0, y0;
 
@@ -40,7 +40,10 @@ public class GuiStoryLog extends GuiScreen {
         }
         int s = st.scene;
         if (s >= Story.COUNT) {
-            return t(Integer.bitCount(st.breaths) < Story.KEEPERS.size() ? "next.end.ten" : "next.end");
+            return t("next.end");
+        }
+        if (s >= Story.TEN) {
+            return t("next." + s + (st.waiting ? ".wait" : ""));
         }
         // the question is out of the way: only the song is left to wait for
         return st.waiting ? t("next.wait") : t(s == Story.SONG && StoryClient.seen(Story.QUESTION) ? "next.4.only" : "next." + s);

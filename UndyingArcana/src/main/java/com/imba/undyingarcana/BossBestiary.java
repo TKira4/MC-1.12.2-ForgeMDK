@@ -261,6 +261,9 @@ public final class BossBestiary {
         int prev = b.getInteger(bossId);
         b.setInteger(bossId, prev + 1);
         sync(p);
+        if (Story.KING.equals(bossId)) {
+            Story.kingFell(p);
+        }
         if (prev == 0) {
             Story.fell(p, bossId);
             int count = uniqueDefeated(p);

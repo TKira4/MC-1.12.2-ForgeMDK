@@ -30,7 +30,9 @@ public final class GuiStoryTell extends GuiScreen {
             }
         }
         int n = Integer.bitCount(StoryClient.state.breaths);
-        this.rows = StoryClient.wrap(I18n.format(StoryClient.K + "room.nell." + (n >= 10 ? 10 : n >= 6 ? 6 : n >= 3 ? 3 : n >= 1 ? 1 : 0)), this.boxW() - 24);
+        // the King lies still once she only waits for the morning
+        String now = !StoryClient.seen(Story.TEN) ? null : StoryClient.state.scene == Story.DAWN && StoryClient.state.waiting ? "soon" : "told";
+        this.rows = StoryClient.wrap(I18n.format(StoryClient.K + "room.nell." + (now != null ? now : n >= 10 ? "10" : n >= 6 ? "6" : n >= 3 ? "3" : n >= 1 ? "1" : "0")), this.boxW() - 24);
     }
 
     @Override

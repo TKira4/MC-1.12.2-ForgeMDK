@@ -28,12 +28,14 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  */
 @Mod.EventBusSubscriber(modid = "undyingarcana")
 public final class Story {
-    static final int LANTERN = 0, MOON = 1, BREATH = 2, GATE = 3, SONG = 4, QUESTION = 5, COUNT = 6;
+    static final int LANTERN = 0, MOON = 1, BREATH = 2, GATE = 3, SONG = 4, QUESTION = 5, TEN = 6, DAWN = 7, COUNT = 8;
     static final int FULL = 0, JOURNAL = 1, OFF = 2;
     /** Client requests, sent as quest actions. */
-    static final int OP_FINISH = 11, OP_MODE = 12, OP_ROOM = 13, OP_LEAVE = 14;
+    static final int OP_FINISH = 11, OP_MODE = 12, OP_ROOM = 13, OP_LEAVE = 14, OP_TALK = 15, OP_LAMP = 16;
     /** Dusk: before most of the dead are up. */
     static final int FROM = 11500, UNTIL = 13500;
+    /** The last scene is at daybreak instead: from the end of the night until a while after sunrise. */
+    static final int DAYBREAK = 22300, MORNING = 2000;
     static final int STAY = 3600, SAFE = 24;
     /** What her lines take up: the swamp came first, she waited in vain before, the player fell often or never, "are you one of them?". */
     static final int ALT = 1, LATE = 2, DEATHS = 4, NEVER = 8, BITES = 16;
@@ -48,6 +50,7 @@ public final class Story {
     /** Who keeps a breath. */
     static final List<String> KEEPERS = Arrays.asList("plague_mother", "bone_colossus", "frost_lich", "infernal_brute", "crimson_matriarch",
             "thunder_warden", "gale_sovereign", "mirror_lich", "fallen_seraph", "void_stalker");
+    static final String KING = "undying_king";
     /** Bosses that speak and leave a memory. */
     static final Set<String> VOICED = new HashSet<String>(KEEPERS);
 
@@ -116,6 +119,10 @@ public final class Story {
             case QUESTION:
                 // the fire stays lit once the wood was there
                 return (seen(p, GATE) ? data(p).getInteger("facts_" + GATE) & WOOD : 0) | (said.startsWith("a") ? ASKED : 0) | (got == KEEPERS.size() ? ALL : 0);
+            case TEN:
+                return said.startsWith("a") ? ASKED : 0;
+            case DAWN:
+                return hasWood(p) ? WOOD : 0;
             default:
                 return 0;
         }
@@ -178,9 +185,24 @@ public final class Story {
                 return BossBestiary.kills(p, "crimson_matriarch") > 0;
             case QUESTION:
                 return Integer.bitCount(breaths(p)) >= FOR_QUESTION;
+            case TEN:
+                // she tells the truth last of all
+                return (data(p).getInteger("seen") & (1 << TEN) - 1) == (1 << TEN) - 1 && Integer.bitCount(breaths(p)) == KEEPERS.size();
+            case DAWN:
+                return seen(p, TEN) && data(p).getBoolean("king");
             default:
                 return false;
         }
+    }
+
+    /** All ten are back and Nell has said what it means: from now on the King stays down when he falls. */
+    static boolean last(EntityPlayer p) {
+        return seen(p, TEN) && Integer.bitCount(breaths(p)) == KEEPERS.size();
+    }
+
+    /** The King has fallen for good, as far as this player's story goes. */
+    static boolean over(EntityPlayer p) {
+        return seen(p, DAWN) || data(p).getBoolean("king");
     }
 
     private static void mark(EntityPlayer p, int scene) {
@@ -194,8 +216,40 @@ public final class Story {
         }
     }
 
+    static boolean hasLantern(EntityPlayer p) {
+        for (net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> part : java.util.Arrays.asList(p.inventory.mainInventory, p.inventory.offHandInventory)) {
+            for (net.minecraft.item.ItemStack s : part) {
+                if (NellLantern.is(s)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Her lantern is left on the ground where she sat, for this player only. */
+    private static void leaves(EntityPlayerMP p, double x, double y, double z) {
+        net.minecraft.entity.item.EntityItem i = new net.minecraft.entity.item.EntityItem(p.world, x, y + 0.1, z, new net.minecraft.item.ItemStack(NellLantern.BLOCK));
+        i.motionX = i.motionY = i.motionZ = 0.0;
+        i.setOwner(p.getName());
+        i.setNoDespawn();
+        i.setEntityInvulnerable(true);
+        i.setPickupDelay(30);
+        p.world.spawnEntity(i);
+    }
+
     private static long day(World w) {
         return w.getWorldTime() / 24000L;
+    }
+
+    /** Whether it is the hour of this scene. */
+    private static boolean hour(int scene, long t) {
+        return scene == DAWN ? t >= DAYBREAK || t < MORNING : t >= FROM && t < UNTIL;
+    }
+
+    /** One visit for each number: a daybreak belongs together although the day changes in the middle of it. */
+    private static long visit(World w, int scene) {
+        return scene == DAWN ? (w.getWorldTime() + 12000L) / 24000L + 1L : day(w) + 1L;
     }
 
     static void moonSurvived(EntityPlayer p) {
@@ -230,6 +284,9 @@ public final class Story {
             // a level or a breath opened the next scene: the Journal should say so
             d.setInteger("told", open ? s + 1 : 0);
             sync(p);
+            if (s >= TEN && open && mode(p) == FULL) {
+                p.sendMessage(new net.minecraft.util.text.TextComponentTranslation("story.undyingarcana.told." + s));
+            }
         }
         if (!open || mode(p) == OFF) {
             return;
@@ -237,14 +294,21 @@ public final class Story {
         if (mode(p) == JOURNAL) {
             // nobody comes: the scene is simply there to be read
             mark(p, s);
+            if (s == DAWN) {
+                leaves(p, p.posX, p.posY, p.posZ);
+            }
             sync(p);
             return;
         }
-        if (t >= FROM && t < UNTIL && d.getLong("came") != day(w) + 1L && calm(p) && EntityNell.of(p) == null) {
+        if (s == TEN) {
+            // for this one she waits in the Room of Ten Candles
+            return;
+        }
+        if (hour(s, t) && d.getLong("came") != visit(w, s) && calm(p) && EntityNell.of(p) == null) {
             BlockPos at = spot(p);
             if (at != null) {
                 // once an evening, whether they talk or not
-                d.setLong("came", day(w) + 1L);
+                d.setLong("came", visit(w, s));
                 d.setInteger("visits", d.getInteger("visits") + 1);
                 EntityNell.come(p, s, at);
             }
@@ -257,7 +321,7 @@ public final class Story {
             return true;
         }
         int s = next(p);
-        return s < COUNT && ready(p, s) && mode(p) == FULL && on(p.world) && p.world.getWorldTime() % 24000L < UNTIL && data(p).getLong("came") != day(p.world) + 1L;
+        return s < TEN && ready(p, s) && mode(p) == FULL && on(p.world) && p.world.getWorldTime() % 24000L < UNTIL && data(p).getLong("came") != day(p.world) + 1L;
     }
 
     /** The evening's world event waits until the talk is over: its title and noise would drown her out. */
@@ -291,17 +355,25 @@ public final class Story {
 
     /** Open ground under the sky 6 to 10 blocks away, about as high as the player, in front of them if there is any. */
     static BlockPos spot(EntityPlayer p) {
+        return spot(p, 0, null);
+    }
+
+    /** The same with other distances, and at least 5 blocks away from something. */
+    static BlockPos spot(EntityPlayer p, int other, net.minecraft.entity.Entity from) {
         World w = p.world;
         for (int i = 0; i < 24; ++i) {
             // 0, +15, -15, +30, ... degrees from where the player looks
             double yaw = Math.toRadians(p.rotationYaw + (i % 2 == 0 ? -1 : 1) * ((i + 1) / 2) * 15.0);
-            double r = 6.0 + (i * 7 % 5);
+            double r = 6.0 + (i * 7 + other) % 5;
             int x = MathHelper.floor(p.posX - Math.sin(yaw) * r), z = MathHelper.floor(p.posZ + Math.cos(yaw) * r);
             for (int dy = 3; dy >= -3; --dy) {
                 BlockPos b = new BlockPos(x, MathHelper.floor(p.posY) + dy, z);
                 if (!w.isBlockLoaded(b) || !w.getBlockState(b.down()).isSideSolid(w, b.down(), net.minecraft.util.EnumFacing.UP)
                         || w.getBlockState(b).getCollisionBoundingBox(w, b) != null || w.getBlockState(b).getMaterial().isLiquid()
                         || w.getBlockState(b.up()).getCollisionBoundingBox(w, b.up()) != null || !w.canSeeSky(b.up())) {
+                    continue;
+                }
+                if (from != null && from.getDistanceSqToCenter(b) < 25.0) {
                     continue;
                 }
                 return b;
@@ -323,6 +395,18 @@ public final class Story {
         }
         if (op == OP_ROOM) {
             StoryRoom.enter(p);
+        } else if (op == OP_TALK) {
+            if (awaitsTen(p) && mode(p) != OFF) {
+                SkillNet.NET.sendTo(SkillNet.MsgStory.open(TEN, facts(p, TEN), deaths(p, TEN)), p);
+            }
+        } else if (op == OP_LAMP) {
+            // whoever lost it finds it on her chair again
+            if (StoryRoom.is(p.world) && seen(p, DAWN) && !hasLantern(p)) {
+                if (!p.inventory.addItemStackToInventory(new net.minecraft.item.ItemStack(NellLantern.BLOCK))) {
+                    p.sendStatusMessage(new net.minecraft.util.text.TextComponentTranslation("story.undyingarcana.room.lamp.full"), true);
+                }
+                p.inventoryContainer.detectAndSendChanges();
+            }
         } else if (op == OP_MODE) {
             data(p).setInteger("mode", MathHelper.clamp(arg, FULL, OFF));
             EntityNell n = EntityNell.of(p);
@@ -330,15 +414,30 @@ public final class Story {
                 n.leave();
             }
             sync(p);
+        } else if (op == OP_FINISH && arg == TEN) {
+            if (awaitsTen(p)) {
+                data(p).setString("said_" + arg, said.matches("[ab]{1,4}") ? said : "");
+                mark(p, arg);
+                sync(p);
+            }
         } else if (op == OP_FINISH) {
             EntityNell n = EntityNell.of(p);
-            if (n != null && n.scene == arg && !seen(p, arg) && n.getDistanceSq(p) < 144.0) {
+            if (n != null && arg >= 0 && n.scene == arg && !seen(p, arg) && n.getDistanceSq(p) < 144.0) {
                 data(p).setString("said_" + arg, said.matches("[ab]{1,4}") ? said : "");
                 mark(p, arg);
                 n.leave();
+                if (arg == DAWN) {
+                    leaves(p, n.posX, n.posY, n.posZ);
+                }
                 sync(p);
             }
         }
+    }
+
+    /** In the room, near Nell, and what she has to say is due. */
+    private static boolean awaitsTen(EntityPlayerMP p) {
+        EntityNell n = StoryRoom.is(p.world) ? StoryRoom.nell(p.world) : null;
+        return n != null && n.getDistanceSq(p.posX, p.posY, p.posZ) < 144.0 && next(p) == TEN && ready(p, TEN);
     }
 
     /** An attack breaks the talk off and she leaves; the scene is not counted as seen. */
@@ -346,7 +445,7 @@ public final class Story {
     public static void onHurt(LivingHurtEvent e) {
         if (e.getEntityLiving() instanceof EntityPlayerMP && e.getAmount() > 0.0f && e.getSource().getTrueSource() != null) {
             EntityNell n = EntityNell.of((EntityPlayer) e.getEntityLiving());
-            if (n != null) {
+            if (n != null && n.scene >= 0) {
                 n.leave();
                 SkillNet.NET.sendTo(SkillNet.MsgStory.close(), (EntityPlayerMP) e.getEntityLiving());
             }
@@ -361,9 +460,61 @@ public final class Story {
         }
         for (EntityLSBoss b : p.world.getEntitiesWithinAABB(EntityLSBoss.class, p.getEntityBoundingBox().grow(28.0), e -> e.isEntityAlive() && !e.isLesser())) {
             String id = b.bossId();
+            if (KING.equals(id)) {
+                // he knows whether they bring all ten
+                String now = last(p) ? ".meet.full" : ".meet";
+                if (!over(p) && !d.getBoolean("met_" + id + now) && p.canEntityBeSeen(b)) {
+                    d.setBoolean("met_" + id + now, true);
+                    says(p, id + now);
+                }
+                continue;
+            }
             if (VOICED.contains(id) && !d.getBoolean("met_" + id) && BossBestiary.kills(p, id) == 0 && p.canEntityBeSeen(b)) {
                 d.setBoolean("met_" + id, true);
-                SkillNet.NET.sendTo(SkillNet.MsgStory.line(id + ".meet"), p);
+                says(p, id + ".meet");
+            }
+        }
+    }
+
+    /** Every line of a boss, and Nell's from afar, while the self-test listens. */
+    static java.util.List<String> heard;
+
+    private static void says(EntityPlayerMP p, String line) {
+        if (heard != null) {
+            heard.add(p.getName() + " " + line);
+        }
+        SkillNet.NET.sendTo(SkillNet.MsgStory.line(line), p);
+    }
+
+    private static boolean hears(EntityPlayerMP p) {
+        return on(p.world) && mode(p) == FULL && !over(p);
+    }
+
+    /** The King got up again in the middle of the fight. */
+    static void rises(EntityPlayerMP p) {
+        if (hears(p)) {
+            says(p, KING + ".rise");
+        }
+    }
+
+    /** The King fell, this time or any other. It is the end only for those who bring all ten and know what it means. */
+    static void kingFell(EntityPlayerMP p) {
+        if (!on(p.world) || over(p)) {
+            return;
+        }
+        boolean hears = hears(p);
+        if (last(p)) {
+            data(p).setBoolean("king", true);
+            if (hears) {
+                says(p, KING + ".fall.full");
+                EntityNell.watches(p);
+            }
+            sync(p);
+        } else if (hears) {
+            says(p, KING + ".fall");
+            if (seen(p, MOON)) {
+                int left = KEEPERS.size() - Integer.bitCount(breaths(p));
+                says(p, "nell.king" + (left == 0 ? ".wait" : left == 1 ? ".one" : ""));
             }
         }
     }
@@ -378,7 +529,7 @@ public final class Story {
             d.setString("first", first(p));
         }
         if (mode(p) == FULL && VOICED.contains(boss)) {
-            SkillNet.NET.sendTo(SkillNet.MsgStory.line(boss + ".fall"), p);
+            says(p, boss + ".fall");
         }
         sync(p);
     }

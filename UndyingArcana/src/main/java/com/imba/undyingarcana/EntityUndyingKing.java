@@ -602,6 +602,11 @@ extends EntityLSBoss {
             this.strike(p -> p.getDistance(this) < 12.0f, 0.9f, 2.2, 0.8, true);
             this.raise(true, 3, t);
             this.announce("The Undying King rises again, restored!", TextFormatting.RED);
+            for (EntityPlayer p : this.playersNear(40.0)) {
+                if (p instanceof net.minecraft.entity.player.EntityPlayerMP) {
+                    Story.rises((net.minecraft.entity.player.EntityPlayerMP) p);
+                }
+            }
             this.end();
         }
     }

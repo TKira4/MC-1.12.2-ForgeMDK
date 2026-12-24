@@ -52,7 +52,30 @@ public class EntityNell extends EntityCreature {
         return n;
     }
 
+    /** She stood there when the King fell: a light at the edge of it for a few breaths, no talk. */
+    static void watches(EntityPlayerMP p) {
+        if (of(p) != null) {
+            return;
+        }
+        // beside him, not where he lies
+        java.util.List<EntityUndyingKing> k = p.world.getEntitiesWithinAABB(EntityUndyingKing.class, p.getEntityBoundingBox().grow(48.0));
+        for (int i = 0; i < 5; ++i) {
+            BlockPos at = Story.spot(p, i, k.isEmpty() ? null : k.get(0));
+            if (at != null) {
+                appear(p, -1, at).left = 170;
+                return;
+            }
+        }
+    }
+
     static EntityNell come(EntityPlayerMP p, int scene, BlockPos at) {
+        EntityNell n = appear(p, scene, at);
+        Fx.sound(p, ModSounds.id("merchant_bell"), 0.45f, 1.5f);
+        p.sendStatusMessage(new TextComponentTranslation("story.undyingarcana.near"), true);
+        return n;
+    }
+
+    private static EntityNell appear(EntityPlayerMP p, int scene, BlockPos at) {
         EntityNell n = new EntityNell(p.world);
         n.forPlayer = p.getUniqueID();
         n.scene = scene;
@@ -61,8 +84,6 @@ public class EntityNell extends EntityCreature {
         n.rotationYawHead = n.renderYawOffset = yaw;
         HERE.put(n.forPlayer, n);
         p.world.spawnEntity(n);
-        Fx.sound(p, ModSounds.id("merchant_bell"), 0.45f, 1.5f);
-        p.sendStatusMessage(new TextComponentTranslation("story.undyingarcana.near"), true);
         return n;
     }
 
@@ -86,14 +107,14 @@ public class EntityNell extends EntityCreature {
     protected void initEntityAI() {
     }
 
-    /** In the Room of Ten Candles she has a chair, and is there for everybody. */
+    /** In the Room of Ten Candles she has a chair, and is there for everybody she has not said goodbye to. */
     boolean atHome() {
         return StoryRoom.is(this.world);
     }
 
     @Override
     public boolean isSpectatedByPlayer(EntityPlayerMP p) {
-        return this.atHome() || p.getUniqueID().equals(this.forPlayer);
+        return this.atHome() ? !Story.seen(p, Story.DAWN) : p.getUniqueID().equals(this.forPlayer);
     }
 
     @Override
@@ -125,7 +146,9 @@ public class EntityNell extends EntityCreature {
     /** Ends the visit when her time is over, or when a monster comes for someone who talks to her: they see neither it nor their hearts. */
     void watch(EntityPlayerMP p) {
         if (this.going == 0 && (--this.left <= 0 || this.talking && this.left % 5 == 0 && hunted(p))) {
-            SkillNet.NET.sendTo(SkillNet.MsgStory.close(), p);
+            if (this.scene >= 0) {
+                SkillNet.NET.sendTo(SkillNet.MsgStory.close(), p);
+            }
             this.leave();
         }
     }
@@ -138,7 +161,7 @@ public class EntityNell extends EntityCreature {
 
     @Override
     protected boolean processInteract(EntityPlayer p, EnumHand hand) {
-        if (!this.atHome() && hand == EnumHand.MAIN_HAND && p instanceof EntityPlayerMP && this.going == 0 && this.isSpectatedByPlayer((EntityPlayerMP) p)) {
+        if (this.scene >= 0 && !this.atHome() && hand == EnumHand.MAIN_HAND && p instanceof EntityPlayerMP && this.going == 0 && this.isSpectatedByPlayer((EntityPlayerMP) p)) {
             if (hunted(p)) {
                 p.sendStatusMessage(new TextComponentTranslation("story.undyingarcana.danger"), true);
                 return true;

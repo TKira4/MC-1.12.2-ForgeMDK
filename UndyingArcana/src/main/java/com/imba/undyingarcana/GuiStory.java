@@ -17,6 +17,8 @@ import org.lwjgl.input.Keyboard;
 @SideOnly(Side.CLIENT)
 public class GuiStory extends GuiScreen {
     private static final int PER_SECOND = 42, ROWS = 3, SKIP_MS = 900;
+    /** How long a moment without words lasts. */
+    static final int BEAT = 8200;
     private final int scene;
     private final int facts, deaths;
     private final GuiScreen parent;
@@ -65,7 +67,7 @@ public class GuiStory extends GuiScreen {
 
     @Override
     public void initGui() {
-        if (this.text.isEmpty()) {
+        if (this.openedAt == 0L) {
             // her arrival is still announced where the box goes
             this.mc.ingameGUI.setOverlayMessage("", false);
             this.openedAt = System.currentTimeMillis();
@@ -120,7 +122,20 @@ public class GuiStory extends GuiScreen {
         return I18n.format(this.key("q" + this.count('?') + "." + which));
     }
 
+    /** A moment in which nothing is said. */
+    private boolean silent() {
+        return this.at < this.script().length() && this.script().charAt(this.at) == '~';
+    }
+
     private void say() {
+        if (this.silent()) {
+            this.text = this.who = "";
+            StoryStage.cue(this.at, null);
+            this.shownAt = System.currentTimeMillis();
+            this.rows = new ArrayList<String>();
+            this.total = 0;
+            return;
+        }
         String part = this.picked == null ? String.valueOf(this.count('L')) : "q" + this.count('?') + "." + this.picked + ".r";
         this.text = I18n.format(this.key(part), this.deaths);
         this.who = StoryClient.speaker(this.scene, part);
@@ -153,11 +168,18 @@ public class GuiStory extends GuiScreen {
             this.shownAt = 0L;
             return;
         }
+        if (this.silent() && System.currentTimeMillis() - this.shownAt < BEAT) {
+            return;
+        }
         if (this.asking()) {
             return;
         }
         this.picked = null;
-        if (++this.at >= this.script().length()) {
+        ++this.at;
+        while (!this.staged && this.silent()) {
+            ++this.at;
+        }
+        if (this.at >= this.script().length()) {
             this.finish();
         } else if (!this.asking()) {
             this.say();
@@ -236,6 +258,13 @@ public class GuiStory extends GuiScreen {
         int w = this.boxW(), x = (this.width - w) / 2, y = this.boxY(), h = 24 + ROWS * 11;
         if (this.staged) {
             this.drawStaged(mx, my, x, y, w);
+            if (this.silent()) {
+                float out = (System.currentTimeMillis() - this.shownAt - BEAT + 1500L) / 1300.0f;
+                if (out > 0.02f) {
+                    UiKit.rect(0, 0, this.width, this.height, Math.round(Math.min(1.0f, out) * 255.0f) << 24);
+                }
+                this.advance();
+            }
             return;
         }
         UiKit.rect(x, y, x + w, y + h, 0xF20E0C0A);
@@ -303,7 +332,7 @@ public class GuiStory extends GuiScreen {
             this.heldFrom = 0L;
         }
         long t = held ? System.currentTimeMillis() - this.heldFrom : 0L;
-        String s = I18n.format(StoryClient.K + (whole && this.asking() ? "hint.pick" : "hint"));
+        String s = this.silent() && t <= 200L ? "" : I18n.format(StoryClient.K + (whole && this.asking() ? "hint.pick" : "hint"));
         int w = StoryClient.width(s);
         StoryClient.write(s, right - w, y, 0x8E8676);
         if (t > 200L) {

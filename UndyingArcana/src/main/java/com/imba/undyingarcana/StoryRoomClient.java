@@ -122,10 +122,11 @@ public final class StoryRoomClient {
     }
 
     private static StorySet set() {
-        int b = StoryClient.state.breaths;
+        boolean gone = StoryClient.seen(Story.DAWN);
+        int b = StoryClient.state.breaths | (gone ? 1024 : 0) | (lampWaits() ? 2048 : 0);
         if (set == null || shown != b) {
             free();
-            set = StoryPlaces.room(b);
+            set = StoryPlaces.room(b & 1023, gone, lampWaits());
             shown = b;
         }
         return set;
@@ -136,6 +137,11 @@ public final class StoryRoomClient {
             set.free();
             set = null;
         }
+    }
+
+    /** After the last scene her lantern stands on the empty chair, for whoever does not carry it. */
+    private static boolean lampWaits() {
+        return StoryClient.seen(Story.DAWN) && !Story.hasLantern(Minecraft.getMinecraft().player);
     }
 
     static boolean burns(int i) {
@@ -178,7 +184,7 @@ public final class StoryRoomClient {
             float yaw = StoryStage.with(n) ? StoryStage.yaw(mc.player.getPositionVector().subtract(n.getPositionVector())) : StoryRoom.CHAIR_YAW;
             n.rotationYaw = n.prevRotationYaw = n.renderYawOffset = n.prevRenderYawOffset = n.rotationYawHead = n.prevRotationYawHead = yaw;
         }
-        aim = mc.currentScreen == null ? look(mc.player, n != null) : NOTHING;
+        aim = mc.currentScreen == null ? look(mc.player, n != null || lampWaits()) : NOTHING;
         if (!StoryStage.active()) {
             this.hum(mc, n);
         }
@@ -229,7 +235,15 @@ public final class StoryRoomClient {
             SkillNet.NET.sendToServer(new SkillNet.MsgQuestAct(Story.OP_LEAVE, "", 0));
         } else if (what == NELL) {
             EntityNell n = StoryRoom.nell(mc.world);
-            if (n != null) {
+            SkillNet.MsgStory st = StoryClient.state;
+            if (n == null) {
+                if (lampWaits()) {
+                    SkillNet.NET.sendToServer(new SkillNet.MsgQuestAct(Story.OP_LAMP, "", 0));
+                }
+            } else if (st.scene == Story.TEN && st.waiting && st.mode != Story.OFF) {
+                // what she has waited to say comes before any old story
+                SkillNet.NET.sendToServer(new SkillNet.MsgQuestAct(Story.OP_TALK, "", 0));
+            } else {
                 mc.displayGuiScreen(new GuiStoryTell(n));
             }
         } else if (what >= 0 && burns(what)) {
@@ -305,14 +319,14 @@ public final class StoryRoomClient {
     }
 
     private static String key(int what) {
-        return what == DOOR ? "door" : what == NELL ? "nell" : burns(what) ? "lit" : what == 9 ? "dark.10" : "dark";
+        return what == DOOR ? "door" : what == NELL ? lampWaits() ? "lamp" : "nell" : burns(what) ? "lit" : what == 9 ? "dark.10" : "dark";
     }
 
     /** Above: whose candle it is. Below: what the use button does, or what it still waits for. */
     static String[] words(int what) {
         BossBestiary.Entry b = what >= 0 && what < 10 && burns(what) ? BossBestiary.byId(Story.KEEPERS.get(what)) : null;
         String use = Minecraft.getMinecraft().gameSettings.keyBindUseItem.getDisplayName();
-        return new String[]{b != null ? b.name : what == NELL ? "Nell" : I18n.format(K + key(what) + ".name", what + 1), I18n.format(K + key(what), use)};
+        return new String[]{b != null ? b.name : what == NELL && !lampWaits() ? "Nell" : I18n.format(K + key(what) + ".name", what + 1), I18n.format(K + key(what), use)};
     }
 
     @SubscribeEvent

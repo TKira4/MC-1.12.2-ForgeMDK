@@ -33,8 +33,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class StoryClient {
     static final String K = "story.undyingarcana.";
-    /** Each scene in order: L a line of Nell's, ? a choice of two answers with her reply to each. */
-    private static final String[] SCRIPT = {"LL?LLLLLLLL", "LLLLL?LL", "LL?LLL?L?L", "LLL?LL?LLL", "LL?LLL?LLL", "LL?LL?LL?L"};
+    /** Each scene in order: L a line of Nell's, ? a choice of two answers with her reply to each, ~ a moment without words. */
+    private static final String[] SCRIPT = {"LL?LLLLLLLL", "LLLLL?LL", "LL?LLL?L?L", "LLL?LL?LLL", "LL?LLL?LLL", "LL?LL?LL?L", "L?LLLL?L", "L?LLL~"};
     /** Endings of the lines written for something the player did, the most telling first, and the facts they stand for. */
     private static final String[] TOLD = {".wood", ".all", ".late", ".b", ".alt", ".many", ".some", ".asked", ".deaths", ".never"};
     private static final int[] FACT = {Story.WOOD, Story.ALL, Story.LATE, Story.BITES, Story.ALT, Story.MANY, Story.SOME, Story.ASKED, Story.DEATHS, Story.NEVER};
@@ -47,6 +47,8 @@ public final class StoryClient {
     private static boolean told;
     static SkillNet.MsgStory state = new SkillNet.MsgStory();
     private static String who = "", said = "";
+    /** What is said while something else is still on screen waits here. */
+    private static final List<String> NEXT = new ArrayList<String>();
     private static long from;
 
     /** Scenes from {@link Story#COUNT} on are no talks but what the bosses remember, in the order of {@link Story#KEEPERS}. */
@@ -177,11 +179,16 @@ public final class StoryClient {
                 }
                 break;
             default:
-                BossBestiary.Entry b = BossBestiary.byId(m.line.substring(0, Math.max(0, m.line.indexOf('.'))));
-                who = b == null ? "" : b.name;
-                said = I18n.format(K + m.line);
-                // the last words wait for the fall
-                from = System.currentTimeMillis() + (m.line.endsWith(".fall") ? 900L : 0L);
+                if (m.line.contains(".fall") && boss(m.line) != null && Story.KING.equals(boss(m.line).id)) {
+                    // his last words are not kept waiting by what he said in the fight
+                    NEXT.clear();
+                    said = "";
+                }
+                NEXT.add(m.line);
+                if (said.isEmpty()) {
+                    says();
+                }
+                BossBestiary.Entry b = boss(m.line);
                 if (b != null && m.line.endsWith(".fall") && Story.VOICED.contains(b.id)) {
                     for (EntityLSBoss e : mc.world.getEntities(EntityLSBoss.class, x -> b.id.equals(x.bossId()))) {
                         restScene = memory(b.id);
@@ -198,6 +205,23 @@ public final class StoryClient {
         }
     }
 
+    private static BossBestiary.Entry boss(String line) {
+        return BossBestiary.byId(line.substring(0, Math.max(0, line.indexOf('.'))));
+    }
+
+    private static void says() {
+        String line = NEXT.remove(0);
+        BossBestiary.Entry b = boss(line);
+        who = b != null ? b.name : line.startsWith("nell.") ? "Nell" : "";
+        said = I18n.format(K + line);
+        // the last words wait for the fall
+        from = System.currentTimeMillis() + (line.contains(".fall") ? 900L : 0L);
+    }
+
+    private static long stay() {
+        return 2600L + said.length() * 55L;
+    }
+
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent e) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -207,8 +231,15 @@ public final class StoryClient {
         if (mc.world == null || mc.player == null) {
             state = new SkillNet.MsgStory();
             said = "";
+            NEXT.clear();
             rest = null;
             return;
+        }
+        if (!said.isEmpty() && System.currentTimeMillis() - from > stay()) {
+            said = "";
+        }
+        if (said.isEmpty() && !NEXT.isEmpty()) {
+            says();
         }
         // any pain ends it: without the hearts on screen nobody should burn or drown for a story
         if (mc.player.hurtTime > hurt && StoryStage.active()) {
@@ -260,12 +291,8 @@ public final class StoryClient {
         if (said.isEmpty() || e.getType() != RenderGameOverlayEvent.ElementType.ALL || mc.gameSettings.hideGUI || DebugToggles.noHud) {
             return;
         }
-        long t = System.currentTimeMillis() - from, stay = 2600L + said.length() * 55L;
-        if (t < 0L) {
-            return;
-        }
-        if (t > stay) {
-            said = "";
+        long t = System.currentTimeMillis() - from, stay = stay();
+        if (t < 0L || t > stay) {
             return;
         }
         float a = MathHelper.clamp(Math.min(t / 250.0f, (stay - t) / 500.0f), 0.0f, 1.0f);

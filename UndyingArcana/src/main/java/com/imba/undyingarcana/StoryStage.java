@@ -68,6 +68,16 @@ public final class StoryStage {
             "=1.6,0.8,3.2>0.9,0.75,2.5/-0.1,0.6,0.1>-0.1,0.55,0.1/44>40/9 stand sapling", "=2.0,0.7,3.6>4.6,2.4,11.5/0,0.7,0.5>0.6,3.4,1.5/48>72/7 sit@ grown",
             "sitclose sitlook -|sitclose sit -", "sitclose sit -", "profile sitlook -", "sitclose sit -|a:sitclose sitlook -", "high sit hum"
         }, {
+            "=1.7,4.0,6.4>1.3,1.7,5.2/0,0.6,0>0,1.15,1.6/60>50/8 stand ten,hush", "=0.8,1.55,3.9>0.65,1.55,3.6/0,1.4,1.9>0,1.43,1.9/40>38/8 stand -|=-0.95,1.5,3.8>-0.8,1.5,3.5/0,1.4,1.9>0,1.42,1.9/38>35/8 aside name",
+            "=2.3,2.5,2.9>1.5,1.7,1.7/0,0.7,-0.2>0,0.5,-0.05/54>44/9 stand king", "=2.3,1.55,-2.0>2.0,1.45,-1.2/0.95,1.25,1.2>0.95,1.3,1.5/52>44/8 stand unseen",
+            "=0.7,1.5,-0.3>0.1,1.3,-0.9/-0.6,0.95,-2.8>-0.75,0.9,-2.8/54>48/9 stand father", "=1.7,1.1,4.6>2.2,0.8,5.3/0,1.5,1.9>0,3.0,0.2/50>66/9 sky rise",
+            "=0.8,1.55,3.9>0.65,1.55,3.6/0,1.4,1.9>0,1.43,1.9/40>38/8 low -|=-0.95,1.5,3.8>-0.8,1.5,3.5/0,1.4,1.9>0,1.42,1.9/38>35/8 stand -",
+            "=1.7,0.7,5.2>1.4,0.9,4.4/0,1.6,-7>0,1.7,-2.5/46>54/9 stand comes"
+        }, {
+            "=-1.9,1.3,3.1>-1.4,1.1,2.6/0.15,0.8,0>0.0,0.83,0/48>43/10 sit hill", "=-1.0,1.0,1.9>-0.85,0.98,1.65/-0.45,0.88,0>-0.45,0.9,0/42>38/10 sit -|=0.55,1.05,2.1>0.45,1.0,1.8/-0.4,0.88,0>-0.4,0.9,0/40>37/9 sit beside",
+            "=0.2,2.5,-5.4>0.2,2.0,-4.2/0.2,0.35,4>0.2,0.4,6/60>56/12 sit east", "=0.2,1.95,-4.0>0.2,1.6,-3.2/0.2,0.6,6>0.2,1.2,8/56>58/12 sit sunrise",
+            "=0.45,1.12,2.4>0.2,1.08,2.1/-0.4,0.88,0>-0.42,0.9,0/42>38/9 sit warm", "=0.2,1.9,-3.9>0.2,1.75,-3.4/0.15,0.7,4>0.15,0.8,5/54>56/6 sit goes"
+        }, {
             "va stand child", "vb stand ninth", "vc stand lord", "vd stand hand", "ve stand sick"
         }};
     /** From here on the scenes are memories, one for each of the keepers. */
@@ -94,6 +104,9 @@ public final class StoryStage {
     private static final int[][] CHORDS = {{5, 12, 17}, {1, 8, 13}, {8, 12, 15}, {3, 10, 15}, {1, 8, 13}, {8, 12, 15}, {0, 7, 12},
         {5, 12, 17}, {1, 8, 13}, {8, 12, 15}, {3, 10, 15}};
     static final float BEAT = 0.52f;
+    /** The note that nobody remembers: heard once, when she is no longer there to hear it. */
+    private static final int LAST = 8;
+    private static final int[] LAST_CHORD = {8, 12, 15};
 
     /** Someone on stage. */
     static final class Actor {
@@ -208,7 +221,11 @@ public final class StoryStage {
     static String placeName = "";
     private static String placeKey = "";
     private static float cut;
-    private static boolean nellThere, playerThere;
+    private static boolean nellThere, seated;
+    /** Where the player stands on stage, or null. */
+    private static Vec3d playerAt;
+    /** How far the day is on the hill: from, to, since when, for how long; and where the seated player looks. */
+    private static float dayA, dayB, dayFrom, dayOver, daySet, headA, headB, headFrom;
     private static float[] poseA, poseB;
     private static float poseFrom, turn, turnTo;
     private static boolean quiet;
@@ -288,7 +305,9 @@ public final class StoryStage {
             place = null;
         }
         cut = -9.0f;
-        nellThere = playerThere = false;
+        nellThere = seated = false;
+        playerAt = null;
+        dayOver = 0.0f;
         turn = turnTo = 0.0f;
         placeName = placeKey = "";
         quiet = false;
@@ -310,14 +329,48 @@ public final class StoryStage {
         stage = mid;
         stageF = homeF;
         nellThere = nell != null && nellAt > 0.0;
-        playerThere = nellThere && nellAt == BY_GRAVE;
+        playerAt = null;
+        seated = false;
+        dayOver = 0.0f;
         if (nellThere) {
             home = s(0.0, 0.0, nellAt);
             apart = NEAR_HER;
         }
+        if (nellThere && nellAt == BY_GRAVE) {
+            playerAt = home.add(homeF.scale(apart));
+        }
         CAST.clear();
         LIGHTS.clear();
         turn = turnTo = 0.0f;
+    }
+
+    /** Whether the player is drawn sitting. */
+    static boolean sits(Entity e) {
+        return lent && seated && e == Minecraft.getMinecraft().player;
+    }
+
+    /** Lets the day on the hill go on to this point. */
+    private static void day(float to, float seconds) {
+        dayA = dayOver > 0.0f ? today() : to;
+        dayB = to;
+        dayFrom = now;
+        dayOver = seconds;
+        daySet = -1.0f;
+    }
+
+    private static float today() {
+        return dayA + (dayB - dayA) * MathHelper.clamp((now - dayFrom) / dayOver, 0.0f, 1.0f);
+    }
+
+    /** The seated player turns the head, in degrees to the right. */
+    private static void head(float to) {
+        headA = headNow();
+        headB = to;
+        headFrom = now;
+    }
+
+    private static float headNow() {
+        return headA + (headB - headA) * StoryPose.smooth((now - headFrom) / 1.4f);
     }
 
     /** The same place in another state: whoever is there stays. */
@@ -523,6 +576,16 @@ public final class StoryStage {
                 }
                 later(3.8f, () -> sound(SoundEvents.BLOCK_NOTE_CHIME, 0.4f, pitch(17)));
                 break;
+            case "ten":
+                enter(StoryPlaces.room(1023, false, false), "room", 1.9);
+                playerAt = s(0.0, 0.0, 3.95);
+                break;
+            case "name":
+                for (int i = 0; i < 3; ++i) {
+                    int k = TUNE[i][0];
+                    later(0.4f + i * 0.7f, () -> sound(SoundEvents.BLOCK_NOTE_CHIME, 0.35f, pitch(k)));
+                }
+                break;
             case "homeless":
                 break;
             case "tune":
@@ -565,6 +628,128 @@ public final class StoryStage {
 
     private static void vision(String e) {
         switch (e) {
+            case "unseen":
+                enter(StoryPlaces.vault(true), "vault_empty", 0.0);
+                for (int i = 0; i < 10; ++i) {
+                    place.light(place.lamps.get(i), false);
+                }
+                place.lamp(1.3, 0.9, 1.1, 5.5f, 0xFFD4A8, 0.85f, 0.0f);
+                child = add("npc/nell", s(0.95, 0.0, 1.5), yaw(stageF.scale(-1.0)), "stand").show(1.0f, 0.0f, 0.01f);
+                child.tint = 0xFFFFFF;
+                Vec3d from = s(0.95, 0.0, -1.5);
+                king = add("npc/osric", from, yaw(stageF), "lost").show(1.0f, 0.0f, 0.01f);
+                king.tint = PALE;
+                king.walk = 0.95f;
+                king.walkFrom = now + 1.3f;
+                // straight through her
+                Actor she = child;
+                later(3.6f, () -> {
+                    sound(SoundEvents.BLOCK_NOTE_CHIME, 0.3f, 0.6f);
+                    she.to("low", 0.4f, 1.6f);
+                });
+                for (int i = 0; i < 6; ++i) {
+                    later(1.4f + i * 0.62f, () -> sound(SoundEvents.BLOCK_STONE_STEP, 0.3f, 0.7f));
+                }
+                break;
+            case "father":
+                enter(StoryHalls.nursery(StoryHalls.COLD), "cold", 0.0);
+                Vec3d bed = s(-0.35, 0.0, -2.7);
+                king = add("npc/osric", bed, yaw(s(-1.7, 0.0, -3.1).subtract(bed)), "tend").show(1.0f, 0.0f, 0.01f);
+                king.tint = PALE;
+                king.to("kneel", 3.4f, 2.6f);
+                sound(SoundEvents.BLOCK_NOTE_HARP, 0.4f, pitch(12));
+                later(0.9f, () -> sound(SoundEvents.BLOCK_NOTE_HARP, 0.35f, pitch(8)));
+                later(1.8f, () -> sound(SoundEvents.BLOCK_NOTE_HARP, 0.35f, pitch(5)));
+                break;
+            case "rise":
+                enter(StoryPlaces.room(1023, false, false), "room", 1.9);
+                playerAt = s(0.0, 0.0, 3.95);
+                for (int i = 0; i < 10; ++i) {
+                    double r = Math.PI * 2.0 * (i + 1) / 10.0;
+                    Vec3d at = s(Math.sin(r) * 5.0, 1.45, Math.cos(r) * 5.0);
+                    LIGHTS.add(new Light(StoryVision.GLOW[i], 0.5f, 0.5f + i * 0.14f, 4.6f, 0.5f, at, s(Math.sin(r + 0.5) * 3.6, 2.7, Math.cos(r + 0.5) * 3.6), s(Math.sin(r + 1.2) * 1.6, 4.2, Math.cos(r + 1.2) * 1.6), s(0.0, 7.5, 0.0)));
+                    int k = i;
+                    later(0.6f + i * 0.28f, () -> sound(SoundEvents.BLOCK_NOTE_CHIME, 0.22f, pitch(new int[]{5, 8, 12, 15, 17}[k % 5])));
+                }
+                // and one that has nowhere to go yet
+                LIGHTS.add(new Light(BLUE, 0.42f, 2.6f, 2.6f, 60.0f, s(0.0, 0.6, 0.0), s(0.5, 1.6, 0.9), s(-0.3, 2.35, 1.95)));
+                break;
+            case "comes":
+                enter(StoryPlaces.graves(false, true, false), "graves_night", 0.0);
+                place.ambient = new float[]{0.33f, 0.35f, 0.49f};
+                place.lamp(0.0, 1.5, -10.5, 9.0f, RED, 0.9f, 2.4f);
+                place.low = 0x2C3858;
+                place.high = 0x070A1A;
+                Vec3d gate = s(0.0, 0.0, -8.6);
+                king = add("boss/undying_king", gate, yaw(stageF), "undead").show(1.0f, 0.0f, 0.8f);
+                king.size = 1.35f;
+                king.tint = 0xFFFFFF;
+                king.walk = 0.62f;
+                king.walkFrom = now;
+                sound(ModSounds.EVENTS.get("eclipse_horn"), 0.35f, 0.55f);
+                for (int i = 0; i < 8; ++i) {
+                    later(0.5f + i * 1.0f, () -> sound(SoundEvents.ENTITY_IRONGOLEM_STEP, 0.35f, 0.6f));
+                }
+                break;
+            case "hill":
+                enter(StoryHalls.dawn(), "dawn", 0.0);
+                child = add("npc/nell", s(-0.5, 0.0, 0.0), yaw(stageF), "sitlow").show(1.0f, 0.0f, 0.01f);
+                child.tint = 0xFFFFFF;
+                // it stands between them, and will stay there
+                child.hide = "lantern";
+                place.from(0.22, 0.0, 0.62, 12.0, 0.0, 0.0);
+                StoryPlaces.lantern(place, 0.0, 0.0, 0.0, 0.0);
+                place.lamp(0.22, 0.2, 0.62, 3.4f, WARM, 0.62f, 0.55f);
+                playerAt = s(0.78, 0.0, -0.05);
+                seated = true;
+                headA = headB = -6.0f;
+                day(0.0f, 1.0f);
+                day(0.16f, 18.0f);
+                sound(ModSounds.EVENTS.get("magic_wind"), 0.16f, 0.8f);
+                break;
+            case "beside":
+                child.to("sitbeside", 0.0f, 1.0f);
+                head(-38.0f);
+                break;
+            case "east":
+                skip();
+                child.to("sitfar", 0.3f, 1.4f);
+                head(0.0f);
+                day(0.42f, 11.0f);
+                lullaby(0, REFRAIN, 0.5f, true);
+                break;
+            case "sunrise":
+                day(0.8f, 11.0f);
+                lullaby(REFRAIN, TUNE.length, 0.8f, true);
+                break;
+            case "warm":
+                day(0.9f, 6.0f);
+                child.to("warm", 0.0f, 1.2f);
+                head(-30.0f);
+                break;
+            case "goes":
+                skip();
+                day(1.0f, 7.0f);
+                child.to("sitfar", 0.0f, 1.2f);
+                child.show(0.0f, 0.5f, 3.0f);
+                for (int i = 0; i < 16; ++i) {
+                    double r = i * 2.39996, out = 0.1 + i % 4 * 0.09;
+                    Vec3d at = child.at(0.15 + i % 6 * 0.17).addVector(Math.sin(r) * out, 0.0, Math.cos(r) * out);
+                    LIGHTS.add(new Light(i % 3 == 0 ? WARM : PALE, 0.13f, 0.6f + i * 0.13f, 3.4f, 0.2f, at, at.add(s(-0.1, 0.8, 0.9).subtract(stage)), at.add(s(0.2, 1.9, 3.0).subtract(stage))));
+                }
+                lullaby(TUNE.length - 3, TUNE.length, 0.7f, false);
+                head(-42.0f);
+                later(4.3f, () -> {
+                    // the end of the song
+                    view("=-0.5,0.62,-1.35>-0.35,0.55,-1.0/0.4,0.45,2.0>0.35,0.55,2.5/58>54/6");
+                    head(-12.0f);
+                    for (int c : LAST_CHORD) {
+                        sound(SoundEvents.BLOCK_NOTE_HARP, 0.24f, pitch(c));
+                    }
+                    sound(SoundEvents.BLOCK_NOTE_FLUTE, 0.42f, pitch(LAST));
+                    sound(SoundEvents.BLOCK_NOTE_CHIME, 0.2f, pitch(LAST));
+                });
+                break;
             case "lord":
                 skip();
                 Vec3d at0 = s(-1.25, 0.0, -1.7);
@@ -916,6 +1101,10 @@ public final class StoryStage {
         now = (System.nanoTime() - begun) / 1.0e9f;
         float dt = Math.min(0.1f, now - last);
         play();
+        if (dayOver > 0.0f && Math.abs(today() - daySet) > 0.004f) {
+            daySet = today();
+            StoryHalls.day(place, daySet);
+        }
         for (Actor a : CAST) {
             float gone = Math.min(now, a.driftTo) - Math.max(last, a.driftFrom);
             if (gone > 0.0f) {
@@ -986,10 +1175,9 @@ public final class StoryStage {
         if (!lent || e.getEntityPlayer() != Minecraft.getMinecraft().player) {
             return;
         }
-        double dx = home.x + homeF.x * apart - cam.x, dz = home.z + homeF.z * apart - cam.z;
-        if (!playerThere || dx * dx + dz * dz < 0.8) {
+        if (playerAt == null || Math.pow(playerAt.x - cam.x, 2.0) + Math.pow(playerAt.z - cam.z, 2.0) < 0.8) {
             e.setCanceled(true);
-        } else {
+        } else if (!seated) {
             look(e.getEntityPlayer(), OWN[0], OWN[1], OWN[2], OWN[3]);
         }
     }
@@ -997,6 +1185,10 @@ public final class StoryStage {
     @SubscribeEvent
     public void onPlayer(RenderPlayerEvent.Post e) {
         if (lent && e.getEntityPlayer() == Minecraft.getMinecraft().player) {
+            if (seated) {
+                // the arms of the first person use the same model
+                e.getRenderer().getMainModel().isRiding = false;
+            }
             look(e.getEntityPlayer(), camYaw, camYaw, camPitch, camPitch);
         }
     }
@@ -1088,14 +1280,18 @@ public final class StoryStage {
             place.sky(cam.subtract(eye), yaw(stageF), now);
             place.draw(stage.subtract(eye), yaw(stageF));
             lit = nellThere && !nell.isDead;
-            if (lit) {
+            if (lit || playerAt != null) {
                 boolean shadow = mc.getRenderManager().isRenderShadow();
                 mc.getRenderManager().setRenderShadow(false);
                 mc.entityRenderer.enableLightmap();
                 RenderHelper.enableStandardItemLighting();
-                this.guest(nell, home, eye, e.getPartialTicks());
-                if (playerThere) {
-                    this.guest(mc.player, home.add(homeF.scale(apart)), eye, e.getPartialTicks());
+                if (lit) {
+                    this.guest(nell, home, eye, e.getPartialTicks());
+                }
+                if (playerAt != null && !seated) {
+                    this.guest(mc.player, playerAt, eye, e.getPartialTicks());
+                } else if (playerAt != null) {
+                    this.sitting(mc.player, eye, e.getPartialTicks());
                 }
                 RenderHelper.disableStandardItemLighting();
                 mc.getRenderManager().setRenderShadow(shadow);
@@ -1167,10 +1363,25 @@ public final class StoryStage {
     private void guest(Entity g, Vec3d at, Vec3d eye, float pt) {
         float[] c = this.lightAt(at.addVector(0.0, 1.0, 0.0));
         // never quite dark, she always has her lantern; the light level that is this bright, as levels are not even steps
-        float b = MathHelper.clamp((c[0] + c[1] + c[2]) * 0.42f, 0.52f, 1.0f);
+        float b = MathHelper.clamp((c[0] + c[1] + c[2]) * 0.42f, 0.52f, seated ? 0.58f + 0.42f * today() : 1.0f);
         OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 960.0f * b / (1.0f + 3.0f * b), 0.0f);
         Vec3d v = at.subtract(eye);
         Minecraft.getMinecraft().getRenderManager().renderEntity(g, v.x, v.y, v.z, g.rotationYaw, pt, false);
+    }
+
+    /** The player on the ground, turned the way the stage looks. */
+    private void sitting(EntityPlayer p, Vec3d eye, float pt) {
+        float[] was = {p.renderYawOffset, p.prevRenderYawOffset, p.rotationYawHead, p.prevRotationYawHead, p.rotationYaw, p.prevRotationYaw, p.rotationPitch, p.prevRotationPitch};
+        float to = yaw(stageF);
+        p.renderYawOffset = p.prevRenderYawOffset = to;
+        p.rotationYawHead = p.prevRotationYawHead = to + headNow();
+        look(p, to, to, 4.0f, 4.0f);
+        this.guest(p, playerAt.addVector(0.0, -0.58, 0.0), eye, pt);
+        p.renderYawOffset = was[0];
+        p.prevRenderYawOffset = was[1];
+        p.rotationYawHead = was[2];
+        p.prevRotationYawHead = was[3];
+        look(p, was[4], was[5], was[6], was[7]);
     }
 
     private float[] lightAt(Vec3d p) {

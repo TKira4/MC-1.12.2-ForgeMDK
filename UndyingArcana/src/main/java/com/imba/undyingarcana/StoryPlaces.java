@@ -37,15 +37,21 @@ final class StoryPlaces {
     }
 
     /** As it stands today: the mark of a keeper above each candle, and those burn whose breath this player took. */
-    static StorySet room(int breaths) {
+    static StorySet room(int breaths, boolean gone, boolean lamp) {
         StorySet s = vault(true, breaths);
         chair(s, StoryRoom.CHAIR[0], StoryRoom.CHAIR[1], StoryRoom.CHAIR_YAW);
         // somebody left a light at the door
         s.from(1.7, 0.0, 8.1, 0.0, 0.0, 0.0);
         lantern(s, 0.0, 0.0, 0.0, 0.0);
         s.lamp(1.6, 0.6, 7.8, 5.0f, FIRE, 0.75f, 0.0f);
-        // her lantern
-        s.lamp(StoryRoom.CHAIR[0] + 0.3, 0.8, StoryRoom.CHAIR[1] + 0.4, 4.5f, FIRE, 0.62f, 0.0f);
+        if (lamp) {
+            s.from(StoryRoom.CHAIR[0], 0.48, StoryRoom.CHAIR[1], StoryRoom.CHAIR_YAW, 0.0, 0.0);
+            lantern(s, 0.0, 0.0, 0.06, 0.0);
+        }
+        if (lamp || !gone) {
+            // her lantern
+            s.lamp(StoryRoom.CHAIR[0] + 0.3, 0.8, StoryRoom.CHAIR[1] + 0.4, 4.5f, FIRE, 0.62f, 0.0f);
+        }
         return s;
     }
 
