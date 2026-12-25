@@ -131,26 +131,25 @@ Mỗi chỗ chỉ gọi một dòng `Season.progress(...)`. Đếm một lần c
 
 - Thế giới mới: bật sẵn. Thế giới cũ: tắt cho đến khi op gõ `/uaseason start`, để cập nhật mod không tự đổi độ khó.
 - Khi bật trên thế giới cũ, chương đầu là chương thấp nhất có trần bằng hoặc cao hơn tuần hiện tại. Ví dụ tuần 6 vào chương III. Không trả thưởng các chương bị bỏ qua.
-- Khi tắt, mọi phép tính phải cho kết quả giống hệt 0.31.0.
+- Khi tắt, mọi phép tính phải cho kết quả giống hệt 0.36.0.
 
 ## 7. Thứ tự làm
 
 | Đợt | Bản | Nội dung | Xong khi |
 |---|---|---|---|
-| 1 | 0.32.0 | `Season` + config + lệnh + tuần hiệu lực | Tắt mùa: kết quả giống 0.31.0 ở tuần 0, 5, 10, 12, 20. Bật: đúng khoảng của cả 5 chương |
-| 2 | 0.32.0 | Mục tiêu, điểm, thưởng, tab Mùa, Guide | Cả 16 mục tiêu tăng đúng một lần mỗi việc; thưởng offline nhận đúng một lần; lưu và nạp lại không mất |
-| 3 | 0.32.0 | Thay đổi thế giới theo chương | Từng chỉ số đổi đúng và trở lại bình thường khi tắt mùa |
-| 4 | 0.33.0 | Trận cuối | Thắng, 3 kiểu thua, tắt server giữa trận, lõi cấp 5, 1 người và 5 người đều chạy đúng |
-| 5 | 0.34.0 | Chu kỳ, bỏ phiếu, bảng xếp hạng cũ | Qua 2 chu kỳ liên tiếp, đồ và căn cứ còn nguyên |
+| 1 | 0.37.0 | `Season` + config + lệnh + tuần hiệu lực | Tắt mùa: kết quả giống 0.36.0 ở tuần 0, 5, 10, 12, 20. Bật: đúng khoảng của cả 5 chương |
+| 2 | 0.37.0 | Mục tiêu, điểm, thưởng, tab Mùa, Guide | Cả 16 mục tiêu tăng đúng một lần mỗi việc; thưởng offline nhận đúng một lần; lưu và nạp lại không mất |
+| 3 | 0.37.0 | Thay đổi thế giới theo chương | Từng chỉ số đổi đúng và trở lại bình thường khi tắt mùa |
+| 4 | 0.38.0 | Trận cuối | Thắng, 3 kiểu thua, tắt server giữa trận, lõi cấp 5, 1 người và 5 người đều chạy đúng |
+| 5 | 0.39.0 | Chu kỳ, bỏ phiếu, bảng xếp hạng cũ | Qua 2 chu kỳ liên tiếp, đồ và căn cứ còn nguyên |
 
-Đợt 1–3 phát hành được riêng và đã có ích. Chơi thật xong 0.32.0 rồi mới làm trận cuối, vì máu và thưởng của trận phụ thuộc vào sức mạnh thật của người chơi.
+Đợt 1–3 phát hành được riêng và đã có ích. Chơi thật xong 0.37.0 rồi mới làm trận cuối, vì máu và thưởng của trận phụ thuộc vào sức mạnh thật của người chơi.
 
 Mỗi đợt chạy toàn bộ self-test cũ. Riêng đợt 4 đo thời gian tick trong trận cuối và so với một Blood Moon thường trên cùng máy.
 
 ## 8. Việc cần trước
 
-- Commit phần 0.31.0 còn treo: số phiên bản và changelog.
-- Cài 0.31.0 lên server, sau khi sao lưu thế giới.
+- Cài 0.36.0 lên server, sau khi sao lưu thế giới.
 - Chơi qua ít nhất một Blood Moon và vài cổng để có số liệu cho mục tiêu chương I và II.
 
 ## 9. Quyết định

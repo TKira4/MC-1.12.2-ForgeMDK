@@ -120,7 +120,7 @@ Một lớp `Cutscene` phía client dùng chung các khối có sẵn: viền đ
 | D | 0.33.0 | Cutscene và cài đặt; mockup từng cảnh trước khi code | Cả 4 cảnh chạy với 1 và 3 người; mọi luật an toàn ở trên được thử từng trường hợp |
 | E | 0.33.0 | Tiếng riêng cho 13 boss, đoạn nhạc chiến thắng | Mỗi boss có ít nhất tiếng xuất hiện và tiếng chết riêng |
 
-Đợt A nhỏ và sửa lỗi thật, có thể phát hành ngay sau khi chơi thử 0.31.0. Đợt Thử làm song song với A được, vì chỉ tạo file và script, không đổi code của mod. Mùa tận thế chuyển thành 0.34.0 trở đi.
+Đợt A nhỏ và sửa lỗi thật, có thể phát hành ngay sau khi chơi thử 0.31.0. Đợt Thử làm song song với A được, vì chỉ tạo file và script, không đổi code của mod. Mùa tận thế chuyển thành 0.37.0 trở đi. Số bản trong bảng trên là dự tính ban đầu; số thật nằm trong `ROADMAP.md`.
 
 ## 6. Kiểm tra
 

@@ -342,6 +342,19 @@ có dáng đứng, thủ thế, bước, chạy riêng theo loại vũ khí, cù
 - [x] Đợt 6: phát hành 0.18.0 (SERVER_CHANGES §68, HUONG_DAN_CHOI.txt, sách hướng dẫn: dáng theo vũ khí, Execution, dáng phép; triển khai lên server và gói client).
 - [x] 0.18.1 (SERVER_CHANGES §69): giết quái cộng lại XP vũ khí. `isTarget` loại con hết máu nên `WeaponLevel.onDeath` luôn bỏ qua; sự kiện chết dùng `SkillShapes.isFoe`. Test giết zombie thật, Warlord và boss ở máu 0.
 
+## Các bản 0.31.0 đến 0.36.0
+
+Từ 2026-12-22 đến 2026-12-24 số bản đứng yên ở 0.31.0 dù đã qua nhiều đợt. Số được chia lại theo đợt như dưới đây. Chỉ 0.36.0 được đóng gói; ghi chú phát hành gộp ở `curseforge/changelog_0.31.0_to_0.36.0.md`.
+
+| Bản | Nội dung | Commit cuối |
+|---|---|---|
+| 0.31.0 | Lãnh địa lớn và kín, rèn trong thế giới, Mythic, Water Dispenser, sửa cổng hầm ngục | `a1a0c2a` |
+| 0.32.0 | Âm thanh nhiều lớp và nhạc | `d39b9fb` |
+| 0.33.0 | Nồi, chảo, thớt | `ea27117` |
+| 0.34.0 | Hướng dẫn từng bước, Training Dummy | `53a572b` |
+| 0.35.0 | Cốt truyện, đủ năm đợt | `cb49aec` |
+| 0.36.0 | Sửa hiển thị và polish: boss, đòn đánh, hầm ngục, trại, chơi nhiều người | bản hiện tại |
+
 ## Gỡ mod quái ngoài
 Server còn 24 mod quái/liên quan. Có thể gỡ sớm vì trùng chức năng elite affix của mod: Champions, Rough Mobs 2
 (Rough Mobs 2 còn gây lag worldgen ở Nether). Progressive Bosses xem lại khi có boss phe. Mỗi lần gỡ: thử trên world test trước.
